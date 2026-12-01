@@ -11,6 +11,8 @@
  ***************************************************************************/
 #include <stdlib.h>
 #include <limits.h>
+#include <stdint.h>
+#include <inttypes.h>
 
 #if defined(__CYGWIN__) || defined(__FreeBSD__)
 #include <sys/time.h>
@@ -269,7 +271,7 @@ typedef ch_ret SPELL_FUN (int sn, int level, CHAR_DATA *ch, void *vo);
 #define MAX_VNUM      100000  /* Maximum room, object, and mobile vnum */
 #define MAX_REXITS    20  /* Maximum exits allowed in 1 room */
 #define MAX_SKILL     1000
-#define MAX_CLASS     32
+#define MAX_CLASS     48
 #define MAX_NPC_CLASS 32
 #define STATED        200
 /* MULTICLASS LEVEL DIFFERENCE */
@@ -921,8 +923,8 @@ struct class_type
   short                   attr_prime; /* Prime attribute */
   short                   attr_second;  /* Second attribute */
   short                   attr_deficient; /* Deficient attribute */
-  int                     race_restriction; /* Flags for illegal races -Lews */
-  int                     combo_restriction;  // Taon
+  uint64_t                race_restriction; /* Flags for illegal races -Lews */
+  uint64_t                combo_restriction;  // Taon
   int                     reclass1; /* What can this class reclass to */
   int                     reclass2;
   int                     reclass3;
@@ -3621,6 +3623,13 @@ extern const char      *const cmd_flags[];
 #define REMOVE_BIT(var, bit)  ((var) &= ~(bit))
 #define TOGGLE_BIT(var, bit)  ((var) ^= (bit))
 
+/*
+ * Class and race masks are unsigned 64-bit values. Use BIT64() to build a
+ * single mask bit; the id must be in the range 0..63. Callers must validate
+ * the id before shifting.
+ */
+#define BIT64(id)  (UINT64_C(1) << (id))
+
 #define IS_PLR_FLAG(var, bit)         (!IS_NPC(var) && xIS_SET((var)->act, (bit)))
 #define SET_PLR_FLAG(var, bit)         xSET_BIT((var)->act, (bit))
 #define REMOVE_PLR_FLAG(var, bit)      xREMOVE_BIT((var)->act, (bit))
@@ -5583,6 +5592,7 @@ RID                    *new_get_room_index args((int vnum, const char *filename,
 
 char fread_letter       args((FILE * fp));
 int fread_number        args((FILE * fp));
+uint64_t fread_uint64   args((FILE * fp));
 time_t fread_time       args((FILE * fp));
 EXT_BV fread_bitvector  args((FILE * fp));
 void fwrite_bitvector   args((EXT_BV * bits, FILE * fp));

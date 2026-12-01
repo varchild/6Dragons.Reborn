@@ -4,7 +4,7 @@
  * - Merc  2.1  Copyright 1992, 1993 by Michael Chastain, Michael Quan,    *
  *   and Mitchell Tse.                                                     *
  * - DikuMud    Copyright 1990, 1991 by Sebastian Hammer, Michael Seifert, *
- *   Hans-Henrik Stærfeldt, Tom Madsen, and Katja Nyboe.                   *
+ *   Hans-Henrik Stï¿½rfeldt, Tom Madsen, and Katja Nyboe.                   *
  ***************************************************************************
  * - Database management module                                            *
  ***************************************************************************/
@@ -4243,6 +4243,102 @@ int fread_number(FILE * fp)
 
   if(c == '|')
     number += fread_number(fp);
+  else if(c != ' ')
+    ungetc(c, fp);
+
+  return number;
+}
+
+/*
+ * Read a non-negative unsigned 64-bit decimal value from a data file.
+ *
+ * This mirrors fread_number() but is wide enough for 64-bit class and race
+ * masks. Negative values are invalid for a mask: they are reported and
+ * treated as zero. Overflow is reported and saturated to UINT64_MAX rather
+ * than silently truncating the value.
+ */
+uint64_t fread_uint64(FILE * fp)
+{
+  uint64_t                number = 0;
+  bool                    sign = FALSE;
+  bool                    overflow = FALSE;
+  char                    c;
+
+  do
+  {
+    if(feof(fp))
+    {
+      bug("%s: EOF encountered on read.\r\n", __FUNCTION__);
+      if(fBootDb)
+        exit(1);
+      return 0;
+    }
+    c = getc(fp);
+  }
+  while(isspace((unsigned char)c));
+
+  if(c == '+')
+  {
+    c = getc(fp);
+  }
+  else if(c == '-')
+  {
+    sign = TRUE;
+    c = getc(fp);
+  }
+
+  if(!isdigit((unsigned char)c))
+  {
+    bug("%s: bad format. (%c) ", __FUNCTION__, c);
+    if(fBootDb)
+      exit(1);
+    ungetc(c, fp);
+    return 0;
+  }
+
+  while(isdigit((unsigned char)c))
+  {
+    unsigned int            digit = (unsigned int)(c - '0');
+
+    if(number > (UINT64_MAX - digit) / 10)
+      overflow = TRUE;
+    else
+      number = number * 10 + digit;
+
+    if(feof(fp))
+    {
+      bug("%s: EOF encountered on read.\r\n", __FUNCTION__);
+      if(fBootDb)
+        exit(1);
+      return number;
+    }
+    c = getc(fp);
+  }
+
+  if(overflow)
+  {
+    bug("%s: value overflow, saturating to UINT64_MAX\r\n", __FUNCTION__);
+    number = UINT64_MAX;
+  }
+
+  if(sign)
+  {
+    bug("%s: negative value is invalid for an unsigned mask, using 0\r\n", __FUNCTION__);
+    number = 0;
+  }
+
+  if(c == '|')
+  {
+    uint64_t                more = fread_uint64(fp);
+
+    if(number > UINT64_MAX - more)
+    {
+      bug("%s: value overflow while combining, saturating to UINT64_MAX\r\n", __FUNCTION__);
+      number = UINT64_MAX;
+    }
+    else
+      number += more;
+  }
   else if(c != ' ')
     ungetc(c, fp);
 

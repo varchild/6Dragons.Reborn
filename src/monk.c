@@ -1053,13 +1053,13 @@ void do_disguise(CHAR_DATA *ch, char *argument)
       /*
        * Check all classes 
        */
-      if(morph->Class != 0 && !IS_SET(morph->Class, ch->Class))
+      if(morph->Class != 0 && !IS_SET(morph->Class, BIT64(ch->Class)))
 
         continue;
       /*
        * Check race 
        */
-      if(morph->race != 0 && !IS_SET(morph->race, ch->race))
+      if(morph->race != 0 && IS_SET(morph->race, BIT64(ch->race)))
         continue;
       mcnt++;
       pager_printf_color(ch, "&C%-15.15s &W:&w%-30.30s &C%-3d&w\r\n", morph->key_words, morph->short_desc, morph->level);
@@ -1093,12 +1093,12 @@ void do_disguise(CHAR_DATA *ch, char *argument)
       /*
        * Check all classes 
        */
-      if(morph->Class != 0 && !IS_SET(morph->Class, ch->Class))
+      if(morph->Class != 0 && !IS_SET(morph->Class, BIT64(ch->Class)))
         continue;
       /*
        * Check race 
        */
-      if(morph->race != 0 && !IS_SET(morph->race, ch->race))
+      if(morph->race != 0 && IS_SET(morph->race, BIT64(ch->race)))
         continue;
       if(!nifty_is_name(arg, morph->key_words))
         continue;

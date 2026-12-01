@@ -128,9 +128,9 @@ void fread_ban(FILE * fp, int type)
    */
 
   if(type == BAN_CLASS)
-    for(i = 0; i < MAX_CLASS; i++)
+    for(i = 0; i < MAX_PC_CLASS; i++)
     {
-      if(!str_cmp(class_table[i]->who_name, pban->name))
+      if(class_table[i] && VLD_STR(class_table[i]->who_name) && !str_cmp(class_table[i]->who_name, pban->name))
       {
         fMatch = TRUE;
         break;
@@ -818,12 +818,12 @@ int add_ban(CHAR_DATA *ch, char *arg1, char *arg2, int btime, int type)
             value = atoi(arg);
           else
           {
-            for(i = 0; i < MAX_CLASS; i++)
-              if(!str_cmp(class_table[i]->who_name, arg))
+            for(i = 0; i < MAX_PC_CLASS; i++)
+              if(class_table[i] && VLD_STR(class_table[i]->who_name) && !str_cmp(class_table[i]->who_name, arg))
                 break;
             value = i;
           }
-          if(value < 0 || value >= MAX_CLASS)
+          if(value < 0 || value >= MAX_PC_CLASS)
           {
             send_to_char("Unknown class.\r\n", ch);
             return 0;

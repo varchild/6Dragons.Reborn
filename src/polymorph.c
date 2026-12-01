@@ -4,7 +4,7 @@
  * - Merc  2.1  Copyright 1992, 1993 by Michael Chastain, Michael Quan,    *
  *   and Mitchell Tse.                                                     *
  * - DikuMud    Copyright 1990, 1991 by Sebastian Hammer, Michael Seifert, *
- *   Hans-Henrik Stærfeldt, Tom Madsen, and Katja Nyboe.                   *
+ *   Hans-Henrik Stï¿½rfeldt, Tom Madsen, and Katja Nyboe.                   *
  ***************************************************************************
  * - Polymorph module by Shaddai                                           *
  ***************************************************************************/
@@ -889,7 +889,7 @@ void do_morphset(CHAR_DATA *ch, char *argument)
       ch_printf(ch, "Class range is 0 to %d.\n", MAX_PC_CLASS);
       return;
     }
-    TOGGLE_BIT(morph->Class, (1 << value));
+    TOGGLE_BIT(morph->Class, BIT64(value));
   }
   else if(!str_cmp(arg2, "race"))
   {
@@ -907,7 +907,7 @@ void do_morphset(CHAR_DATA *ch, char *argument)
       ch_printf(ch, "Race range is 0 to %d.\n", MAX_PC_RACE - 1);
       return;
     }
-    TOGGLE_BIT(morph->race, (1 << value));
+    TOGGLE_BIT(morph->race, BIT64(value));
   }
   else if(ch->substate == SUB_REPEATCMD)
   {
@@ -1051,32 +1051,37 @@ ext_flag_string(&morph->no_affected_by2, a2_flags) : "Nothing"); */
   return;
 }
 
-char                   *class_string(int bitvector)
+char                   *class_string(uint64_t bitvector)
 {
   static char             buf[MSL];
   int                     x;
 
   buf[0] = '\0';
   for(x = 0; x < MAX_PC_CLASS; x++)
-    if(IS_SET(bitvector, 1 << x))
+    if(IS_SET(bitvector, BIT64(x)))
     {
-      mudstrlcat(buf, class_table[x]->who_name, MSL);
-      mudstrlcat(buf, " ", MSL);
+      if(class_table[x] && VLD_STR(class_table[x]->who_name))
+      {
+        mudstrlcat(buf, class_table[x]->who_name, MSL);
+        mudstrlcat(buf, " ", MSL);
+      }
     }
   if((x = strlen(buf)) > 0)
     buf[--x] = '\0';
   return buf;
 }
 
-char                   *race_string(int bitvector)
+char                   *race_string(uint64_t bitvector)
 {
   static char             buf[MSL];
   int                     x;
 
   buf[0] = '\0';
   for(x = 0; x < MAX_PC_RACE; x++)
-    if(IS_SET(bitvector, 1 << x))
+    if(IS_SET(bitvector, BIT64(x)))
     {
+      if(!race_table[x] || !VLD_STR(race_table[x]->race_name))
+        continue;
       mudstrlcat(buf, race_table[x]->race_name, MSL);
       mudstrlcat(buf, " ", MSL);
     }
@@ -1273,9 +1278,9 @@ bool can_morph(CHAR_DATA *ch, MORPH_DATA * morph, bool is_cast)
     return FALSE;
   if(morph->sex != -1 && morph->sex != ch->sex)
     return FALSE;
-  if(morph->Class != 0 && !IS_SET(morph->Class, (1 << ch->Class)))
+  if(morph->Class != 0 && !IS_SET(morph->Class, BIT64(ch->Class)))
     return FALSE;
-  if(morph->race != 0 && IS_SET(morph->race, (1 << ch->race)))
+  if(morph->race != 0 && IS_SET(morph->race, BIT64(ch->race)))
     return FALSE;
   if(morph->timeto != -1 && morph->timefrom != -1)
   {
@@ -1700,7 +1705,7 @@ MORPH_DATA             *fread_morph(FILE * fp)
             for(i = 0; i < MAX_PC_CLASS; i++)
               if(class_table[i] && VLD_STR(class_table[i]->who_name) && !str_cmp(temp, class_table[i]->who_name))
               {
-                SET_BIT(morph->Class, (1 << i));
+                SET_BIT(morph->Class, BIT64(i));
                 break;
               }
           }
@@ -1792,7 +1797,7 @@ MORPH_DATA             *fread_morph(FILE * fp)
             for(i = 0; i < MAX_PC_RACE; i++)
               if(VLD_STR(race_table[i]->race_name) && !str_cmp(temp, race_table[i]->race_name))
               {
-                SET_BIT(morph->race, (1 << i));
+                SET_BIT(morph->race, BIT64(i));
                 break;
               }
           }

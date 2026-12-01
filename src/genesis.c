@@ -130,7 +130,7 @@ char                   *all_classes(DESCRIPTOR_DATA *d)
 
   for(iClass = 0; iClass < MAX_PC_CLASS; iClass++)
   {
-    if(class_table[iClass] && VLD_STR(class_table[iClass]->who_name) && !IS_SET(class_table[iClass]->race_restriction, 1 << d->character->race) && class_table[iClass]->starting)
+    if(class_table[iClass] && VLD_STR(class_table[iClass]->who_name) && !IS_SET(class_table[iClass]->race_restriction, BIT64(d->character->race)) && class_table[iClass]->starting)
     {
       if(!fclass)
       {
@@ -477,7 +477,7 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
       {
         for(iClass = 0; iClass < MAX_PC_CLASS; iClass++)
         {
-          if(class_table[iClass] && VLD_STR(class_table[iClass]->who_name) && !IS_SET(class_table[iClass]->race_restriction, 1 << d->character->race) && class_table[iClass]->starting)
+          if(class_table[iClass] && VLD_STR(class_table[iClass]->who_name) && !IS_SET(class_table[iClass]->race_restriction, BIT64(d->character->race)) && class_table[iClass]->starting)
           {
             if(toupper(argument[0]) == toupper(class_table[iClass]->who_name[0])
                && !str_prefix(argument, class_table[iClass]->who_name) || !str_cmp(argument, "multiclass") || !str_cmp(argument, "classes") || !str_cmp(argument, "multiclass race"))
@@ -498,7 +498,7 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
         if(class_table[iClass] && VLD_STR(class_table[iClass]->who_name) && class_table[iClass]->starting)
         {
           if(toupper(arg[0]) == toupper(class_table[iClass]->who_name[0])
-             && !str_prefix(arg, class_table[iClass]->who_name) && !IS_SET(class_table[iClass]->race_restriction, 1 << d->character->race) && str_cmp(class_table[iClass]->who_name, "Ancient"))
+             && !str_prefix(arg, class_table[iClass]->who_name) && !IS_SET(class_table[iClass]->race_restriction, BIT64(d->character->race)) && str_cmp(class_table[iClass]->who_name, "Ancient"))
           {
             ch->Class = iClass;
             break;
@@ -522,7 +522,7 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
       }
       if(iClass == MAX_PC_CLASS || !class_table[iClass]
          || !class_table[iClass]->starting || !VLD_STR(class_table[iClass]->who_name)
-         || IS_SET(class_table[iClass]->race_restriction, 1 << ch->race) || !str_cmp(class_table[iClass]->who_name, "unused") || !str_cmp(class_table[iClass]->who_name, "Ancient"))
+         || IS_SET(class_table[iClass]->race_restriction, BIT64(ch->race)) || !str_cmp(class_table[iClass]->who_name, "unused") || !str_cmp(class_table[iClass]->who_name, "Ancient"))
       {
         write_to_buffer(d, "That's not a class.\r\nWhat IS your class? [ ", 0);
         write_to_buffer(d, all_classes(d), 0);
@@ -562,7 +562,7 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
           {
             if(d->character && !can_use_class_multi(d->character, iClass, TRUE))
               continue;
-            if(class_table[iClass] && VLD_STR(class_table[iClass]->who_name) && !IS_SET(class_table[iClass]->race_restriction, 1 << ch->race) && class_table[iClass]->starting && iClass != ch->Class)
+            if(class_table[iClass] && VLD_STR(class_table[iClass]->who_name) && !IS_SET(class_table[iClass]->race_restriction, BIT64(ch->race)) && class_table[iClass]->starting && iClass != ch->Class)
             {
               if(!fclass)
                 mudstrlcat(buf, " ", MSL);
@@ -665,7 +665,7 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
       }
       if(iClass == MAX_PC_CLASS || !class_table[iClass]
          || !class_table[iClass]->starting || !VLD_STR(class_table[iClass]->who_name)
-         || IS_SET(class_table[iClass]->race_restriction, 1 << ch->race) || !str_cmp(class_table[iClass]->who_name, "unused") || !str_cmp(class_table[iClass]->who_name, "Ancient"))
+         || IS_SET(class_table[iClass]->race_restriction, BIT64(ch->race)) || !str_cmp(class_table[iClass]->who_name, "unused") || !str_cmp(class_table[iClass]->who_name, "Ancient"))
       {
         write_to_buffer(d, "That's not a class.\r\nWhat IS your class? ", 0);
         return;
@@ -699,7 +699,7 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
 
             if(class_table[iClass]
                && VLD_STR(class_table[iClass]->who_name)
-               && !IS_SET(class_table[iClass]->race_restriction, 1 << ch->race)
+               && !IS_SET(class_table[iClass]->race_restriction, BIT64(ch->race))
                && str_cmp(class_table[iClass]->who_name, "Ancient") && class_table[iClass]->starting && iClass != ch->Class && iClass != ch->secondclass)
             {
               if(!fclass)
@@ -797,7 +797,7 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
       }
       if(iClass == MAX_PC_CLASS || !class_table[iClass]
          || !class_table[iClass]->starting || !VLD_STR(class_table[iClass]->who_name)
-         || IS_SET(class_table[iClass]->race_restriction, 1 << ch->race) || !str_cmp(class_table[iClass]->who_name, "unused") || !str_cmp(class_table[iClass]->who_name, "Ancient"))
+         || IS_SET(class_table[iClass]->race_restriction, BIT64(ch->race)) || !str_cmp(class_table[iClass]->who_name, "unused") || !str_cmp(class_table[iClass]->who_name, "Ancient"))
       {
         write_to_buffer(d, "That's not a class.\r\nWhat IS your class? ", 0);
         return;
@@ -818,8 +818,8 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
         return;
 
       /*
-       * if (!IS_SET(class_table[iClass]->combo_restriction, 1 << ch->class) ||
-       * !IS_SET(class_table[iClass]->combo_restriction, 1 << ch->secondclass)) {
+       * if (!IS_SET(class_table[iClass]->combo_restriction, BIT64(ch->class)) ||
+       * !IS_SET(class_table[iClass]->combo_restriction, BIT64(ch->secondclass)) {
        * write_to_buffer(d, "You can't combine this class with your current
        * classes.\r\n", 0); return; } 
        */

@@ -4918,7 +4918,7 @@ void i3_savehelps( void )
         fprintf( fp, "%s", "#HELP\n" );
         fprintf( fp, "Name %s\n", help->name );
         fprintf( fp, "Perm %s\n", perm_names[help->level] );
-        fprintf( fp, "Text %s¢\n", help->text );
+        fprintf( fp, "Text %sï¿½\n", help->text );
         fprintf( fp, "%s", "End\n\n" );
     }
     fprintf( fp, "%s", "#END\n" );
@@ -4974,7 +4974,7 @@ void I3_readhelp( I3_HELP_DATA * help, FILE * fp )
                 if ( !strcasecmp( word, "Text" ) ) {
                     int                     num = 0;
 
-                    while ( ( hbuf[num] = fgetc( fp ) ) != EOF && hbuf[num] != '¢'
+                    while ( ( hbuf[num] = fgetc( fp ) ) != EOF && hbuf[num] != 'ï¿½'
                             && num < ( LGST - 2 ) )
                         num++;
                     hbuf[num] = '\0';
@@ -6854,7 +6854,17 @@ void i3_loop( void )
     }
 
     if ( FD_ISSET( I3_socket, &in_set ) ) {
-        space_left = IPS - 4 - ( ( size_t ) I3_input_pointer - ( size_t ) I3_input_buffer );
+        /*
+         * I3_input_pointer is an integer offset into I3_input_buffer, not an
+         * address. Reject negative or exhausted offsets before computing the
+         * remaining space so we never call read() with an invalid size.
+         */
+        if ( I3_input_pointer < 0 || I3_input_pointer >= IPS - 4 ) {
+            i3_log( "%s", "Input buffer exhausted, closing I3 connection." );
+            i3_close_connection( TRUE );
+            return;
+        }
+        space_left = IPS - 4 - ( size_t ) I3_input_pointer;
         ret = read( I3_socket, I3_input_buffer + I3_input_pointer, space_left );
         if ( !ret || ( ret < 0 && errno != EAGAIN && errno != EWOULDBLOCK ) ) {
             FD_CLR( I3_socket, &out_set );
@@ -9183,7 +9193,7 @@ char                   *i3_find_social( CHAR_DATA *ch, char *sname, char *person
     return socname;
 }
 
-/* Revised 10/10/03 by Xorith: Recognize the need to capitalize for a new sentence. */
+/* Revised 10/10/03 by Xorith: Recognize the need to capitalize for a newï¿½sentence. */
 char                   *i3act_string( const char *format, CHAR_DATA *ch, CHAR_DATA *vic )
 {
     static const char      *he_she[] = { "it", "he", "she" };

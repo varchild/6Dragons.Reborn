@@ -91,8 +91,12 @@ void write_class_list(void)
     return;
   }
   for(i = 0; i < MAX_PC_CLASS; i++)
+  {
+    if(!class_table[i] || !VLD_STR(class_table[i]->filename))
+      continue;
 //    fprintf(fpList, "%s%s.class\n", CLASSDIR, class_table[i]->filename);  Volk - bugging the file LOLOL
     fprintf(fpList, "%s.class\n", class_table[i]->filename);
+  }
   fprintf(fpList, "$\n");
   FileClose(fpList);
 }
@@ -120,12 +124,12 @@ void do_setclass(CHAR_DATA *ch, char *argument)
     send_to_char("  race starting reclass1 reclass2 reclass3\r\n", ch);
     return;
   }
-  if(is_number(arg1) && (cl = atoi(arg1)) >= 0 && cl < MAX_CLASS)
+  if(is_number(arg1) && (cl = atoi(arg1)) >= 0 && cl < MAX_PC_CLASS)
     Class = class_table[cl];
   else
   {
     Class = NULL;
-    for(cl = 0; cl < MAX_CLASS && class_table[cl]; cl++)
+    for(cl = 0; cl < MAX_PC_CLASS && class_table[cl]; cl++)
     {
       if(!class_table[cl]->who_name)
         continue;
@@ -224,13 +228,13 @@ void do_setclass(CHAR_DATA *ch, char *argument)
 
   if(!str_cmp(arg2, "nocombo"))
   {
-    for(i = 0; i < MAX_CLASS; i++)
+    for(i = 0; i < MAX_PC_CLASS; i++)
     {
       if(class_table[i] && VLD_STR(class_table[i]->who_name))
       {
         if(!str_cmp(argument, class_table[i]->who_name))
         {
-          TOGGLE_BIT(Class->combo_restriction, 1 << i);
+          TOGGLE_BIT(Class->combo_restriction, BIT64(i));
           send_to_char("Done!\r\n", ch);
           send_to_char("Note this still isnt complete, as far as the nanny function is concerned!\r\n", ch);
           return;
@@ -245,7 +249,7 @@ void do_setclass(CHAR_DATA *ch, char *argument)
     {
       if(!str_cmp(argument, race_table[i]->race_name))
       {
-        TOGGLE_BIT(Class->race_restriction, 1 << i);  /* k, that's boggling */
+        TOGGLE_BIT(Class->race_restriction, BIT64(i));  /* k, that's boggling */
         send_to_char("Done.\r\n", ch);
         return;
       }
@@ -257,7 +261,7 @@ void do_setclass(CHAR_DATA *ch, char *argument)
   if(!str_cmp(arg2, "reclass1"))
   {
     Class->reclass1 = 0;
-    for(i = 0; i < MAX_CLASS; i++)
+    for(i = 0; i < MAX_PC_CLASS; i++)
     {
       if(class_table[i] && VLD_STR(class_table[i]->who_name))
       {
@@ -276,7 +280,7 @@ void do_setclass(CHAR_DATA *ch, char *argument)
   if(!str_cmp(arg2, "reclass2"))
   {
     Class->reclass2 = 0;
-    for(i = 0; i < MAX_CLASS; i++)
+    for(i = 0; i < MAX_PC_CLASS; i++)
     {
       if(class_table[i] && VLD_STR(class_table[i]->who_name))
       {
@@ -295,7 +299,7 @@ void do_setclass(CHAR_DATA *ch, char *argument)
   if(!str_cmp(arg2, "reclass3"))
   {
     Class->reclass3 = 0;
-    for(i = 0; i < MAX_CLASS; i++)
+    for(i = 0; i < MAX_PC_CLASS; i++)
     {
       if(class_table[i] && VLD_STR(class_table[i]->who_name))
       {
@@ -492,13 +496,13 @@ void do_showclass(CHAR_DATA *ch, char *argument)
     send_to_char("Syntax: showclass <class> [level range]\r\n", ch);
     return;
   }
-  if(is_number(arg1) && (cl = atoi(arg1)) >= 0 && cl < MAX_CLASS)
+  if(is_number(arg1) && (cl = atoi(arg1)) >= 0 && cl < MAX_PC_CLASS)
     Class = class_table[cl];
   else
   {
     Class = NULL;
-    for(cl = 0; cl < MAX_CLASS && class_table[cl]; cl++)
-      if(!str_cmp(class_table[cl]->who_name, arg1))
+    for(cl = 0; cl < MAX_PC_CLASS && class_table[cl]; cl++)
+      if(class_table[cl] && !str_cmp(class_table[cl]->who_name, arg1))
       {
         Class = class_table[cl];
         break;
@@ -518,7 +522,7 @@ void do_showclass(CHAR_DATA *ch, char *argument)
   send_to_pager("&wDisallowed Races:&W\r\n", ch);
   for(i = 0; i < MAX_RACE; i++)
   {
-    if(IS_SET(Class->race_restriction, 1 << i))
+    if(IS_SET(Class->race_restriction, BIT64(i)))
     {
       ct++;
       pager_printf(ch, "%10s ", race_table[i]->race_name);
@@ -532,7 +536,7 @@ void do_showclass(CHAR_DATA *ch, char *argument)
   send_to_pager("&wAllowed Races:&W\r\n", ch);
   for(i = 0; i < MAX_RACE; i++)
   {
-    if(!IS_SET(Class->race_restriction, 1 << i))
+    if(!IS_SET(Class->race_restriction, BIT64(i)))
     {
       ct++;
       pager_printf(ch, "%10s ", race_table[i]->race_name);
@@ -677,6 +681,17 @@ bool load_class_file(const char *fname)
             }
             if(!Class->filename)
               Class->filename = STRALLOC(Class->who_name);
+            if(class_table[cl] != NULL)
+            {
+              bug("Load_class_file: duplicate class ID %d for %s; rejecting %s", cl,
+                  VLD_STR(class_table[cl]->who_name) ? class_table[cl]->who_name : "unknown", fname);
+              if(VLD_STR(Class->who_name))
+                STRFREE(Class->who_name);
+              if(VLD_STR(Class->filename))
+                STRFREE(Class->filename);
+              DISPOSE(Class);
+              return FALSE;
+            }
             class_table[cl] = Class;
             return TRUE;
           }
@@ -696,11 +711,11 @@ bool load_class_file(const char *fname)
 
         break;
       case 'N':
-        KEY("Nocombo", Class->combo_restriction, fread_number(fp));
+        KEY("Nocombo", Class->combo_restriction, fread_uint64(fp));
         KEY("Name", Class->who_name, fread_string(fp));
         break;
       case 'R':
-        KEY("Races", Class->race_restriction, fread_number(fp));
+        KEY("Races", Class->race_restriction, fread_uint64(fp));
         if(!str_cmp(word, "Reclass"))
         {
           Class->reclass1 = fread_number(fp);
@@ -804,9 +819,15 @@ void write_class_file(int cl)
 {
   FILE                   *fpout;
   char                    filename[MIL];
-  struct class_type      *Class = class_table[cl];
+  struct class_type      *Class;
   int                     x, y;
 
+  if(cl < 0 || cl >= MAX_CLASS || !class_table[cl] || !VLD_STR(class_table[cl]->filename))
+  {
+    bug("%s: refusing to write invalid or blank class slot %d", __FUNCTION__, cl);
+    return;
+  }
+  Class = class_table[cl];
   snprintf(filename, MIL, "%s%s.class", CLASSDIR, Class->filename);
   if((fpout = FileOpen(filename, "w")) == NULL)
   {
@@ -822,8 +843,8 @@ void write_class_file(int cl)
   fprintf(fpout, "AttrPrime      %d\n", Class->attr_prime);
   fprintf(fpout, "AttrSecond     %d\n", Class->attr_second);
   fprintf(fpout, "AttrDeficient  %d\n", Class->attr_deficient);
-  fprintf(fpout, "Races          %d\n", Class->race_restriction);
-  fprintf(fpout, "Nocombo        %d\n", Class->combo_restriction);
+  fprintf(fpout, "Races          %" PRIu64 "\n", Class->race_restriction);
+  fprintf(fpout, "Nocombo        %" PRIu64 "\n", Class->combo_restriction);
   fprintf(fpout, "Reclass        %d %d %d\n", Class->reclass1, Class->reclass2, Class->reclass3);
   fprintf(fpout, "Skilladept     %d\n", Class->skill_adept);
   fprintf(fpout, "Thac0          %d\n", Class->thac0_00);
@@ -857,7 +878,8 @@ void save_classes()
   int                     x;
 
   for(x = 0; x < MAX_PC_CLASS; x++)
-    write_class_file(x);
+    if(class_table[x] && VLD_STR(class_table[x]->filename))
+      write_class_file(x);
 }
 
 void do_trades(CHAR_DATA *ch, char *argument)

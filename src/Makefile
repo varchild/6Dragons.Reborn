@@ -74,7 +74,7 @@ C_FILES = act_comm.c      act_info.c       act_move.c     act_obj.c    act_wiz.c
           fight.c         filer.c          ftag.c         genesis.c    handler.c    hint.c      hometowns.c  house.c \
           interp.c        landmark.c       magic.c        mccp.c       memory.c     misc.c  \
           monk.c          mssp.c           mud_comm.c     mud_prog.c   multi.c      pets.c      new_auth.c  news.c \
-          player.c        polymorph.c      portalstone.c  quests.c     races.c     renumber.c  reset.c run.c \
+          player.c        polymorph.c      portalstone.c  quests.c     races.c     registry.c  renumber.c  reset.c run.c \
           save.c          ships.c          shops.c          sha256.c     skills.c     smell.c      special.c   status.c   symref.c \
           teacher.c       track.c          transfer.c       update.c       variables.c  \
           tables.c        weather.c        web_bridge.c    whereis.c      whois.c      wild_comm.c  wild_mobs.c      
