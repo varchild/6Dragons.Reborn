@@ -46,6 +46,7 @@
  */
 
 #include <stdlib.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdarg.h>
 #include <string.h>
@@ -4561,9 +4562,9 @@ void I3_parse_packet( void )
  */
 void I3_read_packet( void )
 {
-    long                    size;
+    uint32_t                size;
 
-    memmove( &size, I3_input_buffer, 4 );
+    memcpy( &size, I3_input_buffer, sizeof(size) );
     size = ntohl( size );
 
     memmove( I3_currentpacket, I3_input_buffer + 4, size );
@@ -6752,7 +6753,7 @@ void i3_loop( void )
 {
     ROUTER_DATA            *router;
     int                     ret;
-    long                    size;
+    uint32_t                size;
     fd_set                  in_set,
                             out_set,
                             exc_set;
@@ -6859,12 +6860,12 @@ void i3_loop( void )
          * address. Reject negative or exhausted offsets before computing the
          * remaining space so we never call read() with an invalid size.
          */
-        if ( I3_input_pointer < 0 || I3_input_pointer >= IPS - 4 ) {
+        if ( I3_input_pointer < 0 || I3_input_pointer >= IPS ) {
             i3_log( "%s", "Input buffer exhausted, closing I3 connection." );
             i3_close_connection( TRUE );
             return;
         }
-        space_left = IPS - 4 - ( size_t ) I3_input_pointer;
+        space_left = IPS - ( size_t ) I3_input_pointer;
         ret = read( I3_socket, I3_input_buffer + I3_input_pointer, space_left );
         if ( !ret || ( ret < 0 && errno != EAGAIN && errno != EWOULDBLOCK ) ) {
             FD_CLR( I3_socket, &out_set );
@@ -6877,21 +6878,35 @@ void i3_loop( void )
         }
         if ( ret < 0 )                                 /* EAGAIN */
             return;
-        if ( ( size_t ) ret == space_left )
-            i3_log( "%s", "String overflow in I3 socket read!" );
-
         I3_input_pointer += ret;
         bytes_received += ret;
         if ( packetdebug )
             i3_log( "Bytes received: %d", ret );
     }
 
-    memcpy( &size, I3_input_buffer, 4 );
-    size = ntohl( size );
+    /*
+     * Drain every complete packet already buffered. The four-byte network
+     * header is an unsigned 32-bit length, and the payload must fit in the
+     * packet buffer with room for its terminating NUL.
+     */
+    while ( I3_input_pointer >= 4 ) {
+        memcpy( &size, I3_input_buffer, sizeof(size) );
+        size = ntohl( size );
 
-    if ( size <= I3_input_pointer - 4 ) {
+        if ( size == 0 || size > IPS - 4 ) {
+            i3_log( "Invalid I3 packet length: %u", (unsigned int) size );
+            i3_close_connection( TRUE );
+            return;
+        }
+
+        if ( ( size_t ) size > ( size_t ) I3_input_pointer - 4 )
+            break;  /* Valid header, but the complete packet has not arrived. */
+
         I3_read_packet(  );
         I3_parse_packet(  );
+
+        if ( !i3_is_connected(  ) )
+            return;
     }
     return;
 }
