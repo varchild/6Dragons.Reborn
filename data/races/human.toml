@@ -1,0 +1,24 @@
+id = "human"
+name = "Human"
+description = "Versatile and adaptable, humans are the most common race."
+str_mod = 0
+int_mod = 0
+wis_mod = 0
+dex_mod = 0
+con_mod = 0
+cha_mod = 0
+lck_mod = 0
+hit_bonus = 0
+mana_bonus = 0
+resist = 0
+suscept = 0
+language = 1
+alignment = 0
+min_align = -1000
+max_align = 1000
+exp_multiplier = 100
+advanced = false
+
+grants = [
+  { skill_id = "common", level = 1, max_proficiency = 100, source_type = 0, source_id = "human" }
+]

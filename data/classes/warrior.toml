@@ -1,0 +1,30 @@
+id = "warrior"
+name = "Warrior"
+description = "Master of arms and armor"
+class_category = "PLAYER"
+attr_prime = "str"
+attr_second = "con"
+attr_deficient = "int"
+thac0_00 = 18
+thac0_32 = 6
+hp_min = 87
+hp_max = 102
+mana_min = 1
+mana_max = 5
+move_min = 50
+move_max = 80
+exp_base = 1500
+craft_base = 0
+skill_adept_default = 90
+starting = true
+
+grants = [
+  { skill_id = "bash", level = 1, max_proficiency = 95, source_type = 1, source_id = "warrior" },
+  { skill_id = "parry", level = 3, max_proficiency = 85, source_type = 1, source_id = "warrior" },
+  { skill_id = "second_attack", level = 10, max_proficiency = 95, source_type = 1, source_id = "warrior" },
+  { skill_id = "third_attack", level = 25, max_proficiency = 95, source_type = 1, source_id = "warrior" },
+  { skill_id = "dodge", level = 2, max_proficiency = 95, source_type = 1, source_id = "warrior" },
+  { skill_id = "kick", level = 10, max_proficiency = 95, source_type = 1, source_id = "warrior" },
+  { skill_id = "disarm", level = 7, max_proficiency = 85, source_type = 1, source_id = "warrior" },
+  { skill_id = "enhanced_damage", level = 15, max_proficiency = 75, source_type = 1, source_id = "warrior" }
+]
