@@ -3786,8 +3786,8 @@ End
 ChanName   ds_test
 ChanMud    Your Muds Namejava -classpath .:./lib/js.jar:./lib/jzlib.jar -Xmx85m com.planet_ink.coffee_mud.application.MUD Your Muds Name
 ChanLocal  (null)
-ChanLayM   (null)
-ChanLayE   (null)
+ChanLayM   &R[&W%s&R] &C%s@%s: &c%s
+ChanLayE   &R[&W%s&R] &c%s
 ChanLevel  0
 ChanStatus 0
 ChanFlags  0
@@ -3797,8 +3797,8 @@ End
 ChanName   foofoobarbar
 ChanMud    Ulario
 ChanLocal  (null)
-ChanLayM   (null)
-ChanLayE   (null)
+ChanLayM   &R[&W%s&R] &C%s@%s: &c%s
+ChanLayE   &R[&W%s&R] &c%s
 ChanLevel  0
 ChanStatus 0
 ChanFlags  0
@@ -3808,8 +3808,8 @@ End
 ChanName   日本語
 ChanMud    WileyMUD
 ChanLocal  (null)
-ChanLayM   (null)
-ChanLayE   (null)
+ChanLayM   &R[&W%s&R] &C%s@%s: &c%s
+ChanLayE   &R[&W%s&R] &c%s
 ChanLevel  0
 ChanStatus 0
 ChanFlags  0
@@ -3819,8 +3819,8 @@ End
 ChanName   socks
 ChanMud    TimMUD
 ChanLocal  (null)
-ChanLayM   (null)
-ChanLayE   (null)
+ChanLayM   &R[&W%s&R] &C%s@%s: &c%s
+ChanLayE   &R[&W%s&R] &c%s
 ChanLevel  0
 ChanStatus 0
 ChanFlags  0
@@ -3830,8 +3830,8 @@ End
 ChanName   intermud
 ChanMud    CUMdev
 ChanLocal  (null)
-ChanLayM   (null)
-ChanLayE   (null)
+ChanLayM   &R[&W%s&R] &C%s@%s: &c%s
+ChanLayE   &R[&W%s&R] &c%s
 ChanLevel  0
 ChanStatus 0
 ChanFlags  0
@@ -3841,8 +3841,8 @@ End
 ChanName   code
 ChanMud    TMI-2f
 ChanLocal  (null)
-ChanLayM   (null)
-ChanLayE   (null)
+ChanLayM   &R[&W%s&R] &C%s@%s: &c%s
+ChanLayE   &R[&W%s&R] &c%s
 ChanLevel  0
 ChanStatus 0
 ChanFlags  0
@@ -3852,8 +3852,8 @@ End
 ChanName   fartface
 ChanMud    Ulario
 ChanLocal  (null)
-ChanLayM   (null)
-ChanLayE   (null)
+ChanLayM   &R[&W%s&R] &C%s@%s: &c%s
+ChanLayE   &R[&W%s&R] &c%s
 ChanLevel  0
 ChanStatus 0
 ChanFlags  0
@@ -3863,8 +3863,8 @@ End
 ChanName   fungusface
 ChanMud    Ulario
 ChanLocal  (null)
-ChanLayM   (null)
-ChanLayE   (null)
+ChanLayM   &R[&W%s&R] &C%s@%s: &c%s
+ChanLayE   &R[&W%s&R] &c%s
 ChanLevel  0
 ChanStatus 0
 ChanFlags  0
@@ -3874,8 +3874,8 @@ End
 ChanName   wonder
 ChanMud    md20
 ChanLocal  (null)
-ChanLayM   (null)
-ChanLayE   (null)
+ChanLayM   &R[&W%s&R] &C%s@%s: &c%s
+ChanLayE   &R[&W%s&R] &c%s
 ChanLevel  0
 ChanStatus 0
 ChanFlags  0
@@ -3885,8 +3885,8 @@ End
 ChanName   ???
 ChanMud    Wk-CoffeeMud-Dev
 ChanLocal  (null)
-ChanLayM   (null)
-ChanLayE   (null)
+ChanLayM   &R[&W%s&R] &C%s@%s: &c%s
+ChanLayE   &R[&W%s&R] &c%s
 ChanLevel  0
 ChanStatus 0
 ChanFlags  0
@@ -3896,8 +3896,8 @@ End
 ChanName   diku
 ChanMud    Realm of Shadows
 ChanLocal  (null)
-ChanLayM   (null)
-ChanLayE   (null)
+ChanLayM   &R[&W%s&R] &C%s@%s: &c%s
+ChanLayE   &R[&W%s&R] &c%s
 ChanLevel  0
 ChanStatus 0
 ChanFlags  0
@@ -3907,8 +3907,8 @@ End
 ChanName   Discworld
 ChanMud    GuardianMUD
 ChanLocal  (null)
-ChanLayM   (null)
-ChanLayE   (null)
+ChanLayM   &R[&W%s&R] &C%s@%s: &c%s
+ChanLayE   &R[&W%s&R] &c%s
 ChanLevel  0
 ChanStatus 0
 ChanFlags  0
@@ -3918,8 +3918,8 @@ End
 ChanName   generalchat
 ChanMud    Realm of Shadows
 ChanLocal  (null)
-ChanLayM   (null)
-ChanLayE   (null)
+ChanLayM   &R[&W%s&R] &C%s@%s: &c%s
+ChanLayE   &R[&W%s&R] &c%s
 ChanLevel  0
 ChanStatus 0
 ChanFlags  0
@@ -3929,8 +3929,8 @@ End
 ChanName   corinium
 ChanMud    Corinium
 ChanLocal  (null)
-ChanLayM   (null)
-ChanLayE   (null)
+ChanLayM   &R[&W%s&R] &C%s@%s: &c%s
+ChanLayE   &R[&W%s&R] &c%s
 ChanLevel  0
 ChanStatus 0
 ChanFlags  0
@@ -3940,8 +3940,8 @@ End
 ChanName   gossip_nopolitcs
 ChanMud    Realm of Shadows
 ChanLocal  (null)
-ChanLayM   (null)
-ChanLayE   (null)
+ChanLayM   &R[&W%s&R] &C%s@%s: &c%s
+ChanLayE   &R[&W%s&R] &c%s
 ChanLevel  0
 ChanStatus 0
 ChanFlags  0
@@ -3951,8 +3951,8 @@ End
 ChanName   eotwtest
 ChanMud    EotW
 ChanLocal  (null)
-ChanLayM   (null)
-ChanLayE   (null)
+ChanLayM   &R[&W%s&R] &C%s@%s: &c%s
+ChanLayE   &R[&W%s&R] &c%s
 ChanLevel  0
 ChanStatus 0
 ChanFlags  0
@@ -3962,8 +3962,8 @@ End
 ChanName   chat
 ChanMud    Unnamed_CoffeeMUD#64870115
 ChanLocal  (null)
-ChanLayM   (null)
-ChanLayE   (null)
+ChanLayM   &R[&W%s&R] &C%s@%s: &c%s
+ChanLayE   &R[&W%s&R] &c%s
 ChanLevel  0
 ChanStatus 0
 ChanFlags  0
@@ -3973,8 +3973,8 @@ End
 ChanName   bot
 ChanMud    WileyMUD
 ChanLocal  (null)
-ChanLayM   (null)
-ChanLayE   (null)
+ChanLayM   &R[&W%s&R] &C%s@%s: &c%s
+ChanLayE   &R[&W%s&R] &c%s
 ChanLevel  0
 ChanStatus 0
 ChanFlags  0
@@ -3984,8 +3984,8 @@ End
 ChanName   gchat
 ChanMud    Morthavia
 ChanLocal  (null)
-ChanLayM   (null)
-ChanLayE   (null)
+ChanLayM   &R[&W%s&R] &C%s@%s: &c%s
+ChanLayE   &R[&W%s&R] &c%s
 ChanLevel  0
 ChanStatus 0
 ChanFlags  0
@@ -3995,8 +3995,8 @@ End
 ChanName   i3_eotwtest
 ChanMud    EotW
 ChanLocal  (null)
-ChanLayM   (null)
-ChanLayE   (null)
+ChanLayM   &R[&W%s&R] &C%s@%s: &c%s
+ChanLayE   &R[&W%s&R] &c%s
 ChanLevel  0
 ChanStatus 0
 ChanFlags  0
@@ -4006,19 +4006,19 @@ End
 ChanName   godwars_imm
 ChanMud    God Wars: Legends
 ChanLocal  (null)
-ChanLayM   (null)
-ChanLayE   (null)
+ChanLayM   &R[&W%s&R] &C%s@%s: &c%s
+ChanLayE   &R[&W%s&R] &c%s
 ChanLevel  0
 ChanStatus 0
 ChanFlags  0
 End
 
 #I3CHAN
-ChanName   
-ChanMud    Ulario
+ChanName   ChanMud    Ulario
+ChanMud    (null)
 ChanLocal  (null)
-ChanLayM   (null)
-ChanLayE   (null)
+ChanLayM   &R[&W%s&R] &C%s@%s: &c%s
+ChanLayE   &R[&W%s&R] &c%s
 ChanLevel  0
 ChanStatus 0
 ChanFlags  0
@@ -4026,6 +4026,17 @@ End
 
 #I3CHAN
 ChanName   intercre
+ChanMud    Ulario
+ChanLocal  (null)
+ChanLayM   &R[&W%s&R] &C%s@%s: &c%s
+ChanLayE   &R[&W%s&R] &c%s
+ChanLevel  0
+ChanStatus 0
+ChanFlags  0
+End
+
+#I3CHAN
+ChanName   
 ChanMud    Ulario
 ChanLocal  (null)
 ChanLayM   (null)

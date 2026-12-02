@@ -271,7 +271,7 @@ typedef ch_ret SPELL_FUN (int sn, int level, CHAR_DATA *ch, void *vo);
 #define MAX_VNUM      100000  /* Maximum room, object, and mobile vnum */
 #define MAX_REXITS    20  /* Maximum exits allowed in 1 room */
 #define MAX_SKILL     1000
-#define MAX_CLASS     48
+#define MAX_CLASS     64
 #define MAX_NPC_CLASS 32
 #define STATED        200
 /* MULTICLASS LEVEL DIFFERENCE */
@@ -566,7 +566,7 @@ typedef enum
 
 typedef struct race_type RACE_TYPE;
 
-#define MAX_RACE      25
+#define MAX_RACE      32
 #define MAX_NPC_RACE  92
 #define GET_RACE(ch) (race_table[ch->race]->race_name)
 #define GET_CLASS(ch) (class_table[ch->class]->who_name)
