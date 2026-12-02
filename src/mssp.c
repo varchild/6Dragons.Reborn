@@ -701,7 +701,7 @@ void send_mssp_data(DESCRIPTOR_DATA *d)
   mssp_reply(d, "OBJECTS", "%d", top_obj_index);
   mssp_reply(d, "ROOMS", "%d", top_room);
   mssp_reply(d, "RESETS", "%d", top_reset);
-  mssp_reply(d, "CLASSES", "%d", MAX_CLASS);
+  mssp_reply(d, "CLASSES", "%d", MAX_PC_CLASS);
   mssp_reply(d, "LEVELS", "%d", MAX_LEVEL);
   mssp_reply(d, "RACES", "%d", MAX_RACE);
   mssp_reply(d, "SKILLS", "%d", top_sn);

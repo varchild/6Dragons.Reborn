@@ -29,8 +29,8 @@ void fread_morph_data   args((CHAR_DATA *ch, FILE * fp));
 void clear_char_morph   args((CHAR_MORPH * morph));
 CHAR_MORPH             *make_char_morph args((MORPH_DATA * morph));
 void free_char_morph    args((CHAR_MORPH * morph));
-char                   *race_string args((int bitvector));
-char                   *class_string args((int bitvector));
+char                   *race_string args((uint64_t bitvector));
+char                   *class_string args((uint64_t bitvector));
 void setup_morph_vnum   args((void));
 void unmorph_all        args((MORPH_DATA * morph));
 MORPH_DATA             *get_morph args((char *arg));
@@ -119,7 +119,7 @@ struct morph_data
   char                   *unmorph_self; /* What you see when you unmorph */
   EXT_BV                  affected_by;  /* New affected_by added */
   EXT_BV                  affected_by2; /* New affected_by added */
-  int                     Class;  /* Classes not allowed to use this */
+  uint64_t                Class;  /* Classes allowed to use this */
   int                     defpos; /* Default position */
   EXT_BV                  no_affected_by; /* Prevents affects from being added */
   EXT_BV                  no_affected_by2;  /* Prevents affects from being added */
@@ -130,7 +130,7 @@ struct morph_data
   int                     resistant;  /* Resistances added */
   int                     suscept;  /* Suscepts added */
   int                     obj[3]; /* Object needed to morph you */
-  int                     race; /* Races not allowed to use this */
+  uint64_t                race; /* Races not allowed to use this */
   int                     timer;  /* Timer for how long it lasts */
   int                     used; /* The amount the morph has been used */
   int                     vnum; /* Unique identifier */

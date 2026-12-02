@@ -4,7 +4,7 @@
  * - Merc  2.1  Copyright 1992, 1993 by Michael Chastain, Michael Quan,    *
  *   and Mitchell Tse.                                                     *
  * - DikuMud    Copyright 1990, 1991 by Sebastian Hammer, Michael Seifert, *
- *   Hans-Henrik Stærfeldt, Tom Madsen, and Katja Nyboe.                   *
+ *   Hans-Henrik Stï¿½rfeldt, Tom Madsen, and Katja Nyboe.                   *
  ***************************************************************************
  * - Player settings/statistics module                                     *
  ***************************************************************************/
@@ -1282,6 +1282,37 @@ void do_skills(CHAR_DATA *ch, char *argument)
       continue;
 
     if(skill_table[sn]->type == SKILL_SKILL)
+    {
+      int                     count = 0, type_length;
+
+      count++;
+      set_pager_color(AT_CYAN, ch);
+      pager_printf(ch, "&c%20.20s&D  %3d&D", skill_table[sn]->name, ch->pcdata->learned[sn]);
+      send_to_char("\r\n", ch);
+    }
+  }
+
+  pager_printf_color(ch, " &R                                   Abilities&D \r\n");
+  set_pager_color(AT_CYAN, ch);
+
+  for(sn = 0; sn < top_sn; sn++)
+  {
+    if(!skill_table[sn]->name)
+      break;
+
+    if(skill_table[sn]->type != SKILL_ABILITY)
+      continue;
+
+    if(sn == gsn_mine || sn == gsn_forge || sn == gsn_tan || sn == gsn_bake || sn == gsn_gather || sn == gsn_mix || sn == gsn_hunt || sn == gsn_jewelry || sn == gsn_fell || sn == gsn_mill)
+      continue;
+
+    if(!CAN_LEARN(ch, sn, TRUE))
+      continue;
+
+    if(ch->pcdata->learned[sn] <= 0 && SPELL_FLAG(skill_table[sn], SF_SECRETSKILL))
+      continue;
+
+    if(skill_table[sn]->type == SKILL_ABILITY)
     {
       int                     count = 0, type_length;
 

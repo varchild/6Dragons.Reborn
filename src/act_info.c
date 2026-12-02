@@ -5445,12 +5445,12 @@ void do_slist(CHAR_DATA *ch, char *argument)
 
   if(Class)
   {
-    for(cl = 0; cl < MAX_CLASS && class_table[cl]; cl++)
-      if(!str_cmp(class_table[cl]->who_name, arg1))
+    for(cl = 0; cl < MAX_PC_CLASS && class_table[cl]; cl++)
+      if(class_table[cl] && VLD_STR(class_table[cl]->who_name) && !str_cmp(class_table[cl]->who_name, arg1))
         break;
   }
 
-  if(Class && cl >= MAX_CLASS)
+  if(Class && cl >= MAX_PC_CLASS)
   {
     send_to_char("No such class.\r\n", ch);
     return;
