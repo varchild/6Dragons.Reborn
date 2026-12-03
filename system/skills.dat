@@ -6744,7 +6744,7 @@ Flags        0
 Minpos       115
 Rounds       14
 Code         do_smell
-Minlevel     4
+Minlevel     1
 End
 
 #SKILL
@@ -7080,7 +7080,7 @@ End
 
 #SKILL
 Name         talons~
-Type         Skill
+Type         Ability
 Info         0
 Flags        0
 Target       1

@@ -1637,10 +1637,25 @@ void learn_from_success(CHAR_DATA *ch, int sn)
 {
   int                     adept, gain = 0, learn, percent, chance;
 
-  if(IS_NPC(ch) || ch->pcdata->learned[sn] <= 0)
+  if(!ch || IS_NPC(ch) || !ch->pcdata
+     || sn < 0 || sn >= top_sn || !IS_VALID_SN(sn)
+     || ch->pcdata->learned[sn] <= 0)
     return;
 
   adept = get_maxadept(ch, sn, TRUE);
+
+  if(skill_table[sn]->type == SKILL_ABILITY)
+  {
+    learn = 1;
+    if(ch->pcdata->learned[sn] < adept)
+    {
+      ch->pcdata->learned[sn] = UMIN(adept, ch->pcdata->learned[sn] + learn);
+      ch_printf(ch, "&WYour instincts sharpen as you practice %s.&D\r\n", skill_table[sn]->name);
+      if(xIS_SET(ch->act, PLR_ENHANCED))
+        send_to_char("!!SOUND(sound/learn.wav)\r\n", ch);
+    }
+    return;
+  }
 
   if(ch->pcdata->learned[sn] > 80 && (number_range(1, 10) > 7)) // 30% chance 
     // 
@@ -1736,18 +1751,6 @@ void learn_from_success(CHAR_DATA *ch, int sn)
   if(sn == -1)
     return;
 
-  if(skill_table[sn]->type == SKILL_ABILITY)
-  {
-    learn = 1;
-    if(ch->pcdata->learned[sn] < adept)
-    {
-      ch->pcdata->learned[sn] = UMIN(adept, ch->pcdata->learned[sn] + learn);
-      ch_printf(ch, "&WYour instincts sharpen as you practice %s.&D\r\n", skill_table[sn]->name);
-      if(xIS_SET(ch->act, PLR_ENHANCED))
-        send_to_char("!!SOUND(sound/learn.wav)\r\n", ch);
-    }
-    return;
-  }
 
   if(ch->pcdata->learned[sn] < adept && harder > 18)
   {
@@ -1858,7 +1861,12 @@ void learn_from_failure(CHAR_DATA *ch, int sn)
   int                     adept, sklvl, learn;
   char                    buf[MSL];
 
-  if(IS_NPC(ch) || ch->pcdata->learned[sn] <= 0)
+  if(!ch || IS_NPC(ch) || !ch->pcdata
+     || sn < 0 || sn >= top_sn || !IS_VALID_SN(sn)
+     || ch->pcdata->learned[sn] <= 0)
+    return;
+
+  if(skill_table[sn]->type == SKILL_ABILITY)
     return;
 
   adept = get_maxadept(ch, sn, TRUE);
@@ -3787,8 +3795,8 @@ void do_bite(CHAR_DATA *ch, char *argument)
     return;
   }
   
-   // Restrict the bite ability to the Lobohian, Dragon, Animal, or CAN_LEARN races/classes.
-  if(!IS_NPC(ch) && ch->race != RACE_LOBOHIAN && ch->race != RACE_DRAGON && ch->race != RACE_ANIMAL && !CAN_LEARN(ch, gsn_bite, TRUE)) {
+  /* Bite eligibility comes from ability grants. */
+  if(!IS_NPC(ch) && !CAN_LEARN(ch, gsn_bite, TRUE)) {
     error(ch);
     return;
   }
@@ -3975,7 +3983,7 @@ void do_claw(CHAR_DATA *ch, char *argument)
     return;
   }
 
-  if(!IS_NPC(ch) && !CAN_LEARN(ch, gsn_claw, TRUE) && ch->race != RACE_DRAGON && ch->race != RACE_FELINUS)
+  if(!IS_NPC(ch) && !CAN_LEARN(ch, gsn_claw, TRUE))
   {
     send_to_char("That isn't quite one of your natural skills.\r\n", ch);
     return;
@@ -7356,7 +7364,12 @@ bool can_use_skill(CHAR_DATA *ch, int percent, int gsn)
 
   if(IS_NPC(ch) && percent < 85)
     check = TRUE;
-  else if(!IS_NPC(ch) && percent < LEARNED(ch, gsn))
+  else if(!IS_NPC(ch)
+          && (percent < LEARNED(ch, gsn)
+              || (IS_VALID_SN(gsn)
+                  && skill_table[gsn]->type == SKILL_ABILITY
+                  && LEARNED(ch, gsn) > 0
+                  && percent == LEARNED(ch, gsn))))
     check = TRUE;
   else if(ch->morph && ch->morph->morph && ch->morph->morph->skills && ch->morph->morph->skills[0] != '\0' && is_name(skill_table[gsn]->name, ch->morph->morph->skills) && percent < 85)
     check = TRUE;

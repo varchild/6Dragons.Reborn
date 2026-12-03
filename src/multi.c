@@ -382,16 +382,18 @@ void grant_abilities(CHAR_DATA *ch, bool silent)
     if(skill_table[sn]->type != SKILL_ABILITY)
       continue;
 
-    if(skill_table[sn]->race_level[ch->race] < LEVEL_IMMORTAL
-       && ch->level >= skill_table[sn]->race_level[ch->race]
+    if(CAN_LEARN(ch, sn, TRUE)
        && ch->pcdata->learned[sn] <= 0)
     {
       int                     adept = get_maxadept(ch, sn, TRUE);
-      int                     start_pct = UMIN(25, adept > 0 ? adept : 25);
+      const int initial_ability_proficiency = 3;
 
-      ch->pcdata->learned[sn] = UMAX(1, start_pct);
+      if(adept <= 0)
+        continue;
+
+      ch->pcdata->learned[sn] = UMIN(initial_ability_proficiency, adept);
       if(!silent)
-        ch_printf(ch, "&CYour racial instincts awaken: you now know %s!&D\r\n", skill_table[sn]->name);
+        ch_printf(ch, "&CYour natural instincts awaken: you now know %s!&D\r\n", skill_table[sn]->name);
     }
   }
 }

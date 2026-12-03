@@ -52,8 +52,8 @@ void do_smell(CHAR_DATA *ch, char *argument)
   int                     dir, maxdist, lastdir = 0, lastnumber = 0;
   bool                    firststep = true;
 
-   // Restrict the smell ability to Lobohian, Dragon, or eligible CAN_LEARN races/classes.
-  if(!IS_NPC(ch) && ch->race != RACE_LOBOHIAN && ch->race != RACE_DRAGON && !CAN_LEARN(ch, gsn_smell, TRUE)) {
+  /* Smell eligibility comes from ability grants. */
+  if(!IS_NPC(ch) && !CAN_LEARN(ch, gsn_smell, TRUE)) {
     error(ch);
     return;
   }
@@ -61,12 +61,6 @@ void do_smell(CHAR_DATA *ch, char *argument)
   if(!IS_NPC(ch) && ch->pcdata->learned[gsn_smell] <= 0)
   {
     send_to_char("You do not know of this skill yet.\r\n", ch);
-    return;
-  }
-
-  if(ch->Class == CLASS_DRUID || ch->secondclass == CLASS_DRUID || ch->thirdclass == CLASS_DRUID)
-  {
-    send_to_char("You cannot use this skill yet.\r\n", ch);
     return;
   }
 
@@ -83,6 +77,12 @@ void do_smell(CHAR_DATA *ch, char *argument)
     send_to_char("You can't catch the scent of anyone like that.\r\n", ch);
     return;
   }
+  if(!IS_NPC(ch) && !can_use_skill(ch, number_percent(), gsn_smell))
+  {
+    send_to_char("You cannot catch the scent.\r\n", ch);
+    return;
+  }
+
   maxdist = 100 + ch->level * 30;
   if(!IS_NPC(ch))
     maxdist = (maxdist * LEARNED(ch, gsn_smell)) / 100;

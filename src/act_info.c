@@ -4512,6 +4512,12 @@ void do_practice(CHAR_DATA *ch, char *argument)
       return;
     }
 
+    if(skill_table[sn]->type == SKILL_ABILITY)
+    {
+      send_to_char("Natural abilities improve through use, not training sessions.\r\n", ch);
+      return;
+    }
+
     if(is_name(skill_tname[skill_table[sn]->type], (char *)CANT_PRAC) || !can_teach(ch, mob, sn))
     {
       act(AT_TELL, "\r\n$n tells you 'I don't know how to teach that.'", mob, NULL, ch, TO_VICT);
