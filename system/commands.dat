@@ -4255,6 +4255,15 @@ Log         0
 End
 
 #COMMAND
+Name        slash~
+Code        do_talons
+Position    100
+Level       1
+CShow       0
+Log         0
+End
+
+#COMMAND
 Name        smoke~
 Code        do_smoke
 Position    106
