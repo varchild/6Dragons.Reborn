@@ -7623,30 +7623,95 @@ void do_sharpen(CHAR_DATA *ch, char *argument)
   learn_from_failure(ch, gsn_sharpen);
 }
 
-void do_fly(CHAR_DATA *ch, char *argument)
+/*
+ * Shared natural flight implementation.
+ * Used by do_fly() and do_wings() for all races/classes with Wings proficiency.
+ * Success improves proficiency; failure does not.
+ * Centralizes all natural flight eligibility, restrictions, and mechanics.
+ */
+void do_fly_natural(CHAR_DATA *ch, char *argument)
 {
-
-  one_argument(argument, argument);
-
-  if(ch->race != RACE_PIXIE)
+  /* Shared ability eligibility check for all flight entry points. */
+  if(!IS_NPC(ch) && !CAN_LEARN(ch, gsn_wings, TRUE))
   {
-    if(ch->race == RACE_DRAGON || ch->race == RACE_CELESTIAL || ch->race == RACE_DEMON || ch->race == RACE_VAMPIRE || ch->Class == CLASS_BAT || ch->Class == CLASS_OWL)
-    {
-      if(!str_cmp(argument, "home"))
-        do_fly_home(ch, (char *)"");
-      else
-        do_wings(ch, (char *)"");
-      return;
-    }
     error(ch);
     return;
   }
 
+  /* Physical form restriction: Dragonlord form prevents natural flight */
+  if(IS_AFFECTED(ch, AFF_DRAGONLORD))
+  {
+    send_to_char("Your new form prevents the use of this skill.\r\n", ch);
+    return;
+  }
+
+  /* Physical flight conditions */
   if(!can_fly(ch))
     return;
 
-  send_to_char("You unfold your wings and take to the air.\r\n", ch);
-  xSET_BIT(ch->affected_by, AFF_FLYING);
+  if(ch->move < 25)
+  {
+    send_to_char("You're too tired to do such a thing.\r\n", ch);
+    return;
+  }
+
+  WAIT_STATE(ch, skill_table[gsn_wings]->beats);
+
+  if(ch->race == RACE_VAMPIRE)
+  {
+    ch->blood -= 1;
+  }
+  else
+    ch->move -= 25;
+
+  if(!IS_NPC(ch))
+  {
+    if(ch->race == RACE_VAMPIRE && ch->pcdata->hp_balance != 5)
+    {
+      act(AT_CYAN, "You suddenly have appendages growing on your back and sprout forth wings!", ch, NULL, NULL, TO_CHAR);
+      act(AT_CYAN, "$n suddenly has appendages growing on $s back and sprouts forth wings!", ch, NULL, NULL, TO_ROOM);
+      ch->pcdata->hp_balance = 5;
+      global_retcode = damage(ch, ch, 1, gsn_wings);
+    }
+  }
+
+  if(can_use_skill(ch, number_percent(), gsn_wings))
+  {
+    AFFECT_DATA af;
+
+    af.type = gsn_wings;
+    af.duration = (ch->level * 4) + get_curr_con(ch) * 5;
+    af.location = APPLY_NONE;
+    af.modifier = 0;
+    af.level = ch->level;
+    af.bitvector = meb(AFF_FLYING);
+    affect_to_char(ch, &af);
+    act(AT_GREY, "You carefully unfold your wings and take flight into the air.", ch, NULL, NULL, TO_CHAR);
+    act(AT_GREY, "$n unfolds $s wings and takes flight into the air.", ch, NULL, NULL, TO_ROOM);
+    learn_from_success(ch, gsn_wings);
+  }
+  else
+  {
+    act(AT_GREY, "You carefully unfold your wings, but stumble as you try to fly into the air.", ch, NULL, NULL, TO_CHAR);
+    act(AT_GREY, "$n unfolds $s wings, but stumbles trying to fly into the air.", ch, NULL, NULL, TO_ROOM);
+    /* Failed attempts do not improve proficiency per design */
+  }
+  return;
+}
+
+void do_fly(CHAR_DATA *ch, char *argument)
+{
+  one_argument(argument, argument);
+
+  /* Handle "fly home" for Dragons and other races with lair functionality */
+  if(!str_cmp(argument, "home"))
+  {
+    do_fly_home(ch, (char *)"");
+    return;
+  }
+
+  /* All natural flight uses shared implementation */
+  do_fly_natural(ch, argument);
   return;
 }
 

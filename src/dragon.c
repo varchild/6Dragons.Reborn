@@ -125,76 +125,17 @@ void do_fumes(CHAR_DATA *ch, char *argument)
   return;
 }
 
+/* Shared natural flight implementation in skills.c. */
+void do_fly_natural(CHAR_DATA *ch, char *argument);
+
 void do_wings(CHAR_DATA *ch, char *argument)
 {
-  if(IS_AFFECTED(ch, AFF_DRAGONLORD))
-  {
-    send_to_char("Your new form prevents the use of this skill.\r\n", ch);
-    return;
-  }
-
+  /* Compatibility wrapper - delegates to shared natural flight implementation */
   if(xIS_SET(ch->act, PLR_BATTLE))
     send_to_char("!!SOUND(sound/wings.wav)\r\n", ch);
-  set_char_color(AT_GREY, ch);
 
-  if(!IS_NPC(ch) && ch->race != RACE_DRAGON && ch->race != RACE_CELESTIAL && ch->race != RACE_DEMON && ch->race != RACE_VAMPIRE && ch->Class != CLASS_OWL && ch->Class != CLASS_GRYPHON && ch->Class != CLASS_BAT && !CAN_LEARN(ch, gsn_wings, TRUE))
-  {
-    if(ch->race == RACE_PIXIE)
-    {
-      do_fly(ch, (char *)"");
-      return;
-    }
-    error(ch);
-    return;
-  }
-
-  if(!can_fly(ch))
-    return;
-
-  if(ch->move < 25)
-  {
-    send_to_char("You're too tired to do such a thing.\r\n", ch);
-    return;
-  }
-
-  WAIT_STATE(ch, skill_table[gsn_wings]->beats);
-  if(ch->race == RACE_VAMPIRE)
-  {
-    ch->blood -= 1;
-  }
-  else
-    ch->move -= 25;
-  if(!IS_NPC(ch))
-  {
-    if(ch->race == RACE_VAMPIRE && ch->pcdata->hp_balance != 5)
-    {
-      act(AT_CYAN, "You suddenly have appendages growing on your back and sprout forth wings!", ch, NULL, NULL, TO_CHAR);
-      act(AT_CYAN, "$n suddenly has appendages growing on $s back and sprouts forth wings!", ch, NULL, NULL, TO_ROOM);
-      ch->pcdata->hp_balance = 5;
-      global_retcode = damage(ch, ch, 1, gsn_wings);
-    }
-  }
-  if(can_use_skill(ch, number_percent(), gsn_wings))
-  {
-    AFFECT_DATA             af;
-
-    af.type = gsn_wings;
-    af.duration = (ch->level * 4) + get_curr_con(ch) * 5;
-    af.location = APPLY_NONE;
-    af.modifier = 0;
-    af.level = ch->level;
-    af.bitvector = meb(AFF_FLYING);
-    affect_to_char(ch, &af);
-    act(AT_GREY, "You carefully unfold your wings and take flight into the air.", ch, NULL, NULL, TO_CHAR);
-    act(AT_GREY, "$n unfolds $s wings and takes flight into the air.", ch, NULL, NULL, TO_ROOM);
-    learn_from_success(ch, gsn_wings);
-  }
-  else
-  {
-    act(AT_GREY, "You carefully unfold your wings, but stumble as you try to fly into the air.", ch, NULL, NULL, TO_CHAR);
-    act(AT_GREY, "$n unfolds $s wings, but stumbles trying to fly into the air.", ch, NULL, NULL, TO_ROOM);
-    learn_from_failure(ch, gsn_wings);
-  }
+  /* All eligibility and restrictions centralized in do_fly_natural */
+  do_fly_natural(ch, argument);
   return;
 }
 
