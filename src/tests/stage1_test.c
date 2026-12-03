@@ -48,6 +48,7 @@ static void str_copy(char *dest, const char *src, size_t dest_size)
 /* Test registry basics */
 static void test_registry_basics(void)
 {
+    printf("Running test_registry_basics...\\n");
     REGISTRY *r = NULL;
     CHECK_ST(registry_create(&r), REG_OK, "registry_create");
     CHECK(r != NULL, "registry_create returns non-NULL");
@@ -62,6 +63,7 @@ static void test_registry_basics(void)
 /* Test registry ID validation */
 static void test_registry_ids(void)
 {
+    printf("Running test_registry_ids...\\n");
     CHECK(registry_id_valid("human"), "valid human");
     CHECK(registry_id_valid("shadow_knight2"), "valid shadow_knight2");
     CHECK(!registry_id_valid(""), "reject empty");
@@ -295,12 +297,19 @@ static void test_registry_wrappers(void)
     CHECK(sreg != NULL, "skill_registry_create");
 
     race_def_t *race = calloc(1, sizeof(race_def_t));
+    printf("DEBUG: race = %p\\n", (void*)race);
     str_copy(race->id, "testrace", MAX_ID_LEN);
     str_copy(race->name, "Test Race", MAX_NAME_LEN);
+    race->name[MAX_NAME_LEN - 1] = '\0';  // Ensure null termination
+    printf("DEBUG: race->id = '%s', race->name = '%s'\\n", race->id, race->name);
 
     CHECK_ST(race_registry_add(rreg, "testrace", race), REG_OK, "race_registry_add");
+    CHECK_ST(registry_finalize((REGISTRY *)rreg), REG_OK, "race_registry_finalize");
     race_def_t *found = race_registry_find(rreg, "testrace");
+    printf("DEBUG: found = %p, race = %p\\n", (void*)found, (void*)race);
     CHECK(found != NULL, "race_registry_find returns definition");
+    CHECK(found->name != NULL, "found race name is not NULL");
+    printf("DEBUG: found->name = '%s' (len=%zu)\\n", found->name, strlen(found->name));
     CHECK(strcmp(found->name, "Test Race") == 0, "found race has correct name");
 
     race_registry_destroy(rreg);
@@ -311,7 +320,7 @@ static void test_registry_wrappers(void)
 /* Test content loading */
 static void test_content_load(void)
 {
-    content_load_result_t result = content_load_stage1("data");
+    content_load_result_t result = content_load_stage1("../data");
     CHECK(result.success, "content_load_stage1 success");
     CHECK(result.races != NULL, "races registry created");
     CHECK(result.classes != NULL, "classes registry created");
@@ -342,7 +351,7 @@ static void test_content_load(void)
     CHECK(bash_info->available_level == 1, "bash available_level = 1");
     CHECK(bash_info->max_proficiency == 95, "bash max_proficiency = 95");
     CHECK(strcmp(bash_info->source_class, "warrior") == 0, "bash source_class = warrior");
-    CHECK(strcmp(bash_info->source_race, "human") == 0, "bash source_race = human (no race grant, empty)");
+    CHECK(strcmp(bash_info->source_race, "") == 0, "bash source_race = empty (no race grant)");
 
     const grant_info_t *parry_info = grant_cache_lookup(result.grants, result.skills, "parry");
     CHECK(parry_info != NULL, "parry grant info exists");

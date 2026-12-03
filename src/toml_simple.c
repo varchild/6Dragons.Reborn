@@ -28,6 +28,7 @@
 #include <stdarg.h>
 #include <errno.h>
 #include <limits.h>
+#include <stdint.h>
 
 /* ------------------------------------------------------------------------- */
 /* Parser state                                                              */

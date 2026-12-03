@@ -78,7 +78,8 @@ static bool load_races(const char *dir, race_registry_t *reg)
     struct dirent *ent;
     while ((ent = readdir(d)) != NULL)
     {
-        if (strstr(ent->d_name, ".toml") == ent->d_name + strlen(ent->d_name) - 5)
+        size_t len = strlen(ent->d_name);
+        if (len >= 5 && strcmp(ent->d_name + len - 5, ".toml") == 0)
         {
             if (!load_toml_file(dir, ent->d_name, reg,
                                 (void *(*)(const toml_table_t *))race_def_from_toml,
@@ -103,7 +104,8 @@ static bool load_classes(const char *dir, class_registry_t *reg)
     struct dirent *ent;
     while ((ent = readdir(d)) != NULL)
     {
-        if (strstr(ent->d_name, ".toml") == ent->d_name + strlen(ent->d_name) - 5)
+        size_t len = strlen(ent->d_name);
+        if (len >= 5 && strcmp(ent->d_name + len - 5, ".toml") == 0)
         {
             if (!load_toml_file(dir, ent->d_name, reg,
                                 (void *(*)(const toml_table_t *))class_def_from_toml,
@@ -128,7 +130,8 @@ static bool load_skills(const char *dir, skill_registry_t *reg)
     struct dirent *ent;
     while ((ent = readdir(d)) != NULL)
     {
-        if (strstr(ent->d_name, ".toml") == ent->d_name + strlen(ent->d_name) - 5)
+        size_t len = strlen(ent->d_name);
+        if (len >= 5 && strcmp(ent->d_name + len - 5, ".toml") == 0)
         {
             if (!load_toml_file(dir, ent->d_name, reg,
                                 (void *(*)(const toml_table_t *))skill_def_from_toml,
@@ -157,6 +160,10 @@ content_load_result_t content_load_stage1(const char *data_dir)
     {
         result.success = false;
         asprintf(&result.error_msg, "Failed to create registries");
+        /* Clean up any registries that were created */
+        if (result.races) race_registry_destroy(result.races);
+        if (result.classes) class_registry_destroy(result.classes);
+        if (result.skills) skill_registry_destroy(result.skills);
         return result;
     }
 
@@ -171,6 +178,10 @@ content_load_result_t content_load_stage1(const char *data_dir)
     {
         result.success = false;
         asprintf(&result.error_msg, "Failed to load races from %s", race_dir);
+        /* Clean up all registries */
+        race_registry_destroy(result.races);
+        class_registry_destroy(result.classes);
+        skill_registry_destroy(result.skills);
         return result;
     }
 
@@ -178,6 +189,10 @@ content_load_result_t content_load_stage1(const char *data_dir)
     {
         result.success = false;
         asprintf(&result.error_msg, "Failed to load classes from %s", class_dir);
+        /* Clean up all registries */
+        race_registry_destroy(result.races);
+        class_registry_destroy(result.classes);
+        skill_registry_destroy(result.skills);
         return result;
     }
 
@@ -185,6 +200,10 @@ content_load_result_t content_load_stage1(const char *data_dir)
     {
         result.success = false;
         asprintf(&result.error_msg, "Failed to load skills from %s", skill_dir);
+        /* Clean up all registries */
+        race_registry_destroy(result.races);
+        class_registry_destroy(result.classes);
+        skill_registry_destroy(result.skills);
         return result;
     }
 
@@ -195,6 +214,10 @@ content_load_result_t content_load_stage1(const char *data_dir)
     {
         result.success = false;
         asprintf(&result.error_msg, "Failed to finalize registries");
+        /* Clean up all registries */
+        race_registry_destroy(result.races);
+        class_registry_destroy(result.classes);
+        skill_registry_destroy(result.skills);
         return result;
     }
 
@@ -206,6 +229,10 @@ content_load_result_t content_load_stage1(const char *data_dir)
     {
         result.success = false;
         asprintf(&result.error_msg, "Failed to build grant cache for human/warrior");
+        /* Clean up all registries */
+        race_registry_destroy(result.races);
+        class_registry_destroy(result.classes);
+        skill_registry_destroy(result.skills);
         return result;
     }
 

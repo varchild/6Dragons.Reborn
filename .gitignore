@@ -7,3 +7,7 @@
 
 # Compiled object files
 /src/o/*.o
+
+#Dev Notes folder
+/development
+

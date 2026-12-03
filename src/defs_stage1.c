@@ -241,6 +241,20 @@ race_def_t *race_registry_find(race_registry_t *reg, const char *id)
 
 void race_registry_destroy(race_registry_t *reg)
 {
+    if (!reg) return;
+    REGISTRY *reg_base = (REGISTRY *)reg;
+    for (size_t i = 0; i < registry_count((REGISTRY *)reg); ++i)
+    {
+        REGISTRY_ENTRY *e = registry_find_index((REGISTRY *)reg, i);
+        if (e)
+        {
+            void *payload = registry_entry_payload(e);
+            if (payload)
+            {
+                race_def_free((race_def_t *)payload);
+            }
+        }
+    }
     registry_destroy((REGISTRY *)reg);
 }
 
@@ -264,6 +278,20 @@ class_def_t *class_registry_find(class_registry_t *reg, const char *id)
 
 void class_registry_destroy(class_registry_t *reg)
 {
+    if (!reg) return;
+    REGISTRY *reg_base = (REGISTRY *)reg;
+    for (size_t i = 0; i < registry_count((REGISTRY *)reg); ++i)
+    {
+        REGISTRY_ENTRY *e = registry_find_index((REGISTRY *)reg, i);
+        if (e)
+        {
+            void *payload = registry_entry_payload(e);
+            if (payload)
+            {
+                class_def_free((class_def_t *)payload);
+            }
+        }
+    }
     registry_destroy((REGISTRY *)reg);
 }
 
@@ -287,6 +315,20 @@ skill_def_t *skill_registry_find(skill_registry_t *reg, const char *id)
 
 void skill_registry_destroy(skill_registry_t *reg)
 {
+    if (!reg) return;
+    REGISTRY *reg_base = (REGISTRY *)reg;
+    for (size_t i = 0; i < registry_count((REGISTRY *)reg); ++i)
+    {
+        REGISTRY_ENTRY *e = registry_find_index((REGISTRY *)reg, i);
+        if (e)
+        {
+            void *payload = registry_entry_payload(e);
+            if (payload)
+            {
+                skill_def_free((skill_def_t *)payload);
+            }
+        }
+    }
     registry_destroy((REGISTRY *)reg);
 }
 
