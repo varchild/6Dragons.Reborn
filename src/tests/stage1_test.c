@@ -14,6 +14,9 @@
 #include "h/content_loader.h"
 
 #include <stdio.h>
+#include <stdint.h>
+#include <inttypes.h>
+#include <unistd.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -30,8 +33,11 @@ static int g_pass = 0;
     } } while(0)
 
 #define CHECK_ST(st, expected, msg) do { \
-    if ((st) != (expected)) { \
-        printf("FAIL: %s (got %d, expected %d)\n", msg, (st), (expected)); \
+    intmax_t actual_value = (intmax_t)(st); \
+    intmax_t expected_value = (intmax_t)(expected); \
+    if (actual_value != expected_value) { \
+        printf("FAIL: %s (got %" PRIdMAX ", expected %" PRIdMAX ")\n", \
+               msg, actual_value, expected_value); \
         g_fail++; \
     } else { \
         printf("ok  : %s\n", msg); \
@@ -375,6 +381,80 @@ static void test_content_load(void)
     content_load_result_free(&result);
 }
 
+
+static void test_content_load_cleanup(void)
+{
+    printf("Running test_content_load_cleanup...\n");
+
+    /* Releasing an empty result must be safe. */
+    content_load_result_t empty = {0};
+
+    content_load_result_free(&empty);
+    content_load_result_free(&empty);
+
+    CHECK(!empty.success,
+          "empty result remains unsuccessful");
+    CHECK(empty.races == NULL,
+          "empty result has no race registry");
+    CHECK(empty.classes == NULL,
+          "empty result has no class registry");
+    CHECK(empty.skills == NULL,
+          "empty result has no skill registry");
+    CHECK(empty.grants == NULL,
+          "empty result has no grant cache");
+    CHECK(empty.error_msg == NULL,
+          "empty result has no error message");
+
+    /* NULL cleanup must also be safe. */
+    content_load_result_free(NULL);
+
+    CHECK(1, "NULL result cleanup is safe");
+
+    /*
+     * An empty temporary directory has none
+     * of the required content subdirectories.
+     */
+    char temp_dir[] = "/tmp/6dragons-stage1-XXXXXX";
+
+    if (mkdtemp(temp_dir) == NULL)
+    {
+        CHECK(0, "create temporary test directory");
+        return;
+    }
+
+    content_load_result_t failed =
+        content_load_stage1(temp_dir);
+
+    CHECK(!failed.success,
+          "missing content directories cause failure");
+    CHECK(failed.races == NULL,
+          "failed load releases race registry");
+    CHECK(failed.classes == NULL,
+          "failed load releases class registry");
+    CHECK(failed.skills == NULL,
+          "failed load releases skill registry");
+    CHECK(failed.grants == NULL,
+          "failed load releases grant cache");
+    CHECK(failed.error_msg != NULL,
+          "failed load provides error message");
+
+    content_load_result_free(&failed);
+    content_load_result_free(&failed);
+
+    CHECK(!failed.success,
+          "repeated cleanup preserves failure state");
+    CHECK(failed.error_msg == NULL,
+          "repeated cleanup clears error message");
+    CHECK(failed.races == NULL &&
+          failed.classes == NULL &&
+          failed.skills == NULL &&
+          failed.grants == NULL,
+          "repeated cleanup leaves no data pointers");
+
+    CHECK(rmdir(temp_dir) == 0,
+          "temporary test directory removed");
+}
+
 int main(void)
 {
     test_registry_basics();
@@ -391,6 +471,7 @@ int main(void)
     test_skill_def();
     test_registry_wrappers();
     test_content_load();
+    test_content_load_cleanup();
 
     printf("\n%s (passed=%d, failures=%d)\n", g_fail ? "TESTS FAILED" : "ALL TESTS PASSED", g_pass, g_fail);
     return g_fail ? 1 : 0;

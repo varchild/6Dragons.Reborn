@@ -239,25 +239,6 @@ race_def_t *race_registry_find(race_registry_t *reg, const char *id)
     return e ? (race_def_t *)registry_entry_payload(e) : NULL;
 }
 
-void race_registry_destroy(race_registry_t *reg)
-{
-    if (!reg) return;
-    REGISTRY *reg_base = (REGISTRY *)reg;
-    for (size_t i = 0; i < registry_count((REGISTRY *)reg); ++i)
-    {
-        REGISTRY_ENTRY *e = registry_find_index((REGISTRY *)reg, i);
-        if (e)
-        {
-            void *payload = registry_entry_payload(e);
-            if (payload)
-            {
-                race_def_free((race_def_t *)payload);
-            }
-        }
-    }
-    registry_destroy((REGISTRY *)reg);
-}
-
 class_registry_t *class_registry_create(void)
 {
     class_registry_t *reg = NULL;
@@ -274,25 +255,6 @@ class_def_t *class_registry_find(class_registry_t *reg, const char *id)
 {
     REGISTRY_ENTRY *e = registry_find((REGISTRY *)reg, id);
     return e ? (class_def_t *)registry_entry_payload(e) : NULL;
-}
-
-void class_registry_destroy(class_registry_t *reg)
-{
-    if (!reg) return;
-    REGISTRY *reg_base = (REGISTRY *)reg;
-    for (size_t i = 0; i < registry_count((REGISTRY *)reg); ++i)
-    {
-        REGISTRY_ENTRY *e = registry_find_index((REGISTRY *)reg, i);
-        if (e)
-        {
-            void *payload = registry_entry_payload(e);
-            if (payload)
-            {
-                class_def_free((class_def_t *)payload);
-            }
-        }
-    }
-    registry_destroy((REGISTRY *)reg);
 }
 
 skill_registry_t *skill_registry_create(void)
@@ -313,23 +275,34 @@ skill_def_t *skill_registry_find(skill_registry_t *reg, const char *id)
     return e ? (skill_def_t *)registry_entry_payload(e) : NULL;
 }
 
+static void free_race_payload(void *payload)
+{
+    race_def_free((race_def_t *)payload);
+}
+
+static void free_class_payload(void *payload)
+{
+    class_def_free((class_def_t *)payload);
+}
+
+static void free_skill_payload(void *payload)
+{
+    skill_def_free((skill_def_t *)payload);
+}
+
+void race_registry_destroy(race_registry_t *reg)
+{
+    registry_destroy_with_payload((REGISTRY *)reg, free_race_payload);
+}
+
+void class_registry_destroy(class_registry_t *reg)
+{
+    registry_destroy_with_payload((REGISTRY *)reg, free_class_payload);
+}
+
 void skill_registry_destroy(skill_registry_t *reg)
 {
-    if (!reg) return;
-    REGISTRY *reg_base = (REGISTRY *)reg;
-    for (size_t i = 0; i < registry_count((REGISTRY *)reg); ++i)
-    {
-        REGISTRY_ENTRY *e = registry_find_index((REGISTRY *)reg, i);
-        if (e)
-        {
-            void *payload = registry_entry_payload(e);
-            if (payload)
-            {
-                skill_def_free((skill_def_t *)payload);
-            }
-        }
-    }
-    registry_destroy((REGISTRY *)reg);
+    registry_destroy_with_payload((REGISTRY *)reg, free_skill_payload);
 }
 
 /* Grant cache implementation */
@@ -344,7 +317,19 @@ grant_cache_t *grant_cache_build(race_registry_t *race_reg, class_registry_t *cl
 
     size_t skill_count = registry_count((REGISTRY *)skill_reg);
     grant_cache_t *cache = calloc(1, sizeof(grant_cache_t));
-    cache->entries = calloc(skill_count, sizeof(grant_info_t));
+    if (!cache)
+        return NULL;
+
+    if (skill_count > 0)
+    {
+        cache->entries = calloc(skill_count, sizeof(grant_info_t));
+        if (!cache->entries)
+        {
+            free(cache);
+            return NULL;
+        }
+    }
+
     cache->count = skill_count;
 
     /* Process race grants */

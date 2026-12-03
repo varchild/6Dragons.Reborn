@@ -94,20 +94,31 @@ reg_status registry_create(REGISTRY **out)
   return REG_OK;
 }
 
-void registry_destroy(REGISTRY *reg)
+void registry_destroy_with_payload(REGISTRY *reg,
+                                   void (*free_payload)(void *))
 {
   size_t i;
 
   if(reg == NULL)
     return;
+
   for(i = 0; i < reg->count; ++i)
   {
+    if(free_payload != NULL && reg->entries[i]->payload != NULL)
+      free_payload(reg->entries[i]->payload);
+
     free(reg->entries[i]->id);
     free(reg->entries[i]);
   }
+
   free(reg->entries);
   free(reg->buckets);
   free(reg);
+}
+
+void registry_destroy(REGISTRY *reg)
+{
+  registry_destroy_with_payload(reg, NULL);
 }
 
 /* Internal: linear duplicate check (pre-finalize only; small n). */

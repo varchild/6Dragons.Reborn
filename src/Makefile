@@ -1,3 +1,5 @@
+.DEFAULT_GOAL := all
+
 #Used LOP profile directions to get a profile of the code.
 #Uncomment and run the code long enough to get a good profile and do a normal ingame shutdown.
 #Go to the "6dragons/" directory.
@@ -93,6 +95,36 @@ endif
 O_FILES := $(patsubst %.c,o/%.o,$(C_FILES))
 
 H_FILES = $(wildcard h/*.h)
+
+# Stage 1 standalone tests. These sources are NOT part of the game build.
+
+STAGE1_TEST_BIN = tests/stage1_test
+STAGE1_ASAN_BIN = tests/stage1_test_asan
+
+STAGE1_TEST_SRCS = tests/stage1_test.c registry.c toml_simple.c defs_stage1.c content_loader.c
+
+.PHONY: stage1-test stage1-asan stage1-clean
+
+$(STAGE1_TEST_BIN): $(STAGE1_TEST_SRCS) $(H_FILES) Makefile
+	$(CC) -x c -g -O1 -Wall -Wextra -I. \
+		$(STAGE1_TEST_SRCS) -o $(STAGE1_TEST_BIN)
+
+stage1-test: $(STAGE1_TEST_BIN)
+	./$(STAGE1_TEST_BIN)
+
+$(STAGE1_ASAN_BIN): $(STAGE1_TEST_SRCS) $(H_FILES) Makefile
+	$(CC) -x c -g -O1 -Wall -Wextra -I. \
+		-fsanitize=address,undefined \
+		-fno-omit-frame-pointer \
+		$(STAGE1_TEST_SRCS) -o $(STAGE1_ASAN_BIN)
+
+stage1-asan: $(STAGE1_ASAN_BIN)
+	ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 \
+	UBSAN_OPTIONS=halt_on_error=1 \
+	./$(STAGE1_ASAN_BIN)
+
+stage1-clean:
+	rm -f $(STAGE1_TEST_BIN) $(STAGE1_ASAN_BIN)
 
 all:
 	@$(MAKE) -s $(PROG_NAME)

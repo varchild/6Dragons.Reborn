@@ -11,3 +11,7 @@
 #Dev Notes folder
 /development
 
+
+# Stage 1 generated test executables
+/src/tests/stage1_test
+/src/tests/stage1_test_asan

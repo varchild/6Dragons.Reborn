@@ -147,6 +147,36 @@ static bool load_skills(const char *dir, skill_registry_t *reg)
     return true;
 }
 
+static void content_load_result_release_data(content_load_result_t *result)
+{
+    if (!result)
+        return;
+
+    if (result->grants)
+    {
+        grant_cache_free(result->grants);
+        result->grants = NULL;
+    }
+
+    if (result->races)
+    {
+        race_registry_destroy(result->races);
+        result->races = NULL;
+    }
+
+    if (result->classes)
+    {
+        class_registry_destroy(result->classes);
+        result->classes = NULL;
+    }
+
+    if (result->skills)
+    {
+        skill_registry_destroy(result->skills);
+        result->skills = NULL;
+    }
+}
+
 content_load_result_t content_load_stage1(const char *data_dir)
 {
     content_load_result_t result = {0};
@@ -159,11 +189,10 @@ content_load_result_t content_load_stage1(const char *data_dir)
     if (!result.races || !result.classes || !result.skills)
     {
         result.success = false;
-        asprintf(&result.error_msg, "Failed to create registries");
+        if (asprintf(&result.error_msg, "Failed to create registries") < 0)
+            result.error_msg = NULL;
         /* Clean up any registries that were created */
-        if (result.races) race_registry_destroy(result.races);
-        if (result.classes) class_registry_destroy(result.classes);
-        if (result.skills) skill_registry_destroy(result.skills);
+        content_load_result_release_data(&result);
         return result;
     }
 
@@ -177,33 +206,30 @@ content_load_result_t content_load_stage1(const char *data_dir)
     if (!load_races(race_dir, result.races))
     {
         result.success = false;
-        asprintf(&result.error_msg, "Failed to load races from %s", race_dir);
+        if (asprintf(&result.error_msg, "Failed to load races from %s", race_dir) < 0)
+            result.error_msg = NULL;
         /* Clean up all registries */
-        race_registry_destroy(result.races);
-        class_registry_destroy(result.classes);
-        skill_registry_destroy(result.skills);
+        content_load_result_release_data(&result);
         return result;
     }
 
     if (!load_classes(class_dir, result.classes))
     {
         result.success = false;
-        asprintf(&result.error_msg, "Failed to load classes from %s", class_dir);
+        if (asprintf(&result.error_msg, "Failed to load classes from %s", class_dir) < 0)
+            result.error_msg = NULL;
         /* Clean up all registries */
-        race_registry_destroy(result.races);
-        class_registry_destroy(result.classes);
-        skill_registry_destroy(result.skills);
+        content_load_result_release_data(&result);
         return result;
     }
 
     if (!load_skills(skill_dir, result.skills))
     {
         result.success = false;
-        asprintf(&result.error_msg, "Failed to load skills from %s", skill_dir);
+        if (asprintf(&result.error_msg, "Failed to load skills from %s", skill_dir) < 0)
+            result.error_msg = NULL;
         /* Clean up all registries */
-        race_registry_destroy(result.races);
-        class_registry_destroy(result.classes);
-        skill_registry_destroy(result.skills);
+        content_load_result_release_data(&result);
         return result;
     }
 
@@ -213,11 +239,10 @@ content_load_result_t content_load_stage1(const char *data_dir)
         registry_finalize((REGISTRY *)result.skills) != REG_OK)
     {
         result.success = false;
-        asprintf(&result.error_msg, "Failed to finalize registries");
+        if (asprintf(&result.error_msg, "Failed to finalize registries") < 0)
+            result.error_msg = NULL;
         /* Clean up all registries */
-        race_registry_destroy(result.races);
-        class_registry_destroy(result.classes);
-        skill_registry_destroy(result.skills);
+        content_load_result_release_data(&result);
         return result;
     }
 
@@ -228,11 +253,10 @@ content_load_result_t content_load_stage1(const char *data_dir)
     if (!result.grants)
     {
         result.success = false;
-        asprintf(&result.error_msg, "Failed to build grant cache for human/warrior");
+        if (asprintf(&result.error_msg, "Failed to build grant cache for human/warrior") < 0)
+            result.error_msg = NULL;
         /* Clean up all registries */
-        race_registry_destroy(result.races);
-        class_registry_destroy(result.classes);
-        skill_registry_destroy(result.skills);
+        content_load_result_release_data(&result);
         return result;
     }
 
@@ -242,12 +266,13 @@ content_load_result_t content_load_stage1(const char *data_dir)
 
 void content_load_result_free(content_load_result_t *result)
 {
-    if (!result) return;
+    if (!result)
+        return;
 
-    if (result->grants) grant_cache_free(result->grants);
-    if (result->races) race_registry_destroy(result->races);
-    if (result->classes) class_registry_destroy(result->classes);
-    if (result->skills) skill_registry_destroy(result->skills);
+    content_load_result_release_data(result);
+
     free(result->error_msg);
+    result->error_msg = NULL;
+
     result->success = false;
 }

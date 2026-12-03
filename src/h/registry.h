@@ -67,6 +67,13 @@ reg_status registry_create(REGISTRY **out);
 void registry_destroy(REGISTRY *reg);
 
 /*
+ * Destroy a registry and release each non-NULL payload using free_payload.
+ * Works for finalized and unfinalized registries.
+ */
+void registry_destroy_with_payload(REGISTRY *reg,
+                                   void (*free_payload)(void *));
+
+/*
  * Add an entry with a stable ID and opaque payload.
  * id must be non-NULL, valid per the ID rules, and unique within reg.
  * payload may be NULL.
