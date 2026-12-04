@@ -1128,6 +1128,7 @@ void do_remort(CHAR_DATA *ch, char *argument)
       {
         ch->pcdata->learned[sn] = 0;
         ch->pcdata->dlearned[sn] = 0;
+        ch->pcdata->colearned[sn] = 0;
       }
     }
     // HOPEFULLY prevent being purged from pfile code at low levels

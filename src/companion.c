@@ -57,9 +57,27 @@ void do_companion(CHAR_DATA *ch, char *argument)
       send_to_char("You can't revert, if you did not companion.\r\n", ch);
       return;
     }
+
+    /* Prevent destructive restoration from uninitialized Companion storage.
+     * cove_version == 0 means legacy save without initialized independent Companion storage.
+     * In this case, the legacy backup in dlearned[] may contain the original proficiencies.
+     * Do NOT overwrite learned[] from uninitialized colearned[]. */
+    if(ch->pcdata->cove_version == 0)
+    {
+      send_to_char("&RThis character has legacy Companion data that cannot be safely restored automatically.\r\n", ch);
+      send_to_char("&RPlease contact an Immortal for manual migration.\r\n", ch);
+      return;
+    }
+
     remove_all_equipment(ch);
     for(sn = 1; sn < top_sn; sn++)
-      ch->pcdata->learned[sn] = ch->pcdata->dlearned[sn];
+      ch->pcdata->learned[sn] = ch->pcdata->colearned[sn];
+
+    /* Clear Companion backup after successful restoration to prevent re-restoration. */
+    for(sn = 1; sn < top_sn; sn++)
+      ch->pcdata->colearned[sn] = 0;
+    ch->pcdata->cove_version = 0;
+
     ch->level = ch->pcdata->tmplevel;
     ch->trust = ch->pcdata->tmptrust;
     ch->max_hit = ch->pcdata->tmpmax_hit;
@@ -132,9 +150,14 @@ void do_companion(CHAR_DATA *ch, char *argument)
       ch->pcdata->tmplevel = ch->level;
     if(ch->pcdata->tmptrust == 0)
       ch->pcdata->tmptrust = ch->trust;
+
     remove_all_equipment(ch);
     for(sn = 1; sn < top_sn; sn++)
-      ch->pcdata->dlearned[sn] = ch->pcdata->learned[sn];
+      ch->pcdata->colearned[sn] = ch->pcdata->learned[sn];
+
+    /* Mark independent Companion storage as valid AFTER populating the backup.
+     * This ensures the backup is complete before being certified as valid. */
+    ch->pcdata->cove_version = 1;
     ch->level = level;
     ch->trust = 0;
     ch->pcdata->tmpmax_hit = ch->max_hit;

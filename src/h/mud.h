@@ -2431,6 +2431,9 @@ struct pc_data
   short                   learned[MAX_SKILL];
   short                   dlearned[MAX_SKILL];  /* This is for dragon's HUMAN FORM, to
                                                  * save a new set of skills heh */
+  short                   colearned[MAX_SKILL]; /* This is for Companion level regression, to
+                                                 * save a set of skills separately from transformation storage */
+  int                     cove_version;       /* CoVersion marker: 0 = legacy, 1 = initialized independent storage */
   bool                    dshowlearned[MAX_SKILL];  /* Used for showing/not showing stuff 
                                                      * thats learned */
   bool                    dshowdlearned[MAX_SKILL]; /* Same as above for dragon's human
@@ -5803,6 +5806,9 @@ CD                     *scan_for_victim args((CHAR_DATA *ch, EXIT_DATA *pexit, c
 int get_maxadept        args((CHAR_DATA *ch, int sn, bool availabletochar));
 int get_maxskill        args((CHAR_DATA *ch, int sn, bool availabletochar));
 bool CAN_LEARN          args((CHAR_DATA *ch, int sn, bool canlearnnow));
+bool can_use_ability    args((CHAR_DATA *ch, int sn));
+int  get_effective_proficiency args((CHAR_DATA *ch, int sn));
+int  get_smell_search_proficiency args((CHAR_DATA *ch, int sn));
 void grant_abilities args((CHAR_DATA *ch, bool silent));
 bool can_teach          args((CHAR_DATA *ch, CHAR_DATA *teacher, int sn));
 

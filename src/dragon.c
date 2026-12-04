@@ -846,6 +846,13 @@ void humanform_change(CHAR_DATA *ch, bool tohuman)
   int                     sn = 0;
   short                   ability = 0;
   AFFECT_DATA             af;
+  bool                    forced = FALSE;
+
+  if(!ch || !ch->pcdata)
+  {
+    bug("%s: invalid character or pcdata", __FUNCTION__);
+    return;
+  }
 
   if(IS_NPC(ch))
   {
@@ -853,7 +860,12 @@ void humanform_change(CHAR_DATA *ch, bool tohuman)
     return;
   }
 
-  if(ch->position == POS_SLEEPING)
+  /* Detect forced reversion: caller strips AFF_DRAGONLORD before calling.
+   * Allow forced reversion even while sleeping. */
+  if(!xIS_SET(ch->affected_by, AFF_DRAGONLORD))
+    forced = TRUE;
+
+  if(!forced && ch->position == POS_SLEEPING)
   {
     send_to_char("You can't do humanform_change if you are sleeping!", ch);
     return;
@@ -863,6 +875,32 @@ void humanform_change(CHAR_DATA *ch, bool tohuman)
   {
     dshowbackup[sn] = FALSE;
     backup[sn] = 0;
+  }
+
+  /* State protection: track transformation state to prevent duplicate exchanges.
+   * Dragon (race==RACE_DRAGON) -> Human: tohuman=TRUE, exchange once.
+   * Human (race!=RACE_DRAGON && Class==CLASS_DRAGONLORD) -> Dragon: tohuman=FALSE, exchange once.
+   * Dragon -> Dragon or Human -> Human: no exchange. */
+  bool is_dragon_form = (ch->race == RACE_DRAGON);
+  bool is_human_form  = (!is_dragon_form && ch->Class == CLASS_DRAGONLORD);
+
+  if(tohuman)
+  {
+    if(!is_dragon_form)
+    {
+      /* Already in human form (or not a dragon) - no exchange needed */
+      return;
+    }
+    /* Dragon -> Human: proceed with exchange */
+  }
+  else
+  {
+    if(!is_human_form)
+    {
+      /* Already in dragon form (or not in human form) - no exchange needed */
+      return;
+    }
+    /* Human -> Dragon: proceed with exchange */
   }
 
   if(tohuman)
@@ -881,34 +919,44 @@ void humanform_change(CHAR_DATA *ch, bool tohuman)
      */
     for(sn = 0; sn < MAX_SKILL; sn++)
     {
-      /*
-       * Toss into backup 
-       */
-      if(ch->pcdata->learned[sn] > 0)
-      {
-        backup[sn] = ch->pcdata->learned[sn];
-        dshowbackup[sn] = ch->pcdata->dshowlearned[sn];
-      }
+        /* Safety check for valid skill table entry */
+        if (sn >= top_sn || !skill_table[sn] || !skill_table[sn]->name)
+            continue;
 
-      /*
-       * Toss on human skills 
-       */
-      if(ch->pcdata->dlearned[sn] > 0)
-      {
-        ch->pcdata->learned[sn] = ch->pcdata->dlearned[sn];
-        ch->pcdata->dlearned[sn] = 0;
-        ch->pcdata->dshowlearned[sn] = ch->pcdata->dshowdlearned[sn];
-      }
+        if (skill_table[sn]->type == SKILL_ABILITY)
+        {
+            /* Natural abilities: unconditional swap for independent form-specific proficiency */
+            short temp = ch->pcdata->learned[sn];
+            ch->pcdata->learned[sn] = ch->pcdata->dlearned[sn];
+            ch->pcdata->dlearned[sn] = temp;
 
-      /*
-       * Toss backup into dlearned 
-       */
-      if(backup[sn] > 0)
-      {
-        ch->pcdata->dlearned[sn] = backup[sn];
-        backup[sn] = 0;
-        ch->pcdata->dshowdlearned[sn] = dshowbackup[sn];
-      }
+            bool temp_show = ch->pcdata->dshowlearned[sn];
+            ch->pcdata->dshowlearned[sn] = ch->pcdata->dshowdlearned[sn];
+            ch->pcdata->dshowdlearned[sn] = temp_show;
+        }
+        else
+        {
+            /* Other skills: vanilla conditional exchange (preserve zero proficiency handling) */
+            if(ch->pcdata->learned[sn] > 0)
+            {
+                backup[sn] = ch->pcdata->learned[sn];
+                dshowbackup[sn] = ch->pcdata->dshowlearned[sn];
+            }
+
+            if(ch->pcdata->dlearned[sn] > 0)
+            {
+                ch->pcdata->learned[sn] = ch->pcdata->dlearned[sn];
+                ch->pcdata->dlearned[sn] = 0;
+                ch->pcdata->dshowlearned[sn] = ch->pcdata->dshowdlearned[sn];
+            }
+
+            if(backup[sn] > 0)
+            {
+                ch->pcdata->dlearned[sn] = backup[sn];
+                backup[sn] = 0;
+                ch->pcdata->dshowdlearned[sn] = dshowbackup[sn];
+            }
+        }
     }
 
     // Lastly reinstate human form % ..
@@ -947,7 +995,7 @@ void humanform_change(CHAR_DATA *ch, bool tohuman)
 
     if(!IS_NPC(ch))
       update_aris(ch);
-
+    grant_abilities(ch, FALSE);
     save_char_obj(ch);
     if(xIS_SET(ch->act, PLR_BATTLE))
       send_to_char("!!SOUND(sound/humanform.wav)\r\n", ch);
@@ -1017,35 +1065,44 @@ void humanform_change(CHAR_DATA *ch, bool tohuman)
      */
     for(sn = 0; sn < MAX_SKILL; sn++)
     {
-      /*
-       * Toss into backup 
-       */
-      if(ch->pcdata->learned[sn] > 0)
-      {
-        backup[sn] = ch->pcdata->learned[sn];
-        dshowbackup[sn] = ch->pcdata->dshowlearned[sn];
-      }
+        /* Safety check for valid skill table entry */
+        if (sn >= top_sn || !skill_table[sn] || !skill_table[sn]->name)
+            continue;
 
-      /*
-       * Toss on human skills 
-       */
-      if(ch->pcdata->dlearned[sn] > 0)
-      {
-        ch->pcdata->learned[sn] = ch->pcdata->dlearned[sn];
-        ch->pcdata->dlearned[sn] = 0;
-        ch->pcdata->dshowlearned[sn] = ch->pcdata->dshowdlearned[sn];
-        ch->pcdata->dshowdlearned[sn] = FALSE;
-      }
+        if (skill_table[sn]->type == SKILL_ABILITY)
+        {
+            /* Natural abilities: unconditional swap for independent form-specific proficiency */
+            short temp = ch->pcdata->learned[sn];
+            ch->pcdata->learned[sn] = ch->pcdata->dlearned[sn];
+            ch->pcdata->dlearned[sn] = temp;
 
-      /*
-       * Toss backup into dlearned 
-       */
-      if(backup[sn] > 0)
-      {
-        ch->pcdata->dlearned[sn] = backup[sn];
-        backup[sn] = 0;
-        ch->pcdata->dshowdlearned[sn] = dshowbackup[sn];
-      }
+            bool temp_show = ch->pcdata->dshowlearned[sn];
+            ch->pcdata->dshowlearned[sn] = ch->pcdata->dshowdlearned[sn];
+            ch->pcdata->dshowdlearned[sn] = temp_show;
+        }
+        else
+        {
+            /* Other skills: vanilla conditional exchange (preserve zero proficiency handling) */
+            if(ch->pcdata->learned[sn] > 0)
+            {
+                backup[sn] = ch->pcdata->learned[sn];
+                dshowbackup[sn] = ch->pcdata->dshowlearned[sn];
+            }
+
+            if(ch->pcdata->dlearned[sn] > 0)
+            {
+                ch->pcdata->learned[sn] = ch->pcdata->dlearned[sn];
+                ch->pcdata->dlearned[sn] = 0;
+                ch->pcdata->dshowlearned[sn] = ch->pcdata->dshowdlearned[sn];
+            }
+
+            if(backup[sn] > 0)
+            {
+                ch->pcdata->dlearned[sn] = backup[sn];
+                backup[sn] = 0;
+                ch->pcdata->dshowdlearned[sn] = dshowbackup[sn];
+            }
+        }
     }
 
     /*
@@ -1063,6 +1120,7 @@ void humanform_change(CHAR_DATA *ch, bool tohuman)
 
     if(!IS_NPC(ch))
       update_aris(ch);
+    grant_abilities(ch, FALSE);
     save_char_obj(ch);
   }
 }
@@ -2767,6 +2825,22 @@ void do_fly_home(CHAR_DATA *ch, char *argument)
   ROOM_INDEX_DATA        *sroom;
   CHAR_DATA              *opponent;
 
+  /* Validate character and pcdata */
+  if(!ch || IS_NPC(ch) || !ch->pcdata)
+  {
+    bug("%s: invalid character or pcdata", __FUNCTION__);
+    return;
+  }
+
+  /* Fly home eligibility: only legitimate permanent grant races/classes.
+   * Pixies and other Wings users cannot fly home merely because they can fly.
+   * Eligible: Dragon, Celestial, Demon, Vampire, Bat class, Owl class */
+  if(!(ch->race == RACE_DRAGON || ch->race == RACE_CELESTIAL || ch->race == RACE_DEMON || ch->race == RACE_VAMPIRE || ch->Class == CLASS_BAT || ch->Class == CLASS_OWL))
+  {
+    error(ch);
+    return;
+  }
+
   if(IS_AFFECTED(ch, AFF_DRAGONLORD))
   {
     send_to_char("Your new form prevents the use of this skill.\r\n", ch);
@@ -2776,6 +2850,14 @@ void do_fly_home(CHAR_DATA *ch, char *argument)
   if(ch->move < 50)
   {
     send_to_char("You need to rest before you can fly home.\r\n", ch);
+    return;
+  }
+
+  /* Validate hometown and recall room */
+  if(!ch->pcdata->htown)
+  {
+    send_to_char("You don't have a hometown to fly home to.\r\n", ch);
+    bug("%s: character has no hometown", __FUNCTION__);
     return;
   }
 

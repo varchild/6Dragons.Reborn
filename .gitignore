@@ -15,3 +15,8 @@
 # Stage 1 generated test executables
 /src/tests/stage1_test
 /src/tests/stage1_test_asan
+
+# No track these
+/AGENTS.md
+/INVESTIGATION_REPORT.md
+

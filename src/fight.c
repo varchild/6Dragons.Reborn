@@ -5562,19 +5562,21 @@ void raw_kill(CHAR_DATA *ch, CHAR_DATA *victim)
 
   if(!IS_NPC(victim) && (victim->height < victim->pcdata->tmpheight))
   {
-    short                   ability;
-
     victim->max_hit = victim->pcdata->tmpmax_hit;
     victim->height = victim->pcdata->tmpheight;
     victim->weight = victim->pcdata->tmpweight;
     victim->race = victim->pcdata->tmprace;
     victim->Class = victim->pcdata->tmpclass;
-    ability = skill_lookup("cone");
-    victim->pcdata->learned[ability] = 0;
-    ability = skill_lookup("fly");
-    victim->pcdata->learned[ability] = 0;
-    ability = skill_lookup("defend");
-    victim->pcdata->learned[ability] = 0;
+
+    /* If the primary Dragon reversion (via affect_strip in raw_kill above)
+     * already ran, proficiency arrays were exchanged. If it didn't run
+     * (e.g., AFF_DRAGONLORD was already gone), we must exchange here to
+     * ensure the correct proficiency array is active for the restored race/class.
+     * humanform_change() now has state protection to prevent duplicate exchanges. */
+    humanform_change(victim, FALSE);
+
+    if(!IS_NPC(victim))
+      update_aris(victim);
     save_char_obj(victim);
   }
 

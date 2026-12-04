@@ -126,6 +126,154 @@ bool CAN_LEARN(CHAR_DATA *ch, int sn, bool canlearnnow)
   return FALSE;
 }
 
+/*
+ * Helper: can_use_ability - determines if a character can currently use an inherent ability.
+ * Considers: permanent race grants, permanent class grants, legitimate animal forms,
+ *            explicit temporary morph grants, and explicit morph no_skills restrictions.
+ * Does NOT: initialize learned proficiency, permanently grant abilities,
+ *           consume practice sessions, modify player save data,
+ *           or change ordinary skill or spell acquisition.
+ */
+bool can_use_ability(CHAR_DATA *ch, int sn)
+{
+  /* Step A — Validate references */
+  if(!ch)
+    return FALSE;
+
+  if(sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
+    return FALSE;
+
+  if(!skill_table[sn] || !skill_table[sn]->name)
+    return FALSE;
+
+  /* Handle NPCs safely - they don't have player data */
+  if(IS_NPC(ch))
+    return TRUE;  /* NPCs were previously exempt from player eligibility checks */
+
+  /* Ensure player data exists */
+  if(!ch->pcdata)
+    return FALSE;
+
+  /* Step B — Explicit morph restrictions (take precedence) */
+  if(ch->morph && ch->morph->morph && ch->morph->morph->no_skills
+     && ch->morph->morph->no_skills[0] != '\0')
+  {
+    if(is_name(skill_table[sn]->name, ch->morph->morph->no_skills))
+      return FALSE;
+  }
+
+  /* Step C — Permanent eligibility (current level requirements) */
+  if(CAN_LEARN(ch, sn, TRUE) && ch->pcdata->learned[sn] > 0)
+    return TRUE;
+
+  /* Step D — Temporary morph eligibility */
+  if(ch->morph && ch->morph->morph && ch->morph->morph->skills
+     && ch->morph->morph->skills[0] != '\0')
+  {
+    /* Check if this skill is in the morph's skills list */
+    if(is_name(skill_table[sn]->name, ch->morph->morph->skills))
+    {
+      /* Temporary morph grants don't require positive permanently learned proficiency */
+      return TRUE;
+    }
+  }
+
+  /* Step E — Animal forms (inspect actual implementation) */
+  /* Animal forms are implemented via race/class changes, which are covered by CAN_LEARN above */
+  /* If a character is in animal form (RACE_ANIMAL with animal class), CAN_LEARN handles it */
+
+  return FALSE;
+}
+
+/*
+ * Helper: get_effective_proficiency - calculates the effective proficiency for an ability
+ * considering the current permanent maximum. Stored proficiency is preserved.
+ */
+int get_effective_proficiency(CHAR_DATA *ch, int sn)
+{
+  /* Validate references */
+  if(!ch || sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
+    return 0;
+
+  if(!skill_table[sn])
+    return 0;
+
+  /* Handle NPCs */
+  if(IS_NPC(ch))
+    return 80;
+
+  /* Ensure player data exists */
+  if(!ch->pcdata)
+    return 0;
+
+  /* For eligible permanent abilities: effective = min(stored, current_max) */
+  if(CAN_LEARN(ch, sn, TRUE))
+  {
+    int stored = LEARNED(ch, sn);
+    int max_permanent = get_maxadept(ch, sn, TRUE);
+
+    if(max_permanent <= 0)
+      return 0;
+
+    int effective = UMIN(stored, max_permanent);
+    return (effective < 0) ? 0 : effective;
+  }
+
+  /* For temporary morph grants, preserve existing morph-specific probability */
+  /* Return 0 to indicate no permanent proficiency, morph fallback will handle it */
+  return 0;
+}
+
+/*
+ * Helper: get_smell_search_proficiency - calculates the proficiency for Smell search distance.
+ * For permanent abilities: uses effective permanent proficiency (min of stored and current max).
+ * For temporary morph grants: uses the morph success probability threshold (85).
+ * This ensures temporary morph-only Smell users get a usable search budget.
+ */
+int get_smell_search_proficiency(CHAR_DATA *ch, int sn)
+{
+  /* Validate references */
+  if(!ch || sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
+    return 0;
+
+  if(!skill_table[sn])
+    return 0;
+
+  /* Handle NPCs */
+  if(IS_NPC(ch))
+    return 80;
+
+  /* Ensure player data exists */
+  if(!ch->pcdata)
+    return 0;
+
+  /* Check explicit morph prohibitions first (take precedence) */
+  if(ch->morph && ch->morph->morph && ch->morph->morph->no_skills
+     && ch->morph->morph->no_skills[0] != '\0')
+  {
+    if(is_name(skill_table[sn]->name, ch->morph->morph->no_skills))
+      return 0;
+  }
+
+  /* Calculate effective permanent proficiency using existing helper */
+  int effective_perm = get_effective_proficiency(ch, sn);
+  if(effective_perm > 0)
+    return effective_perm;
+
+  /* Evaluate legitimate temporary morph grants */
+  if(ch->morph && ch->morph->morph && ch->morph->morph->skills
+     && ch->morph->morph->skills[0] != '\0')
+  {
+    if(is_name(skill_table[sn]->name, ch->morph->morph->skills))
+    {
+      /* Return morph success probability threshold for search budget */
+      return 85;
+    }
+  }
+
+  return 0;
+}
+
 int get_maxadept(CHAR_DATA *ch, int sn, bool availabletochar)
 {
   int                     class1 = 0, class2 = 0, class3 = 0, racial = 0, result = 0;

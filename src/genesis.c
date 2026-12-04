@@ -1763,14 +1763,20 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
 
       grant_abilities(ch, FALSE);
 
-/* Volk: Make sure no skills are higher than they should be! */
-      int                     sn;
+       /* Volk: Make sure no skills are higher than they should be!
+        * Stored earned proficiency for inherent abilities is preserved.
+        * Effective proficiency is limited during use based on current maximum.
+        * Only cap ordinary skills, spells, weapon proficiencies, and trade skills. */
+       int                     sn;
 
-      for(sn = 0; sn < top_sn; sn++)
-      {
-        if(ch->pcdata->learned[sn] > get_maxadept(ch, sn, TRUE))
-          ch->pcdata->learned[sn] = get_maxadept(ch, sn, TRUE);
-      }
+       for(sn = 0; sn < top_sn; sn++)
+       {
+         if(skill_table[sn] && skill_table[sn]->type == SKILL_ABILITY)
+           continue; /* Inherent abilities improve through use, don't cap stored proficiency */
+
+         if(ch->pcdata->learned[sn] > get_maxadept(ch, sn, TRUE))
+           ch->pcdata->learned[sn] = get_maxadept(ch, sn, TRUE);
+       }
 
 /* Volk: Bring back pets.. */
       if(ch->pcdata->pet)

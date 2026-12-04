@@ -3002,37 +3002,47 @@ void animal_change(CHAR_DATA *ch, bool tohuman)
      * Ok this is a simple way of handling it, we toss through the sns and set
      * everything up as we go 
      */
-    for(sn = 0; sn < MAX_SKILL; sn++)
-    {
-      /*
-       * Toss into backup 
-       */
-      if(ch->pcdata->learned[sn] > 0)
+        for(sn = 0; sn < MAX_SKILL; sn++)
       {
-        backup[sn] = ch->pcdata->learned[sn];
-        dshowbackup[sn] = ch->pcdata->dshowlearned[sn];
-      }
+          /* Safety check for valid skill table entry */
+          if (sn >= top_sn || !skill_table[sn] || !skill_table[sn]->name)
+              continue;
 
-      /*
-       * Toss on animal skills 
-       */
-      if(ch->pcdata->dlearned[sn] > 0)
-      {
-        ch->pcdata->learned[sn] = ch->pcdata->dlearned[sn];
-        ch->pcdata->dlearned[sn] = 0;
-        ch->pcdata->dshowlearned[sn] = ch->pcdata->dshowdlearned[sn];
-      }
+          if (skill_table[sn]->type == SKILL_ABILITY)
+          {
+              /* Natural abilities: unconditional swap for independent form-specific proficiency */
+              short temp = ch->pcdata->learned[sn];
+              ch->pcdata->learned[sn] = ch->pcdata->dlearned[sn];
+              ch->pcdata->dlearned[sn] = temp;
 
-      /*
-       * Toss backup into dlearned 
-       */
-      if(backup[sn] > 0)
-      {
-        ch->pcdata->dlearned[sn] = backup[sn];
-        backup[sn] = 0;
-        ch->pcdata->dshowdlearned[sn] = dshowbackup[sn];
+              bool temp_show = ch->pcdata->dshowlearned[sn];
+              ch->pcdata->dshowlearned[sn] = ch->pcdata->dshowdlearned[sn];
+              ch->pcdata->dshowdlearned[sn] = temp_show;
+          }
+          else
+          {
+              /* Other skills: vanilla conditional exchange (preserve zero proficiency handling) */
+              if(ch->pcdata->learned[sn] > 0)
+              {
+                  backup[sn] = ch->pcdata->learned[sn];
+                  dshowbackup[sn] = ch->pcdata->dshowlearned[sn];
+              }
+
+              if(ch->pcdata->dlearned[sn] > 0)
+              {
+                  ch->pcdata->learned[sn] = ch->pcdata->dlearned[sn];
+                  ch->pcdata->dlearned[sn] = 0;
+                  ch->pcdata->dshowlearned[sn] = ch->pcdata->dshowdlearned[sn];
+              }
+
+              if(backup[sn] > 0)
+              {
+                  ch->pcdata->dlearned[sn] = backup[sn];
+                  backup[sn] = 0;
+                  ch->pcdata->dshowdlearned[sn] = dshowbackup[sn];
+              }
+          }
       }
-    }
 
     // Lastly reinstate human form % ..
     ability = skill_lookup("animal form");
@@ -3206,38 +3216,48 @@ void animal_change(CHAR_DATA *ch, bool tohuman)
      * Ok this is a simple way of handling it, we toss through the sns and set
      * everything up as we go 
      */
-    for(sn = 0; sn < MAX_SKILL; sn++)
-    {
-      /*
-       * Toss into backup 
-       */
-      if(ch->pcdata->learned[sn] > 0)
+        for(sn = 0; sn < MAX_SKILL; sn++)
       {
-        backup[sn] = ch->pcdata->learned[sn];
-        dshowbackup[sn] = ch->pcdata->dshowlearned[sn];
-      }
+          /* Safety check for valid skill table entry */
+          if (sn >= top_sn || !skill_table[sn] || !skill_table[sn]->name)
+              continue;
 
-      /*
-       * Toss on human skills 
-       */
-      if(ch->pcdata->dlearned[sn] > 0)
-      {
-        ch->pcdata->learned[sn] = ch->pcdata->dlearned[sn];
-        ch->pcdata->dlearned[sn] = 0;
-        ch->pcdata->dshowlearned[sn] = ch->pcdata->dshowdlearned[sn];
-        ch->pcdata->dshowdlearned[sn] = FALSE;
-      }
+          if (skill_table[sn]->type == SKILL_ABILITY)
+          {
+              /* Natural abilities: unconditional swap for independent form-specific proficiency */
+              short temp = ch->pcdata->learned[sn];
+              ch->pcdata->learned[sn] = ch->pcdata->dlearned[sn];
+              ch->pcdata->dlearned[sn] = temp;
 
-      /*
-       * Toss backup into dlearned 
-       */
-      if(backup[sn] > 0)
-      {
-        ch->pcdata->dlearned[sn] = backup[sn];
-        backup[sn] = 0;
-        ch->pcdata->dshowdlearned[sn] = dshowbackup[sn];
+              bool temp_show = ch->pcdata->dshowlearned[sn];
+              ch->pcdata->dshowlearned[sn] = ch->pcdata->dshowdlearned[sn];
+              ch->pcdata->dshowdlearned[sn] = temp_show;
+          }
+          else
+          {
+              /* Other skills: vanilla conditional exchange (preserve zero proficiency handling) */
+              if(ch->pcdata->learned[sn] > 0)
+              {
+                  backup[sn] = ch->pcdata->learned[sn];
+                  dshowbackup[sn] = ch->pcdata->dshowlearned[sn];
+              }
+
+              if(ch->pcdata->dlearned[sn] > 0)
+              {
+                  ch->pcdata->learned[sn] = ch->pcdata->dlearned[sn];
+                  ch->pcdata->dlearned[sn] = 0;
+                  ch->pcdata->dshowlearned[sn] = ch->pcdata->dshowdlearned[sn];
+                  ch->pcdata->dshowdlearned[sn] = FALSE;
+              }
+
+              if(backup[sn] > 0)
+              {
+                  ch->pcdata->dlearned[sn] = backup[sn];
+                  backup[sn] = 0;
+                  ch->pcdata->dshowdlearned[sn] = dshowbackup[sn];
+              }
+          }
       }
-    }
 
     /*
      * Lastly reinstate human form % .. 

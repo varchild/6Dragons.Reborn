@@ -4,7 +4,7 @@
  * - Merc  2.1  Copyright 1992, 1993 by Michael Chastain, Michael Quan,    *
  *   and Mitchell Tse.                                                     *
  * - DikuMud    Copyright 1990, 1991 by Sebastian Hammer, Michael Seifert, *
- *   Hans-Henrik Stærfeldt, Tom Madsen, and Katja Nyboe.                   *
+ *   Hans-Henrik StÃ¦rfeldt, Tom Madsen, and Katja Nyboe.                   *
  ***************************************************************************
  * - Main structure manipulation module                                    *
  ***************************************************************************/
@@ -1059,7 +1059,13 @@ void affect_strip(CHAR_DATA *ch, int sn)
   AFFECT_DATA            *paf_next;
 
   if(sn == gsn_human_form)
+  {
+    /* Forced reversion: strip AFF_DRAGONLORD first so humanform_change
+     * detects forced=true and allows sleeping characters to revert. */
+    if(ch && !IS_NPC(ch) && xIS_SET(ch->affected_by, AFF_DRAGONLORD))
+      xREMOVE_BIT(ch->affected_by, AFF_DRAGONLORD);
     humanform_change(ch, FALSE);
+  }
 
   for(paf = ch->first_affect; paf; paf = paf_next)
   {

@@ -4,7 +4,7 @@
  * - Merc  2.1  Copyright 1992, 1993 by Michael Chastain, Michael Quan,    *
  *   and Mitchell Tse.                                                     *
  * - DikuMud    Copyright 1990, 1991 by Sebastian Hammer, Michael Seifert, *
- *   Hans-Henrik Stærfeldt, Tom Madsen, and Katja Nyboe.                   *
+ *   Hans-Henrik Stï¿½rfeldt, Tom Madsen, and Katja Nyboe.                   *
  ***************************************************************************
  * - Character loading and saving module                                   *
  ***************************************************************************/
@@ -38,8 +38,9 @@ void                    combine_affects(OBJ_DATA *obj);
 /*
  * Increment with every major format change.
  * Upped to 5 for addition of new Age Setup. -Kayle
+ * Upped to 6 for Companion persistence corrections (CoVersion/CoSkill dispatch, validation, independent emission).
  */
-#define SAVEVERSION 6
+#define SAVEVERSION 7
 
 /*
  * Array to keep track of equipment temporarily.  -Thoric
@@ -426,6 +427,8 @@ void fwrite_char(CHAR_DATA *ch, FILE * fp)
 
   fprintf(fp, "#PLAYER\n");
   fprintf(fp, "Version      %d\n", SAVEVERSION);
+  if(ch->pcdata->cove_version > 0)
+    fprintf(fp, "CoVersion     %d\n", ch->pcdata->cove_version);
   fprintf(fp, "Name         %s~\n", ch->name);
   if(VLD_STR(ch->description))
     fprintf(fp, "Description  %s~\n", strip_cr(ch->description));
@@ -819,7 +822,21 @@ void fwrite_char(CHAR_DATA *ch, FILE * fp)
           fprintf(fp, "NNSong        %d %d '%s' %d %d\n", ch->pcdata->learned[sn], ch->pcdata->dlearned[sn], skill_table[sn]->name, ch->pcdata->dshowlearned[sn], ch->pcdata->dshowdlearned[sn]);
           break;
       }
+    }
+  }
 
+  /* Emit Companion proficiency records independently, only if backup is initialized. */
+  if(ch->pcdata->cove_version > 0)
+  {
+    for(sn = 1; sn < top_sn; sn++)
+    {
+      if(!skill_table[sn]->name)
+        continue;
+
+      if(ch->pcdata->colearned[sn] != 0)
+      {
+        fprintf(fp, "CoSkill       %d '%s'\n", ch->pcdata->colearned[sn], skill_table[sn]->name);
+      }
     }
   }
 
@@ -1502,6 +1519,12 @@ void fread_char(CHAR_DATA *ch, FILE * fp, bool preload, bool copyover)
    */
   memcpy(&ch->colors, &default_set, sizeof(default_set));
 
+  /* Initialize Companion backup tracking for validation.
+   * Set all colearned to -1 (unseen sentinel) so we can detect duplicates
+   * including zero-valued records. At end of load, convert -1 to 0. */
+  for(x1 = 1; x1 < top_sn; x1++)
+    ch->pcdata->colearned[x1] = -1;
+
   for(;;)
   {
     word = feof(fp) ? "End" : fread_word(fp);
@@ -1890,6 +1913,114 @@ void fread_char(CHAR_DATA *ch, FILE * fp, bool preload, bool copyover)
           break;
         }
         KEY("Craftpoints", ch->pcdata->craftpoints, fread_number(fp));
+
+        if(!strcmp(word, "CoVersion"))
+        {
+          int version = fread_number(fp);
+          if(version == 1)
+          {
+            /* Allow only one CoVersion record, and only if backup hasn't been invalidated.
+             * Once invalidated (cove_version < 0), never recover. */
+            if(ch->pcdata->cove_version < 0)
+            {
+              /* Already invalidated by earlier CoSkill failure â€” stay invalid. */
+            }
+            else if(ch->pcdata->cove_version == 1)
+            {
+              bug("%s: duplicate CoVersion record.", __FUNCTION__);
+              ch->pcdata->cove_version = -1; /* Invalidate permanently */
+            }
+            else
+            {
+              ch->pcdata->cove_version = 1; /* Tentatively valid; finalized at end of load */
+            }
+          }
+          else
+          {
+            bug("%s: unsupported CoVersion %d.", __FUNCTION__, version);
+            ch->pcdata->cove_version = -1; /* Invalidate permanently */
+          }
+          fMatch = TRUE;
+          break;
+        }
+
+        if(!strcmp(word, "CoSkill"))
+        {
+          int                     sn, value;
+          char                   *skill_name;
+
+          if(preload)
+          {
+            word = "End";
+          }
+          else
+          {
+            value = fread_number(fp);
+            skill_name = fread_word(fp); /* Supports quoted multiword names */
+
+            /* Validate proficiency value. Legitimate max is 100 (class/racial adept caps). */
+            if(value < 0 || value > 100)
+            {
+              bug("%s: CoSkill proficiency %d out of range (0-100).", __FUNCTION__, value);
+              ch->pcdata->cove_version = -1; /* Invalidate backup permanently */
+            }
+            else if(skill_name && skill_name[0] != '\0')
+            {
+              /* Exact match across all skill categories (no prefix fallback). */
+              sn = -1;
+              if(gsn_first_spell < gsn_first_skill)
+                sn = bsearch_skill_exact(skill_name, gsn_first_spell, gsn_first_skill - 1);
+              if(sn < 0 && gsn_first_skill < gsn_first_weapon)
+                sn = bsearch_skill_exact(skill_name, gsn_first_skill, gsn_first_weapon - 1);
+              if(sn < 0 && gsn_first_weapon < gsn_first_tongue)
+                sn = bsearch_skill_exact(skill_name, gsn_first_weapon, gsn_first_tongue - 1);
+              if(sn < 0 && gsn_first_tongue < gsn_first_ability)
+                sn = bsearch_skill_exact(skill_name, gsn_first_tongue, gsn_first_ability - 1);
+              if(sn < 0 && gsn_first_ability < gsn_first_song)
+                sn = bsearch_skill_exact(skill_name, gsn_first_ability, gsn_first_song - 1);
+              if(sn < 0 && gsn_first_song < gsn_top_sn)
+                sn = bsearch_skill_exact(skill_name, gsn_first_song, gsn_top_sn - 1);
+
+              if(sn < 0)
+              {
+                bug("%s: unknown CoSkill '%s'.", __FUNCTION__, skill_name);
+                ch->pcdata->cove_version = -1; /* Invalidate backup permanently */
+              }
+              else if(sn == 0)
+              {
+                bug("%s: CoSkill reserved index 0 rejected.", __FUNCTION__);
+                ch->pcdata->cove_version = -1; /* Invalidate backup permanently */
+              }
+              else if(sn >= top_sn)
+              {
+                bug("%s: CoSkill index %d out of range (top_sn=%d).", __FUNCTION__, sn, top_sn);
+                ch->pcdata->cove_version = -1; /* Invalidate backup permanently */
+              }
+              else if(!skill_table[sn] || !skill_table[sn]->name)
+              {
+                bug("%s: CoSkill index %d has invalid skill table entry.", __FUNCTION__, sn);
+                ch->pcdata->cove_version = -1; /* Invalidate backup permanently */
+              }
+              else if(ch->pcdata->colearned[sn] != -1) /* -1 marks "seen during this load" */
+              {
+                bug("%s: duplicate CoSkill record for '%s'.", __FUNCTION__, skill_name);
+                ch->pcdata->cove_version = -1; /* Invalidate backup permanently */
+              }
+              else
+              {
+                ch->pcdata->colearned[sn] = value;
+              }
+            }
+            else
+            {
+              bug("%s: CoSkill with empty skill name.", __FUNCTION__);
+              ch->pcdata->cove_version = -1; /* Invalidate backup permanently */
+            }
+          }
+          fMatch = TRUE;
+          break;
+        }
+
         if(!strcmp(word, "Council"))
         {
           ch->pcdata->council_name = fread_string(fp);
@@ -3168,6 +3299,24 @@ void fread_char(CHAR_DATA *ch, FILE * fp, bool preload, bool copyover)
       bug("Fread_char: no match: %s", word);
       fread_to_eol(fp);
     }
+  }
+
+  /* Finalize Companion backup validation.
+   * Convert sentinel -1 to 0 for skills not seen.
+   * If backup was invalidated (cove_version <= 0), zero out all colearned. */
+  if(ch->pcdata->cove_version == 1)
+  {
+    for(x1 = 1; x1 < top_sn; x1++)
+    {
+      if(ch->pcdata->colearned[x1] == -1)
+        ch->pcdata->colearned[x1] = 0;
+    }
+  }
+  else
+  {
+    /* Backup invalid or not present - ensure clean state. */
+    for(x1 = 1; x1 < top_sn; x1++)
+      ch->pcdata->colearned[x1] = 0;
   }
 
 }

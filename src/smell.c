@@ -53,14 +53,8 @@ void do_smell(CHAR_DATA *ch, char *argument)
   bool                    firststep = true;
 
   /* Smell eligibility comes from ability grants. */
-  if(!IS_NPC(ch) && !CAN_LEARN(ch, gsn_smell, TRUE)) {
+  if(!IS_NPC(ch) && !can_use_ability(ch, gsn_smell)) {
     error(ch);
-    return;
-  }
-  
-  if(!IS_NPC(ch) && ch->pcdata->learned[gsn_smell] <= 0)
-  {
-    send_to_char("You do not know of this skill yet.\r\n", ch);
     return;
   }
 
@@ -85,7 +79,7 @@ void do_smell(CHAR_DATA *ch, char *argument)
 
   maxdist = 100 + ch->level * 30;
   if(!IS_NPC(ch))
-    maxdist = (maxdist * LEARNED(ch, gsn_smell)) / 100;
+    maxdist = (maxdist * get_smell_search_proficiency(ch, gsn_smell)) / 100;
 
   /*
    * Ok I want it to give a nice quick overview to how to get there 
@@ -115,7 +109,7 @@ void do_smell(CHAR_DATA *ch, char *argument)
         else if(dir == BFS_NO_PATH)
         {
           send_to_char("You can't catch the scent from here.\r\n", ch);
-          learn_from_failure(ch, gsn_smell);
+          /* Failed attempts do not improve proficiency per design */
           return;
         }
 

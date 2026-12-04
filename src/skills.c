@@ -207,7 +207,7 @@ bool check_skill(CHAR_DATA *ch, char *command, char *argument)
       break;
     if(first >= top)
     {
-/* Volk - basically if we are here, we didn't find the skill within first_skill and first_weapon-1. However, it could still be a 
+/* Volk - basically if we are here, we didn't find the skill within first_skill and first_weapon-1. However, it could still be a
    song, in which case it should handle like a skill (typing as a command), at least until we create a 'do_play' or whatever.
    Hence the code that follows. */
       sn = 0;
@@ -230,7 +230,15 @@ bool check_skill(CHAR_DATA *ch, char *command, char *argument)
   {
     if(get_trust(ch) < LEVEL_IMMORTAL && !IS_NPC(ch))
     {
-      if(!CAN_LEARN(ch, sn, TRUE))
+      if(skill_table[sn]->type == SKILL_ABILITY)
+      {
+        if(!can_use_ability(ch, sn))
+        {
+          send_to_char("&BYou can't do that.\r\n", ch);
+          return FALSE;
+        }
+      }
+      else if(!CAN_LEARN(ch, sn, TRUE))
       {
         send_to_char("&BYou can't do that.\r\n", ch);
         return FALSE;
@@ -832,7 +840,7 @@ void do_sset(CHAR_DATA *ch, char *argument)
       send_to_char("Saving skill table...\r\n", ch);
       save_skill_table();
       save_classes();
-      // save_races(); 
+      // save_races();
       return;
     }
     if(!str_cmp(arg2, "herb"))
@@ -1646,6 +1654,12 @@ void learn_from_success(CHAR_DATA *ch, int sn)
 
   if(skill_table[sn]->type == SKILL_ABILITY)
   {
+    /* Require legitimate current race/class eligibility to permanently improve stored proficiency.
+     * Temporary morph grants (via can_use_ability) do not qualify for permanent learning.
+     */
+    if(!CAN_LEARN(ch, sn, TRUE))
+      return;
+
     learn = 1;
     if(ch->pcdata->learned[sn] < adept)
     {
@@ -1657,27 +1671,27 @@ void learn_from_success(CHAR_DATA *ch, int sn)
     return;
   }
 
-  if(ch->pcdata->learned[sn] > 80 && (number_range(1, 10) > 7)) // 30% chance 
-    // 
-    // 
-    // 
-    // 
+  if(ch->pcdata->learned[sn] > 80 && (number_range(1, 10) > 7)) // 30% chance
+    //
+    //
+    //
+    //
     // to do
     // nothing
     return;
-  if(ch->pcdata->learned[sn] > 60 && (number_range(1, 10) > 8)) // 20% chance 
-    // 
-    // 
-    // 
-    // 
+  if(ch->pcdata->learned[sn] > 60 && (number_range(1, 10) > 8)) // 20% chance
+    //
+    //
+    //
+    //
     // to do
     // nothing
     return;
-  if(ch->pcdata->learned[sn] > 40 && (number_range(1, 10) > 9)) // 10% chance 
-    // 
-    // 
-    // 
-    // 
+  if(ch->pcdata->learned[sn] > 40 && (number_range(1, 10) > 9)) // 10% chance
+    //
+    //
+    //
+    //
     // to do
     // nothing
     return;
@@ -1805,7 +1819,7 @@ void learn_from_success(CHAR_DATA *ch, int sn)
     }
 
     // Now we have result, which should tell us which is the highest VALID skill
-    // level. 
+    // level.
     SKILLTYPE              *skill;
 
     skill = skill_table[sn];
@@ -1847,7 +1861,7 @@ void learn_from_success(CHAR_DATA *ch, int sn)
         gain = (int)number_range(200, 350);
     }
 
-    // Lets stop losing exp from the mess above. -Taon
+    // Lets stop losing exp from the mess above. -Taon 
     if(gain < 1)
       gain = 1;
     gain_exp(ch, gain);
@@ -1898,8 +1912,7 @@ void learn_from_failure(CHAR_DATA *ch, int sn)
   chance += number_range(1, 10);
 
   if(sn == gsn_forge || sn == gsn_tan || sn == gsn_bake || sn == gsn_mix || sn == gsn_mine || sn == gsn_unearth
-     || sn == gsn_gather || sn == gsn_hunt || sn == gsn_jewelry || sn == gsn_mill || sn == gsn_fell || sn == gsn_produce
-     || skill_table[sn]->type == SKILL_ABILITY)
+     || sn == gsn_gather || sn == gsn_hunt || sn == gsn_jewelry || sn == gsn_mill || sn == gsn_fell || sn == gsn_produce)
   {
     if(ch->pcdata->learned[sn] < adept && chance > 8)
     {
@@ -2244,7 +2257,7 @@ void do_dig(CHAR_DATA *ch, char *argument)
     if((pexit = find_door(ch, arg, TRUE)) != NULL && IS_SET(pexit->exit_info, EX_DIG))
     {
       /*
-       * 4 times harder to dig open a passage without a shovel 
+       * 4 times harder to dig open a passage without a shovel
        */
       if(shovel && chance > 5 || chance > 8 && !shovel)
       {
@@ -2280,7 +2293,7 @@ void do_dig(CHAR_DATA *ch, char *argument)
   for(obj = startobj; obj; obj = obj->next_content)
   {
     /*
-     * twice as hard to find something without a shovel 
+     * twice as hard to find something without a shovel
      */
     if(IS_OBJ_STAT(obj, ITEM_BURIED) && (shovel && chance > 6 || chance > 8 && !shovel))
     {
@@ -2532,9 +2545,9 @@ void do_steal(CHAR_DATA *ch, char *argument)
     percent += 10;
 
   /*
-   * Changed the level check, made it 10 levels instead of five and made the 
-   * victim not attack in the case of a too high level difference.  This is 
-   * to allow mobprogs where the mob steals eq without having to put level 
+   * Changed the level check, made it 10 levels instead of five and made the
+   * victim not attack in the case of a too high level difference.  This is
+   * to allow mobprogs where the mob steals eq without having to put level
    * checks into the progs.  Also gave the mobs a 10% chance of failure.
    */
 
@@ -2560,7 +2573,7 @@ void do_steal(CHAR_DATA *ch, char *argument)
       else
       {
         /*
-         * log_string(buf); 
+         * log_string(buf);
          */
         if(IS_NPC(ch))
         {
@@ -3794,9 +3807,9 @@ void do_bite(CHAR_DATA *ch, char *argument)
     send_to_char("Your new form prevents the use of this skill.\r\n", ch);
     return;
   }
-  
+
   /* Bite eligibility comes from ability grants. */
-  if(!IS_NPC(ch) && !CAN_LEARN(ch, gsn_bite, TRUE)) {
+  if(!IS_NPC(ch) && !can_use_ability(ch, gsn_bite)) {
     error(ch);
     return;
   }
@@ -3962,7 +3975,7 @@ void do_bite(CHAR_DATA *ch, char *argument)
     return;
   }
 
-  learn_from_failure(ch, gsn_bite);
+  /* Failed attempts do not improve proficiency per design */
   if(ch->race == RACE_ANIMAL)
   {
     global_retcode = damage(ch, victim, 0, gsn_crushing_jaw);
@@ -3983,12 +3996,12 @@ void do_claw(CHAR_DATA *ch, char *argument)
     return;
   }
 
-  if(!IS_NPC(ch) && !CAN_LEARN(ch, gsn_claw, TRUE))
+  if(!IS_NPC(ch) && !can_use_ability(ch, gsn_claw))
   {
     send_to_char("That isn't quite one of your natural skills.\r\n", ch);
     return;
   }
-  
+
   char                    arg[MIL];
 
   one_argument(argument, arg);
@@ -4020,7 +4033,7 @@ void do_claw(CHAR_DATA *ch, char *argument)
   }
   else
   {
-    learn_from_failure(ch, gsn_claw);
+    /* Failed attempts do not improve proficiency per design */
     global_retcode = damage(ch, victim, 0, gsn_claw);
   }
 }
@@ -4036,7 +4049,7 @@ void do_talons(CHAR_DATA *ch, char *argument)
     return;
   }
 
-  if(!IS_NPC(ch) && !CAN_LEARN(ch, gsn_talons, TRUE))
+  if(!IS_NPC(ch) && !can_use_ability(ch, gsn_talons))
   {
     send_to_char("That isn't quite one of your natural skills.\r\n", ch);
     return;
@@ -4071,7 +4084,7 @@ void do_talons(CHAR_DATA *ch, char *argument)
   }
   else
   {
-    learn_from_failure(ch, gsn_talons);
+    /* Failed attempts do not improve proficiency per design */
     global_retcode = damage(ch, victim, 0, gsn_talons);
   }
 }
@@ -4200,7 +4213,7 @@ void do_bash(CHAR_DATA *ch, char *argument)
     act(AT_SKILL, "$n bashes into $N, leaving $M stunned!", ch, NULL, victim, TO_NOTVICT);
     learn_from_success(ch, gsn_bash);
     /*
-     * do not change anything here!  -Thoric 
+     * do not change anything here!  -Thoric
      */
     WAIT_STATE(victim, 2 * PULSE_VIOLENCE);
     set_position(victim, POS_SITTING);
@@ -4268,7 +4281,7 @@ void do_stun(CHAR_DATA *ch, char *argument)
 
   chance = (((get_curr_dex(victim) + get_curr_str(victim)) - (get_curr_dex(ch) + get_curr_str(ch))) * 10) + 10;
   /*
-   * harder for player to stun another player 
+   * harder for player to stun another player
    */
 
   // Added bonus here to help fight against stun. -Taon
@@ -4855,7 +4868,7 @@ void do_mistwalk(CHAR_DATA *ch, char *argument)
   }
 
   /*
-   * Subtract 22 extra bp for mist walk from 0500 to 2100 SB 
+   * Subtract 22 extra bp for mist walk from 0500 to 2100 SB
    */
   if(time_info.hour < 21 && time_info.hour > 5 && !IS_NPC(ch))
     ch->blood = ch->blood - 22;
@@ -4914,7 +4927,7 @@ void do_pick(CHAR_DATA *ch, char *argument)
   WAIT_STATE(ch, skill_table[gsn_pick_lock]->beats);
 
   /*
-   * look for guards 
+   * look for guards
    */
 
   if(!IS_AFFECTED(ch, AFF_HIDE))
@@ -4972,7 +4985,7 @@ void do_pick(CHAR_DATA *ch, char *argument)
     learn_from_success(ch, gsn_pick_lock);
 
     /*
-     * pick the other side 
+     * pick the other side
      */
     if((pexit_rev = pexit->rexit) != NULL && pexit_rev->to_room == ch->in_room)
     {
@@ -4985,7 +4998,7 @@ void do_pick(CHAR_DATA *ch, char *argument)
   if((obj = get_obj_here(ch, arg)) != NULL)
   {
     /*
-     * 'pick object' 
+     * 'pick object'
      */
     if(obj->item_type != ITEM_CONTAINER)
     {
@@ -6066,7 +6079,7 @@ bool check_parry(CHAR_DATA *ch, CHAR_DATA *victim)
     if(IS_NPC(victim))
     {
       /*
-       * Tuan was here.  :) 
+       * Tuan was here.  :)
        */
       chances = UMIN(35, 2 * victim->level);
     }
@@ -6090,7 +6103,7 @@ bool check_parry(CHAR_DATA *ch, CHAR_DATA *victim)
 
     /*
      * Put in the call to chance() to allow penalties for misaligned
-     * clannies.  
+     * clannies.
      */
     if(chances != 0 && victim->morph)
       chances += victim->morph->parry;
@@ -6166,7 +6179,7 @@ bool check_dodge(CHAR_DATA *ch, CHAR_DATA *victim)
     }
 
     /*
-     * Consider luck as a factor 
+     * Consider luck as a factor
      */
     if(!chance(victim, chances + victim->level - ch->level))
     {
@@ -6286,7 +6299,7 @@ void do_poison_weapon(CHAR_DATA *ch, char *argument)
     return;
   }
   /*
-   * Now we have a valid weapon...check to see if we have the powder. 
+   * Now we have a valid weapon...check to see if we have the powder.
    */
   for(pobj = ch->first_carrying; pobj; pobj = pobj->next_content)
   {
@@ -6299,7 +6312,7 @@ void do_poison_weapon(CHAR_DATA *ch, char *argument)
     return;
   }
   /*
-   * Okay, we have the powder...do we have water? 
+   * Okay, we have the powder...do we have water?
    */
   for(wobj = ch->first_carrying; wobj; wobj = wobj->next_content)
   {
@@ -6312,7 +6325,7 @@ void do_poison_weapon(CHAR_DATA *ch, char *argument)
     return;
   }
   /*
-   * Great, we have the ingredients...but is the thief smart enough? 
+   * Great, we have the ingredients...but is the thief smart enough?
    */
   if(!IS_NPC(ch) && get_curr_wis(ch) < 16)
   {
@@ -6320,7 +6333,7 @@ void do_poison_weapon(CHAR_DATA *ch, char *argument)
     return;
   }
   /*
-   * And does the thief have steady enough hands? 
+   * And does the thief have steady enough hands?
    */
   if(!IS_NPC(ch) && ((get_curr_dex(ch) < 17) || ch->pcdata->condition[COND_DRUNK] > 0))
   {
@@ -6335,7 +6348,7 @@ void do_poison_weapon(CHAR_DATA *ch, char *argument)
   percent = (number_percent() - get_curr_lck(ch) - 14);
 
   /*
-   * Check the skill percentage 
+   * Check the skill percentage
    */
   separate_obj(pobj);
   separate_obj(wobj);
@@ -6353,7 +6366,7 @@ void do_poison_weapon(CHAR_DATA *ch, char *argument)
   }
   separate_obj(obj);
   /*
-   * Well, I'm tired of waiting.  Are you? 
+   * Well, I'm tired of waiting.  Are you?
    */
   act(AT_RED, "You mix $p in $P, creating a deadly poison!", ch, pobj, wobj, TO_CHAR);
   act(AT_RED, "$n mixes $p in $P, creating a deadly poison!", ch, pobj, wobj, TO_ROOM);
@@ -6362,7 +6375,7 @@ void do_poison_weapon(CHAR_DATA *ch, char *argument)
   xSET_BIT(obj->extra_flags, ITEM_POISONED);
   obj->cost *= 2;
   /*
-   * Set an object timer.  Don't want proliferation of poisoned weapons 
+   * Set an object timer.  Don't want proliferation of poisoned weapons
    */
   obj->timer = UMIN(obj->level, ch->level);
 
@@ -6373,7 +6386,7 @@ void do_poison_weapon(CHAR_DATA *ch, char *argument)
     obj->timer *= 2;
 
   /*
-   * WHAT?  All of that, just for that one bit?  How lame. ;) 
+   * WHAT?  All of that, just for that one bit?  How lame. ;)
    */
   act(AT_BLUE, "The remainder of the poison eats through $p.", ch, wobj, NULL, TO_CHAR);
   act(AT_BLUE, "The remainder of the poison eats through $p.", ch, wobj, NULL, TO_ROOM);
@@ -6892,13 +6905,13 @@ void do_berserk(CHAR_DATA *ch, char *argument)
   }
   af.type = gsn_berserk;
   /*
-   * Modified af.duration to truely last the entire length of combat. 
+   * Modified af.duration to truely last the entire length of combat.
    * Also modified stop_fighting function to help support this feature. -Taon
    */
   af.duration = -1;
   /*
    * Hmm.. you get stronger when yer really enraged.. mind over matter
-   * type thing.. 
+   * type thing..
    */
   af.location = APPLY_STR;
 
@@ -7011,7 +7024,7 @@ void do_scan(CHAR_DATA *ch, char *argument)
     return;
   }
 
-  // Those with AFF_SIGHT gets slight bonus. -Taon 
+  // Those with AFF_SIGHT gets slight bonus. -Taon
   if(IS_AFFECTED(ch, AFF_TRUESIGHT))
     ++max_dist;
   if(ch->level < LEVEL_DEMIGOD)
@@ -7102,9 +7115,9 @@ void do_scan(CHAR_DATA *ch, char *argument)
 
 ch_ret                  spell_attack(int, int, CHAR_DATA *, void *);
 
-/* -- working on -- 
+/* -- working on --
  * Syntaxes: throw object  (assumed already fighting)
- *       throw object direction target  (all needed args for distance 
+ *       throw object direction target  (all needed args for distance
  *            throwing)
  *       throw object  (assumed same room throw)
 
@@ -7129,7 +7142,7 @@ void do_throw(CHAR_DATA *ch, char *argument)
   throw_obj = throw_obj=>prev_content)
   {
 ---    if(can_see_obj(ch, throw_obj)
-  &&(throw_obj->wear_loc == WEAR_HELD || throw_obj->wear_loc == 
+  &&(throw_obj->wear_loc == WEAR_HELD || throw_obj->wear_loc ==
   WEAR_WIELDED || throw_obj->wear_loc == WEAR_DUAL_WIELDED)
   && nifty_is_name(arg, throw_obj->name))
       break;
@@ -7167,7 +7180,7 @@ void do_throw(CHAR_DATA *ch, char *argument)
       if(((victim = get_char_room(ch, arg1)) == NULL)
     &&(arg2[0] == '\0'))
       {
-        act(AT_GREY, "Throw $t at whom?", ch, obj->short_descr, NULL,  
+        act(AT_GREY, "Throw $t at whom?", ch, obj->short_descr, NULL,
     TO_CHAR);
         return;
       }
@@ -7190,7 +7203,7 @@ void do_slice(CHAR_DATA *ch, char *argument)
   found = FALSE;
 
   /*
-   * Noticed that it was checking gsn_kick.  Bug report by Li'l Lukey 
+   * Noticed that it was checking gsn_kick.  Bug report by Li'l Lukey
    */
   if(!IS_NPC(ch) && !IS_IMMORTAL(ch) && ch->level < skill_table[gsn_slice]->skill_level[ch->Class])
   {
@@ -7362,19 +7375,45 @@ bool can_use_skill(CHAR_DATA *ch, int percent, int gsn)
 {
   bool                    check = FALSE;
 
+  /* Validate references */
+  if(!ch || gsn < 0 || gsn >= top_sn || !IS_VALID_SN(gsn) || !skill_table[gsn])
+    return FALSE;
+
+  /* Evaluate original NPC probability condition */
   if(IS_NPC(ch) && percent < 85)
     check = TRUE;
-  else if(!IS_NPC(ch)
-          && (percent < LEARNED(ch, gsn)
-              || (IS_VALID_SN(gsn)
-                  && skill_table[gsn]->type == SKILL_ABILITY
-                  && LEARNED(ch, gsn) > 0
-                  && percent == LEARNED(ch, gsn))))
+
+  /* Evaluate player character proficiency */
+  if(!IS_NPC(ch))
+  {
+    if(IS_VALID_SN(gsn) && skill_table[gsn]->type == SKILL_ABILITY)
+    {
+      /* Inherent abilities use effective proficiency for probability comparison */
+      int effective = get_effective_proficiency(ch, gsn);
+      if(effective > 0 && percent <= effective)
+        check = TRUE;
+    }
+    else
+    {
+      /* Ordinary skills and spells retain existing comparisons */
+      if(percent < LEARNED(ch, gsn))
+        check = TRUE;
+    }
+  }
+
+  /* Evaluate original legitimate morph fallback independently */
+  if(!check && ch->morph && ch->morph->morph && ch->morph->morph->skills
+     && ch->morph->morph->skills[0] != '\0'
+     && is_name(skill_table[gsn]->name, ch->morph->morph->skills)
+     && percent < 85)
     check = TRUE;
-  else if(ch->morph && ch->morph->morph && ch->morph->morph->skills && ch->morph->morph->skills[0] != '\0' && is_name(skill_table[gsn]->name, ch->morph->morph->skills) && percent < 85)
-    check = TRUE;
-  if(ch->morph && ch->morph->morph && ch->morph->morph->no_skills && ch->morph->morph->no_skills[0] != '\0' && is_name(skill_table[gsn]->name, ch->morph->morph->no_skills))
+
+  /* Apply original explicit morph prohibition */
+  if(ch->morph && ch->morph->morph && ch->morph->morph->no_skills
+     && ch->morph->morph->no_skills[0] != '\0'
+     && is_name(skill_table[gsn]->name, ch->morph->morph->no_skills))
     check = FALSE;
+
   return check;
 }
 
@@ -7645,7 +7684,7 @@ void do_sharpen(CHAR_DATA *ch, char *argument)
 void do_fly_natural(CHAR_DATA *ch, char *argument)
 {
   /* Shared ability eligibility check for all flight entry points. */
-  if(!IS_NPC(ch) && !CAN_LEARN(ch, gsn_wings, TRUE))
+  if(!IS_NPC(ch) && !can_use_ability(ch, gsn_wings))
   {
     error(ch);
     return;
@@ -7688,6 +7727,10 @@ void do_fly_natural(CHAR_DATA *ch, char *argument)
     }
   }
 
+  /* Effective proficiency limit: stored proficiency cannot exceed the
+   * currently applicable permanent maximum. Stored proficiency is preserved. */
+  /* can_use_skill now handles effective proficiency internally for abilities */
+
   if(can_use_skill(ch, number_percent(), gsn_wings))
   {
     AFFECT_DATA af;
@@ -7701,6 +7744,7 @@ void do_fly_natural(CHAR_DATA *ch, char *argument)
     affect_to_char(ch, &af);
     act(AT_GREY, "You carefully unfold your wings and take flight into the air.", ch, NULL, NULL, TO_CHAR);
     act(AT_GREY, "$n unfolds $s wings and takes flight into the air.", ch, NULL, NULL, TO_ROOM);
+    /* learn_from_success handles proficiency gain with its own adept capping */
     learn_from_success(ch, gsn_wings);
   }
   else
@@ -7716,7 +7760,10 @@ void do_fly(CHAR_DATA *ch, char *argument)
 {
   one_argument(argument, argument);
 
-  /* Handle "fly home" for Dragons and other races with lair functionality */
+  /* Handle "fly home" for Dragons and other races with lair functionality.
+   * Fly home eligibility mirrors original restrictions:
+   * Dragons (and Dragon classes) can fly home.
+   * Other races with Wings proficiency use normal flight, not fly home. */
   if(!str_cmp(argument, "home"))
   {
     do_fly_home(ch, (char *)"");
@@ -7772,7 +7819,7 @@ void do_shapeshift(CHAR_DATA *ch, char *argument)
     send_to_char("&CSyntax: shapeshift < key word >\r\n", ch);
     send_to_char("Syntax: unshift\r\n\r\n", ch);
     /*
-     * Search Morph CLASS for Matching Forms 
+     * Search Morph CLASS for Matching Forms
      */
     send_to_pager("\r\n&CThe Following Forms are Available:\r\n&W-[ &GKey Words&W ]---[&G Form Description &W]--  [&G Minimum Level &W]--&w\r\n", ch);
     if(!morph_start)
@@ -7783,7 +7830,7 @@ void do_shapeshift(CHAR_DATA *ch, char *argument)
     for(morph = morph_start; morph; morph = morph->next)
     {
       /*
-       * Check Level 
+       * Check Level
        */
       if(morph->level > ch->level)
         continue;
@@ -7793,12 +7840,12 @@ void do_shapeshift(CHAR_DATA *ch, char *argument)
         continue;
 
       /*
-       * Check all classes 
+       * Check all classes
        */
       if(morph->Class != 0 && !IS_SET(morph->Class, BIT64(ch->Class)) && (ch->secondclass < 0 || !IS_SET(morph->Class, BIT64(ch->secondclass))) && (ch->thirdclass < 0 || !IS_SET(morph->Class, BIT64(ch->thirdclass))))
         continue;
       /*
-       * Check race 
+       * Check race
        */
       if(morph->race != 0 && IS_SET(morph->race, BIT64(ch->race)))
         continue;
@@ -7827,17 +7874,17 @@ void do_shapeshift(CHAR_DATA *ch, char *argument)
     for(morph = morph_start; morph; morph = morph->next)
     {
       /*
-       * Check Level 
+       * Check Level
        */
       if(morph->level > ch->level)
         continue;
       /*
-       * Check all classes 
+       * Check all classes
        */
       if(morph->Class != 0 && !IS_SET(morph->Class, BIT64(ch->Class)) && (ch->secondclass < 0 || !IS_SET(morph->Class, BIT64(ch->secondclass))) && (ch->thirdclass < 0 || !IS_SET(morph->Class, BIT64(ch->thirdclass))))
         continue;
       /*
-       * Check race 
+       * Check race
        */
       if(morph->race != 0 && IS_SET(morph->race, BIT64(ch->race)))
         continue;
@@ -7861,7 +7908,7 @@ void do_shapeshift(CHAR_DATA *ch, char *argument)
     WAIT_STATE(ch, skill_table[gsn_shapeshift]->beats);
 
     /*
-     * Volk put this here 
+     * Volk put this here
      */
     manacost = (morph->level * 2);
 
@@ -8666,7 +8713,7 @@ void do_whip_of_murazor(CHAR_DATA *ch, char *argument)
     learn_from_success(ch, gsn_whip_of_murazor);
     ch->mana = (ch->mana - nomore);
     global_retcode = damage(ch, victim, extrahigh, gsn_whip_of_murazor);  /* nerfed *
-                                                                           * spike some * 
+                                                                           * spike some *
                                                                            * * * * * * *
                                                                            * - Vladaar */
     chance = number_range(1, 100);
@@ -10539,7 +10586,7 @@ void do_behead(CHAR_DATA *ch, char *argument)
       continue;
 
     /*
-     * We should really make sure we have at least 1 
+     * We should really make sure we have at least 1
      */
     if(!ucorpse)
       ucorpse = corpse;
@@ -12731,7 +12778,7 @@ void do_takeover(CHAR_DATA *ch, char *argument)
   {
   send_to_char("You fail to takeover their mind.\r\n", ch );
   return;
-  } 
+  }
   if(IS_NPC(victim) && xIS_SET(victim->act, ACT_STATSHIELD) && get_trust(ch) < LEVEL_AJ_LT)
   {
     set_pager_color(AT_IMMORT, ch);
@@ -13401,7 +13448,7 @@ void do_bone(CHAR_DATA *ch, char *argument)
 
     obj->value[0] = 12; /* condition */
     /*
-     * obj->value[1] = 2; obj->value[2] = 3+ch->level; 
+     * obj->value[1] = 2; obj->value[2] = 3+ch->level;
      */
     obj->value[3] = 2;  /* thrusts */
     obj->value[4] = 2;  /* spear */
@@ -16332,7 +16379,7 @@ void do_siphon_strength(CHAR_DATA *ch, char *argument)
   }
 }
 
-/* Volk - rewrote this to take into account bitvectors that player might be carrying.. 
+/* Volk - rewrote this to take into account bitvectors that player might be carrying..
  * Need to go through code and totally replace 'is xIS_SET(ch->affected_by, AFFWHATEVER'
  * with IS_AFFECTED(ch, AFFWHATEVER) so it checks BV too */
 bool IS_AFFECTED(CHAR_DATA *ch, int arg)
@@ -16355,8 +16402,8 @@ bool IS_AFFECTED(CHAR_DATA *ch, int arg)
   return FALSE;
 }
 
-/* Volk - new stuff for bards. Woodwinds, strings, brass, drums. Vocals are easy
-   because no instruments are involved, but at higher levels need to be HOLDING    
+/* Volk - new stuff for bards. Woodwinds, strings, brass, drums. Vocals are easy 
+   because no instruments are involved, but at higher levels need to be HOLDING 
    the instrument, have it tuned up and ready to go. v0 is the instrument type,
    v1 its 'tune', v2 its condition (ie 0-10, 0 needs bits replaced etc), v3 and
    v4 are extras, possibly dam+ or elemental damage for each song */
@@ -16454,7 +16501,7 @@ bool HAS_INSTRUMENT(CHAR_DATA *ch, int type)
 {
 /* Types are 1 - woodwind, 2 - strings, 3 - brass, 4 - drums. YES I could put these in a 
    struct and call them from obj->v0 but.. cbf. :P 
-   Again, messages in function - just if !HAS_INSTRUMENT(ch, whatever)->return.
+   Again, messages in function - just if !HAS_INSTRUMENT(ch, whatever)->return. 
    ALSO use 0 as the type if instrument type DOESN'T MATTER (ie tune)
 */
 
