@@ -58,14 +58,15 @@ void do_companion(CHAR_DATA *ch, char *argument)
       return;
     }
 
-    /* Prevent destructive restoration from uninitialized Companion storage.
-     * cove_version == 0 means legacy save without initialized independent Companion storage.
-     * In this case, the legacy backup in dlearned[] may contain the original proficiencies.
-     * Do NOT overwrite learned[] from uninitialized colearned[]. */
-    if(ch->pcdata->cove_version == 0)
+    /* Prevent destructive restoration from invalid or uninitialized Companion storage.
+     * cove_version != 1 means no valid independent Companion backup exists.
+     * Valid states: 1 = initialized and validated backup.
+     * Invalid states: -1 = invalidated during load, 0 = uninitialized/legacy, >1 = unsupported.
+     * Do NOT overwrite learned[] from invalid colearned[]. */
+    if(ch->pcdata->cove_version != 1)
     {
-      send_to_char("&RThis character has legacy Companion data that cannot be safely restored automatically.\r\n", ch);
-      send_to_char("&RPlease contact an Immortal for manual migration.\r\n", ch);
+      send_to_char("&RThis character has invalid or unavailable Companion backup data.\r\n", ch);
+      send_to_char("&RCompanion restoration cannot proceed automatically.\r\n", ch);
       return;
     }
 

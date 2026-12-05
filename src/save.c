@@ -427,7 +427,7 @@ void fwrite_char(CHAR_DATA *ch, FILE * fp)
 
   fprintf(fp, "#PLAYER\n");
   fprintf(fp, "Version      %d\n", SAVEVERSION);
-  if(ch->pcdata->cove_version > 0)
+  if(ch->pcdata->cove_version == 1)
     fprintf(fp, "CoVersion     %d\n", ch->pcdata->cove_version);
   fprintf(fp, "Name         %s~\n", ch->name);
   if(VLD_STR(ch->description))
@@ -825,17 +825,31 @@ void fwrite_char(CHAR_DATA *ch, FILE * fp)
     }
   }
 
-  /* Emit Companion proficiency records independently, only if backup is initialized. */
-  if(ch->pcdata->cove_version > 0)
+  /* Emit Companion proficiency records independently, only if backup is valid. */
+  if(ch->pcdata->cove_version == 1)
   {
-    for(sn = 1; sn < top_sn; sn++)
+    int co_count = 0;
+    for(sn = 1; sn < UMIN(top_sn, MAX_SKILL); sn++)
     {
-      if(!skill_table[sn]->name)
+      if(!IS_VALID_SN(sn))
         continue;
 
-      if(ch->pcdata->colearned[sn] != 0)
+      if(ch->pcdata->colearned[sn] > 0 && ch->pcdata->colearned[sn] <= 100)
+        co_count++;
+    }
+
+    fprintf(fp, "CoCount       %d\n", co_count);
+
+    for(sn = 1; sn < UMIN(top_sn, MAX_SKILL); sn++)
+    {
+      if(!IS_VALID_SN(sn))
+        continue;
+
+      if(ch->pcdata->colearned[sn] > 0 && ch->pcdata->colearned[sn] <= 100)
       {
-        fprintf(fp, "CoSkill       %d '%s'\n", ch->pcdata->colearned[sn], skill_table[sn]->name);
+        const char *name = skill_table[sn]->name;
+        char quote = strchr(name, '\'') ? '"' : '\'';
+        fprintf(fp, "CoSkill       %d %c%s%c\n", ch->pcdata->colearned[sn], quote, name, quote);
       }
     }
   }
@@ -1495,6 +1509,45 @@ if ( ch->race != RACE_ANIMAL && ch->Class != CLASS_DRAGONLORD )
   return found;
 }
 
+/* Consume only this record's payload, even if it is malformed or too long. */
+static bool fread_companion_line(FILE *fp, char *line, size_t size)
+{
+  size_t len = 0;
+  bool valid = true;
+  int c;
+
+  while((c = getc(fp)) != EOF && c != '\n' && c != '\r')
+  {
+    if(c == '\0' || len == size - 1)
+      valid = false;
+    else
+      line[len++] = c;
+  }
+  line[len] = '\0';
+  return valid && c != EOF;
+}
+
+/* Read bounded unsigned decimal; leave the cursor at the next field. */
+static int companion_record_value(char *&field, int maximum)
+{
+  if(*field != ' ' && *field != '\t')
+    return -1;
+  field += strspn(field, " \t");
+  if(*field < '0' || *field > '9')
+    return -1;
+
+  int value = 0;
+  do
+  {
+    value = value * 10 + (*field++ - '0');
+    if(value > maximum)
+      return -1;
+  }
+  while(*field >= '0' && *field <= '9');
+
+  return (*field == '\0' || *field == ' ' || *field == '\t') ? value : -1;
+}
+
 /* Read in a char. */
 void fread_char(CHAR_DATA *ch, FILE * fp, bool preload, bool copyover)
 {
@@ -1519,15 +1572,29 @@ void fread_char(CHAR_DATA *ch, FILE * fp, bool preload, bool copyover)
    */
   memcpy(&ch->colors, &default_set, sizeof(default_set));
 
-  /* Initialize Companion backup tracking for validation.
-   * Set all colearned to -1 (unseen sentinel) so we can detect duplicates
-   * including zero-valued records. At end of load, convert -1 to 0. */
-  for(x1 = 1; x1 < top_sn; x1++)
-    ch->pcdata->colearned[x1] = -1;
+  memset(ch->pcdata->colearned, 0, sizeof(ch->pcdata->colearned));
+  ch->pcdata->cove_version = 0;
+  bool co_seen[MAX_SKILL] = {};
+  bool co_version_seen = false;
+  bool co_invalid = false;
+  int co_count = -1;
+  int co_loaded = 0;
+  const int co_top = UMIN(top_sn, MAX_SKILL);
 
   for(;;)
   {
-    word = feof(fp) ? "End" : fread_word(fp);
+    /* Keep the ordinary word reader, but check the raw key for Companion records and End. */
+    int first;
+    do
+      first = getc(fp);
+    while(first != EOF && isspace(first));
+    if(first != EOF)
+      ungetc(first, fp);
+    long key_start = first == 'C' || first == 'E' ? ftell(fp) : -1;
+    word = first == EOF ? "End" : fread_word(fp);
+    bool whole_key = key_start >= 0 && !feof(fp) && !ferror(fp)
+                     && ftell(fp) - key_start == (long)strlen(word);
+    bool clean_end = whole_key && !strcmp(word, "End");
     if(word[0] == '\0')
     {
       bug("%s: EOF encountered reading file!", __FUNCTION__);
@@ -1914,107 +1981,81 @@ void fread_char(CHAR_DATA *ch, FILE * fp, bool preload, bool copyover)
         }
         KEY("Craftpoints", ch->pcdata->craftpoints, fread_number(fp));
 
-        if(!strcmp(word, "CoVersion"))
+        if(!strcmp(word, "CoCount") || !strcmp(word, "CoVersion"))
         {
-          int version = fread_number(fp);
-          if(version == 1)
+          bool is_count = !strcmp(word, "CoCount");
+          char *field = buf;
+          int value = fread_companion_line(fp, buf, sizeof(buf))
+                        && whole_key
+                        ? companion_record_value(field, is_count ? UMAX(0, co_top - 1) : 1) : -1;
+
+          if(value < 0 || field[strspn(field, " \t")] != '\0'
+             || (is_count ? co_count >= 0 : co_version_seen || value != 1))
           {
-            /* Allow only one CoVersion record, and only if backup hasn't been invalidated.
-             * Once invalidated (cove_version < 0), never recover. */
-            if(ch->pcdata->cove_version < 0)
-            {
-              /* Already invalidated by earlier CoSkill failure — stay invalid. */
-            }
-            else if(ch->pcdata->cove_version == 1)
-            {
-              bug("%s: duplicate CoVersion record.", __FUNCTION__);
-              ch->pcdata->cove_version = -1; /* Invalidate permanently */
-            }
-            else
-            {
-              ch->pcdata->cove_version = 1; /* Tentatively valid; finalized at end of load */
-            }
+            bug("%s: invalid or duplicate %s.", __FUNCTION__, word);
+            co_invalid = true;
           }
+          else if(is_count)
+            co_count = value;
           else
-          {
-            bug("%s: unsupported CoVersion %d.", __FUNCTION__, version);
-            ch->pcdata->cove_version = -1; /* Invalidate permanently */
-          }
+            co_version_seen = true;
           fMatch = TRUE;
           break;
         }
 
         if(!strcmp(word, "CoSkill"))
         {
-          int                     sn, value;
-          char                   *skill_name;
+          char *field = buf;
+          int value = fread_companion_line(fp, buf, sizeof(buf))
+                        && whole_key
+                        ? companion_record_value(field, 100) : -1;
 
-          if(preload)
+          if(!preload)
           {
-            word = "End";
-          }
-          else
-          {
-            value = fread_number(fp);
-            skill_name = fread_word(fp); /* Supports quoted multiword names */
-
-            /* Validate proficiency value. Legitimate max is 100 (class/racial adept caps). */
-            if(value < 0 || value > 100)
+            char *name = field + strspn(field, " \t");
+            bool quoted = *name == '\'' || *name == '"';
+            char *end;
+            if(quoted)
             {
-              bug("%s: CoSkill proficiency %d out of range (0-100).", __FUNCTION__, value);
-              ch->pcdata->cove_version = -1; /* Invalidate backup permanently */
+              char quote = *name++;
+              end = strchr(name, quote);
             }
-            else if(skill_name && skill_name[0] != '\0')
-            {
-              /* Exact match across all skill categories (no prefix fallback). */
-              sn = -1;
-              if(gsn_first_spell < gsn_first_skill)
-                sn = bsearch_skill_exact(skill_name, gsn_first_spell, gsn_first_skill - 1);
-              if(sn < 0 && gsn_first_skill < gsn_first_weapon)
-                sn = bsearch_skill_exact(skill_name, gsn_first_skill, gsn_first_weapon - 1);
-              if(sn < 0 && gsn_first_weapon < gsn_first_tongue)
-                sn = bsearch_skill_exact(skill_name, gsn_first_weapon, gsn_first_tongue - 1);
-              if(sn < 0 && gsn_first_tongue < gsn_first_ability)
-                sn = bsearch_skill_exact(skill_name, gsn_first_tongue, gsn_first_ability - 1);
-              if(sn < 0 && gsn_first_ability < gsn_first_song)
-                sn = bsearch_skill_exact(skill_name, gsn_first_ability, gsn_first_song - 1);
-              if(sn < 0 && gsn_first_song < gsn_top_sn)
-                sn = bsearch_skill_exact(skill_name, gsn_first_song, gsn_top_sn - 1);
+            else
+              end = name + strcspn(name, " \t'\"");
 
-              if(sn < 0)
+            const char *tail = end ? end + (quoted ? 1 : 0) : NULL;
+            if(value <= 0 || !tail || end == name || tail[strspn(tail, " \t")] != '\0')
+            {
+              bug("%s: malformed CoSkill record.", __FUNCTION__);
+              co_invalid = true;
+            }
+            else
+            {
+              *end = '\0';
+              int sn = -1;
+              for(int i = 1; i < co_top; i++)
               {
-                bug("%s: unknown CoSkill '%s'.", __FUNCTION__, skill_name);
-                ch->pcdata->cove_version = -1; /* Invalidate backup permanently */
+                if(!IS_VALID_SN(i) || str_cmp(name, skill_table[i]->name))
+                  continue;
+                if(sn != -1)
+                {
+                  sn = -1; /* Ambiguous: more than one exact match. */
+                  break;
+                }
+                sn = i;
               }
-              else if(sn == 0)
+
+              if(sn < 0 || co_seen[sn])
               {
-                bug("%s: CoSkill reserved index 0 rejected.", __FUNCTION__);
-                ch->pcdata->cove_version = -1; /* Invalidate backup permanently */
-              }
-              else if(sn >= top_sn)
-              {
-                bug("%s: CoSkill index %d out of range (top_sn=%d).", __FUNCTION__, sn, top_sn);
-                ch->pcdata->cove_version = -1; /* Invalidate backup permanently */
-              }
-              else if(!skill_table[sn] || !skill_table[sn]->name)
-              {
-                bug("%s: CoSkill index %d has invalid skill table entry.", __FUNCTION__, sn);
-                ch->pcdata->cove_version = -1; /* Invalidate backup permanently */
-              }
-              else if(ch->pcdata->colearned[sn] != -1) /* -1 marks "seen during this load" */
-              {
-                bug("%s: duplicate CoSkill record for '%s'.", __FUNCTION__, skill_name);
-                ch->pcdata->cove_version = -1; /* Invalidate backup permanently */
+                bug("%s: unknown, ambiguous or duplicate CoSkill '%s'.", __FUNCTION__, name);
+                co_invalid = true;
               }
               else
               {
                 ch->pcdata->colearned[sn] = value;
+                co_seen[sn] = true;
+                co_loaded++;
               }
-            }
-            else
-            {
-              bug("%s: CoSkill with empty skill name.", __FUNCTION__);
-              ch->pcdata->cove_version = -1; /* Invalidate backup permanently */
             }
           }
           fMatch = TRUE;
@@ -3115,6 +3156,23 @@ void fread_char(CHAR_DATA *ch, FILE * fp, bool preload, bool copyover)
             ch->height = number_range((int)(race_table[ch->race]->height * .9), (int)(race_table[ch->race]->height * 1.1));
           if(ch->weight == 180)
             ch->weight = number_range((int)(race_table[ch->race]->weight * .9), (int)(race_table[ch->race]->weight * 1.1));
+
+          /* Only the real player End may certify a complete Companion backup. */
+          if(!preload && clean_end && !co_invalid && co_version_seen
+             && co_count >= 0 && co_loaded == co_count
+             && fread_companion_line(fp, buf, sizeof(buf)) && buf[strspn(buf, " \t")] == '\0')
+            ch->pcdata->cove_version = 1;
+          else
+          {
+            if(!preload && (co_invalid || co_version_seen || co_count >= 0 || co_loaded > 0))
+            {
+              bug("%s: invalid Companion backup (expected %d CoSkill records, accepted %d).",
+                  __FUNCTION__, co_count, co_loaded);
+              ch->pcdata->cove_version = -1;
+            }
+            memset(ch->pcdata->colearned, 0, sizeof(ch->pcdata->colearned));
+          }
+
           return;
         }
         KEY("Email", ch->pcdata->email, fread_string(fp));
@@ -3300,25 +3358,6 @@ void fread_char(CHAR_DATA *ch, FILE * fp, bool preload, bool copyover)
       fread_to_eol(fp);
     }
   }
-
-  /* Finalize Companion backup validation.
-   * Convert sentinel -1 to 0 for skills not seen.
-   * If backup was invalidated (cove_version <= 0), zero out all colearned. */
-  if(ch->pcdata->cove_version == 1)
-  {
-    for(x1 = 1; x1 < top_sn; x1++)
-    {
-      if(ch->pcdata->colearned[x1] == -1)
-        ch->pcdata->colearned[x1] = 0;
-    }
-  }
-  else
-  {
-    /* Backup invalid or not present - ensure clean state. */
-    for(x1 = 1; x1 < top_sn; x1++)
-      ch->pcdata->colearned[x1] = 0;
-  }
-
 }
 
 /* Changed so we can tell if there is a problem with an object and need to resave a file */
