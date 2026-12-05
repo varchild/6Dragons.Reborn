@@ -643,6 +643,8 @@ void do_slookup(CHAR_DATA *ch, char *argument)
     }
 
     ch_printf(ch, "Sn: %4d Slot: %4d %s: '%-20s'\r\n", sn, skill->slot, skill_tname[skill->type], skill->name);
+    if(sn >= 0 && sn < top_sn && skill == skill_table[sn])
+      ch_printf(ch, "AdminOnly: %d  Minlevel: %d\r\n", skill->admin_only ? 1 : 0, skill->min_level);
     if(skill->info)
       ch_printf(ch, "DamType: %s  ActType: %s   ClassType: %s   PowerType: %s\r\n",
                 spell_damage[SPELL_DAMAGE(skill)], spell_action[SPELL_ACTION(skill)], spell_class[SPELL_CLASS(skill)], spell_power[SPELL_POWER(skill)]);
@@ -796,7 +798,7 @@ void do_sset(CHAR_DATA *ch, char *argument)
     {
       send_to_char("or:     sset <sn>     <field> <value>\r\n", ch);
       send_to_char("\r\nField being one of:\r\n", ch);
-      send_to_char("  name code target minpos slot mana beats dammsg wearoff minlevel\r\n", ch);
+      send_to_char("  name code target minpos slot mana beats dammsg wearoff minlevel adminonly\r\n", ch);
       send_to_char("  type damtype acttype classtype powertype seffect flag dice value difficulty\r\n", ch);
       send_to_char("  affect rmaffect adept hit miss die imm (char/vict/room)\r\n", ch);
       send_to_char("  components teachers racelevel raceadept trade min_dist max_dist\r\n", ch);
@@ -874,6 +876,11 @@ void do_sset(CHAR_DATA *ch, char *argument)
       return;
     }
     CREATE(skill, struct skill_type, 1);
+    if(str_cmp(arg2, "herb"))
+    {
+      skill->min_level = 101;
+      skill->admin_only = FALSE;
+    }
     skill->slot = 0;
     skill_table[top_sn++] = skill;
     skill->min_mana = 0;
@@ -1116,6 +1123,22 @@ void do_sset(CHAR_DATA *ch, char *argument)
     {
       skill->min_level = URANGE(1, atoi(argument), MAX_LEVEL);
       send_to_char("Minlevel is set.\r\n", ch);
+      return;
+    }
+    if(!str_cmp(arg2, "adminonly"))
+    {
+      if(sn < 0 || sn >= top_sn || skill != skill_table[sn])
+      {
+        send_to_char("AdminOnly is only available for skill-table definitions.\r\n", ch);
+        return;
+      }
+      if(strcmp(argument, "0") && strcmp(argument, "1"))
+      {
+        send_to_char("AdminOnly must be 0 or 1.\r\n", ch);
+        return;
+      }
+      skill->admin_only = (argument[0] == '1');
+      send_to_char("AdminOnly is set.\r\n", ch);
       return;
     }
     if(!str_cmp(arg2, "min_dist"))

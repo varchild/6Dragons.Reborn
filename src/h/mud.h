@@ -3164,7 +3164,8 @@ struct skill_type
   short                   beats;  /* Rounds required to use skill */
   char                   *noun_damage;  /* Damage message */
   char                   *msg_off;  /* Wear off message */
-  short                   min_level;  /* Minimum level to be able to cast */
+  short                   min_level;  /* Stored Minlevel metadata */
+  bool                    admin_only; /* Administrative access metadata */
   short                   min_dist; // for range combat
   short                   max_dist; // for range combat
   short                   type; /* Spell/Skill/Weapon/Tongue */

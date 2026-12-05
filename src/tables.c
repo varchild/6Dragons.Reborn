@@ -193,7 +193,7 @@ void fwrite_skill( FILE * fpout, SKILLTYPE * skill )
 */
 
 /* Write skill data to a file */
-void fwrite_skill(FILE * fpout, SKILLTYPE * skill)
+void fwrite_skill(FILE * fpout, SKILLTYPE * skill, bool is_herb)
 {
   SMAUG_AFF              *aff;
   int                     modifier;
@@ -288,17 +288,21 @@ void fwrite_skill(FILE * fpout, SKILLTYPE * skill)
       fprintf(fpout, "%s", "'' ");
     fprintf(fpout, "%d\n", aff->bitvector);
   }
-  int                     y;
-  int                     min = 1000;
+  if(is_herb)
+  {
+    int                     y;
+    int                     min = 1000;
 
-  for(y = 0; y < MAX_CLASS; y++)
-    if(skill->skill_level[y] < min)
-      min = skill->skill_level[y];
-  fprintf(fpout, "Minlevel     %d\n", min);
-  min = 1000;
-  for(y = 0; y < MAX_RACE; y++)
-    if(skill->race_level[y] < min)
-      min = skill->race_level[y];
+    for(y = 0; y < MAX_CLASS; y++)
+      if(skill->skill_level[y] < min)
+        min = skill->skill_level[y];
+    fprintf(fpout, "Minlevel     %d\n", min);
+  }
+  else
+  {
+    fprintf(fpout, "Minlevel     %d\n", skill->min_level);
+    fprintf(fpout, "AdminOnly    %d\n", skill->admin_only ? 1 : 0);
+  }
   fprintf(fpout, "End\n\n");
 }
 
@@ -319,7 +323,7 @@ void save_skill_table()
     if(!skill_table[x]->name || skill_table[x]->name[0] == '\0')
       break;
     fprintf(fpout, "#SKILL\n");
-    fwrite_skill(fpout, skill_table[x]);
+    fwrite_skill(fpout, skill_table[x], FALSE);
   }
   fprintf(fpout, "#END\n");
   FileClose(fpout);
@@ -342,7 +346,7 @@ void save_herb_table()
     if(!herb_table[x]->name || herb_table[x]->name[0] == '\0')
       break;
     fprintf(fpout, "#HERB\n");
-    fwrite_skill(fpout, herb_table[x]);
+    fwrite_skill(fpout, herb_table[x], TRUE);
   }
   fprintf(fpout, "#END\n");
   FileClose(fpout);
@@ -457,15 +461,21 @@ void save_commands()
 }
 
 
-SKILLTYPE              *fread_skill(FILE * fp)
+SKILLTYPE              *fread_skill(FILE * fp, bool is_herb)
 {
   const char             *word;
   bool                    fMatch;
   bool                    got_info = FALSE;
+  bool                    got_admin_only = FALSE;
   SKILLTYPE              *skill;
   int                     x;
 
   CREATE(skill, SKILLTYPE, 1);
+  if(!is_herb)
+  {
+    skill->min_level = 101;
+    skill->admin_only = FALSE;
+  }
   skill->slot = 0;
   skill->min_mana = 0;
   for(x = 0; x < MAX_CLASS; x++)
@@ -495,6 +505,40 @@ SKILLTYPE              *fread_skill(FILE * fp)
         fread_to_eol(fp);
         break;
       case 'A':
+        if(!is_herb && !str_cmp(word, "AdminOnly"))
+        {
+          const char             *name = skill->name ? skill->name : "(unnamed)";
+          int                     c, value;
+
+          if(got_admin_only)
+          {
+            bug("fread_skill(%s): duplicate AdminOnly record.", name);
+            exit(1);
+          }
+
+          /* Read exactly one boolean on this line, without consuming the next field. */
+          do
+            value = getc(fp);
+          while(value == ' ' || value == '\t');
+          if(value != '0' && value != '1')
+          {
+            bug("fread_skill(%s): AdminOnly must be 0 or 1.", name);
+            exit(1);
+          }
+          do
+            c = getc(fp);
+          while(c == ' ' || c == '\t');
+          if(c != '\n' && c != '\r')
+          {
+            bug("fread_skill(%s): AdminOnly must be 0 or 1.", name);
+            exit(1);
+          }
+
+          skill->admin_only = (value == '1');
+          got_admin_only = TRUE;
+          fMatch = TRUE;
+          break;
+        }
         if(!str_cmp(word, "Affect"))
         {
           SMAUG_AFF              *aff;
@@ -630,7 +674,10 @@ SKILLTYPE              *fread_skill(FILE * fp)
         KEY("Mana", skill->min_mana, fread_number(fp));
         if(!str_cmp(word, "Minlevel"))
         {
-          fread_to_eol(fp);
+          if(is_herb)
+            fread_to_eol(fp);
+          else
+            skill->min_level = fread_number(fp);
           fMatch = TRUE;
           break;
         }
@@ -775,7 +822,7 @@ void load_skill_table()
           FileClose(fp);
           return;
         }
-        skill_table[top_sn++] = fread_skill(fp);
+        skill_table[top_sn++] = fread_skill(fp, FALSE);
         continue;
       }
       else if(!str_cmp(word, "END"))
@@ -830,7 +877,7 @@ void load_herb_table()
           FileClose(fp);
           return;
         }
-        herb_table[top_herb++] = fread_skill(fp);
+        herb_table[top_herb++] = fread_skill(fp, TRUE);
         if(herb_table[top_herb - 1]->slot == 0)
           herb_table[top_herb - 1]->slot = top_herb - 1;
         continue;
