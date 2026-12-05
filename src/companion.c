@@ -81,26 +81,20 @@ void do_companion(CHAR_DATA *ch, char *argument)
 
     ch->level = ch->pcdata->tmplevel;
     ch->trust = ch->pcdata->tmptrust;
-    ch->max_hit = ch->pcdata->tmpmax_hit;
-    ch->max_move = ch->pcdata->tmpmax_move;
+    ch->max_hit = ch->pcdata->comax_hit;
+    ch->max_move = ch->pcdata->comax_move;
     if(IS_BLOODCLASS(ch))
     {
       ch->max_blood = ch->pcdata->tmpmax_blood;
-    }
-    else
-    {
-      ch->max_mana = ch->pcdata->tmpmax_mana;
-    }
-    ch->pcdata->tmpmax_hit = 0;
-    ch->pcdata->tmpmax_move = 0;
-    if(IS_BLOODCLASS(ch))
-    {
       ch->pcdata->tmpmax_blood = 0;
     }
     else
     {
-      ch->pcdata->tmpmax_mana = 0;
+      ch->max_mana = ch->pcdata->comax_mana;
     }
+    ch->pcdata->comax_hit = 0;
+    ch->pcdata->comax_mana = 0;
+    ch->pcdata->comax_move = 0;
     ch->pcdata->tmplevel = 0;
     ch->pcdata->tmptrust = 0;
     if(xIS_SET(ch->act, PLR_LIFE))
@@ -147,31 +141,53 @@ void do_companion(CHAR_DATA *ch, char *argument)
       return;
     }
 
+    const int hit_before_unequip = ch->hit;
+    remove_all_equipment(ch);
+    if(char_died(ch) || !ch->in_room || !ch->pcdata || ch->position == POS_DEAD)
+      return;
+
+    if(IS_NPC(ch) || IS_IMMORTAL(ch) || ch->changing_form || ch->race == RACE_ANIMAL
+       || xIS_SET(ch->act, ACT_BEASTMELD) || ch->Class == CLASS_DRAGONLORD || xIS_SET(ch->act, PLR_LIFE)
+       || char_died(buddy) || (level = buddy->level) > ch->level || level < 2)
+    {
+      send_to_char("Companion regression failed after removing equipment. You may need to re-equip your items.\r\n", ch);
+      return;
+    }
+
+    if(ch->max_hit < 0 || ch->max_hit > 100000 || ch->max_mana < 0 || ch->max_move < 0)
+    {
+      bug("%s: %s has out-of-range unequipped Companion resources (hit %d, mana %d, move %d).",
+          __FUNCTION__, ch->name, ch->max_hit, ch->max_mana, ch->max_move);
+      send_to_char("Companion regression failed: your unequipped resource limits are invalid. You may need to re-equip your items.\r\n", ch);
+      return;
+    }
+
+    /* Unequipping can change max_hit alone; don't mistake that for damage. */
+    if(ch->hit != hit_before_unequip && ch->hit != ch->max_hit)
+    {
+      send_to_char("Companion regression failed: you are no longer fully healed. You may need to re-equip your items.\r\n", ch);
+      return;
+    }
+
+    ch->pcdata->cove_version = 0;
     if(ch->pcdata->tmplevel == 0)
       ch->pcdata->tmplevel = ch->level;
     if(ch->pcdata->tmptrust == 0)
       ch->pcdata->tmptrust = ch->trust;
-
-    remove_all_equipment(ch);
     for(sn = 1; sn < top_sn; sn++)
       ch->pcdata->colearned[sn] = ch->pcdata->learned[sn];
 
-    /* Mark independent Companion storage as valid AFTER populating the backup.
-     * This ensures the backup is complete before being certified as valid. */
-    ch->pcdata->cove_version = 1;
-    ch->level = level;
-    ch->trust = 0;
-    ch->pcdata->tmpmax_hit = ch->max_hit;
-    ch->pcdata->tmpmax_move = ch->max_move;
+    ch->pcdata->comax_hit = ch->max_hit;
+    ch->pcdata->comax_mana = ch->max_mana;
+    ch->pcdata->comax_move = ch->max_move;
     if(IS_BLOODCLASS(ch))
     {
       ch->pcdata->tmpmax_blood = ch->max_blood;
     }
-    else
-    {
-      ch->pcdata->tmpmax_mana = ch->max_mana;
-    }
-    save_char_obj(ch);
+
+    ch->pcdata->cove_version = 1;
+    ch->level = level;
+    ch->trust = 0;
     ch->max_hit = 10;
     ch->hit = 10;
     ch->max_move = 10;
@@ -186,6 +202,7 @@ void do_companion(CHAR_DATA *ch, char *argument)
       num++;
     }
     restore_char(ch);
+    save_char_obj(ch);
     snprintf(buf, MIL, "%s has used the companion command to regress to a lower status.", ch->name);
     echo_to_all(AT_MAGIC, buf, ECHOTAR_ALL);
     act(AT_MAGIC, "$n has transended back to their former status.", ch, NULL, NULL, TO_ROOM);

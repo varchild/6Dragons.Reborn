@@ -578,7 +578,7 @@ void advance_level(CHAR_DATA *ch)
     ch->pcdata->tmpmax_move += move2;
   }
 
-  if(ch->pcdata && ch->pcdata->tmprace == RACE_DRAGON && ch->pcdata->tmpmax_hit)
+  if(ch->Class == CLASS_DRAGONLORD && is_dragon_human_form(ch) && ch->pcdata->tmpmax_hit)
     ch->pcdata->tmpmax_hit = (int)(hp2 * 100) + (ch->pcdata->tmpmax_hit * 100);
 
   if(!xIS_SET(ch->act, PLR_LIFE))

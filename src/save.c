@@ -10,6 +10,7 @@
  ***************************************************************************/
 
 #include <ctype.h>
+#include <limits.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -39,8 +40,9 @@ void                    combine_affects(OBJ_DATA *obj);
  * Increment with every major format change.
  * Upped to 5 for addition of new Age Setup. -Kayle
  * Upped to 6 for Companion persistence corrections (CoVersion/CoSkill dispatch, validation, independent emission).
+ * Upped to 8 for Companion resource backup isolation (CoMaxHit/CoMaxMana/CoMaxMove).
  */
-#define SAVEVERSION 7
+#define SAVEVERSION 8
 
 /*
  * Array to keep track of equipment temporarily.  -Thoric
@@ -852,6 +854,11 @@ void fwrite_char(CHAR_DATA *ch, FILE * fp)
         fprintf(fp, "CoSkill       %d %c%s%c\n", ch->pcdata->colearned[sn], quote, name, quote);
       }
     }
+
+    /* Emit the independent Companion resource backups, exactly one record each. */
+    fprintf(fp, "CoMaxHit      %d\n", ch->pcdata->comax_hit);
+    fprintf(fp, "CoMaxMana     %d\n", ch->pcdata->comax_mana);
+    fprintf(fp, "CoMaxMove     %d\n", ch->pcdata->comax_move);
   }
 
   /*
@@ -1539,9 +1546,10 @@ static int companion_record_value(char *&field, int maximum)
   int value = 0;
   do
   {
-    value = value * 10 + (*field++ - '0');
-    if(value > maximum)
+    int digit = *field++ - '0';
+    if(value > maximum / 10 || (value == maximum / 10 && digit > maximum % 10))
       return -1;
+    value = value * 10 + digit;
   }
   while(*field >= '0' && *field <= '9');
 
@@ -1574,11 +1582,20 @@ void fread_char(CHAR_DATA *ch, FILE * fp, bool preload, bool copyover)
 
   memset(ch->pcdata->colearned, 0, sizeof(ch->pcdata->colearned));
   ch->pcdata->cove_version = 0;
+  ch->pcdata->comax_hit = 0;
+  ch->pcdata->comax_mana = 0;
+  ch->pcdata->comax_move = 0;
   bool co_seen[MAX_SKILL] = {};
   bool co_version_seen = false;
   bool co_invalid = false;
   int co_count = -1;
   int co_loaded = 0;
+  int co_max_hit = 0;
+  int co_max_mana = 0;
+  int co_max_move = 0;
+  bool co_max_hit_seen = false;
+  bool co_max_mana_seen = false;
+  bool co_max_move_seen = false;
   const int co_top = UMIN(top_sn, MAX_SKILL);
 
   for(;;)
@@ -2056,6 +2073,63 @@ void fread_char(CHAR_DATA *ch, FILE * fp, bool preload, bool copyover)
                 co_seen[sn] = true;
                 co_loaded++;
               }
+            }
+          }
+          fMatch = TRUE;
+          break;
+        }
+
+        /* Companion maximum-resource backup records: exactly one valid record each is required. */
+        if(!strcmp(word, "CoMaxHit") || !strcmp(word, "CoMaxMana") || !strcmp(word, "CoMaxMove"))
+        {
+          char *field = buf;
+          /* Match do_companion's HP restoration safeguard; mana and move have no such cap. */
+          int maximum = !strcmp(word, "CoMaxHit") ? 100000 : INT_MAX;
+          int value = fread_companion_line(fp, buf, sizeof(buf))
+                      && whole_key ? companion_record_value(field, maximum) : -1;
+
+          if(value < 0 || field[strspn(field, " \t")] != '\0')
+          {
+            bug("%s: invalid or out-of-range %s record.", __FUNCTION__, word);
+            co_invalid = true;
+          }
+          else if(!strcmp(word, "CoMaxHit"))
+          {
+            if(co_max_hit_seen)
+            {
+              bug("%s: duplicate %s record.", __FUNCTION__, word);
+              co_invalid = true;
+            }
+            else
+            {
+              co_max_hit_seen = true;
+              co_max_hit = value;
+            }
+          }
+          else if(!strcmp(word, "CoMaxMana"))
+          {
+            if(co_max_mana_seen)
+            {
+              bug("%s: duplicate %s record.", __FUNCTION__, word);
+              co_invalid = true;
+            }
+            else
+            {
+              co_max_mana_seen = true;
+              co_max_mana = value;
+            }
+          }
+          else
+          {
+            if(co_max_move_seen)
+            {
+              bug("%s: duplicate %s record.", __FUNCTION__, word);
+              co_invalid = true;
+            }
+            else
+            {
+              co_max_move_seen = true;
+              co_max_move = value;
             }
           }
           fMatch = TRUE;
@@ -3157,20 +3231,31 @@ void fread_char(CHAR_DATA *ch, FILE * fp, bool preload, bool copyover)
           if(ch->weight == 180)
             ch->weight = number_range((int)(race_table[ch->race]->weight * .9), (int)(race_table[ch->race]->weight * 1.1));
 
-          /* Only the real player End may certify a complete Companion backup. */
+          /* Only the real player End may certify a complete Companion backup.
+           * A valid backup requires exactly one valid record for each resource backup. */
           if(!preload && clean_end && !co_invalid && co_version_seen
              && co_count >= 0 && co_loaded == co_count
+             && co_max_hit_seen && co_max_mana_seen && co_max_move_seen
              && fread_companion_line(fp, buf, sizeof(buf)) && buf[strspn(buf, " \t")] == '\0')
+          {
+            ch->pcdata->comax_hit = co_max_hit;
+            ch->pcdata->comax_mana = co_max_mana;
+            ch->pcdata->comax_move = co_max_move;
             ch->pcdata->cove_version = 1;
+          }
           else
           {
-            if(!preload && (co_invalid || co_version_seen || co_count >= 0 || co_loaded > 0))
+            if(!preload && (co_invalid || co_version_seen || co_count >= 0 || co_loaded > 0
+                 || co_max_hit_seen || co_max_mana_seen || co_max_move_seen))
             {
               bug("%s: invalid Companion backup (expected %d CoSkill records, accepted %d).",
                   __FUNCTION__, co_count, co_loaded);
               ch->pcdata->cove_version = -1;
             }
             memset(ch->pcdata->colearned, 0, sizeof(ch->pcdata->colearned));
+            ch->pcdata->comax_hit = 0;
+            ch->pcdata->comax_mana = 0;
+            ch->pcdata->comax_move = 0;
           }
 
           return;

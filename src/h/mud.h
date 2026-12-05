@@ -2509,6 +2509,9 @@ struct pc_data
   int                     tmpmax_move;
   int                     tmpmax_hit;
   int                     tmpmax_blood;
+  int                     comax_hit;   /* Companion backup of maximum hit points */
+  int                     comax_mana;  /* Companion backup of maximum mana */
+  int                     comax_move;  /* Companion backup of maximum movement */
   int                     preglory_hit;
   int                     preglory_mana;
   int                     preglory_move;
