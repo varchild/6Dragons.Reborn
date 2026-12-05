@@ -2090,6 +2090,8 @@ struct extracted_char_data
  * (Shouldn't most of that build interface stuff use substate, dest_buf,
  * spare_ptr and tempnum?  Seems a little redundant)
  */
+struct affect_cursor;
+
 struct char_data
 {
   CHAR_DATA              *next;
@@ -2116,6 +2118,8 @@ struct char_data
   MOB_INDEX_DATA         *pIndexData; /* NPC */
   DESCRIPTOR_DATA        *desc;
   CHAR_DATA              *redirect;
+  struct affect_cursor   *affect_cursors;
+  bool                    changing_form;
   AFFECT_DATA            *first_affect;
   AFFECT_DATA            *last_affect;
   OBJ_DATA               *first_carrying;
@@ -5490,11 +5494,24 @@ void                    water_sink(CHAR_DATA *ch, int time);
 short                   max_holdbreath(CHAR_DATA *ch);
 void                    breath_msg(CHAR_DATA *ch, int percentage);
 void                    fbite_msg(CHAR_DATA *ch, int percentage);
-void                    humanform_change(CHAR_DATA *ch, bool tohuman);  /* tohuman=TRUE
-                                                                         * if going to
-                                                                         * human, =FALSE
-                                                                         * if going to
-                                                                         * dragon */
+enum form_change_reason { FORM_VOLUNTARY, FORM_FORCED, FORM_DEATH };
+bool is_dragon_human_form(const CHAR_DATA *ch);
+bool is_animal_form(const CHAR_DATA *ch);
+bool humanform_change(CHAR_DATA *ch, bool tohuman, form_change_reason reason);
+bool animal_change(CHAR_DATA *ch, bool toanimal, form_change_reason reason);
+
+/* Track current and pending nodes across synchronous affect-removal callbacks. */
+struct affect_cursor
+{
+  CHAR_DATA *ch;
+  affect_cursor *previous;
+  AFFECT_DATA *current, *next, *last;
+
+  explicit affect_cursor(CHAR_DATA *owner);
+  ~affect_cursor();
+  AFFECT_DATA *advance();
+  void removed(AFFECT_DATA *paf);
+};
 
 /* variables.c */
 void                    delete_variable(VARIABLE_DATA * vd);

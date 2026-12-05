@@ -839,70 +839,42 @@ void remove_all_equipment(CHAR_DATA *ch)
       unequip_char(ch, obj);
 }
 
-void humanform_change(CHAR_DATA *ch, bool tohuman)
-{ /* tohuman=TRUE if going to human, * =FALSE if going to dragon */
-  short                   backup[MAX_SKILL];
-  bool                    dshowbackup[MAX_SKILL];
+static bool has_dragon_form_backup(const CHAR_DATA *ch)
+{
+  return ch && !IS_NPC(ch) && ch->pcdata && ch->race != RACE_DRAGON
+         && ch->pcdata->tmprace == RACE_DRAGON
+         && ch->pcdata->tmpclass >= 0 && ch->pcdata->tmpclass < MAX_CLASS
+         && class_table[ch->pcdata->tmpclass];
+}
+
+bool is_dragon_human_form(const CHAR_DATA *ch)
+{
+  return has_dragon_form_backup(ch)
+         && (ch->Class == CLASS_DRAGONLORD || xIS_SET(ch->affected_by, AFF_DRAGONLORD));
+}
+
+bool humanform_change(CHAR_DATA *ch, bool tohuman, form_change_reason reason)
+{
+  short                   backup[MAX_SKILL] = {};
+  bool                    dshowbackup[MAX_SKILL] = {};
   int                     sn = 0;
   short                   ability = 0;
   AFFECT_DATA             af;
-  bool                    forced = FALSE;
 
-  if(!ch || !ch->pcdata)
-  {
-    bug("%s: invalid character or pcdata", __FUNCTION__);
-    return;
-  }
+  if(!ch || IS_NPC(ch) || !ch->pcdata || !ch->in_room || ch->changing_form)
+    return false;
 
-  if(IS_NPC(ch))
-  {
-    send_to_char("You can't do humanform_change if you are NPC!", ch);
-    return;
-  }
+  if(ch->position == POS_SLEEPING && (tohuman || reason == FORM_VOLUNTARY))
+    return false;
 
-  /* Detect forced reversion: caller strips AFF_DRAGONLORD before calling.
-   * Allow forced reversion even while sleeping. */
-  if(!xIS_SET(ch->affected_by, AFF_DRAGONLORD))
-    forced = TRUE;
+  /* Death can recover an unmarked human form from its intact dragon backup. */
+  const bool saved_human_form = reason == FORM_DEATH && has_dragon_form_backup(ch)
+                                && ch->race == RACE_HUMAN && ch->pcdata->tmpmax_hit > 0
+                                && ch->height < ch->pcdata->tmpheight;
+  if(tohuman ? ch->race != RACE_DRAGON : !(is_dragon_human_form(ch) || saved_human_form))
+    return false;
 
-  if(!forced && ch->position == POS_SLEEPING)
-  {
-    send_to_char("You can't do humanform_change if you are sleeping!", ch);
-    return;
-  }
-
-  for(sn = 0; sn < MAX_SKILL; sn++)
-  {
-    dshowbackup[sn] = FALSE;
-    backup[sn] = 0;
-  }
-
-  /* State protection: track transformation state to prevent duplicate exchanges.
-   * Dragon (race==RACE_DRAGON) -> Human: tohuman=TRUE, exchange once.
-   * Human (race!=RACE_DRAGON && Class==CLASS_DRAGONLORD) -> Dragon: tohuman=FALSE, exchange once.
-   * Dragon -> Dragon or Human -> Human: no exchange. */
-  bool is_dragon_form = (ch->race == RACE_DRAGON);
-  bool is_human_form  = (!is_dragon_form && ch->Class == CLASS_DRAGONLORD);
-
-  if(tohuman)
-  {
-    if(!is_dragon_form)
-    {
-      /* Already in human form (or not a dragon) - no exchange needed */
-      return;
-    }
-    /* Dragon -> Human: proceed with exchange */
-  }
-  else
-  {
-    if(!is_human_form)
-    {
-      /* Already in dragon form (or not in human form) - no exchange needed */
-      return;
-    }
-    /* Human -> Dragon: proceed with exchange */
-  }
-
+  ch->changing_form = true;
   if(tohuman)
   {
     send_to_char("\r\nYou remove all your gear as your size is about to vastly change.\r\n", ch);
@@ -910,7 +882,7 @@ void humanform_change(CHAR_DATA *ch, bool tohuman)
 
     ch->pcdata->tmprace = ch->race;
     ch->pcdata->tmpclass = ch->Class;
-    ch->race = 0;
+    ch->race = RACE_HUMAN;
     ch->Class = CLASS_DRAGONLORD;
 
     /*
@@ -1029,6 +1001,7 @@ void humanform_change(CHAR_DATA *ch, bool tohuman)
 
     while(ch->first_affect)
       affect_remove(ch, ch->first_affect);
+    xREMOVE_BIT(ch->affected_by, AFF_DRAGONLORD);
 
     /*
      * Lets give them the same percent of their higher hp 
@@ -1123,6 +1096,8 @@ void humanform_change(CHAR_DATA *ch, bool tohuman)
     grant_abilities(ch, FALSE);
     save_char_obj(ch);
   }
+  ch->changing_form = false;
+  return true;
 }
 
 void do_human_form(CHAR_DATA *ch, char *argument)
@@ -1138,18 +1113,17 @@ void do_human_form(CHAR_DATA *ch, char *argument)
     return;
   }
 
-  if(IS_NPC(ch))
+  if(IS_NPC(ch) || ch->changing_form || ch->position == POS_SLEEPING)
     return;
 
-  if(IS_AFFECTED(ch, AFF_DRAGONLORD) && ch->in_room->height <= 120 && ch->in_room->height >= 12)
+  if(is_dragon_human_form(ch) && ch->in_room->height <= 120 && ch->in_room->height >= 12)
   {
     send_to_char("Your too massive as a dragon to leave human form here.\r\n", ch);
     return;
   }
-  if(IS_AFFECTED(ch, AFF_DRAGONLORD))
+  if(is_dragon_human_form(ch))
   {
-    affect_strip(ch, gsn_human_form);
-    xREMOVE_BIT(ch->affected_by, AFF_DRAGONLORD);
+    humanform_change(ch, FALSE, FORM_VOLUNTARY);
     return;
   }
 
@@ -1162,7 +1136,7 @@ void do_human_form(CHAR_DATA *ch, char *argument)
   if(can_use_skill(ch, number_percent(), gsn_human_form))
   {
     ch->mana = (ch->mana - nomore);
-    humanform_change(ch, TRUE);
+    humanform_change(ch, TRUE, FORM_VOLUNTARY);
     return;
   }
   else

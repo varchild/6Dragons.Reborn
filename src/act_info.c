@@ -5771,13 +5771,12 @@ bool is_ignoring(CHAR_DATA *ch, CHAR_DATA *ign_ch)
 /* Removes anything thats causing flying/floating and sends a message if it wasnt innate.*/
 void do_land(CHAR_DATA *ch, char *argument)
 {
-  AFFECT_DATA            *paf, *paf_next;
+  AFFECT_DATA            *paf;
   char                   *msg = (char *)"in a swirl of dust";
   bool                    found = FALSE;
 
-  for(paf = ch->first_affect; paf; paf = paf_next)
+  for(affect_cursor cursor(ch); (paf = cursor.advance()) != NULL;)
   {
-    paf_next = paf->next;
     if(xIS_SET(paf->bitvector, AFF_FLYING) || xIS_SET(paf->bitvector, AFF_FLOATING))
     {
       affect_remove(ch, paf);

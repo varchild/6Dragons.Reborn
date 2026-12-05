@@ -1190,7 +1190,8 @@ int do_morph_char(CHAR_DATA *ch, MORPH_DATA * morph)
       extract_obj(obj);
     }
   }
-  if(!IS_AFFECTED(ch, AFF_ANIMALFORM))
+  /* Only animal_change may bypass the ordinary morph checks and costs. */
+  if(!ch->changing_form || !IS_AFFECTED(ch, AFF_ANIMALFORM))
   {
     if(morph->hpused)
     {
@@ -1228,8 +1229,22 @@ void do_unmorph_char(CHAR_DATA *ch)
 {
   MORPH_DATA             *temp;
 
-  if(!ch || !ch->morph)
+  if(!ch)
     return;
+  /* Ordinary polymorph has no saved race/class to restore. Internal cleanup
+   * is already owned by animal_change and must not reenter it. */
+  if(!ch->changing_form && is_animal_form(ch))
+  {
+    animal_change(ch, FALSE, FORM_FORCED);
+    return;
+  }
+  if(!ch->morph)
+  {
+    /* Human form has its own affect, not a CHAR_MORPH. */
+    if(!ch->changing_form && is_dragon_human_form(ch))
+      humanform_change(ch, FALSE, FORM_FORCED);
+    return;
+  }
   temp = ch->morph->morph;
   do_unmorph(ch);
   send_morph_message(ch, temp, FALSE);
@@ -1405,7 +1420,7 @@ void do_unmorph(CHAR_DATA *ch)
 
   if((morph = ch->morph) == NULL)
     return;
-  if(!IS_AFFECTED(ch, AFF_ANIMALFORM))
+  if(!IS_AFFECTED(ch, AFF_ANIMALFORM) && !is_animal_form(ch))
   {
 
     ch->armor -= morph->ac;

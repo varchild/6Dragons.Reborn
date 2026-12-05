@@ -2847,66 +2847,59 @@ void do_butterfly_kick(CHAR_DATA *ch, char *argument)
   }
 }
 
-void animal_change(CHAR_DATA *ch, bool tohuman)
-{ /* tohuman=TRUE if going to human, * =FALSE if going to animal */
-  short                   backup[MAX_SKILL];
-  bool                    dshowbackup[MAX_SKILL];
+bool is_animal_form(const CHAR_DATA *ch)
+{
+  return ch && !IS_NPC(ch) && ch->pcdata && ch->race == RACE_ANIMAL
+         && (ch->Class == CLASS_BAT || (ch->Class >= CLASS_WOLF && ch->Class <= CLASS_TREANT))
+         && ch->pcdata->tmpheight > 0 && ch->pcdata->tmprace != RACE_ANIMAL
+         && ch->pcdata->tmprace >= 0 && ch->pcdata->tmprace < MAX_RACE
+         && race_table[ch->pcdata->tmprace]
+         && ch->pcdata->tmpclass >= 0 && ch->pcdata->tmpclass < MAX_CLASS
+         && class_table[ch->pcdata->tmpclass];
+}
+
+bool animal_change(CHAR_DATA *ch, bool toanimal, form_change_reason reason)
+{
+  short                   backup[MAX_SKILL] = {};
+  bool                    dshowbackup[MAX_SKILL] = {};
   int                     sn = 0;
   short                   ability = 0;
   AFFECT_DATA             af;
-  bool                    fForm = FALSE;
-  MORPH_DATA             *morph;
+  MORPH_DATA             *morph = NULL;
   char                    buf[MSL];
 
-  if(IS_NPC(ch) || ch->Class == CLASS_BEAST )
+  if(!ch || IS_NPC(ch) || !ch->pcdata || !ch->in_room || ch->changing_form || ch->Class == CLASS_BEAST)
+    return false;
+  if(ch->position == POS_SLEEPING && (toanimal || reason == FORM_VOLUNTARY))
+    return false;
+  if(toanimal)
   {
-    return;
+    if(ch->race == RACE_ANIMAL)
+      return false;
+    static const short form_vnum[] = { 1001, 1004, 1002, 1003, 1006, 1007, 1013 };
+    if(ch->pcdata->choice >= 1 && ch->pcdata->choice <= 7)
+      morph = get_morph_vnum(form_vnum[ch->pcdata->choice - 1]);
+    if(!morph)
+    {
+      send_to_char("No morph data stopped here.\r\n", ch);
+      return false;
+    }
   }
+  else if(!is_animal_form(ch))
+    return false;
 
-  if(ch->position == POS_SLEEPING)
-  {
-    send_to_char("You can't do animal_change if you are sleeping!", ch);
-    return;
-  }
-
-  for(sn = 0; sn < MAX_SKILL; sn++)
-  {
-    dshowbackup[sn] = FALSE;
-    backup[sn] = 0;
-  }
-
-  if(tohuman)
+  ch->changing_form = true;
+  if(toanimal)
   {
     send_to_char("\r\nYou remove all your gear as your shape is about to vastly change.\r\n", ch);
     remove_all_equipment(ch);
+    do_unmorph_char(ch);  /* Remove an old ordinary morph before setting the animal marker. */
+    while(ch->first_affect)
+      affect_remove(ch, ch->first_affect);
 
     ch->pcdata->tmprace = ch->race;
     ch->pcdata->tmpclass = ch->Class;
     ch->race = RACE_ANIMAL;
-    short                   num = 0;
-
-    if(ch->pcdata->choice == 1)
-      num = 1001;
-    else if(ch->pcdata->choice == 2)
-      num = 1004;
-    else if(ch->pcdata->choice == 3)
-      num = 1002;
-    else if(ch->pcdata->choice == 4)
-      num = 1003;
-    else if(ch->pcdata->choice == 5)
-      num = 1006;
-    else if(ch->pcdata->choice == 6)
-      num = 1007;
-    else if(ch->pcdata->choice == 7)
-      num = 1013;
-
-    morph = get_morph_vnum(num);
-
-    if(!morph)
-    {
-      send_to_char("No morph data stopped here.\r\n", ch);
-      return;
-    }
 
     if(ch->pcdata->choice == 1)
     {
@@ -2969,34 +2962,16 @@ void animal_change(CHAR_DATA *ch, bool tohuman)
       ch->thirdclass = -1;
     }
 
-    fForm = TRUE;
+    af.type = ch->Class == CLASS_BAT ? gsn_bat_form : gsn_animal_form;
+    af.duration = -1;
+    af.level = ch->level;
+    af.location = APPLY_AFFECT;
+    af.modifier = 0;
+    af.bitvector = meb(AFF_ANIMALFORM);
+    affect_to_char(ch, &af);
 
-    if(fForm)
-    {
-      if(ch->pcdata->choice == 7)
-      {
-        af.type = gsn_bat_form;
-      }
-      else
-      {
-        af.type = gsn_animal_form;
-      }
-      af.duration = -1;
-      af.level = ch->level;
-      af.location = APPLY_AFFECT;
-      af.modifier = 0;
-      af.bitvector = meb(AFF_ANIMALFORM);
-      affect_to_char(ch, &af);
-
-      snprintf(buf, MSL, "%d", morph->vnum);
-      do_imm_morph(ch, buf);
-    }
-
-    if(ch->morph == NULL || ch->morph->morph == NULL)
-    {
-      fForm = FALSE;
-      return;
-    }
+    snprintf(buf, MSL, "%d", morph->vnum);
+    do_imm_morph(ch, buf);
 
     /*
      * Ok this is a simple way of handling it, we toss through the sns and set
@@ -3053,8 +3028,6 @@ void animal_change(CHAR_DATA *ch, bool tohuman)
     if(ability > 0)
       ch->pcdata->learned[ability] = ch->pcdata->dlearned[ability];
 
-    while(ch->first_affect)
-      affect_remove(ch, ch->first_affect);
     ch->pcdata->tmparmor = ch->armor;
     ch->pcdata->tmpmax_hit = ch->max_hit;
     if(ch->Class == CLASS_BAT)
@@ -3148,7 +3121,6 @@ void animal_change(CHAR_DATA *ch, bool tohuman)
     send_to_char("\r\nNow in your new form, you once again don your gear.\r\n", ch);
     interpret(ch, (char *)"wear all");
     save_char_obj(ch);
-    return;
   }
   else
   { /* going to normal */
@@ -3164,14 +3136,16 @@ void animal_change(CHAR_DATA *ch, bool tohuman)
     else
       act(AT_MAGIC, "$n suddenly shimmers and assumes their normal form!", ch, NULL, NULL, TO_ROOM);
     act(AT_CYAN, "You feel disoriented as you get used to your normal form!", ch, NULL, NULL, TO_CHAR);
+    const bool bat = ch->Class == CLASS_BAT;
+    do_unmorph_char(ch);  /* Internal cleanup; the transition already owns reversion. */
     ch->pcdata->choice = 0;
     while(ch->first_affect)
       affect_remove(ch, ch->first_affect);
-    do_unmorph_char(ch);
+    xREMOVE_BIT(ch->affected_by, AFF_ANIMALFORM);
     ch->armor = ch->pcdata->tmparmor;
     ch->max_hit = ch->pcdata->tmpmax_hit;
     // ch->hit = ch->max_hit;
-    if(ch->pcdata->tmpclass == 15)
+    if(bat)
       ch->max_blood = ch->pcdata->tmpmax_mana;
     else
       ch->max_mana = ch->pcdata->tmpmax_mana;
@@ -3276,6 +3250,8 @@ void animal_change(CHAR_DATA *ch, bool tohuman)
       update_aris(ch);
     save_char_obj(ch);
   }
+  ch->changing_form = false;
+  return true;
 }
 
 void do_bat_form(CHAR_DATA *ch, char *argument)
@@ -3291,14 +3267,12 @@ void do_bat_form(CHAR_DATA *ch, char *argument)
     return;
   }
 
-  if(IS_NPC(ch))
+  if(IS_NPC(ch) || ch->changing_form || ch->position == POS_SLEEPING)
     return;
 
   if(ch->race == RACE_ANIMAL)
   {
-    affect_strip(ch, gsn_bat_form);
-    xREMOVE_BIT(ch->affected_by, AFF_ANIMALFORM);
-    animal_change(ch, FALSE);
+    animal_change(ch, FALSE, FORM_VOLUNTARY);
     return;
   }
 // Set to bat form
@@ -3312,7 +3286,7 @@ void do_bat_form(CHAR_DATA *ch, char *argument)
   if(can_use_skill(ch, number_percent(), gsn_bat_form))
   {
     ch->blood = (ch->blood - nomore);
-    animal_change(ch, TRUE);
+    animal_change(ch, TRUE, FORM_VOLUNTARY);
     return;
   }
   else
@@ -3337,14 +3311,12 @@ void do_animal_form(CHAR_DATA *ch, char *argument)
     return;
   }
 
-  if(IS_NPC(ch))
+  if(IS_NPC(ch) || ch->changing_form || ch->position == POS_SLEEPING)
     return;
 
   if(ch->race == RACE_ANIMAL)
   {
-    affect_strip(ch, gsn_animal_form);
-    xREMOVE_BIT(ch->affected_by, AFF_ANIMALFORM);
-    animal_change(ch, FALSE);
+    animal_change(ch, FALSE, FORM_VOLUNTARY);
     return;
   }
 
@@ -3456,7 +3428,7 @@ void do_animal_form(CHAR_DATA *ch, char *argument)
   if(can_use_skill(ch, number_percent(), gsn_animal_form))
   {
     ch->mana = (ch->mana - nomore);
-    animal_change(ch, TRUE);
+    animal_change(ch, TRUE, FORM_VOLUNTARY);
     return;
   }
   else

@@ -22,7 +22,6 @@
  */
 void weapon_type        args((CHAR_DATA *ch, int value));
 extern bool             fBootDb;
-void animal_change(CHAR_DATA *ch, bool tohuman);
 
 /*
  * Local functions.
@@ -3136,15 +3135,10 @@ ch_ret spell_dispel_magic(int sn, int level, CHAR_DATA *ch, void *vo)
     immune_casting(skill, ch, victim, NULL);
     return rVICT_IMMUNE;
   }
-// stop players being changed to human priests - Vladaar
-  if(IS_AFFECTED(victim, AFF_DRAGONLORD))
-  {
-    humanform_change(victim, FALSE);
-  }
-  if(victim->race == RACE_ANIMAL)
-  {
-    animal_change(victim, FALSE );
-  }
+  if(is_dragon_human_form(victim))
+    humanform_change(victim, FALSE, FORM_FORCED);
+  else if(is_animal_form(victim))
+    animal_change(victim, FALSE, FORM_FORCED);
   if(IS_NPC(ch))
   {
     if(IS_AFFECTED(victim, AFF_SHRINK))
@@ -3176,15 +3170,6 @@ ch_ret spell_dispel_magic(int sn, int level, CHAR_DATA *ch, void *vo)
 
   if(ch == victim)
   {
-    if(IS_AFFECTED(ch, AFF_DRAGONLORD))
-    {
-      humanform_change(ch, FALSE);
-    }
-   if(ch->race == RACE_ANIMAL)
-    {
-      animal_change(ch, FALSE );
-    }
-
     if(ch->first_affect)
     {
       while(ch->first_affect)
@@ -3227,6 +3212,8 @@ ch_ret spell_dispel_magic(int sn, int level, CHAR_DATA *ch, void *vo)
       }
       if(paf)
       {
+        affect_cursor selected(victim);
+        selected.current = paf;
         if(number_percent() > chance || saves_spell_staff(level, victim))
         {
           if(!dispel_casting(paf, ch, victim, -1, FALSE))
@@ -3241,6 +3228,8 @@ ch_ret spell_dispel_magic(int sn, int level, CHAR_DATA *ch, void *vo)
         }
         if(!dispel_casting(paf, ch, victim, -1, TRUE))
           successful_casting(skill, ch, victim, NULL);
+        if(!selected.current)
+          return rNONE;
         if(paf->type == gsn_human_form)
         { /* Need to fully strip this */
           affect_strip(victim, gsn_human_form);
@@ -3320,10 +3309,13 @@ ch_ret spell_dispel_magic(int sn, int level, CHAR_DATA *ch, void *vo)
     }
   }
 
+  affect_cursor selected(victim);
+  selected.current = paf;
   if(!dispel_casting(paf, ch, victim, -1, TRUE) && !IS_NPC(ch))
     successful_casting(skill, ch, victim, NULL);
 
-  affect_remove(victim, paf);
+  if(selected.current)
+    affect_remove(victim, selected.current);
 
   /*
    * Have to reset victim affects 

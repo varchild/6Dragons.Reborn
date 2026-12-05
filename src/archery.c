@@ -1295,7 +1295,7 @@ void do_fire(CHAR_DATA *ch, char *argument)
   OBJ_DATA               *arrow;
   OBJ_DATA               *bow;
   short                   max_dist;
-  AFFECT_DATA            *paf, *paf_next;
+  AFFECT_DATA            *paf;
 
   if(!IS_AFFECTED(ch, AFF_MAGIC_MISSILE))
   {
@@ -1325,9 +1325,8 @@ void do_fire(CHAR_DATA *ch, char *argument)
     {
       send_to_char("You have no more magic missiles!\r\n", ch);
 
-      for(paf = ch->first_affect; paf; paf = paf_next)
+      for(affect_cursor cursor(ch); (paf = cursor.advance()) != NULL;)
       {
-        paf_next = paf->next;
 
         if(xIS_SET(paf->bitvector, AFF_MAGIC_MISSILE))
         {

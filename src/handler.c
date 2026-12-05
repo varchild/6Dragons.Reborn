@@ -699,6 +699,10 @@ void affect_modify(CHAR_DATA *ch, AFFECT_DATA *paf, bool fAdd)
       mod = abs(mod);
       if(!IS_VALID_SN(mod) || (skill = skill_table[mod]) == NULL || skill->type != SKILL_SPELL)
         bug("affect_modify(%s) APPLY_RECURRINGSPELL with bad sn %d", ch->name, mod);
+      /* Another active recurring affect still needs its next update. */
+      for(AFFECT_DATA *other = ch->first_affect; other; other = other->next)
+        if(other != paf && other->location == APPLY_RECURRINGSPELL)
+          return;
       xREMOVE_BIT(ch->affected_by, AFF_RECURRINGSPELL);
       return;
     }
@@ -1035,17 +1039,60 @@ void affect_to_char(CHAR_DATA *ch, AFFECT_DATA *paf)
   affect_modify(ch, paf_new, TRUE);
 }
 
+affect_cursor::affect_cursor(CHAR_DATA *owner)
+  : ch(owner), previous(owner->affect_cursors), current(NULL), next(owner->first_affect), last(owner->last_affect)
+{
+  ch->affect_cursors = this;
+}
+
+affect_cursor::~affect_cursor()
+{
+  ch->affect_cursors = previous;
+}
+
+AFFECT_DATA *affect_cursor::advance()
+{
+  current = next;
+  if(next)
+    next = next == last ? NULL : next->next;
+  return current;
+}
+
+void affect_cursor::removed(AFFECT_DATA *paf)
+{
+  if(current == paf)
+    current = NULL;
+  if(next == paf)
+    next = paf == last ? NULL : paf->next;
+  if(last == paf)
+    last = paf->prev;
+}
+
+/* A form transition drains the list itself; nested removals just unlink nodes. */
+static bool revert_removed_form(CHAR_DATA *ch, int sn)
+{
+  if(!ch->in_room || ch->changing_form)
+    return false;
+  if(sn == gsn_human_form)
+    return humanform_change(ch, FALSE, FORM_FORCED);
+  if(sn == gsn_animal_form || sn == gsn_bat_form)
+    return animal_change(ch, FALSE, FORM_FORCED);
+  return false;
+}
+
 /* Remove an affect from a char. */
 void affect_remove(CHAR_DATA *ch, AFFECT_DATA *paf)
 {
-  if(!ch->first_affect)
-  {
-    bug("Affect_remove(%s, %d): no affect.", ch->name, paf ? paf->type : 0);
+  if(!ch || !paf || !ch->first_affect)
     return;
-  }
+  if(revert_removed_form(ch, paf->type))
+    return;
 
-  affect_modify(ch, paf, FALSE);
+  for(affect_cursor *cursor = ch->affect_cursors; cursor; cursor = cursor->previous)
+    cursor->removed(paf);
   UNLINK(paf, ch->first_affect, ch->last_affect, next, prev);
+  /* APPLY_STRIPSN and equipment callbacks can now remove other nodes, not this one. */
+  affect_modify(ch, paf, FALSE);
   DISPOSE(paf);
   unstun(ch);
 }
@@ -1055,21 +1102,12 @@ void affect_remove(CHAR_DATA *ch, AFFECT_DATA *paf)
  */
 void affect_strip(CHAR_DATA *ch, int sn)
 {
-  AFFECT_DATA            *paf;
-  AFFECT_DATA            *paf_next;
+  if(!ch || revert_removed_form(ch, sn))
+    return;
 
-  if(sn == gsn_human_form)
+  AFFECT_DATA *paf;
+  for(affect_cursor cursor(ch); (paf = cursor.advance()) != NULL;)
   {
-    /* Forced reversion: strip AFF_DRAGONLORD first so humanform_change
-     * detects forced=true and allows sleeping characters to revert. */
-    if(ch && !IS_NPC(ch) && xIS_SET(ch->affected_by, AFF_DRAGONLORD))
-      xREMOVE_BIT(ch->affected_by, AFF_DRAGONLORD);
-    humanform_change(ch, FALSE);
-  }
-
-  for(paf = ch->first_affect; paf; paf = paf_next)
-  {
-    paf_next = paf->next;
     if(paf->type == sn)
       affect_remove(ch, paf);
   }
@@ -1149,11 +1187,10 @@ void aris_affect(CHAR_DATA *ch, AFFECT_DATA *paf)
 
 void silent_land(CHAR_DATA *ch)
 {
-  AFFECT_DATA            *paf, *paf_next;
+  AFFECT_DATA            *paf;
 
-  for(paf = ch->first_affect; paf; paf = paf_next)
+  for(affect_cursor cursor(ch); (paf = cursor.advance()) != NULL;)
   {
-    paf_next = paf->next;
     if(xIS_SET(paf->bitvector, AFF_FLYING) || xIS_SET(paf->bitvector, AFF_FLOATING))
       affect_remove(ch, paf);
   }

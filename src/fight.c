@@ -27,7 +27,6 @@ void                    add_pkill(CHAR_DATA *ch, CHAR_DATA *victim);
 PKILLED_DATA           *has_pkilled(CHAR_DATA *ch, char *name);
 void                    set_soldier(CHAR_DATA *soldier, CHAR_DATA *ch, bool archer);
 bool                    IS_STEED(CHAR_DATA *ch);
-void                    animal_change(CHAR_DATA *ch, bool tohuman);
 
 #define MIN_DISTANCE 1
 
@@ -296,7 +295,7 @@ void violence_update(void)
   CHAR_DATA              *lst_ch;
   CHAR_DATA              *victim;
   CHAR_DATA              *rch, *rch_next;
-  AFFECT_DATA            *paf, *paf_next;
+  AFFECT_DATA            *paf;
   TIMER                  *timer, *timer_next;
   ch_ret                  retcode;
   int                     attacktype, cnt;
@@ -410,14 +409,14 @@ void violence_update(void)
      * We need spells that have shorter durations than an hour.
      * So a melee round sounds good to me... -Thoric
      */
-    for(paf = ch->first_affect; paf; paf = paf_next)
+    for(affect_cursor cursor(ch); (paf = cursor.advance()) != NULL;)
     {
-      paf_next = paf->next;
       if(paf->duration > 0)
         paf->duration--;
       else if(paf->duration < 0);
       else
       {
+        AFFECT_DATA *paf_next = cursor.next;
         if(!paf_next || paf_next->type != paf->type || paf_next->duration > 0)
         {
           skill = get_skilltype(paf->type);
@@ -468,15 +467,15 @@ void violence_update(void)
             make_scraps(obj);
         }
 
+        if(char_died(ch))
+          break;
+        if(!cursor.current)
+          continue;
+
         if(paf->type == gsn_enrage && !ch->fighting)
         {
           xREMOVE_BIT(ch->affected_by, AFF_HATE);
           ch->hate_level = 0;
-        }
-
-        if(paf->type == gsn_human_form)
-        {
-          humanform_change(ch, FALSE);
         }
 
         affect_remove(ch, paf);
@@ -5332,13 +5331,8 @@ void raw_kill(CHAR_DATA *ch, CHAR_DATA *victim)
 
   }
 
-  if(victim->race == RACE_ANIMAL)
-  {
-    affect_strip(victim, gsn_animal_form);
-    xREMOVE_BIT(victim->affected_by, AFF_ANIMALFORM);
-    animal_change(victim, FALSE);
+  if(animal_change(victim, FALSE, FORM_FORCED))
     save_char_obj(victim);
-  }
 
   /*
    * Take care of morphed characters
@@ -5361,10 +5355,8 @@ void raw_kill(CHAR_DATA *ch, CHAR_DATA *victim)
     ch->fightingip = NULL;
   }
 
-  if(IS_AFFECTED(victim, AFF_DRAGONLORD) || victim->Class == CLASS_DRAGONLORD)
+  if(is_dragon_human_form(victim) && humanform_change(victim, FALSE, FORM_FORCED))
   {
-    affect_strip(victim, gsn_human_form);
-    xREMOVE_BIT(victim->affected_by, AFF_DRAGONLORD);
     victim->hit = number_range(10, 50);
     save_char_obj(victim);
   }
@@ -5560,23 +5552,18 @@ void raw_kill(CHAR_DATA *ch, CHAR_DATA *victim)
       send_to_char("!!SOUND(sound/deathcry2.wav)\r\n", ch);
   }
 
-  if(!IS_NPC(victim) && (victim->height < victim->pcdata->tmpheight))
+  if(!IS_NPC(victim) && !victim->changing_form && (victim->height < victim->pcdata->tmpheight))
   {
-    victim->max_hit = victim->pcdata->tmpmax_hit;
-    victim->height = victim->pcdata->tmpheight;
-    victim->weight = victim->pcdata->tmpweight;
-    victim->race = victim->pcdata->tmprace;
-    victim->Class = victim->pcdata->tmpclass;
-
-    /* If the primary Dragon reversion (via affect_strip in raw_kill above)
-     * already ran, proficiency arrays were exchanged. If it didn't run
-     * (e.g., AFF_DRAGONLORD was already gone), we must exchange here to
-     * ensure the correct proficiency array is active for the restored race/class.
-     * humanform_change() now has state protection to prevent duplicate exchanges. */
-    humanform_change(victim, FALSE);
-
-    if(!IS_NPC(victim))
+    /* Recover an unmarked dragon before the legacy size repair changes its race/class. */
+    if(humanform_change(victim, FALSE, FORM_DEATH))
+      victim->hit = number_range(10, 50);
+    else
+    {
+      /* Size effects can save dimensions without a form or max-hit backup. */
+      victim->height = victim->pcdata->tmpheight;
+      victim->weight = victim->pcdata->tmpweight;
       update_aris(victim);
+    }
     save_char_obj(victim);
   }
 

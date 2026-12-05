@@ -2761,13 +2761,12 @@ void char_update(void)
        */
       if(IS_AFFECTED(ch, AFF_RECURRINGSPELL))
       {
-        AFFECT_DATA            *paf, *paf_next;
+        AFFECT_DATA            *paf;
         SKILLTYPE              *skill = NULL;
         bool                    found = FALSE, died = FALSE;
 
-        for(paf = ch->first_affect; paf; paf = paf_next)
+        for(affect_cursor cursor(ch); (paf = cursor.advance()) != NULL;)
         {
-          paf_next = paf->next;
           if(paf->location == APPLY_RECURRINGSPELL)
           {
             found = TRUE;
