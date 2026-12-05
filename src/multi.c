@@ -12,6 +12,7 @@
 #include <time.h>
 #include "h/mud.h"
 #include "h/files.h"
+#include "h/polymorph.h"
 
 extern bool             doubleexp;
 
