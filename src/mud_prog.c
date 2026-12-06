@@ -2107,6 +2107,14 @@ void mprog_driver(char *com_list, CHAR_DATA *mob, CHAR_DATA *actor, OBJ_DATA *ob
   MPPAUSE_DATA           *mppause = NULL;
   char                    arg[MIL];
 
+  /* An authored program is not a player command just because gameplay
+   * triggered it. Explicit forwarding, including resumed forwarding, is. */
+  const MPPAUSE_DATA *resume = current_mppause;
+  current_mppause = NULL;
+  const uint64_t origin = resume ? resume->invocation_origin
+    : (invocation_is_forwarded() ? invocation_origin(mob) : 0);
+  invocation_scope scope(origin, origin != 0);
+
   if(IS_AFFECTED(mob, AFF_CHARM))
     return;
   /*
@@ -2182,18 +2190,17 @@ void mprog_driver(char *com_list, CHAR_DATA *mob, CHAR_DATA *actor, OBJ_DATA *ob
   /*
    * mppause - Restore the environment -rkb 
    */
-  if(current_mppause)
+  if(resume)
   {
-    ignorelevel = current_mppause->ignorelevel;
-    iflevel = current_mppause->iflevel;
+    ignorelevel = resume->ignorelevel;
+    iflevel = resume->iflevel;
     if(single_step)
       mob->mpscriptpos = 0;
     for(count = 0; count < MAX_IFS; count++)
     {
       for(count2 = 0; count2 <= DO_ELSE; count2++)
-        ifstate[count][count2] = current_mppause->ifstate[count][count2];
+        ifstate[count][count2] = resume->ifstate[count][count2];
     }
-    current_mppause = NULL;
   }
   if(single_step)
   {
@@ -2269,6 +2276,7 @@ void mprog_driver(char *com_list, CHAR_DATA *mob, CHAR_DATA *actor, OBJ_DATA *ob
         mppause->obj = obj;
         mppause->vo = vo;
         mppause->single_step = single_step;
+        mppause->invocation_origin = origin;
         /*
          * Time to pause 
          */

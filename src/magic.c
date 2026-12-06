@@ -313,7 +313,7 @@ int ch_bsearch_skill_prefix(CHAR_DATA *ch, const char *name, int first, int top)
                                                                                                                                          * get_maxskill(ch, 
                                                                                                                                          * sn, 
                                                                                                                                          * TRUE) 
-                                                                                                                                         */ CAN_LEARN(ch, sn, TRUE))
+                                                                                                                                         */ meets_skill_learning_requirements(ch, sn, TRUE))
       return sn;
 
     if(first >= top)
@@ -339,7 +339,7 @@ int ch_bsearch_skill_exact(CHAR_DATA *ch, const char *name, int first, int top)
                                                                                  * get_maxskill(ch, 
                                                                                  * sn, 
                                                                                  * TRUE) 
-                                                                                 */ CAN_LEARN(ch, sn, TRUE))
+                                                                                 */ meets_skill_learning_requirements(ch, sn, TRUE))
       return sn;
 
     if(first >= top)
@@ -1398,19 +1398,21 @@ char                   *ranged_target_name = NULL;
 
 /* A controlled body's pending administrative cast must not become an
  * autonomous NPC cast if the controlling player leaves before completion. */
-static bool has_pending_cast_access(const CHAR_DATA *ch, int sn, int timer_substate)
+static bool has_pending_cast_access(const CHAR_DATA *ch, int sn, const TIMER *timer)
 {
-  if(!has_skill_admin_access(ch, sn))
+  if(sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
     return FALSE;
-
-  return !skill_table[sn]->admin_only || timer_substate != SUB_TIMER_CAST_CONTROLLED
-    || (ch->desc && ch->desc->original);
+  if(!skill_table[sn]->admin_only)
+    return TRUE;
+  if(!timer || timer->cast_body_session != invocation_body_session(ch))
+    return FALSE;
+  return timer->cast_origin ? invocation_session_is_admin(timer->cast_origin) : IS_NPC(ch);
 }
 
 /*
  * Cast a spell.  Multi-caster and component support by Thoric
  */
-void do_cast(CHAR_DATA *ch, char *argument)
+static void cast_spell_command(CHAR_DATA *ch, char *argument, int selected_sn)
 {
   char                    arg1[MIL];
   char                    arg2[MIL];
@@ -1429,10 +1431,11 @@ void do_cast(CHAR_DATA *ch, char *argument)
 
   retcode = rNONE;
 
-  if(ch->substate == 1 || ch->substate == SUB_TIMER_CAST_CONTROLLED || ch->substate == SUB_TIMER_DO_ABORT)
+  TIMER *pending = NULL;
+  if(ch->substate == 1 || ch->substate == SUB_TIMER_DO_ABORT)
   {
-    TIMER *timer = get_timerptr(ch, TIMER_DO_FUN);
-    if(!has_pending_cast_access(ch, ch->tempnum, timer ? timer->value : ch->substate))
+    pending = get_timerptr(ch, TIMER_DO_FUN);
+    if(!has_pending_cast_access(ch, ch->tempnum, pending))
     {
       if(ch->alloc_ptr)
         DISPOSE(ch->alloc_ptr);
@@ -1442,6 +1445,9 @@ void do_cast(CHAR_DATA *ch, char *argument)
       return;
     }
   }
+
+  invocation_scope scope(pending ? pending->cast_origin : invocation_origin(ch),
+                         pending ? pending->cast_forwarded : invocation_is_forwarded());
 
   if(check_casting_distance(ch) == TRUE)
     return;
@@ -1459,14 +1465,14 @@ void do_cast(CHAR_DATA *ch, char *argument)
 
   }
 
+  const bool restricted_mobile = IS_NPC(ch) && (IS_AFFECTED(ch, AFF_CHARM) || IS_AFFECTED(ch, AFF_POSSESS));
   switch (ch->substate)
   {
     default:
       /*
        * no ordering charmed mobs to cast spells 
        */
-
-      if(IS_NPC(ch) && (IS_AFFECTED(ch, AFF_CHARM) || IS_AFFECTED(ch, AFF_POSSESS)))
+      if(restricted_mobile && !(ch->desc && ch->desc->original))
       {
         send_to_char("You can't seem to do that right now...\r\n", ch);
         return;
@@ -1489,13 +1495,13 @@ void do_cast(CHAR_DATA *ch, char *argument)
         return;
       }
 
-      target_name = one_argument(argument, arg1);
+      target_name = selected_sn >= 0 ? argument : one_argument(argument, arg1);
       one_argument(target_name, arg2);
       if(ranged_target_name)
         STRFREE(ranged_target_name);
       ranged_target_name = STRALLOC(target_name);
 
-      if(arg1[0] == '\0')
+      if(selected_sn < 0 && arg1[0] == '\0')
       {
         send_to_char("Cast which what where?\r\n", ch);
         return;
@@ -1504,9 +1510,21 @@ void do_cast(CHAR_DATA *ch, char *argument)
       /*
        * Regular mortal spell casting 
        */
-      if(get_trust(ch) < LEVEL_AJ_CPL)
+      if(selected_sn >= 0)
       {
-        if((sn = find_spell(ch, arg1, TRUE)) < 0 || (!IS_NPC(ch) && !CAN_LEARN(ch, sn, TRUE)))
+        sn = selected_sn;
+        if(!has_skill_admin_access(ch, sn) || !(skill = get_skilltype(sn))
+           || skill->type != SKILL_SPELL || !skill->admin_only || skill->skill_fun
+           || (!IS_NPC(ch) && (LEARNED(ch, sn) <= 0
+               || (get_trust(ch) < LEVEL_AJ_CPL && !meets_skill_learning_requirements(ch, sn, TRUE)))))
+        {
+          send_to_char("&BYou can't do that.\r\n", ch);
+          return;
+        }
+      }
+      else if(get_trust(ch) < LEVEL_AJ_CPL)
+      {
+        if((sn = find_spell(ch, arg1, TRUE)) < 0 || (!IS_NPC(ch) && !meets_skill_learning_requirements(ch, sn, TRUE)))
         {
           send_to_char("&BYou can't do that.\r\n", ch);
           return;
@@ -1549,7 +1567,8 @@ void do_cast(CHAR_DATA *ch, char *argument)
         }
       }
 
-      if(!has_skill_admin_access(ch, sn))
+      if(!has_skill_admin_access(ch, sn) || (restricted_mobile && !skill->admin_only)
+         || (skill->admin_only && has_player_invoker(ch) && !supports_admin_skill_dispatch(sn)))
       {
         send_to_char("&BYou can't do that.\r\n", ch);
         return;
@@ -1747,8 +1766,11 @@ void do_cast(CHAR_DATA *ch, char *argument)
       /*
        * multi-participant spells   -Thoric 
        */
-      add_timer(ch, TIMER_DO_FUN, UMIN(skill->beats / 10, 3), do_cast,
-                ch->desc && ch->desc->original ? SUB_TIMER_CAST_CONTROLLED : 1);
+      add_timer(ch, TIMER_DO_FUN, UMIN(skill->beats / 10, 3), do_cast, 1);
+      pending = get_timerptr(ch, TIMER_DO_FUN);
+      pending->cast_origin = invocation_origin(ch);
+      pending->cast_body_session = invocation_body_session(ch);
+      pending->cast_forwarded = invocation_is_forwarded();
       act(AT_MAGIC, "You begin to chant...", ch, NULL, NULL, TO_CHAR);
       act(AT_MAGIC, "$n begins to chant...", ch, NULL, NULL, TO_ROOM);
       snprintf(staticbuf, MIL, "%s %s", arg2, target_name);
@@ -1786,7 +1808,6 @@ void do_cast(CHAR_DATA *ch, char *argument)
        * should add chance of backfire here 
        */
       return;
-    case SUB_TIMER_CAST_CONTROLLED:
     case 1:
       sn = ch->tempnum;
       if((skill = get_skilltype(sn)) == NULL)
@@ -1823,13 +1844,13 @@ void do_cast(CHAR_DATA *ch, char *argument)
 
         for(tmp = ch->in_room->first_person; tmp; tmp = tmp->next_in_room)
           if(tmp != ch && (t = get_timerptr(tmp, TIMER_DO_FUN)) != NULL && t->count >= 1 && t->do_fun == do_cast && tmp->tempnum == sn && tmp->alloc_ptr && !str_cmp(tmp->alloc_ptr, staticbuf)
-             && has_pending_cast_access(tmp, sn, t->value))
+             && has_pending_cast_access(tmp, sn, t))
             ++cnt;
         if(cnt >= skill->participants)
         {
           for(tmp = ch->in_room->first_person; tmp; tmp = tmp->next_in_room)
             if(tmp != ch && (t = get_timerptr(tmp, TIMER_DO_FUN)) != NULL && t->count >= 1 && t->do_fun == do_cast && tmp->tempnum == sn && tmp->alloc_ptr && !str_cmp(tmp->alloc_ptr, staticbuf)
-               && has_pending_cast_access(tmp, sn, t->value))
+               && has_pending_cast_access(tmp, sn, t))
             {
               extract_timer(tmp, t);
               act(AT_MAGIC, "Channeling your energy into $n, you help cast the spell!", ch, NULL, tmp, TO_VICT);
@@ -2085,6 +2106,17 @@ void do_cast(CHAR_DATA *ch, char *argument)
     }
   }
   return;
+}
+
+void do_cast(CHAR_DATA *ch, char *argument)
+{
+  cast_spell_command(ch, argument, -1);
+}
+
+void cast_selected_spell(CHAR_DATA *ch, int sn, char *argument)
+{
+  if(check_pos(ch, POS_SLEEPING))  /* The normal cast command's position floor. */
+    cast_spell_command(ch, argument, sn);
 }
 
 /*

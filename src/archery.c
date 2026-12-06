@@ -719,7 +719,7 @@ ch_ret projectile_hit(CHAR_DATA *ch, CHAR_DATA *victim, OBJ_DATA *wield, OBJ_DAT
 /*
  * Perform the actual attack on a victim   -Thoric
  */
-ch_ret ranged_got_target(CHAR_DATA *ch, CHAR_DATA *victim, OBJ_DATA *weapon, OBJ_DATA *projectile, short dist, short dt, char *stxt, short color)
+ch_ret ranged_got_target(CHAR_DATA *ch, CHAR_DATA *victim, OBJ_DATA *weapon, OBJ_DATA *projectile, short dist, short dt, char *stxt, short color, bool player_selected)
 {
   /*
    * added wtype for check to determine skill used for ranged attacks - Grimm 
@@ -789,7 +789,8 @@ ch_ret ranged_got_target(CHAR_DATA *ch, CHAR_DATA *victim, OBJ_DATA *weapon, OBJ
     start_hunting(victim, ch);
   }
 
-  if(number_percent() > 25 || (projectile && weapon && can_use_skill(ch, number_percent(), wtype)))
+  if(number_percent() > 25 || (projectile && weapon && (!player_selected || has_skill_admin_access(ch, wtype))
+                               && can_use_skill(ch, number_percent(), wtype)))
   {
     if(IS_NPC(victim))  /* This way the poor sap can hunt * * * * * * * its attacker */
       xREMOVE_BIT(victim->act, ACT_SENTINEL);
@@ -928,7 +929,8 @@ CHAR_DATA              *scan_for_victim(CHAR_DATA *ch, EXIT_DATA *pexit, char *n
 /*
  * Generic use ranged attack function   -Thoric & Tricops
  */
-ch_ret ranged_attack(CHAR_DATA *ch, char *argument, OBJ_DATA *weapon, OBJ_DATA *projectile, short dt, short range)
+static ch_ret ranged_attack_impl(CHAR_DATA *ch, char *argument, OBJ_DATA *weapon, OBJ_DATA *projectile,
+                                 short dt, short range, bool player_selected)
 {
   CHAR_DATA              *victim, *vch;
   EXIT_DATA              *pexit;
@@ -1151,7 +1153,7 @@ ch_ret ranged_attack(CHAR_DATA *ch, char *argument, OBJ_DATA *weapon, OBJ_DATA *
   {
     check_illegal_pk(ch, victim);
     check_attacker(ch, victim);
-    return ranged_got_target(ch, victim, weapon, projectile, 0, dt, (char *)stxt, color);
+    return ranged_got_target(ch, victim, weapon, projectile, 0, dt, (char *)stxt, color, player_selected);
   }
 
   /*
@@ -1233,7 +1235,7 @@ ch_ret ranged_attack(CHAR_DATA *ch, char *argument, OBJ_DATA *weapon, OBJ_DATA *
 
       check_illegal_pk(ch, victim);
       check_attacker(ch, victim);
-      return ranged_got_target(ch, victim, weapon, projectile, dist, dt, (char *)stxt, color);
+      return ranged_got_target(ch, victim, weapon, projectile, dist, dt, (char *)stxt, color, player_selected);
     }
 
     if(dist == range)
@@ -1285,6 +1287,11 @@ ch_ret ranged_attack(CHAR_DATA *ch, char *argument, OBJ_DATA *weapon, OBJ_DATA *
   char_from_room(ch);
   char_to_room(ch, was_in_room);
   return rNONE;
+}
+
+ch_ret ranged_attack(CHAR_DATA *ch, char *argument, OBJ_DATA *weapon, OBJ_DATA *projectile, short dt, short range)
+{
+  return ranged_attack_impl(ch, argument, weapon, projectile, dt, range, FALSE);
 }
 
 /* Bowfire code -- actual firing function */
@@ -1367,7 +1374,7 @@ void do_fire(CHAR_DATA *ch, char *argument)
     return;
   }
 
-  if(can_use_skill(ch, number_percent(), gsn_restring))
+  if(has_skill_admin_access(ch, gsn_restring) && can_use_skill(ch, number_percent(), gsn_restring))
   {
     WAIT_STATE(ch, skill_table[gsn_restring]->beats);
     learn_from_success(ch, gsn_restring);
@@ -1443,7 +1450,7 @@ void do_fire(CHAR_DATA *ch, char *argument)
   /*
    * handle the ranged attack 
    */
-  ranged_attack(ch, argument, bow, arrow, TYPE_HIT + arrow->value[3], max_dist);
+  ranged_attack_impl(ch, argument, bow, arrow, TYPE_HIT + arrow->value[3], max_dist, TRUE);
 }
 
 /*

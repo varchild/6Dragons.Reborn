@@ -1698,7 +1698,7 @@ void do_mist_acid(CHAR_DATA *ch, char *argument)
   return;
 }
 
-void do_wolf_spirit(CHAR_DATA *ch, char *argument)
+void execute_wolf_spirit(CHAR_DATA *ch, char *argument, int sn)
 {
   AFFECT_DATA             af;
   CHAR_DATA              *mob;
@@ -1723,10 +1723,10 @@ void do_wolf_spirit(CHAR_DATA *ch, char *argument)
     }
   }
 
-  if(can_use_skill(ch, number_percent(), gsn_wolf_spirit))
+  if(can_use_skill(ch, number_percent(), sn))
   {
-    affect_strip(ch, gsn_wolf_spirit);
-    af.type = gsn_wolf_spirit;
+    affect_strip(ch, sn);
+    af.type = sn;
     af.duration = ch->level + 200;
     af.location = APPLY_MOVE;
     af.modifier = get_curr_dex(ch) * 200;
@@ -1736,8 +1736,8 @@ void do_wolf_spirit(CHAR_DATA *ch, char *argument)
 
     if(found == TRUE)
     {
-      affect_strip(mob, gsn_wolf_spirit);
-      af.type = gsn_wolf_spirit;
+      affect_strip(mob, sn);
+      af.type = sn;
       af.duration = ch->level + 200;
       af.location = APPLY_MOVE;
       af.modifier = get_curr_dex(ch) * 200;
@@ -1746,7 +1746,7 @@ void do_wolf_spirit(CHAR_DATA *ch, char *argument)
       affect_to_char(mob, &af);
     }
 
-    learn_from_success(ch, gsn_wolf_spirit);
+    learn_from_success(ch, sn);
     if(xIS_SET(ch->act, PLR_BATTLE))
       send_to_char("!!SOUND(sound/wolfspirit.wav)\r\n", ch);
     act(AT_BLUE, "You call on the spirit of the wolf!\r\n", ch, NULL, NULL, TO_CHAR);
@@ -1757,9 +1757,14 @@ void do_wolf_spirit(CHAR_DATA *ch, char *argument)
   else
   {
     act(AT_PLAIN, "Your attempt using a wolf spirit fails to fully work.", ch, NULL, NULL, TO_CHAR);
-    learn_from_failure(ch, gsn_wolf_spirit);
+    learn_from_failure(ch, sn);
   }
   return;
+}
+
+void do_wolf_spirit(CHAR_DATA *ch, char *argument)
+{
+  execute_wolf_spirit(ch, argument, gsn_wolf_spirit);
 }
 
 void do_bull_spirit(CHAR_DATA *ch, char *argument)

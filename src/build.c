@@ -3581,8 +3581,17 @@ void do_mset(CHAR_DATA *ch, char *argument)
 
        victim->pcdata->tradeclass = 20;
        victim->pcdata->tradelevel = 20;
-       victim->pcdata->learned[gsn_forge] = 100;
-       victim->pcdata->learned[gsn_mine] = 100;
+       int skipped = 0;
+       if(has_skill_acquisition_access(victim, gsn_forge))
+         victim->pcdata->learned[gsn_forge] = 100;
+       else
+         ++skipped;
+       if(has_skill_acquisition_access(victim, gsn_mine))
+         victim->pcdata->learned[gsn_mine] = 100;
+       else
+         ++skipped;
+       if(skipped)
+         ch_printf(ch, "Skipped %d restricted trade skill entries.\r\n", skipped);
           OBJ_INDEX_DATA         *obj_ind;
           if((obj_ind = get_obj_index(16243)) != NULL)
           {

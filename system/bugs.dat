@@ -5505,3 +5505,411 @@
 [*****] BUG: I3: i3_readhelp: no match: access. &D
 [*****] BUG: I3: i3_readhelp: no match: ¢ &D
 [*****] BUG: I3: i3_load_helps: # not found. &D
+[*****] BUG: fread_bank: Deleting bank alnar because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank anya because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank hrathon because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank ibrahim because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank isahn because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank neos because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank nero because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank pinewood because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank raaa because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank sanibak because it hasn't been used in at least 366 days. &D
+[*****] BUG: I3: i3_readhelp: no match: ands, &D
+[*****] BUG: I3: i3_readhelp: no match: create &D
+[*****] BUG: I3: i3_readhelp: no match: new &D
+[*****] BUG: I3: i3_readhelp: no match: commands, &D
+[*****] BUG: I3: i3_readhelp: no match: and &D
+[*****] BUG: I3: i3_readhelp: no match: delete &D
+[*****] BUG: I3: i3_readhelp: no match: commands. &D
+[*****] BUG: I3: i3_readhelp: no match: When &D
+[*****] BUG: I3: i3_readhelp: no match: creating, &D
+[*****] BUG: I3: i3_readhelp: no match: you &D
+[*****] BUG: I3: i3_readhelp: no match: can &D
+[*****] BUG: I3: i3_readhelp: no match: optionally &D
+[*****] BUG: I3: i3_readhelp: no match: specify &D
+[*****] BUG: I3: i3_readhelp: no match: the &D
+[*****] BUG: I3: i3_readhelp: no match: name &D
+[*****] BUG: I3: i3_readhelp: no match: of &D
+[*****] BUG: I3: i3_readhelp: no match: the &D
+[*****] BUG: I3: i3_readhelp: no match: function &D
+[*****] BUG: I3: i3_readhelp: no match: the &D
+[*****] BUG: I3: i3_readhelp: no match: command &D
+[*****] BUG: I3: i3_readhelp: no match: will &D
+[*****] BUG: I3: i3_readhelp: no match: use. &D
+[*****] BUG: I3: i3_readhelp: no match: If &D
+[*****] BUG: I3: i3_readhelp: no match: the &D
+[*****] BUG: I3: i3_readhelp: no match: function &D
+[*****] BUG: I3: i3_readhelp: no match: named &D
+[*****] BUG: I3: i3_readhelp: no match: does &D
+[*****] BUG: I3: i3_readhelp: no match: not &D
+[*****] BUG: I3: i3_readhelp: no match: exist, &D
+[*****] BUG: I3: i3_readhelp: no match: the &D
+[*****] BUG: I3: i3_readhelp: no match: command &D
+[*****] BUG: I3: i3_readhelp: no match: will &D
+[*****] BUG: I3: i3_readhelp: no match: not &D
+[*****] BUG: I3: i3_readhelp: no match: work. &D
+[*****] BUG: I3: i3_readhelp: no match: ¢ &D
+[*****] BUG: I3: i3_readhelp: no match: f &D
+[*****] BUG: I3: i3_readhelp: no match: something &D
+[*****] BUG: I3: i3_readhelp: no match: is &D
+[*****] BUG: I3: i3_readhelp: no match: not &D
+[*****] BUG: I3: i3_readhelp: no match: listed, &D
+[*****] BUG: I3: i3_readhelp: no match: then &D
+[*****] BUG: I3: i3_readhelp: no match: the &D
+[*****] BUG: I3: i3_readhelp: no match: only &D
+[*****] BUG: I3: i3_readhelp: no match: means &D
+[*****] BUG: I3: i3_readhelp: no match: to &D
+[*****] BUG: I3: i3_readhelp: no match: change &D
+[*****] BUG: I3: i3_readhelp: no match: it &D
+[*****] BUG: I3: i3_readhelp: no match: is &D
+[*****] BUG: I3: i3_readhelp: no match: to &D
+[*****] BUG: I3: i3_readhelp: no match: edit &D
+[*****] BUG: I3: i3_readhelp: no match: it &D
+[*****] BUG: I3: i3_readhelp: no match: in &D
+[*****] BUG: I3: i3_readhelp: no match: shell. &D
+[*****] BUG: I3: i3_readhelp: no match: The &D
+[*****] BUG: I3: i3_readhelp: no match: output &D
+[*****] BUG: I3: i3_readhelp: no match: of &D
+[*****] BUG: I3: i3_readhelp: no match: the &D
+[*****] BUG: I3: i3_readhelp: no match: command &D
+[*****] BUG: I3: i3_readhelp: no match: should &D
+[*****] BUG: I3: i3_readhelp: no match: be &D
+[*****] BUG: I3: i3_readhelp: no match: fairly &D
+[*****] BUG: I3: i3_readhelp: no match: self &D
+[*****] BUG: I3: i3_readhelp: no match: explainitory. &D
+[*****] BUG: I3: i3_readhelp: no match: ¢ &D
+[*****] BUG: I3: i3_readhelp: no match: r &D
+[*****] BUG: I3: i3_readhelp: no match: administrative &D
+[*****] BUG: I3: i3_readhelp: no match: staff. &D
+[*****] BUG: I3: i3_readhelp: no match: Imp &D
+[*****] BUG: I3: i3_readhelp: no match: - &D
+[*****] BUG: I3: i3_readhelp: no match: Allows &D
+[*****] BUG: I3: i3_readhelp: no match: access &D
+[*****] BUG: I3: i3_readhelp: no match: to &D
+[*****] BUG: I3: i3_readhelp: no match: additional &D
+[*****] BUG: I3: i3_readhelp: no match: channels &D
+[*****] BUG: I3: i3_readhelp: no match: and &D
+[*****] BUG: I3: i3_readhelp: no match: commands &D
+[*****] BUG: I3: i3_readhelp: no match: for &D
+[*****] BUG: I3: i3_readhelp: no match: implementors. &D
+[*****] BUG: I3: i3_readhelp: no match: These &D
+[*****] BUG: I3: i3_readhelp: no match: permission &D
+[*****] BUG: I3: i3_readhelp: no match: values &D
+[*****] BUG: I3: i3_readhelp: no match: are &D
+[*****] BUG: I3: i3_readhelp: no match: also &D
+[*****] BUG: I3: i3_readhelp: no match: used &D
+[*****] BUG: I3: i3_readhelp: no match: when &D
+[*****] BUG: I3: i3_readhelp: no match: setting &D
+[*****] BUG: I3: i3_readhelp: no match: channels &D
+[*****] BUG: I3: i3_readhelp: no match: up &D
+[*****] BUG: I3: i3_readhelp: no match: for &D
+[*****] BUG: I3: i3_readhelp: no match: access. &D
+[*****] BUG: I3: i3_readhelp: no match: ¢ &D
+[*****] BUG: I3: i3_load_helps: # not found. &D
+[*****] BUG: fread_bank: Deleting bank alnar because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank anya because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank hrathon because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank ibrahim because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank isahn because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank neos because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank nero because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank pinewood because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank raaa because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank sanibak because it hasn't been used in at least 366 days. &D
+[*****] BUG: I3: i3_readhelp: no match: ands, &D
+[*****] BUG: I3: i3_readhelp: no match: create &D
+[*****] BUG: I3: i3_readhelp: no match: new &D
+[*****] BUG: I3: i3_readhelp: no match: commands, &D
+[*****] BUG: I3: i3_readhelp: no match: and &D
+[*****] BUG: I3: i3_readhelp: no match: delete &D
+[*****] BUG: I3: i3_readhelp: no match: commands. &D
+[*****] BUG: I3: i3_readhelp: no match: When &D
+[*****] BUG: I3: i3_readhelp: no match: creating, &D
+[*****] BUG: I3: i3_readhelp: no match: you &D
+[*****] BUG: I3: i3_readhelp: no match: can &D
+[*****] BUG: I3: i3_readhelp: no match: optionally &D
+[*****] BUG: I3: i3_readhelp: no match: specify &D
+[*****] BUG: I3: i3_readhelp: no match: the &D
+[*****] BUG: I3: i3_readhelp: no match: name &D
+[*****] BUG: I3: i3_readhelp: no match: of &D
+[*****] BUG: I3: i3_readhelp: no match: the &D
+[*****] BUG: I3: i3_readhelp: no match: function &D
+[*****] BUG: I3: i3_readhelp: no match: the &D
+[*****] BUG: I3: i3_readhelp: no match: command &D
+[*****] BUG: I3: i3_readhelp: no match: will &D
+[*****] BUG: I3: i3_readhelp: no match: use. &D
+[*****] BUG: I3: i3_readhelp: no match: If &D
+[*****] BUG: I3: i3_readhelp: no match: the &D
+[*****] BUG: I3: i3_readhelp: no match: function &D
+[*****] BUG: I3: i3_readhelp: no match: named &D
+[*****] BUG: I3: i3_readhelp: no match: does &D
+[*****] BUG: I3: i3_readhelp: no match: not &D
+[*****] BUG: I3: i3_readhelp: no match: exist, &D
+[*****] BUG: I3: i3_readhelp: no match: the &D
+[*****] BUG: I3: i3_readhelp: no match: command &D
+[*****] BUG: I3: i3_readhelp: no match: will &D
+[*****] BUG: I3: i3_readhelp: no match: not &D
+[*****] BUG: I3: i3_readhelp: no match: work. &D
+[*****] BUG: I3: i3_readhelp: no match: ¢ &D
+[*****] BUG: I3: i3_readhelp: no match: f &D
+[*****] BUG: I3: i3_readhelp: no match: something &D
+[*****] BUG: I3: i3_readhelp: no match: is &D
+[*****] BUG: I3: i3_readhelp: no match: not &D
+[*****] BUG: I3: i3_readhelp: no match: listed, &D
+[*****] BUG: I3: i3_readhelp: no match: then &D
+[*****] BUG: I3: i3_readhelp: no match: the &D
+[*****] BUG: I3: i3_readhelp: no match: only &D
+[*****] BUG: I3: i3_readhelp: no match: means &D
+[*****] BUG: I3: i3_readhelp: no match: to &D
+[*****] BUG: I3: i3_readhelp: no match: change &D
+[*****] BUG: I3: i3_readhelp: no match: it &D
+[*****] BUG: I3: i3_readhelp: no match: is &D
+[*****] BUG: I3: i3_readhelp: no match: to &D
+[*****] BUG: I3: i3_readhelp: no match: edit &D
+[*****] BUG: I3: i3_readhelp: no match: it &D
+[*****] BUG: I3: i3_readhelp: no match: in &D
+[*****] BUG: I3: i3_readhelp: no match: shell. &D
+[*****] BUG: I3: i3_readhelp: no match: The &D
+[*****] BUG: I3: i3_readhelp: no match: output &D
+[*****] BUG: I3: i3_readhelp: no match: of &D
+[*****] BUG: I3: i3_readhelp: no match: the &D
+[*****] BUG: I3: i3_readhelp: no match: command &D
+[*****] BUG: I3: i3_readhelp: no match: should &D
+[*****] BUG: I3: i3_readhelp: no match: be &D
+[*****] BUG: I3: i3_readhelp: no match: fairly &D
+[*****] BUG: I3: i3_readhelp: no match: self &D
+[*****] BUG: I3: i3_readhelp: no match: explainitory. &D
+[*****] BUG: I3: i3_readhelp: no match: ¢ &D
+[*****] BUG: I3: i3_readhelp: no match: r &D
+[*****] BUG: I3: i3_readhelp: no match: administrative &D
+[*****] BUG: I3: i3_readhelp: no match: staff. &D
+[*****] BUG: I3: i3_readhelp: no match: Imp &D
+[*****] BUG: I3: i3_readhelp: no match: - &D
+[*****] BUG: I3: i3_readhelp: no match: Allows &D
+[*****] BUG: I3: i3_readhelp: no match: access &D
+[*****] BUG: I3: i3_readhelp: no match: to &D
+[*****] BUG: I3: i3_readhelp: no match: additional &D
+[*****] BUG: I3: i3_readhelp: no match: channels &D
+[*****] BUG: I3: i3_readhelp: no match: and &D
+[*****] BUG: I3: i3_readhelp: no match: commands &D
+[*****] BUG: I3: i3_readhelp: no match: for &D
+[*****] BUG: I3: i3_readhelp: no match: implementors. &D
+[*****] BUG: I3: i3_readhelp: no match: These &D
+[*****] BUG: I3: i3_readhelp: no match: permission &D
+[*****] BUG: I3: i3_readhelp: no match: values &D
+[*****] BUG: I3: i3_readhelp: no match: are &D
+[*****] BUG: I3: i3_readhelp: no match: also &D
+[*****] BUG: I3: i3_readhelp: no match: used &D
+[*****] BUG: I3: i3_readhelp: no match: when &D
+[*****] BUG: I3: i3_readhelp: no match: setting &D
+[*****] BUG: I3: i3_readhelp: no match: channels &D
+[*****] BUG: I3: i3_readhelp: no match: up &D
+[*****] BUG: I3: i3_readhelp: no match: for &D
+[*****] BUG: I3: i3_readhelp: no match: access. &D
+[*****] BUG: I3: i3_readhelp: no match: ¢ &D
+[*****] BUG: I3: i3_load_helps: # not found. &D
+[*****] BUG: fread_bank: Deleting bank alnar because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank anya because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank hrathon because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank ibrahim because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank isahn because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank neos because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank nero because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank pinewood because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank raaa because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank sanibak because it hasn't been used in at least 366 days. &D
+[*****] BUG: I3: i3_readhelp: no match: ands, &D
+[*****] BUG: I3: i3_readhelp: no match: create &D
+[*****] BUG: I3: i3_readhelp: no match: new &D
+[*****] BUG: I3: i3_readhelp: no match: commands, &D
+[*****] BUG: I3: i3_readhelp: no match: and &D
+[*****] BUG: I3: i3_readhelp: no match: delete &D
+[*****] BUG: I3: i3_readhelp: no match: commands. &D
+[*****] BUG: I3: i3_readhelp: no match: When &D
+[*****] BUG: I3: i3_readhelp: no match: creating, &D
+[*****] BUG: I3: i3_readhelp: no match: you &D
+[*****] BUG: I3: i3_readhelp: no match: can &D
+[*****] BUG: I3: i3_readhelp: no match: optionally &D
+[*****] BUG: I3: i3_readhelp: no match: specify &D
+[*****] BUG: I3: i3_readhelp: no match: the &D
+[*****] BUG: I3: i3_readhelp: no match: name &D
+[*****] BUG: I3: i3_readhelp: no match: of &D
+[*****] BUG: I3: i3_readhelp: no match: the &D
+[*****] BUG: I3: i3_readhelp: no match: function &D
+[*****] BUG: I3: i3_readhelp: no match: the &D
+[*****] BUG: I3: i3_readhelp: no match: command &D
+[*****] BUG: I3: i3_readhelp: no match: will &D
+[*****] BUG: I3: i3_readhelp: no match: use. &D
+[*****] BUG: I3: i3_readhelp: no match: If &D
+[*****] BUG: I3: i3_readhelp: no match: the &D
+[*****] BUG: I3: i3_readhelp: no match: function &D
+[*****] BUG: I3: i3_readhelp: no match: named &D
+[*****] BUG: I3: i3_readhelp: no match: does &D
+[*****] BUG: I3: i3_readhelp: no match: not &D
+[*****] BUG: I3: i3_readhelp: no match: exist, &D
+[*****] BUG: I3: i3_readhelp: no match: the &D
+[*****] BUG: I3: i3_readhelp: no match: command &D
+[*****] BUG: I3: i3_readhelp: no match: will &D
+[*****] BUG: I3: i3_readhelp: no match: not &D
+[*****] BUG: I3: i3_readhelp: no match: work. &D
+[*****] BUG: I3: i3_readhelp: no match: ¢ &D
+[*****] BUG: I3: i3_readhelp: no match: f &D
+[*****] BUG: I3: i3_readhelp: no match: something &D
+[*****] BUG: I3: i3_readhelp: no match: is &D
+[*****] BUG: I3: i3_readhelp: no match: not &D
+[*****] BUG: I3: i3_readhelp: no match: listed, &D
+[*****] BUG: I3: i3_readhelp: no match: then &D
+[*****] BUG: I3: i3_readhelp: no match: the &D
+[*****] BUG: I3: i3_readhelp: no match: only &D
+[*****] BUG: I3: i3_readhelp: no match: means &D
+[*****] BUG: I3: i3_readhelp: no match: to &D
+[*****] BUG: I3: i3_readhelp: no match: change &D
+[*****] BUG: I3: i3_readhelp: no match: it &D
+[*****] BUG: I3: i3_readhelp: no match: is &D
+[*****] BUG: I3: i3_readhelp: no match: to &D
+[*****] BUG: I3: i3_readhelp: no match: edit &D
+[*****] BUG: I3: i3_readhelp: no match: it &D
+[*****] BUG: I3: i3_readhelp: no match: in &D
+[*****] BUG: I3: i3_readhelp: no match: shell. &D
+[*****] BUG: I3: i3_readhelp: no match: The &D
+[*****] BUG: I3: i3_readhelp: no match: output &D
+[*****] BUG: I3: i3_readhelp: no match: of &D
+[*****] BUG: I3: i3_readhelp: no match: the &D
+[*****] BUG: I3: i3_readhelp: no match: command &D
+[*****] BUG: I3: i3_readhelp: no match: should &D
+[*****] BUG: I3: i3_readhelp: no match: be &D
+[*****] BUG: I3: i3_readhelp: no match: fairly &D
+[*****] BUG: I3: i3_readhelp: no match: self &D
+[*****] BUG: I3: i3_readhelp: no match: explainitory. &D
+[*****] BUG: I3: i3_readhelp: no match: ¢ &D
+[*****] BUG: I3: i3_readhelp: no match: r &D
+[*****] BUG: I3: i3_readhelp: no match: administrative &D
+[*****] BUG: I3: i3_readhelp: no match: staff. &D
+[*****] BUG: I3: i3_readhelp: no match: Imp &D
+[*****] BUG: I3: i3_readhelp: no match: - &D
+[*****] BUG: I3: i3_readhelp: no match: Allows &D
+[*****] BUG: I3: i3_readhelp: no match: access &D
+[*****] BUG: I3: i3_readhelp: no match: to &D
+[*****] BUG: I3: i3_readhelp: no match: additional &D
+[*****] BUG: I3: i3_readhelp: no match: channels &D
+[*****] BUG: I3: i3_readhelp: no match: and &D
+[*****] BUG: I3: i3_readhelp: no match: commands &D
+[*****] BUG: I3: i3_readhelp: no match: for &D
+[*****] BUG: I3: i3_readhelp: no match: implementors. &D
+[*****] BUG: I3: i3_readhelp: no match: These &D
+[*****] BUG: I3: i3_readhelp: no match: permission &D
+[*****] BUG: I3: i3_readhelp: no match: values &D
+[*****] BUG: I3: i3_readhelp: no match: are &D
+[*****] BUG: I3: i3_readhelp: no match: also &D
+[*****] BUG: I3: i3_readhelp: no match: used &D
+[*****] BUG: I3: i3_readhelp: no match: when &D
+[*****] BUG: I3: i3_readhelp: no match: setting &D
+[*****] BUG: I3: i3_readhelp: no match: channels &D
+[*****] BUG: I3: i3_readhelp: no match: up &D
+[*****] BUG: I3: i3_readhelp: no match: for &D
+[*****] BUG: I3: i3_readhelp: no match: access. &D
+[*****] BUG: I3: i3_readhelp: no match: ¢ &D
+[*****] BUG: I3: i3_load_helps: # not found. &D
+[*****] BUG: fread_bank: Deleting bank alnar because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank anya because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank hrathon because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank ibrahim because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank isahn because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank neos because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank nero because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank pinewood because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank raaa because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank sanibak because it hasn't been used in at least 366 days. &D
+[*****] BUG: I3: i3_readhelp: no match: ands, &D
+[*****] BUG: I3: i3_readhelp: no match: create &D
+[*****] BUG: I3: i3_readhelp: no match: new &D
+[*****] BUG: I3: i3_readhelp: no match: commands, &D
+[*****] BUG: I3: i3_readhelp: no match: and &D
+[*****] BUG: I3: i3_readhelp: no match: delete &D
+[*****] BUG: I3: i3_readhelp: no match: commands. &D
+[*****] BUG: I3: i3_readhelp: no match: When &D
+[*****] BUG: I3: i3_readhelp: no match: creating, &D
+[*****] BUG: I3: i3_readhelp: no match: you &D
+[*****] BUG: I3: i3_readhelp: no match: can &D
+[*****] BUG: I3: i3_readhelp: no match: optionally &D
+[*****] BUG: I3: i3_readhelp: no match: specify &D
+[*****] BUG: I3: i3_readhelp: no match: the &D
+[*****] BUG: I3: i3_readhelp: no match: name &D
+[*****] BUG: I3: i3_readhelp: no match: of &D
+[*****] BUG: I3: i3_readhelp: no match: the &D
+[*****] BUG: I3: i3_readhelp: no match: function &D
+[*****] BUG: I3: i3_readhelp: no match: the &D
+[*****] BUG: I3: i3_readhelp: no match: command &D
+[*****] BUG: I3: i3_readhelp: no match: will &D
+[*****] BUG: I3: i3_readhelp: no match: use. &D
+[*****] BUG: I3: i3_readhelp: no match: If &D
+[*****] BUG: I3: i3_readhelp: no match: the &D
+[*****] BUG: I3: i3_readhelp: no match: function &D
+[*****] BUG: I3: i3_readhelp: no match: named &D
+[*****] BUG: I3: i3_readhelp: no match: does &D
+[*****] BUG: I3: i3_readhelp: no match: not &D
+[*****] BUG: I3: i3_readhelp: no match: exist, &D
+[*****] BUG: I3: i3_readhelp: no match: the &D
+[*****] BUG: I3: i3_readhelp: no match: command &D
+[*****] BUG: I3: i3_readhelp: no match: will &D
+[*****] BUG: I3: i3_readhelp: no match: not &D
+[*****] BUG: I3: i3_readhelp: no match: work. &D
+[*****] BUG: I3: i3_readhelp: no match: ¢ &D
+[*****] BUG: I3: i3_readhelp: no match: f &D
+[*****] BUG: I3: i3_readhelp: no match: something &D
+[*****] BUG: I3: i3_readhelp: no match: is &D
+[*****] BUG: I3: i3_readhelp: no match: not &D
+[*****] BUG: I3: i3_readhelp: no match: listed, &D
+[*****] BUG: I3: i3_readhelp: no match: then &D
+[*****] BUG: I3: i3_readhelp: no match: the &D
+[*****] BUG: I3: i3_readhelp: no match: only &D
+[*****] BUG: I3: i3_readhelp: no match: means &D
+[*****] BUG: I3: i3_readhelp: no match: to &D
+[*****] BUG: I3: i3_readhelp: no match: change &D
+[*****] BUG: I3: i3_readhelp: no match: it &D
+[*****] BUG: I3: i3_readhelp: no match: is &D
+[*****] BUG: I3: i3_readhelp: no match: to &D
+[*****] BUG: I3: i3_readhelp: no match: edit &D
+[*****] BUG: I3: i3_readhelp: no match: it &D
+[*****] BUG: I3: i3_readhelp: no match: in &D
+[*****] BUG: I3: i3_readhelp: no match: shell. &D
+[*****] BUG: I3: i3_readhelp: no match: The &D
+[*****] BUG: I3: i3_readhelp: no match: output &D
+[*****] BUG: I3: i3_readhelp: no match: of &D
+[*****] BUG: I3: i3_readhelp: no match: the &D
+[*****] BUG: I3: i3_readhelp: no match: command &D
+[*****] BUG: I3: i3_readhelp: no match: should &D
+[*****] BUG: I3: i3_readhelp: no match: be &D
+[*****] BUG: I3: i3_readhelp: no match: fairly &D
+[*****] BUG: I3: i3_readhelp: no match: self &D
+[*****] BUG: I3: i3_readhelp: no match: explainitory. &D
+[*****] BUG: I3: i3_readhelp: no match: ¢ &D
+[*****] BUG: I3: i3_readhelp: no match: r &D
+[*****] BUG: I3: i3_readhelp: no match: administrative &D
+[*****] BUG: I3: i3_readhelp: no match: staff. &D
+[*****] BUG: I3: i3_readhelp: no match: Imp &D
+[*****] BUG: I3: i3_readhelp: no match: - &D
+[*****] BUG: I3: i3_readhelp: no match: Allows &D
+[*****] BUG: I3: i3_readhelp: no match: access &D
+[*****] BUG: I3: i3_readhelp: no match: to &D
+[*****] BUG: I3: i3_readhelp: no match: additional &D
+[*****] BUG: I3: i3_readhelp: no match: channels &D
+[*****] BUG: I3: i3_readhelp: no match: and &D
+[*****] BUG: I3: i3_readhelp: no match: commands &D
+[*****] BUG: I3: i3_readhelp: no match: for &D
+[*****] BUG: I3: i3_readhelp: no match: implementors. &D
+[*****] BUG: I3: i3_readhelp: no match: These &D
+[*****] BUG: I3: i3_readhelp: no match: permission &D
+[*****] BUG: I3: i3_readhelp: no match: values &D
+[*****] BUG: I3: i3_readhelp: no match: are &D
+[*****] BUG: I3: i3_readhelp: no match: also &D
+[*****] BUG: I3: i3_readhelp: no match: used &D
+[*****] BUG: I3: i3_readhelp: no match: when &D
+[*****] BUG: I3: i3_readhelp: no match: setting &D
+[*****] BUG: I3: i3_readhelp: no match: channels &D
+[*****] BUG: I3: i3_readhelp: no match: up &D
+[*****] BUG: I3: i3_readhelp: no match: for &D
+[*****] BUG: I3: i3_readhelp: no match: access. &D
+[*****] BUG: I3: i3_readhelp: no match: ¢ &D
+[*****] BUG: I3: i3_load_helps: # not found. &D

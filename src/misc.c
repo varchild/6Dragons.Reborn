@@ -1036,6 +1036,11 @@ void do_eat(CHAR_DATA *ch, char *argument)
 
     if(!IS_NPC(ch) && ch->race == RACE_DRAGON)
     {
+      if(!has_skill_admin_access(ch, gsn_devour))
+      {
+        send_to_char("You cannot use Devour.\r\n", ch);
+        return;
+      }
       separate_obj(obj);
       extract_obj(obj);
       if(xIS_SET(ch->act, PLR_COMMUNICATION))

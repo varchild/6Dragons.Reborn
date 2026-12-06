@@ -733,12 +733,14 @@ typedef enum
   /*
    * timer types ONLY below this point 
    */
-  SUB_TIMER_DO_ABORT = 128, SUB_TIMER_CANT_ABORT, SUB_TIMER_CAST_CONTROLLED
+  SUB_TIMER_DO_ABORT = 128, SUB_TIMER_CANT_ABORT
 } char_substates;
 
 /* Descriptor (channel) structure. */
 struct descriptor_data
 {
+  uint64_t                invocation_session;
+  uint64_t                invocation_player;
   DESCRIPTOR_DATA        *next;
   DESCRIPTOR_DATA        *prev;
   DESCRIPTOR_DATA        *snoop_by;
@@ -887,6 +889,7 @@ typedef enum
 { MP_MOB, MP_ROOM, MP_OBJ } mp_types;
 struct mppause_data
 {
+  uint64_t                invocation_origin;
   MPPAUSE_DATA           *next;
   MPPAUSE_DATA           *prev;
 
@@ -1937,6 +1940,9 @@ typedef enum
 
 struct timer_data
 {
+  uint64_t                cast_origin;
+  uint64_t                cast_body_session;
+  bool                    cast_forwarded;
   TIMER                  *prev;
   TIMER                  *next;
   DO_FUN                 *do_fun;
@@ -2094,6 +2100,7 @@ struct affect_cursor;
 
 struct char_data
 {
+  uint64_t                invocation_identity;
   CHAR_DATA              *next;
   CHAR_DATA              *prev;
   CHAR_DATA              *next_in_room;
@@ -4335,6 +4342,7 @@ DECLARE_DO_FUN(do_authorize);
 DECLARE_DO_FUN(do_backhand);
 DECLARE_DO_FUN(do_arteries);
 DECLARE_DO_FUN(do_backstab);
+DECLARE_DO_FUN(do_adminskill);
 DECLARE_DO_FUN(do_hurl);
 DECLARE_DO_FUN(do_target);
 DECLARE_DO_FUN(do_ball_of_fire);
@@ -5806,7 +5814,32 @@ void                    progbug(CHAR_DATA *mob, const char *str, ...);
 void set_title          args((CHAR_DATA *ch, char *title));
 int GetMaxBlood         args((CHAR_DATA *ch));
 
+/* Player-selected command origin, scoped across nested execution. */
+class invocation_scope
+{
+  uint64_t previous_origin;
+  bool previous_forwarded;
+  invocation_scope(const invocation_scope &);
+  invocation_scope &operator=(const invocation_scope &);
+public:
+  invocation_scope(uint64_t origin, bool forwarded);
+  ~invocation_scope();
+};
+uint64_t invocation_body_session(const CHAR_DATA *ch);
+uint64_t invocation_origin(const CHAR_DATA *ch);
+bool invocation_is_forwarded();
+bool invocation_session_is_admin(uint64_t session);
+bool has_admin_invoker(const CHAR_DATA *ch);
+bool has_player_invoker(const CHAR_DATA *ch);
+bool registered_skill_number(DO_FUN *handler, int *sn);
+bool supports_admin_skill_dispatch(int sn);
+void cast_selected_spell(CHAR_DATA *ch, int sn, char *argument);
+void execute_leg_sweep(CHAR_DATA *ch, char *argument, int sn);
+void execute_wolf_spirit(CHAR_DATA *ch, char *argument, int sn);
+void interpret_forwarded(CHAR_DATA *source, CHAR_DATA *body, char *argument);
+
 /* skills.c */
+bool has_skill_acquisition_access args((const CHAR_DATA *recipient, int sn));
 bool has_skill_admin_access args((const CHAR_DATA *ch, int sn));
 bool can_use_skill      args((CHAR_DATA *ch, int percent, int gsn));
 bool check_skill        args((CHAR_DATA *ch, char *command, char *argument));
@@ -5827,6 +5860,7 @@ CD                     *scan_for_victim args((CHAR_DATA *ch, EXIT_DATA *pexit, c
  * Volk: Support for multiclass */
 int get_maxadept        args((CHAR_DATA *ch, int sn, bool availabletochar));
 int get_maxskill        args((CHAR_DATA *ch, int sn, bool availabletochar));
+bool meets_skill_learning_requirements args((CHAR_DATA *ch, int sn, bool canlearnnow));
 bool CAN_LEARN          args((CHAR_DATA *ch, int sn, bool canlearnnow));
 bool can_use_ability    args((CHAR_DATA *ch, int sn));
 bool meets_ability_use_requirements args((CHAR_DATA *ch, int sn));

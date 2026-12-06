@@ -53,6 +53,11 @@ bool IS_UNDERTWENTY(CHAR_DATA *ch, int sn)
  */
 bool CAN_LEARN(CHAR_DATA *ch, int sn, bool canlearnnow)
 {
+  return has_skill_acquisition_access(ch, sn) && meets_skill_learning_requirements(ch, sn, canlearnnow);
+}
+
+bool meets_skill_learning_requirements(CHAR_DATA *ch, int sn, bool canlearnnow)
+{
   if(sn < 0 || sn >= top_sn || !IS_VALID_SN(sn))
   {
     bug("%s: invalid sn [%d]", __FUNCTION__, sn);
@@ -157,7 +162,7 @@ bool meets_ability_use_requirements(CHAR_DATA *ch, int sn)
   }
 
   /* Step C — Permanent eligibility (current level requirements) */
-  if(CAN_LEARN(ch, sn, TRUE) && ch->pcdata->learned[sn] > 0)
+  if(meets_skill_learning_requirements(ch, sn, TRUE) && ch->pcdata->learned[sn] > 0)
     return TRUE;
 
   /* Step D — Temporary morph eligibility */
@@ -206,7 +211,7 @@ int get_effective_proficiency(CHAR_DATA *ch, int sn)
     return 0;
 
   /* For eligible permanent abilities: effective = min(stored, current_max) */
-  if(CAN_LEARN(ch, sn, TRUE))
+  if(meets_skill_learning_requirements(ch, sn, TRUE))
   {
     int stored = LEARNED(ch, sn);
     int max_permanent = get_maxadept(ch, sn, TRUE);

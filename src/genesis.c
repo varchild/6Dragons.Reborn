@@ -1015,7 +1015,7 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
           ch->alignment = -1000;
         if((iLang = skill_lookup("common")) < 0)
           bug("genesis: cannot find common language.");
-        else
+        else if(has_skill_acquisition_access(ch, iLang))
           ch->pcdata->learned[iLang] = 100;
 
         if(race_table[ch->race])
@@ -1028,7 +1028,7 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
             {
               if((uLang = skill_lookup(lang_names[iLang])) < 0)
                 bug("%s: cannot find racial language [%s].", __FUNCTION__, lang_names[iLang]);
-              else
+              else if(has_skill_acquisition_access(ch, uLang))
                 ch->pcdata->learned[uLang] = 100;
             }
           }
@@ -1295,8 +1295,9 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
             obj_to_char(obj, ch);
           }
         }
-        ch->pcdata->learned[gsn_slice] = 50;
-        if(ch->race == RACE_DRAGON && ch->pcdata->learned[gsn_devour] == 0)
+        if(has_skill_acquisition_access(ch, gsn_slice))
+          ch->pcdata->learned[gsn_slice] = 50;
+        if(ch->race == RACE_DRAGON && has_skill_acquisition_access(ch, gsn_devour) && ch->pcdata->learned[gsn_devour] == 0)
           ch->pcdata->learned[gsn_devour] = 95;
         grant_abilities(ch, TRUE);
 

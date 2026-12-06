@@ -172,6 +172,13 @@ bool is_legal_kill(CHAR_DATA *ch, CHAR_DATA *vch)
   return TRUE;
 }
 
+/* Acquisition follows the recipient, never the body controller or grantor. */
+bool has_skill_acquisition_access(const CHAR_DATA *recipient, int sn)
+{
+  return recipient && sn < top_sn && IS_VALID_SN(sn)
+    && (!skill_table[sn]->admin_only || recipient->level > 100);
+}
+
 /* Administrative access only; callers still enforce normal use requirements. */
 bool has_skill_admin_access(const CHAR_DATA *ch, int sn)
 {
@@ -181,13 +188,111 @@ bool has_skill_admin_access(const CHAR_DATA *ch, int sn)
   if(!skill_table[sn]->admin_only)
     return TRUE;
 
-  if(ch->desc && ch->desc->original)
-    ch = ch->desc->original;
-
-  return IS_NPC(ch) || ch->level > 100;
+  return !has_player_invoker(ch) || has_admin_invoker(ch);
 }
 
 extern char            *target_name;  /* from magic.c */
+
+static bool execute_selected_skill(CHAR_DATA *ch, int sn, const char *command, char *argument);
+
+typedef void SELECTED_SKILL_FUN(CHAR_DATA *ch, char *argument, int sn);
+
+/* Only adapters that actually consume the selected SN belong here. */
+static SELECTED_SKILL_FUN *selected_skill_handler(DO_FUN *handler)
+{
+  static const struct
+  {
+    DO_FUN *legacy;
+    SELECTED_SKILL_FUN *selected;
+  } bindings[] = {
+    { do_leg_sweep, execute_leg_sweep },
+    { do_wolf_spirit, execute_wolf_spirit }
+  };
+  for(unsigned int i = 0; i < sizeof(bindings) / sizeof(bindings[0]); ++i)
+    if(handler == bindings[i].legacy)
+      return bindings[i].selected;
+  return NULL;
+}
+
+bool supports_admin_skill_dispatch(int sn)
+{
+  if(sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
+    return FALSE;
+  SKILLTYPE *skill = skill_table[sn];
+  if(skill->skill_fun)
+  {
+    int canonical_sn;
+    return selected_skill_handler(skill->skill_fun)
+      || (registered_skill_number(skill->skill_fun, &canonical_sn) && canonical_sn == sn)
+      || (skill->skill_fun == do_devour && sn == gsn_devour);
+  }
+  if(!skill->spell_fun || skill->spell_fun == spell_null)
+    return FALSE;
+  if(skill->spell_fun == spell_smaug)
+    return TRUE;
+  if(skill->type != SKILL_SPELL)
+    return FALSE;
+  /* Unadapted shared callbacks may hard-code a different definition. */
+  for(int i = 1; i < top_sn && i < MAX_SKILL; ++i)
+    if(i != sn && IS_VALID_SN(i) && skill_table[i]->spell_fun == skill->spell_fun)
+      return FALSE;
+  return TRUE;
+}
+
+void do_adminskill(CHAR_DATA *ch, char *argument)
+{
+  if(!has_admin_invoker(ch))
+  {
+    send_to_char("&BYou can't do that.\r\n", ch);
+    return;
+  }
+
+  while(isspace((unsigned char)*argument))
+    ++argument;
+  const char quote = (*argument == '\'' || *argument == '"') ? *argument++ : 0;
+  const char *name = argument;
+  while(*argument && (quote ? *argument != quote : !isspace((unsigned char)*argument)))
+    ++argument;
+  const size_t length = argument - name;
+  if(!length || length >= MIL || (quote && (*argument != quote
+     || (argument[1] && !isspace((unsigned char)argument[1])))))
+  {
+    send_to_char("Syntax: adminskill \"full skill name\" [target]\r\n", ch);
+    return;
+  }
+  if(quote)
+    ++argument;
+  while(isspace((unsigned char)*argument))
+    ++argument;
+  char exact_name[MIL];
+  memcpy(exact_name, name, length);
+  exact_name[length] = '\0';
+
+  int sn = -1;
+  for(int i = 0; i < top_sn && i < MAX_SKILL; ++i)
+    if(IS_VALID_SN(i) && !str_cmp(exact_name, skill_table[i]->name))
+    {
+      if(sn >= 0)
+      {
+        send_to_char("That skill name is ambiguous.\r\n", ch);
+        return;
+      }
+      sn = i;
+    }
+
+  if(sn <= 0 || !skill_table[sn]->admin_only || !supports_admin_skill_dispatch(sn))
+  {
+    send_to_char("No supported administrative skill has that exact name.\r\n", ch);
+    return;
+  }
+
+  if(skill_table[sn]->type == SKILL_SPELL && !skill_table[sn]->skill_fun)
+    cast_selected_spell(ch, sn, argument);
+  else if(can_use_skill(ch, 0, sn))
+    execute_selected_skill(ch, sn, exact_name, argument);
+  else
+    send_to_char("&BYou can't do that.\r\n", ch);
+}
 
 /*
  * Perform a binary search on a section of the skill table
@@ -199,8 +304,6 @@ bool check_skill(CHAR_DATA *ch, char *command, char *argument)
   int                     sn;
   int                     first = gsn_first_skill;
   int                     top = gsn_first_weapon - 1;
-  int                     mana, blood;
-  struct timeval          time_used;
 
   bool                    tele = FALSE;
 
@@ -241,7 +344,16 @@ bool check_skill(CHAR_DATA *ch, char *command, char *argument)
       first = sn + 1;
   }
 
-  if(!has_skill_admin_access(ch, sn))
+  return execute_selected_skill(ch, sn, command, argument);
+}
+
+static bool execute_selected_skill(CHAR_DATA *ch, int sn, const char *command, char *argument)
+{
+  int mana, blood;
+  struct timeval time_used;
+
+  if(!has_skill_admin_access(ch, sn)
+     || (skill_table[sn]->admin_only && has_player_invoker(ch) && !supports_admin_skill_dispatch(sn)))
   {
     send_to_char("&BYou can't do that.\r\n", ch);
     return TRUE;  /* A selected but denied skill must not fall through. */
@@ -259,7 +371,7 @@ bool check_skill(CHAR_DATA *ch, char *command, char *argument)
           return FALSE;
         }
       }
-      else if(!CAN_LEARN(ch, sn, TRUE))
+      else if(!meets_skill_learning_requirements(ch, sn, TRUE))
       {
         send_to_char("&BYou can't do that.\r\n", ch);
         return FALSE;
@@ -270,7 +382,8 @@ bool check_skill(CHAR_DATA *ch, char *command, char *argument)
     return TRUE;
 
   // beast override
-  if(IS_NPC(ch) && (IS_AFFECTED(ch, AFF_CHARM) || IS_AFFECTED(ch, AFF_POSSESS)))
+  if(IS_NPC(ch) && (IS_AFFECTED(ch, AFF_CHARM) || IS_AFFECTED(ch, AFF_POSSESS))
+     && !(skill_table[sn]->admin_only && ch->desc && ch->desc->original))
     /*
      * crashing game when ordering pet to do_claw
      * if ( !ch->desc && !ch->desc->original ) 
@@ -519,7 +632,11 @@ bool check_skill(CHAR_DATA *ch, char *command, char *argument)
   }
   ch->last_cmd = skill_table[sn]->skill_fun;
   start_timer(&time_used);
-  (*skill_table[sn]->skill_fun) (ch, argument);
+  SELECTED_SKILL_FUN *selected = skill_table[sn]->admin_only ? selected_skill_handler(ch->last_cmd) : NULL;
+  if(selected)
+    selected(ch, argument, sn);
+  else
+    (*skill_table[sn]->skill_fun) (ch, argument);
   end_timer(&time_used);
   update_userec(&time_used, &skill_table[sn]->userec);
 
@@ -1666,10 +1783,16 @@ void do_sset(CHAR_DATA *ch, char *argument)
   }
   if(fAll)
   {
+    int skipped = 0;
     for(sn = 0; sn < top_sn; sn++)
     {
-      if(skill_table[sn]->name)
+      if(IS_VALID_SN(sn))
       {
+        if(value > 0 && !has_skill_acquisition_access(victim, sn))
+        {
+          ++skipped;
+          continue;
+        }
         if(value == 100 && !IS_IMMORTAL(victim))
           victim->pcdata->learned[sn] = get_maxadept(victim, sn, TRUE);
         else
@@ -1679,7 +1802,11 @@ void do_sset(CHAR_DATA *ch, char *argument)
         }
       }
     }
+    if(skipped)
+      ch_printf(ch, "Skipped %d restricted skill entries.\r\n", skipped);
   }
+  else if(value > 0 && !has_skill_acquisition_access(victim, sn))
+    send_to_char("That player cannot acquire that proficiency.\r\n", ch);
   else
     victim->pcdata->learned[sn] = value;
   return;
@@ -1690,7 +1817,7 @@ void learn_from_success(CHAR_DATA *ch, int sn)
   int                     adept, gain = 0, learn, percent, chance;
 
   if(!ch || IS_NPC(ch) || !ch->pcdata
-     || sn < 0 || sn >= top_sn || !IS_VALID_SN(sn)
+     || !has_skill_acquisition_access(ch, sn)
      || ch->pcdata->learned[sn] <= 0)
     return;
 
@@ -1920,7 +2047,7 @@ void learn_from_failure(CHAR_DATA *ch, int sn)
   char                    buf[MSL];
 
   if(!ch || IS_NPC(ch) || !ch->pcdata
-     || sn < 0 || sn >= top_sn || !IS_VALID_SN(sn)
+     || !has_skill_acquisition_access(ch, sn)
      || ch->pcdata->learned[sn] <= 0)
     return;
 
@@ -11318,7 +11445,7 @@ void do_gust_of_wind(CHAR_DATA *ch, char *argument)
   learn_from_failure(ch, gsn_gust_of_wind);
 }
 
-void do_leg_sweep(CHAR_DATA *ch, char *argument)
+void execute_leg_sweep(CHAR_DATA *ch, char *argument, int sn)
 {
   CHAR_DATA              *victim;
   AFFECT_DATA             af;
@@ -11346,7 +11473,7 @@ void do_leg_sweep(CHAR_DATA *ch, char *argument)
     return;
   }
 
-  WAIT_STATE(ch, skill_table[gsn_leg_sweep]->beats);
+  WAIT_STATE(ch, skill_table[sn]->beats);
   short                   sweepchance;
 
   if(ch->secondclass == -1)
@@ -11356,7 +11483,7 @@ void do_leg_sweep(CHAR_DATA *ch, char *argument)
   else if(ch->secondclass != -1 && ch->thirdclass != -1)
     sweepchance = number_range(1, 10);
 
-  if(IS_NPC(ch) || can_use_skill(ch, number_percent(), gsn_leg_sweep))
+  if(IS_NPC(ch) || can_use_skill(ch, number_percent(), sn))
   {
     if(xIS_SET(ch->act, PLR_BATTLE))
       send_to_char("!!SOUND(sound/legsweep.wav)\r\n", ch);
@@ -11366,12 +11493,12 @@ void do_leg_sweep(CHAR_DATA *ch, char *argument)
       sweepchance = 2;
     }
 
-    learn_from_success(ch, gsn_leg_sweep);
+    learn_from_success(ch, sn);
 
     if(sweepchance == 3)
     {
       WAIT_STATE(ch, 1 * (PULSE_VIOLENCE / 2));
-      global_retcode = damage(ch, victim, medium, gsn_leg_sweep);
+      global_retcode = damage(ch, victim, medium, sn);
       act(AT_CYAN, "$N falls to the ground!", ch, NULL, victim, TO_CHAR);
       act(AT_CYAN, "You fall to the ground!", ch, NULL, victim, TO_VICT);
       if(IS_NPC(victim))
@@ -11380,7 +11507,7 @@ void do_leg_sweep(CHAR_DATA *ch, char *argument)
         WAIT_STATE(victim, 1 * (PULSE_VIOLENCE / 2));
       if(!IS_AFFECTED(victim, AFF_PARALYSIS))
       {
-        af.type = gsn_leg_sweep;
+        af.type = sn;
         af.location = APPLY_AC;
 
         af.modifier = 20;
@@ -11392,13 +11519,18 @@ void do_leg_sweep(CHAR_DATA *ch, char *argument)
       }
     }
     else
-      global_retcode = damage(ch, victim, extrahigh, gsn_leg_sweep);
+      global_retcode = damage(ch, victim, extrahigh, sn);
   }
   else
   {
-    learn_from_failure(ch, gsn_leg_sweep);
-    global_retcode = damage(ch, victim, 1, gsn_leg_sweep);
+    learn_from_failure(ch, sn);
+    global_retcode = damage(ch, victim, 1, sn);
   }
+}
+
+void do_leg_sweep(CHAR_DATA *ch, char *argument)
+{
+  execute_leg_sweep(ch, argument, gsn_leg_sweep);
 }
 
 //Reworked skill and added a little monk support here. -Taon
@@ -15154,7 +15286,7 @@ void do_maim(CHAR_DATA *ch, char *argument)
   AFFECT_DATA             af;
   OBJ_DATA               *obj;
 
-  if(!IS_NPC(ch) && !CAN_LEARN(ch, gsn_maim, 1))
+  if(!IS_NPC(ch) && !meets_skill_learning_requirements(ch, gsn_maim, TRUE))
   {
     error(ch);
     return;

@@ -1446,7 +1446,7 @@ void do_order(CHAR_DATA *ch, char *argument)
     {
       found = TRUE;
       act(AT_ACTION, "$n orders you to '$t'.", ch, argument, och, TO_VICT);
-      interpret(och, (char *)argument);
+      interpret_forwarded(ch, och, (char *)argument);
     }
   }
   if(found)
@@ -2126,6 +2126,11 @@ void do_languages(CHAR_DATA *ch, char *argument)
     if((sn = skill_lookup(lang_names[lang])) < 0)
     {
       send_to_char("That is not a language.\r\n", ch);
+      return;
+    }
+    if(!has_skill_acquisition_access(ch, sn))
+    {
+      send_to_char("You may not learn that language.\r\n", ch);
       return;
     }
     if(race_table[ch->race]->language & lang_array[lang] || lang_array[lang] == LANG_COMMON || ch->pcdata->learned[sn] >= 99)

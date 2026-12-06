@@ -378,7 +378,7 @@ void learn_from_craft(CHAR_DATA *ch, int sn)
   int                     adept = 0, gain = 0;
   char                    buf[MSL];
 
-  if(IS_NPC(ch) || ch->pcdata->learned[sn] <= 0)
+  if(!ch || IS_NPC(ch) || !ch->pcdata || !has_skill_acquisition_access(ch, sn) || ch->pcdata->learned[sn] <= 0)
     return;
 
   adept = 95;

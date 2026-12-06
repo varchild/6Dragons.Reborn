@@ -1174,7 +1174,7 @@ void do_remort(CHAR_DATA *ch, char *argument)
     }
 
     remove_all_equipment(ch);
-    if((iLang = skill_lookup("common")) == 0)
+    if((iLang = skill_lookup("common")) == 0 && has_skill_acquisition_access(ch, iLang))
       ch->pcdata->learned[iLang] = 100;
     ch->max_hit = 200;
     ch->hit = 200;
@@ -3225,6 +3225,11 @@ void do_train(CHAR_DATA *ch, char *argument)
       return;
     }
 
+    if(IS_NPC(ch) || !ch->pcdata || !has_skill_acquisition_access(ch, sn))
+    {
+      send_to_char("You cannot learn that.\r\n", ch);
+      return;
+    }
     if(char_died(victim) || victim->in_room != ch->in_room)
     {
       ch_printf(ch, "%s is gone.\r\n", PERS(victim, ch));

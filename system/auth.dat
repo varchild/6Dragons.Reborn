@@ -3,4 +3,9 @@ Name  Kingston~
 State  1
 End
 
+#AUTH
+Name  Varchild~
+State  0
+End
+
 #END

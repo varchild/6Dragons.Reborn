@@ -886,6 +886,8 @@ void do_mptrade(CHAR_DATA *ch, char *argument)
     return;
   }
 
+  if(IS_NPC(victim) || !victim->pcdata)
+    return;
   if(str_cmp(arg1, "dragonic") && (victim->race == RACE_DRAGON || victim->Class == CLASS_DRAGONLORD))
   {
     send_to_char("&cThe city manager is shaking too hard in fear that a dragon is present to think of trades.\r\n", victim);
@@ -937,8 +939,10 @@ void do_mptrade(CHAR_DATA *ch, char *argument)
     act(AT_CYAN, "The city manager signs off on your apprenticeship card.", ch, NULL, NULL, TO_CHAR);
     victim->pcdata->tradeclass = 20;
     victim->pcdata->tradelevel = 1;
-    victim->pcdata->learned[gsn_mine] = 10;
-    victim->pcdata->learned[gsn_forge] = 10;
+    if(has_skill_acquisition_access(victim, gsn_mine))
+      victim->pcdata->learned[gsn_mine] = 10;
+    if(has_skill_acquisition_access(victim, gsn_forge))
+      victim->pcdata->learned[gsn_forge] = 10;
     save_char_obj(victim);
   }
   else if(!str_cmp(arg1, "baker"))
@@ -949,9 +953,12 @@ void do_mptrade(CHAR_DATA *ch, char *argument)
     act(AT_CYAN, "The city manager signs off on your apprenticeship card.", ch, NULL, NULL, TO_CHAR);
     victim->pcdata->tradeclass = 21;
     victim->pcdata->tradelevel = 1;
-    victim->pcdata->learned[gsn_gather] = 10;
-    victim->pcdata->learned[gsn_bake] = 10;
-    victim->pcdata->learned[gsn_mix] = 10;
+    if(has_skill_acquisition_access(victim, gsn_gather))
+      victim->pcdata->learned[gsn_gather] = 10;
+    if(has_skill_acquisition_access(victim, gsn_bake))
+      victim->pcdata->learned[gsn_bake] = 10;
+    if(has_skill_acquisition_access(victim, gsn_mix))
+      victim->pcdata->learned[gsn_mix] = 10;
     save_char_obj(victim);
   }
   else if(!str_cmp(arg1, "tanner"))
@@ -962,8 +969,10 @@ void do_mptrade(CHAR_DATA *ch, char *argument)
     act(AT_CYAN, "The city manager signs off on your apprenticeship card.", ch, NULL, NULL, TO_CHAR);
     victim->pcdata->tradeclass = 22;
     victim->pcdata->tradelevel = 1;
-    victim->pcdata->learned[gsn_hunt] = 10;
-    victim->pcdata->learned[gsn_tan] = 10;
+    if(has_skill_acquisition_access(victim, gsn_hunt))
+      victim->pcdata->learned[gsn_hunt] = 10;
+    if(has_skill_acquisition_access(victim, gsn_tan))
+      victim->pcdata->learned[gsn_tan] = 10;
     save_char_obj(victim);
   }
   else if(!str_cmp(arg1, "jeweler"))
@@ -974,8 +983,10 @@ void do_mptrade(CHAR_DATA *ch, char *argument)
     act(AT_CYAN, "The city manager signs off on your apprenticeship card.", ch, NULL, NULL, TO_CHAR);
     victim->pcdata->tradeclass = 24;
     victim->pcdata->tradelevel = 1;
-    victim->pcdata->learned[gsn_mine] = 10;
-    victim->pcdata->learned[gsn_jewelry] = 10;
+    if(has_skill_acquisition_access(victim, gsn_mine))
+      victim->pcdata->learned[gsn_mine] = 10;
+    if(has_skill_acquisition_access(victim, gsn_jewelry))
+      victim->pcdata->learned[gsn_jewelry] = 10;
     save_char_obj(victim);
   }
   else if(!str_cmp(arg1, "carpenter"))
@@ -986,8 +997,10 @@ void do_mptrade(CHAR_DATA *ch, char *argument)
     act(AT_CYAN, "The city manager signs off on your apprenticeship card.", ch, NULL, NULL, TO_CHAR);
     victim->pcdata->tradeclass = 25;
     victim->pcdata->tradelevel = 1;
-    victim->pcdata->learned[gsn_fell] = 10;
-    victim->pcdata->learned[gsn_mill] = 10;
+    if(has_skill_acquisition_access(victim, gsn_fell))
+      victim->pcdata->learned[gsn_fell] = 10;
+    if(has_skill_acquisition_access(victim, gsn_mill))
+      victim->pcdata->learned[gsn_mill] = 10;
     save_char_obj(victim);
   }
   else if(!str_cmp(arg1, "dragonic"))
@@ -998,8 +1011,10 @@ void do_mptrade(CHAR_DATA *ch, char *argument)
     act(AT_CYAN, "Ulave signs off on your apprenticeship card.", ch, NULL, NULL, TO_CHAR);
     victim->pcdata->tradeclass = 26;
     victim->pcdata->tradelevel = 1;
-    victim->pcdata->learned[gsn_unearth] = 10;
-    victim->pcdata->learned[gsn_produce] = 10;
+    if(has_skill_acquisition_access(victim, gsn_unearth))
+      victim->pcdata->learned[gsn_unearth] = 10;
+    if(has_skill_acquisition_access(victim, gsn_produce))
+      victim->pcdata->learned[gsn_produce] = 10;
     save_char_obj(victim);
   }
 
@@ -2332,7 +2347,7 @@ void do_mpforce(CHAR_DATA *ch, char *argument)
     {
       vch_next = vch->next_in_room;
       if(get_trust(vch) < get_trust(ch) && can_see(ch, vch))
-        interpret(vch, argument);
+        interpret_forwarded(ch, vch, argument);
     }
   }
   else
@@ -2357,7 +2372,7 @@ void do_mpforce(CHAR_DATA *ch, char *argument)
       return;
     }
 
-    interpret(victim, argument);
+    interpret_forwarded(ch, victim, argument);
   }
 
   return;
@@ -2734,6 +2749,11 @@ void do_mp_practice(CHAR_DATA *ch, char *argument)
     return;
   }
 
+  if(!has_skill_acquisition_access(victim, sn))
+  {
+    send_to_char("You cannot learn that.\r\n", victim);
+    return;
+  }
   skill_name = skill_table[sn]->name;
 
   max = atoi(arg3);

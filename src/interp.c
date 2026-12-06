@@ -152,9 +152,90 @@ bool check_pos(CHAR_DATA *ch, short position)
 
 extern char             lastplayercmd[MIL * 2];
 
+/* Session numbers, rather than retained character/descriptor pointers, let
+ * delayed work distinguish disconnect/reconnect and changes of controller. */
+static uint64_t active_origin;
+static bool active_forwarded;
+
+invocation_scope::invocation_scope(uint64_t origin, bool forwarded)
+  : previous_origin(active_origin), previous_forwarded(active_forwarded)
+{
+  active_origin = origin;
+  active_forwarded = forwarded;
+}
+
+invocation_scope::~invocation_scope()
+{
+  active_origin = previous_origin;
+  active_forwarded = previous_forwarded;
+}
+
+uint64_t invocation_body_session(const CHAR_DATA *ch)
+{
+  static uint64_t next_session;
+  if(!ch || !ch->desc || ch->desc->character != ch)
+    return 0;
+  DESCRIPTOR_DATA *d = ch->desc;
+  CHAR_DATA *player = d->original ? d->original : d->character;
+  if(!player->invocation_identity)
+    player->invocation_identity = ++next_session;
+  if(d->invocation_player != player->invocation_identity)
+  {
+    d->invocation_player = player->invocation_identity;
+    d->invocation_session = ++next_session;
+  }
+  return d->invocation_session;
+}
+
+uint64_t invocation_origin(const CHAR_DATA *ch)
+{
+  return active_origin ? active_origin : invocation_body_session(ch);
+}
+
+bool invocation_is_forwarded()
+{
+  return active_forwarded;
+}
+
+bool invocation_session_is_admin(uint64_t session)
+{
+  if(!session || session == UINT64_MAX)
+    return FALSE;
+  for(const DESCRIPTOR_DATA *d = first_descriptor; d; d = d->next)
+    if(d->invocation_session == session && d->character)
+    {
+      const CHAR_DATA *player = d->original ? d->original : d->character;
+      return player->invocation_identity == d->invocation_player && !IS_NPC(player) && player->level > 100;
+    }
+  return FALSE;
+}
+
+bool has_admin_invoker(const CHAR_DATA *ch)
+{
+  if(active_origin)
+    return invocation_session_is_admin(active_origin);
+  if(ch && ch->desc && ch->desc->character == ch && ch->desc->original)
+    ch = ch->desc->original;
+  return ch && !IS_NPC(ch) && ch->level > 100;
+}
+
+bool has_player_invoker(const CHAR_DATA *ch)
+{
+  return active_origin || (ch && (!IS_NPC(ch) || (ch->desc && ch->desc->character == ch)));
+}
+
+void interpret_forwarded(CHAR_DATA *source, CHAR_DATA *body, char *argument)
+{
+  uint64_t session = invocation_origin(source);
+  if(!session && !IS_NPC(source))
+    session = UINT64_MAX;  /* Unavailable player origin, not autonomous. */
+  invocation_scope scope(session, session != 0);
+  interpret(body, argument);
+}
+
 /* Bind fixed-skill handlers to their actual GSN, not the typed command name
  * or a reverse lookup of skill_fun (which can be shared by definitions). */
-static bool registered_skill_access(const CHAR_DATA *ch, const CMDTYPE *cmd)
+bool registered_skill_number(DO_FUN *handler, int *sn)
 {
   static const struct
   {
@@ -168,10 +249,13 @@ static bool registered_skill_access(const CHAR_DATA *ch, const CMDTYPE *cmd)
   };
 
   for(unsigned int i = 0; i < sizeof(bindings) / sizeof(bindings[0]); ++i)
-    if(cmd->do_fun == bindings[i].handler)
-      return has_skill_admin_access(ch, *bindings[i].sn);
+    if(handler == bindings[i].handler)
+    {
+      *sn = *bindings[i].sn;
+      return TRUE;
+    }
 
-  return TRUE;
+  return FALSE;
 }
 
 /*
@@ -204,6 +288,7 @@ void interpret(CHAR_DATA *ch, char *argument)
     bug("%s", "interpret: null in_room!");
     return;
   }
+  invocation_scope scope(invocation_origin(ch), invocation_is_forwarded());
   found = FALSE;
   if(ch->substate == SUB_REPEATCMD)
   {
@@ -446,7 +531,8 @@ void interpret(CHAR_DATA *ch, char *argument)
     return;
   }
 
-  if(!registered_skill_access(ch, cmd))
+  int registered_sn;
+  if(registered_skill_number(cmd->do_fun, &registered_sn) && !has_skill_admin_access(ch, registered_sn))
   {
     send_to_char("&BYou can't do that.\r\n", ch);
     return;

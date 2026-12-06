@@ -4348,7 +4348,7 @@ void do_force(CHAR_DATA *ch, char *argument)
       if(!IS_NPC(vch) && get_trust(vch) < get_trust(ch))
       {
         act(AT_IMMORT, "$n forces you to '$t'.", ch, argument, vch, TO_VICT);
-        interpret(vch, argument);
+        interpret_forwarded(ch, vch, argument);
       }
     }
   }
@@ -4382,7 +4382,7 @@ void do_force(CHAR_DATA *ch, char *argument)
       return;
     }
     act(AT_IMMORT, "$n forces you to '$t'.", ch, argument, victim, TO_VICT);
-    interpret(victim, argument);
+    interpret_forwarded(ch, victim, argument);
   }
 
   send_to_char("Ok.\r\n", ch);
@@ -8884,8 +8884,16 @@ void do_promote(CHAR_DATA *ch, char *argument)
     victim->perm_cha = 25;
     victim->perm_lck = 25;
 
+    int skipped = 0;
     for(iLevel = 0; iLevel < top_sn; iLevel++)
-      victim->pcdata->learned[iLevel] = 100;
+    {
+      if(has_skill_acquisition_access(victim, iLevel))
+        victim->pcdata->learned[iLevel] = 100;
+      else if(IS_VALID_SN(iLevel))
+        ++skipped;
+    }
+    if(skipped)
+      ch_printf(ch, "Skipped %d restricted skill entries.\r\n", skipped);
     send_to_char("You know all available spells/skills/tongues/weapons now.\r\n", victim);
     victim->max_hit = 30000;
     victim->hit = ch->max_hit;
