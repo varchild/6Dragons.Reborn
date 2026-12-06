@@ -4146,9 +4146,25 @@ void do_bite(CHAR_DATA *ch, char *argument)
   }
 }
 
-void do_claw(CHAR_DATA *ch, char *argument)
+/* Preflight without a probability roll; also used to choose the automatic attack. */
+bool can_attempt_claw_attack(CHAR_DATA *ch, int sn)
+{
+  if(!has_skill_admin_access(ch, sn) || IS_AFFECTED(ch, AFF_DRAGONLORD))
+    return FALSE;
+
+  if(skill_table[sn]->type == SKILL_ABILITY)
+    return meets_ability_use_requirements(ch, sn);
+
+  if(!IS_NPC(ch) && (!meets_skill_learning_requirements(ch, sn, TRUE)
+                    || !ch->pcdata || ch->pcdata->learned[sn] <= 0))
+    return FALSE;
+  return can_use_skill(ch, 0, sn);
+}
+
+static void do_claw_attack(CHAR_DATA *ch, char *argument, int sn, const char *target_prompt)
 {
   CHAR_DATA              *victim;
+  char                    arg[MIL];
 
   if(IS_AFFECTED(ch, AFF_DRAGONLORD))
   {
@@ -4156,24 +4172,21 @@ void do_claw(CHAR_DATA *ch, char *argument)
     return;
   }
 
-  /* Direct use is gated by check_skill; combat also calls this handler. */
-  if(!meets_ability_use_requirements(ch, gsn_claw))
+  if(!can_attempt_claw_attack(ch, sn))
   {
-    send_to_char("That isn't quite one of your natural skills.\r\n", ch);
+    ch_printf(ch, "You can't use %s.\r\n", sn == gsn_claw ? "Claw" : "Talons");
     return;
   }
-
-  char                    arg[MIL];
+  if(!check_pos(ch, skill_table[sn]->minimum_position))
+    return;
 
   one_argument(argument, arg);
 
   if(arg[0] == '\0')
   {
-    if(ch->fighting)
-      victim = who_fighting(ch);
-    else
+    if((victim = who_fighting(ch)) == NULL)
     {
-      send_to_char("Claw whom?\r\n", ch);
+      send_to_char(target_prompt, ch);
       return;
     }
   }
@@ -4183,70 +4196,21 @@ void do_claw(CHAR_DATA *ch, char *argument)
     return;
   }
 
-  WAIT_STATE(ch, skill_table[gsn_claw]->beats);
-  if(can_use_skill(ch, number_percent(), gsn_claw))
-  {
-    if(xIS_SET(ch->act, ACT_PET))
-      global_retcode = damage_with_proficiency(ch, victim, extrahigh, gsn_claw, gsn_claw);
-    else
-      global_retcode = damage_with_proficiency(ch, victim, nominal, gsn_claw, gsn_claw);
-  }
+  WAIT_STATE(ch, skill_table[sn]->beats);
+  if(can_use_skill(ch, number_percent(), sn))
+    global_retcode = damage_with_proficiency(ch, victim, xIS_SET(ch->act, ACT_PET) ? extrahigh : nominal, sn, sn);
   else
-  {
-    /* Failed attempts do not improve proficiency per design */
-    global_retcode = damage(ch, victim, 0, gsn_claw);
-  }
+    global_retcode = damage(ch, victim, 0, sn);
+}
+
+void do_claw(CHAR_DATA *ch, char *argument)
+{
+  do_claw_attack(ch, argument, gsn_claw, "Claw whom?\r\n");
 }
 
 void do_talons(CHAR_DATA *ch, char *argument)
 {
-  CHAR_DATA              *victim;
-  char                   arg[MIL];
-
-  if(IS_AFFECTED(ch, AFF_DRAGONLORD))
-  {
-    send_to_char("Your new form prevents the use of this skill.\r\n", ch);
-    return;
-  }
-
-  if(!IS_NPC(ch) && !can_use_ability(ch, gsn_talons))
-  {
-    send_to_char("That isn't quite one of your natural skills.\r\n", ch);
-    return;
-  }
-
-  one_argument(argument, arg);
-
-  if(arg[0] == '\0')
-  {
-    if(ch->fighting)
-      victim = who_fighting(ch);
-    else
-    {
-      send_to_char("Talons whom?\r\n", ch);
-      return;
-    }
-  }
-  else if((victim = get_char_room(ch, arg)) == NULL)
-  {
-    send_to_char("They aren't here.\r\n", ch);
-    return;
-  }
-
-  WAIT_STATE(ch, skill_table[gsn_talons]->beats);
-  if(can_use_skill(ch, number_percent(), gsn_talons))
-  {
-    learn_from_success(ch, gsn_talons);
-    if(xIS_SET(ch->act, ACT_PET))
-      global_retcode = damage(ch, victim, extrahigh, gsn_talons);
-    else
-      global_retcode = damage(ch, victim, nominal, gsn_talons);
-  }
-  else
-  {
-    /* Failed attempts do not improve proficiency per design */
-    global_retcode = damage(ch, victim, 0, gsn_talons);
-  }
+  do_claw_attack(ch, argument, gsn_talons, "Talons whom?\r\n");
 }
 
 void do_sting(CHAR_DATA *ch, char *argument)

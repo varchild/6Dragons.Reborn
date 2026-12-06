@@ -7567,7 +7567,7 @@ End
 #SKILL
 Name         talons~
 AdminOnly    0
-Type         Ability
+Type         Skill
 Info         0
 Flags        0
 Target       1

@@ -5844,6 +5844,7 @@ bool has_skill_acquisition_access args((const CHAR_DATA *recipient, int sn));
 bool has_skill_admin_access args((const CHAR_DATA *ch, int sn));
 bool can_use_skill      args((CHAR_DATA *ch, int percent, int gsn));
 bool check_skill        args((CHAR_DATA *ch, char *command, char *argument));
+bool can_attempt_claw_attack args((CHAR_DATA *ch, int sn));
 void learn_from_success args((CHAR_DATA *ch, int sn));
 void learn_from_failure args((CHAR_DATA *ch, int sn));
 bool check_phase        args((CHAR_DATA *ch, CHAR_DATA *victim));

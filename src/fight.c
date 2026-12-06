@@ -1091,18 +1091,26 @@ ch_ret multi_hit(CHAR_DATA *ch, CHAR_DATA *victim, int dt)
     }
   }
 
-  if(!IS_NPC(ch) && IS_DRAGON(ch) && number_percent() >= 95)
+  /* Talons can use the dragon claw slot, not a second attack cycle.
+   * Keep the bite branch dragon-only and prefer trained, available Claw. */
+  if(!IS_NPC(ch) && (IS_DRAGON(ch) || can_attempt_claw_attack(ch, gsn_talons)) && number_percent() >= 95)
   {
     if(number_range(1, 10) > 4)
     {
-      if(LEARNED(ch, gsn_bite) > 0)
+      if(IS_DRAGON(ch) && LEARNED(ch, gsn_bite) > 0)
         do_bite(ch, (char *)"");
     }
     else
     {
-      if(LEARNED(ch, gsn_claw) > 0)
+      if(can_attempt_claw_attack(ch, gsn_claw) && LEARNED(ch, gsn_claw) > 0)
         do_claw(ch, (char *)"");
+      else if(can_attempt_claw_attack(ch, gsn_talons))
+        do_talons(ch, (char *)"");
 
+      if(char_died(ch))
+        return rCHAR_DIED;
+      if(char_died(victim))
+        return rVICT_DIED;
     }
   }
 
@@ -3562,6 +3570,8 @@ ch_ret damage_with_proficiency(CHAR_DATA *ch, CHAR_DATA *victim, int dam, int dt
     int                     mod;
 
     mod = abs(dt);
+    /* Both attacks retain Claw's damage treatment regardless of skill type. */
+    const bool claw_attack = mod == gsn_claw || mod == gsn_talons;
     if(IS_VALID_SN(mod) && (skill = skill_table[mod]) != NULL
        && skill->type == SKILL_SPELL && IS_SINGLECLASS(ch) && NOT_FWARRIOR(ch)
        && ch->Class != CLASS_ANGEL && ch->Class != CLASS_HELLSPAWN && ch->race != RACE_DRAGON && ch->Class != CLASS_DRAGONLORD && ch->Class != CLASS_BARD)
@@ -3597,16 +3607,16 @@ ch_ret damage_with_proficiency(CHAR_DATA *ch, CHAR_DATA *victim, int dam, int dt
     {
       victim->success_attack = 1;
     }
-    else if(IS_VALID_SN(mod) && (skill = skill_table[mod]) != NULL && skill->type == SKILL_SKILL && ch->success_attack != 1)
+    else if(IS_VALID_SN(mod) && (skill = skill_table[mod]) != NULL && !claw_attack && skill->type == SKILL_SKILL && ch->success_attack != 1)
     {
       ch->success_attack = 1;
     }
-    else if(IS_VALID_SN(mod) && (skill = skill_table[mod]) != NULL && skill->type == SKILL_SKILL && dt > TYPE_HIT && victim->success_attack != 1)
+    else if(IS_VALID_SN(mod) && (skill = skill_table[mod]) != NULL && !claw_attack && skill->type == SKILL_SKILL && dt > TYPE_HIT && victim->success_attack != 1)
     {
       victim->success_attack = 1;
     }
 
-    if(IS_VALID_SN(mod) && (skill = skill_table[mod]) != NULL && skill->type == SKILL_SKILL && IS_NPC(victim))
+    if(IS_VALID_SN(mod) && (skill = skill_table[mod]) != NULL && !claw_attack && skill->type == SKILL_SKILL && IS_NPC(victim))
     {
       dam = (int)(dam * 1.8);
     }
@@ -6485,13 +6495,13 @@ void new_dam_message(CHAR_DATA *ch, CHAR_DATA *victim, int dam, unsigned int dt,
     }
   }
 // start of animal form damage
-  else if(((ch)->Class == CLASS_OWL || (ch)->Class == CLASS_GRYPHON))
+  else if(dt == gsn_talons || (dt != gsn_claw && (ch->Class == CLASS_OWL || ch->Class == CLASS_GRYPHON)))
   {
     snprintf(buf1, 256, "$n's talons %s $N %d %s for %d total damage%c", vp, ch->success_attack, (ch->success_attack == 1) ? "time" : "times", ch->damage_amount, punct);
     snprintf(buf2, 256, "Your talons %s $N %d %s for %d total damage%c", vp, ch->success_attack, (ch->success_attack == 1) ? "time" : "times", ch->damage_amount, punct);
     snprintf(buf3, 256, "$n's talons %s you %d %s for %d total damage%c", vp, ch->success_attack, (ch->success_attack == 1) ? "time" : "times", ch->damage_amount, punct);
   }
-  else if(((ch)->Class == CLASS_BEAR || (ch)->Class == CLASS_WOLF) || xIS_SET(ch->act, ACT_BEASTMELD))
+  else if(dt == gsn_claw || ch->Class == CLASS_BEAR || ch->Class == CLASS_WOLF || xIS_SET(ch->act, ACT_BEASTMELD))
   {
 
     if(dt == gsn_crushing_jaw)
