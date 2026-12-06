@@ -1,5 +1,6 @@
 #SKILL
 Name         reserved~
+AdminOnly    0
 Type         unknown
 Info         0
 Flags        0
@@ -11,6 +12,7 @@ End
 
 #SKILL
 Name         acid breath~
+AdminOnly    0
 Type         Spell
 Info         5
 Flags        0
@@ -31,6 +33,7 @@ End
 
 #SKILL
 Name         acidic touch~
+AdminOnly    0
 Type         Spell
 Info         5
 Flags        0
@@ -45,6 +48,7 @@ End
 
 #SKILL
 Name         admonishing smite~
+AdminOnly    0
 Type         Spell
 Info         395
 Flags        6144
@@ -66,6 +70,7 @@ End
 
 #SKILL
 Name         alertness~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -86,6 +91,7 @@ End
 
 #SKILL
 Name         animate corpse~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -99,6 +105,7 @@ End
 
 #SKILL
 Name         animate skeleton~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -115,6 +122,7 @@ End
 
 #SKILL
 Name         antimagic shell~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -135,6 +143,7 @@ End
 
 #SKILL
 Name         aqua breath~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        1024
@@ -157,6 +166,7 @@ End
 
 #SKILL
 Name         arch healing~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        256
@@ -176,6 +186,7 @@ End
 
 #SKILL
 Name         armor~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -195,6 +206,7 @@ End
 
 #SKILL
 Name         astral walk~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -211,6 +223,7 @@ End
 
 #SKILL
 Name         aura of courage~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -232,6 +245,7 @@ End
 
 #SKILL
 Name         aura of life~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -248,6 +262,7 @@ End
 
 #SKILL
 Name         barbs~
+AdminOnly    0
 Type         Spell
 Info         392
 Flags        0
@@ -264,6 +279,7 @@ End
 
 #SKILL
 Name         benefic aura~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -284,6 +300,7 @@ End
 
 #SKILL
 Name         bestow vitae~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        6144
@@ -301,6 +318,7 @@ End
 
 #SKILL
 Name         black fist~
+AdminOnly    0
 Type         Spell
 Info         911
 Flags        0
@@ -320,6 +338,7 @@ End
 
 #SKILL
 Name         black lightning~
+AdminOnly    0
 Type         Spell
 Info         908
 Flags        0
@@ -340,6 +359,7 @@ End
 
 #SKILL
 Name         blaze~
+AdminOnly    0
 Type         Spell
 Info         393
 Flags        6144
@@ -360,6 +380,7 @@ End
 
 #SKILL
 Name         blindness~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -378,6 +399,7 @@ End
 
 #SKILL
 Name         boost~
+AdminOnly    1
 Type         Spell
 Info         0
 Flags        0
@@ -388,6 +410,7 @@ End
 
 #SKILL
 Name         cause critical~
+AdminOnly    0
 Type         Spell
 Info         4
 Flags        0
@@ -407,6 +430,7 @@ End
 
 #SKILL
 Name         cause light~
+AdminOnly    0
 Type         Spell
 Info         4
 Flags        0
@@ -426,6 +450,7 @@ End
 
 #SKILL
 Name         chilled ward~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -445,6 +470,7 @@ End
 
 #SKILL
 Name         clanrecall~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -460,6 +486,7 @@ End
 
 #SKILL
 Name         clavus~
+AdminOnly    0
 Type         Spell
 Info         904
 Flags        6144
@@ -475,6 +502,7 @@ End
 
 #SKILL
 Name         colour spray~
+AdminOnly    0
 Type         Spell
 Info         4
 Flags        0
@@ -493,6 +521,7 @@ End
 
 #SKILL
 Name         continual light~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -512,6 +541,7 @@ End
 
 #SKILL
 Name         control weather~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -529,6 +559,7 @@ End
 
 #SKILL
 Name         create fire~
+AdminOnly    0
 Type         Spell
 Info         521
 Flags        16384
@@ -550,6 +581,7 @@ End
 
 #SKILL
 Name         create food~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -569,6 +601,7 @@ End
 
 #SKILL
 Name         create spring~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -587,6 +620,7 @@ End
 
 #SKILL
 Name         create symbol~
+AdminOnly    0
 Type         Spell
 Info         520
 Flags        16384
@@ -607,6 +641,7 @@ End
 
 #SKILL
 Name         create water~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -625,6 +660,7 @@ End
 
 #SKILL
 Name         cure affliction~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        6144
@@ -637,6 +673,7 @@ End
 
 #SKILL
 Name         cure blindness~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -651,6 +688,7 @@ End
 
 #SKILL
 Name         cure critical~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -670,6 +708,7 @@ End
 
 #SKILL
 Name         cure poison~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -685,6 +724,7 @@ End
 
 #SKILL
 Name         curse~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -704,6 +744,7 @@ End
 
 #SKILL
 Name         dark blessings~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -721,6 +762,7 @@ End
 
 #SKILL
 Name         death field~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -735,6 +777,7 @@ End
 
 #SKILL
 Name         demonskin~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -756,6 +799,7 @@ End
 
 #SKILL
 Name         detect evil~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -775,6 +819,7 @@ End
 
 #SKILL
 Name         detect hidden~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -791,6 +836,7 @@ End
 
 #SKILL
 Name         detect invis~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -807,6 +853,7 @@ End
 
 #SKILL
 Name         detect magic~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -826,6 +873,7 @@ End
 
 #SKILL
 Name         detect poison~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -842,6 +890,7 @@ End
 
 #SKILL
 Name         detect sneaking~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -860,6 +909,7 @@ End
 
 #SKILL
 Name         detect traps~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -878,6 +928,7 @@ End
 
 #SKILL
 Name         dispel evil~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -895,6 +946,7 @@ End
 
 #SKILL
 Name         dispel magic~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -912,6 +964,7 @@ End
 
 #SKILL
 Name         disruption~
+AdminOnly    0
 Type         Spell
 Info         908
 Flags        0
@@ -930,6 +983,7 @@ End
 
 #SKILL
 Name         divinity~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        6144
@@ -948,6 +1002,7 @@ End
 
 #SKILL
 Name         downward slash~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -966,6 +1021,7 @@ End
 
 #SKILL
 Name         dragon wit~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -986,6 +1042,7 @@ End
 
 #SKILL
 Name         dragonskin~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1005,6 +1062,7 @@ End
 
 #SKILL
 Name         draw mana~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1016,6 +1074,7 @@ End
 
 #SKILL
 Name         earthquake~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1032,6 +1091,7 @@ End
 
 #SKILL
 Name         easy victim~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1047,6 +1107,7 @@ End
 
 #SKILL
 Name         eldritch sphere~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1067,6 +1128,7 @@ End
 
 #SKILL
 Name         elven beauty~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1087,6 +1149,7 @@ End
 
 #SKILL
 Name         elven features~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        6144
@@ -1103,6 +1166,7 @@ End
 
 #SKILL
 Name         enchant weapon~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1120,6 +1184,7 @@ End
 
 #SKILL
 Name         energy drain~
+AdminOnly    0
 Type         Spell
 Info         4
 Flags        0
@@ -1137,6 +1202,7 @@ End
 
 #SKILL
 Name         energy ward~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        8192
@@ -1150,6 +1216,7 @@ End
 
 #SKILL
 Name         enlarge~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1165,6 +1232,7 @@ End
 
 #SKILL
 Name         ethereal shield~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1185,6 +1253,7 @@ End
 
 #SKILL
 Name         extradimensional portal~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1202,6 +1271,7 @@ End
 
 #SKILL
 Name         faerie fire~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1219,6 +1289,7 @@ End
 
 #SKILL
 Name         faerie fog~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1235,6 +1306,7 @@ End
 
 #SKILL
 Name         farsight~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        6144
@@ -1251,6 +1323,7 @@ End
 
 #SKILL
 Name         fatigue~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1273,6 +1346,7 @@ End
 
 #SKILL
 Name         feline grace~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1288,6 +1362,7 @@ End
 
 #SKILL
 Name         find familiar~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1300,6 +1375,7 @@ End
 
 #SKILL
 Name         fire breath~
+AdminOnly    0
 Type         Spell
 Info         1
 Flags        0
@@ -1317,6 +1393,7 @@ End
 
 #SKILL
 Name         fireball~
+AdminOnly    0
 Type         Spell
 Info         1
 Flags        0
@@ -1335,6 +1412,7 @@ End
 
 #SKILL
 Name         fireshield~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1355,6 +1433,7 @@ End
 
 #SKILL
 Name         flamestrike~
+AdminOnly    0
 Type         Spell
 Info         1
 Flags        0
@@ -1373,6 +1452,7 @@ End
 
 #SKILL
 Name         flaming shield~
+AdminOnly    0
 Type         Spell
 Info         1
 Flags        0
@@ -1390,6 +1470,7 @@ End
 
 #SKILL
 Name         flare~
+AdminOnly    0
 Type         Spell
 Info         393
 Flags        0
@@ -1409,6 +1490,7 @@ End
 
 #SKILL
 Name         fletch~
+AdminOnly    0
 Type         Spell
 Info         8
 Flags        16384
@@ -1427,6 +1509,7 @@ End
 
 #SKILL
 Name         float~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1447,6 +1530,7 @@ End
 
 #SKILL
 Name         fly~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1464,6 +1548,7 @@ End
 
 #SKILL
 Name         fortify~
+AdminOnly    0
 Type         Spell
 Info         840
 Flags        14336
@@ -1483,6 +1568,7 @@ End
 
 #SKILL
 Name         frigid ward~
+AdminOnly    0
 Type         Spell
 Info         9096
 Flags        6144
@@ -1498,6 +1584,7 @@ End
 
 #SKILL
 Name         frost breath~
+AdminOnly    0
 Type         Spell
 Info         2
 Flags        0
@@ -1515,6 +1602,7 @@ End
 
 #SKILL
 Name         frost ward~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        8192
@@ -1527,6 +1615,7 @@ End
 
 #SKILL
 Name         galvanic whip~
+AdminOnly    0
 Type         Spell
 Info         907
 Flags        0
@@ -1544,6 +1633,7 @@ End
 
 #SKILL
 Name         gamblers luck~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1558,6 +1648,7 @@ End
 
 #SKILL
 Name         gas breath~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1575,6 +1666,7 @@ End
 
 #SKILL
 Name         giant strength~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1591,6 +1683,7 @@ End
 
 #SKILL
 Name         goblin cunning~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1606,6 +1699,7 @@ End
 
 #SKILL
 Name         greater heal~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        256
@@ -1621,6 +1715,7 @@ End
 
 #SKILL
 Name         greater restore~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        256
@@ -1637,6 +1732,7 @@ End
 
 #SKILL
 Name         greater smite~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        6144
@@ -1653,6 +1749,7 @@ End
 
 #SKILL
 Name         harm~
+AdminOnly    0
 Type         Spell
 Info         4
 Flags        0
@@ -1671,6 +1768,7 @@ End
 
 #SKILL
 Name         heal~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1687,6 +1785,7 @@ End
 
 #SKILL
 Name         healing essence~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1702,6 +1801,7 @@ End
 
 #SKILL
 Name         helical flow~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1718,6 +1818,7 @@ End
 
 #SKILL
 Name         heroism~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1740,6 +1841,7 @@ End
 
 #SKILL
 Name         hezekiahs cure~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1758,6 +1860,7 @@ End
 
 #SKILL
 Name         holy sanctity~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        14336
@@ -1776,6 +1879,7 @@ End
 
 #SKILL
 Name         holy word~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1789,6 +1893,7 @@ End
 
 #SKILL
 Name         ice ward~
+AdminOnly    0
 Type         Spell
 Info         9096
 Flags        6144
@@ -1802,6 +1907,7 @@ End
 
 #SKILL
 Name         iceshard~
+AdminOnly    0
 Type         Spell
 Info         394
 Flags        0
@@ -1819,6 +1925,7 @@ End
 
 #SKILL
 Name         identify~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1834,6 +1941,7 @@ End
 
 #SKILL
 Name         imprisonment~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1849,6 +1957,7 @@ End
 
 #SKILL
 Name         incinerate~
+AdminOnly    0
 Type         Spell
 Info         393
 Flags        6144
@@ -1868,6 +1977,7 @@ End
 
 #SKILL
 Name         indignation~
+AdminOnly    0
 Type         Spell
 Info         840
 Flags        14336
@@ -1889,6 +1999,7 @@ End
 
 #SKILL
 Name         infravision~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1909,6 +2020,7 @@ End
 
 #SKILL
 Name         insanity~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1925,6 +2037,7 @@ End
 
 #SKILL
 Name         invis~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1940,6 +2053,7 @@ End
 
 #SKILL
 Name         kindred strength~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1960,6 +2074,7 @@ End
 
 #SKILL
 Name         knock~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1975,6 +2090,7 @@ End
 
 #SKILL
 Name         know alignment~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -1991,6 +2107,7 @@ End
 
 #SKILL
 Name         kolaks stand~
+AdminOnly    0
 Type         Spell
 Info         4
 Flags        0
@@ -2008,6 +2125,7 @@ End
 
 #SKILL
 Name         lady luck~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -2028,6 +2146,7 @@ End
 
 #SKILL
 Name         lend health~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        256
@@ -2042,6 +2161,7 @@ End
 
 #SKILL
 Name         lethargy~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -2064,6 +2184,7 @@ End
 
 #SKILL
 Name         lich touch~
+AdminOnly    0
 Type         Spell
 Info         399
 Flags        6144
@@ -2082,6 +2203,7 @@ End
 
 #SKILL
 Name         lightning~
+AdminOnly    0
 Type         Spell
 Info         395
 Flags        6144
@@ -2099,6 +2221,7 @@ End
 
 #SKILL
 Name         lightning breath~
+AdminOnly    0
 Type         Spell
 Info         3
 Flags        0
@@ -2116,6 +2239,7 @@ End
 
 #SKILL
 Name         lightning ward~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -2130,6 +2254,7 @@ End
 
 #SKILL
 Name         locate object~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -2145,6 +2270,7 @@ End
 
 #SKILL
 Name         lorox mist~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        8192
@@ -2165,6 +2291,7 @@ End
 
 #SKILL
 Name         magic missile~
+AdminOnly    0
 Type         Spell
 Info         340
 Flags        0
@@ -2183,6 +2310,7 @@ End
 
 #SKILL
 Name         magnetic thrust~
+AdminOnly    0
 Type         Spell
 Info         907
 Flags        0
@@ -2199,6 +2327,7 @@ End
 
 #SKILL
 Name         mass invis~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -2215,6 +2344,7 @@ End
 
 #SKILL
 Name         mind assault~
+AdminOnly    0
 Type         Spell
 Info         392
 Flags        6144
@@ -2233,6 +2363,7 @@ End
 
 #SKILL
 Name         nettle skin~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -2247,6 +2378,7 @@ End
 
 #SKILL
 Name         noscent~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -2261,6 +2393,7 @@ End
 
 #SKILL
 Name         ogre vitality~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -2276,6 +2409,7 @@ End
 
 #SKILL
 Name         paralyze~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -2295,6 +2429,7 @@ End
 
 #SKILL
 Name         pass door~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -2312,6 +2447,7 @@ End
 
 #SKILL
 Name         plant pass~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -2326,6 +2462,7 @@ End
 
 #SKILL
 Name         poison~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        131072
@@ -2344,6 +2481,7 @@ End
 
 #SKILL
 Name         portal~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -2360,6 +2498,7 @@ End
 
 #SKILL
 Name         possess~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -2376,6 +2515,7 @@ End
 
 #SKILL
 Name         protection~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -2395,6 +2535,7 @@ End
 
 #SKILL
 Name         quantum spike~
+AdminOnly    0
 Type         Spell
 Info         908
 Flags        0
@@ -2412,6 +2553,7 @@ End
 
 #SKILL
 Name         ragefire~
+AdminOnly    0
 Type         Spell
 Info         12169
 Flags        6144
@@ -2438,6 +2580,7 @@ End
 
 #SKILL
 Name         razorbait~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -2460,6 +2603,7 @@ End
 
 #SKILL
 Name         recharge~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -2475,6 +2619,7 @@ End
 
 #SKILL
 Name         refresh~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -2491,6 +2636,7 @@ End
 
 #SKILL
 Name         remove curse~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -2507,6 +2653,7 @@ End
 
 #SKILL
 Name         remove invis~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -2522,6 +2669,7 @@ End
 
 #SKILL
 Name         remove silence~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -2534,6 +2682,7 @@ End
 
 #SKILL
 Name         remove trap~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -2548,6 +2697,7 @@ End
 
 #SKILL
 Name         resilience~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        6144
@@ -2569,6 +2719,7 @@ End
 
 #SKILL
 Name         restoration~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        14336
@@ -2587,6 +2738,7 @@ End
 
 #SKILL
 Name         restore life~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        6400
@@ -2606,6 +2758,7 @@ End
 
 #SKILL
 Name         restore mana~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -2624,6 +2777,7 @@ End
 
 #SKILL
 Name         sacral divinity~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -2639,6 +2793,7 @@ End
 
 #SKILL
 Name         sagacity~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -2659,6 +2814,7 @@ End
 
 #SKILL
 Name         sage wisdom~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -2673,6 +2829,7 @@ End
 
 #SKILL
 Name         sanctuary~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -2689,6 +2846,7 @@ End
 
 #SKILL
 Name         scorching surge~
+AdminOnly    0
 Type         Spell
 Info         1
 Flags        0
@@ -2705,6 +2863,7 @@ End
 
 #SKILL
 Name         scry~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -2726,6 +2885,7 @@ End
 
 #SKILL
 Name         searing light~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -2742,6 +2902,7 @@ End
 
 #SKILL
 Name         shadow bolt~
+AdminOnly    0
 Type         Spell
 Info         904
 Flags        6144
@@ -2758,6 +2919,7 @@ End
 
 #SKILL
 Name         shadowform~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -2777,6 +2939,7 @@ End
 
 #SKILL
 Name         shocking ward~
+AdminOnly    0
 Type         Spell
 Info         8584
 Flags        6144
@@ -2791,6 +2954,7 @@ End
 
 #SKILL
 Name         shrink~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -2806,6 +2970,7 @@ End
 
 #SKILL
 Name         silence~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -2820,6 +2985,7 @@ End
 
 #SKILL
 Name         sleep~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        131072
@@ -2836,6 +3002,7 @@ End
 
 #SKILL
 Name         slink~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -2857,6 +3024,7 @@ End
 
 #SKILL
 Name         slow~
+AdminOnly    0
 Type         Spell
 Info         384
 Flags        0
@@ -2873,6 +3041,7 @@ End
 
 #SKILL
 Name         solar flight~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -2889,6 +3058,7 @@ End
 
 #SKILL
 Name         sonic resonance~
+AdminOnly    0
 Type         Spell
 Info         908
 Flags        0
@@ -2905,6 +3075,7 @@ End
 
 #SKILL
 Name         spectral furor~
+AdminOnly    0
 Type         Spell
 Info         908
 Flags        0
@@ -2922,6 +3093,7 @@ End
 
 #SKILL
 Name         spiral blast~
+AdminOnly    0
 Type         Spell
 Info         4
 Flags        0
@@ -2939,6 +3111,7 @@ End
 
 #SKILL
 Name         spirit wolf~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -2952,6 +3125,7 @@ End
 
 #SKILL
 Name         spiritual wrath~
+AdminOnly    0
 Type         Spell
 Info         396
 Flags        6160
@@ -2970,6 +3144,7 @@ End
 
 #SKILL
 Name         static pulse~
+AdminOnly    0
 Type         Spell
 Info         395
 Flags        6144
@@ -2985,6 +3160,7 @@ End
 
 #SKILL
 Name         static ward~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -2997,6 +3173,7 @@ End
 
 #SKILL
 Name         stick~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -3012,6 +3189,7 @@ End
 
 #SKILL
 Name         sting~
+AdminOnly    0
 Type         Spell
 Info         328
 Flags        0
@@ -3026,6 +3204,7 @@ End
 
 #SKILL
 Name         stone skin~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -3046,6 +3225,7 @@ End
 
 #SKILL
 Name         sulfurous spray~
+AdminOnly    0
 Type         Spell
 Info         909
 Flags        0
@@ -3063,6 +3243,7 @@ End
 
 #SKILL
 Name         summon~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -3079,6 +3260,7 @@ End
 
 #SKILL
 Name         summon strength~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -3103,6 +3285,7 @@ End
 
 #SKILL
 Name         swordbait~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -3123,6 +3306,7 @@ End
 
 #SKILL
 Name         sylvan wind~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -3137,6 +3321,7 @@ End
 
 #SKILL
 Name         teleport~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -3153,6 +3338,7 @@ End
 
 #SKILL
 Name         thorns~
+AdminOnly    0
 Type         Spell
 Info         8584
 Flags        6144
@@ -3168,6 +3354,7 @@ End
 
 #SKILL
 Name         torpor~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -3183,6 +3370,7 @@ End
 
 #SKILL
 Name         torrent~
+AdminOnly    0
 Type         Spell
 Info         395
 Flags        0
@@ -3202,6 +3390,7 @@ End
 
 #SKILL
 Name         transport~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -3218,6 +3407,7 @@ End
 
 #SKILL
 Name         trollish vigor~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -3239,6 +3429,7 @@ End
 
 #SKILL
 Name         unholy shroud~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -3256,6 +3447,7 @@ End
 
 #SKILL
 Name         unholy strength~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -3275,6 +3467,7 @@ End
 
 #SKILL
 Name         unravel defense~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        6144
@@ -3297,6 +3490,7 @@ End
 
 #SKILL
 Name         uplift~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        38944
@@ -3317,6 +3511,7 @@ End
 
 #SKILL
 Name         valiance~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -3338,6 +3533,7 @@ End
 
 #SKILL
 Name         ventriloquate~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -3353,6 +3549,7 @@ End
 
 #SKILL
 Name         weaken~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -3370,6 +3567,7 @@ End
 
 #SKILL
 Name         wind attack~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -3386,6 +3584,7 @@ End
 
 #SKILL
 Name         winter mist~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -3407,6 +3606,7 @@ End
 
 #SKILL
 Name         wizard eye~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -3419,6 +3619,7 @@ End
 
 #SKILL
 Name         word of recall~
+AdminOnly    0
 Type         Spell
 Info         0
 Flags        0
@@ -3435,7 +3636,8 @@ Minlevel     7
 End
 
 #SKILL
-Name         Inertial barrier~
+Name         immortal inertial barrier~
+AdminOnly    1
 Type         Skill
 Info         0
 Flags        0
@@ -3455,6 +3657,7 @@ End
 
 #SKILL
 Name         acid spray~
+AdminOnly    0
 Type         Skill
 Info         5
 Flags        1024
@@ -3468,6 +3671,7 @@ End
 
 #SKILL
 Name         adrenaline rush~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -3481,6 +3685,7 @@ End
 
 #SKILL
 Name         aid~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -3492,6 +3697,7 @@ End
 
 #SKILL
 Name         angelfire~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -3505,6 +3711,7 @@ End
 
 #SKILL
 Name         angelic being~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -3514,6 +3721,7 @@ End
 
 #SKILL
 Name         animal form~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -3526,6 +3734,7 @@ End
 
 #SKILL
 Name         anoint~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -3539,6 +3748,7 @@ End
 
 #SKILL
 Name         arteries~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -3554,6 +3764,7 @@ End
 
 #SKILL
 Name         assassinate~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -3563,6 +3774,7 @@ End
 
 #SKILL
 Name         assault~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -3575,6 +3787,7 @@ End
 
 #SKILL
 Name         astral attack~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -3589,6 +3802,7 @@ End
 
 #SKILL
 Name         backhand~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -3601,6 +3815,7 @@ End
 
 #SKILL
 Name         backstab~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -3615,6 +3830,7 @@ End
 
 #SKILL
 Name         bake~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -3626,6 +3842,7 @@ End
 
 #SKILL
 Name         ball of fire~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -3637,6 +3854,7 @@ End
 
 #SKILL
 Name         ballistic~
+AdminOnly    0
 Type         Skill
 Info         4
 Flags        0
@@ -3650,6 +3868,7 @@ End
 
 #SKILL
 Name         bark skin~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -3659,6 +3878,7 @@ End
 
 #SKILL
 Name         bash~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -3674,6 +3894,7 @@ End
 
 #SKILL
 Name         bat form~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -3684,6 +3905,7 @@ End
 
 #SKILL
 Name         bear spirit~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -3696,6 +3918,7 @@ End
 
 #SKILL
 Name         beast meld~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -3705,6 +3928,7 @@ End
 
 #SKILL
 Name         behead~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        6144
@@ -3717,6 +3941,7 @@ End
 
 #SKILL
 Name         berserk~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -3729,6 +3954,7 @@ End
 
 #SKILL
 Name         biofeedback~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -3740,6 +3966,7 @@ End
 
 #SKILL
 Name         bite~
+AdminOnly    0
 Type         Ability
 Info         0
 Flags        0
@@ -3754,6 +3981,7 @@ End
 
 #SKILL
 Name         blazeward~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -3774,6 +4002,7 @@ End
 
 #SKILL
 Name         blinding speed~
+AdminOnly    0
 Type         Skill
 Info         2048
 Flags        0
@@ -3788,6 +4017,7 @@ End
 
 #SKILL
 Name         blizzard~
+AdminOnly    0
 Type         Skill
 Info         394
 Flags        6160
@@ -3803,6 +4033,7 @@ End
 
 #SKILL
 Name         blur attack~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -3815,6 +4046,7 @@ End
 
 #SKILL
 Name         body drop~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -3830,6 +4062,7 @@ End
 
 #SKILL
 Name         bone~
+AdminOnly    0
 Type         Skill
 Info         8
 Flags        16384
@@ -3843,6 +4076,7 @@ End
 
 #SKILL
 Name         brain boil~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        6144
@@ -3860,6 +4094,7 @@ End
 
 #SKILL
 Name         brass~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -3870,6 +4105,7 @@ End
 
 #SKILL
 Name         break~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -3885,6 +4121,7 @@ End
 
 #SKILL
 Name         breathe~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -3898,6 +4135,7 @@ End
 
 #SKILL
 Name         breech~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -3909,6 +4147,7 @@ End
 
 #SKILL
 Name         brew~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -3925,6 +4164,7 @@ End
 
 #SKILL
 Name         brittle bone~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -3938,6 +4178,7 @@ End
 
 #SKILL
 Name         bull spirit~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -3949,6 +4190,7 @@ End
 
 #SKILL
 Name         burrow~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -3960,6 +4202,7 @@ End
 
 #SKILL
 Name         butterfly kick~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -3973,6 +4216,7 @@ End
 
 #SKILL
 Name         cannibalize~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -3988,6 +4232,7 @@ End
 
 #SKILL
 Name         chameleon~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -3998,6 +4243,7 @@ End
 
 #SKILL
 Name         charge~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4011,6 +4257,7 @@ End
 
 #SKILL
 Name         charged beacon~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4031,6 +4278,7 @@ End
 
 #SKILL
 Name         chill~
+AdminOnly    0
 Type         Skill
 Info         394
 Flags        6144
@@ -4050,6 +4298,7 @@ End
 
 #SKILL
 Name         chilled touch~
+AdminOnly    0
 Type         Skill
 Info         8192
 Flags        6144
@@ -4064,6 +4313,7 @@ End
 
 #SKILL
 Name         choke~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4076,6 +4326,7 @@ End
 
 #SKILL
 Name         circle~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4090,6 +4341,7 @@ End
 
 #SKILL
 Name         claw~
+AdminOnly    0
 Type         Ability
 Info         0
 Flags        0
@@ -4103,6 +4355,7 @@ End
 
 #SKILL
 Name         clawed hands~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4116,6 +4369,7 @@ End
 
 #SKILL
 Name         climb~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4130,6 +4384,7 @@ End
 
 #SKILL
 Name         coalesce~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4141,6 +4396,7 @@ End
 
 #SKILL
 Name         collect~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4151,6 +4407,7 @@ End
 
 #SKILL
 Name         combat mind~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4164,6 +4421,7 @@ End
 
 #SKILL
 Name         combo~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4176,6 +4434,7 @@ End
 
 #SKILL
 Name         cone~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4187,6 +4446,7 @@ End
 
 #SKILL
 Name         confidence~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4205,6 +4465,7 @@ End
 
 #SKILL
 Name         conjure elemental~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4217,6 +4478,7 @@ End
 
 #SKILL
 Name         cook~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4230,6 +4492,7 @@ End
 
 #SKILL
 Name         corrosive~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        8192
@@ -4247,6 +4510,7 @@ End
 
 #SKILL
 Name         courage~
+AdminOnly    0
 Type         Skill
 Info         395
 Flags        6144
@@ -4260,6 +4524,7 @@ End
 
 #SKILL
 Name         crafted_drink1~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4271,6 +4536,7 @@ End
 
 #SKILL
 Name         crafted_drink2~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4281,6 +4547,7 @@ End
 
 #SKILL
 Name         crafted_drink3~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4291,6 +4558,7 @@ End
 
 #SKILL
 Name         crafted_food1~
+AdminOnly    0
 Type         Skill
 Info         9096
 Flags        6144
@@ -4304,6 +4572,7 @@ End
 
 #SKILL
 Name         crafted_food2~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4315,6 +4584,7 @@ End
 
 #SKILL
 Name         crafted_food3~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4325,6 +4595,7 @@ End
 
 #SKILL
 Name         crane kick~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4340,6 +4611,7 @@ End
 
 #SKILL
 Name         creeping doom~
+AdminOnly    0
 Type         Skill
 Info         392
 Flags        6160
@@ -4353,6 +4625,7 @@ End
 
 #SKILL
 Name         critic~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4368,6 +4641,7 @@ End
 
 #SKILL
 Name         crushing jaw~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4378,6 +4652,7 @@ End
 
 #SKILL
 Name         daze~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4390,6 +4665,7 @@ End
 
 #SKILL
 Name         deathroll~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4403,6 +4679,7 @@ End
 
 #SKILL
 Name         decree decay~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4416,6 +4693,7 @@ End
 
 #SKILL
 Name         defend~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4425,6 +4703,7 @@ End
 
 #SKILL
 Name         dehydrate~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4434,6 +4713,7 @@ End
 
 #SKILL
 Name         density~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4445,6 +4725,7 @@ End
 
 #SKILL
 Name         detrap~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4457,6 +4738,7 @@ End
 
 #SKILL
 Name         devour~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4466,6 +4748,7 @@ End
 
 #SKILL
 Name         disable~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4480,6 +4763,7 @@ End
 
 #SKILL
 Name         disarm~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4492,6 +4776,7 @@ End
 
 #SKILL
 Name         disgrace~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4512,6 +4797,7 @@ End
 
 #SKILL
 Name         disguise~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4525,6 +4811,7 @@ End
 
 #SKILL
 Name         displacement~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4538,6 +4825,7 @@ End
 
 #SKILL
 Name         dodge~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4550,6 +4838,7 @@ End
 
 #SKILL
 Name         dominate~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4562,6 +4851,7 @@ End
 
 #SKILL
 Name         doorbash~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4575,6 +4865,7 @@ End
 
 #SKILL
 Name         double slash~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4590,6 +4881,7 @@ End
 
 #SKILL
 Name         dream walk~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4601,6 +4893,7 @@ End
 
 #SKILL
 Name         drowsy~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4613,6 +4906,7 @@ End
 
 #SKILL
 Name         drums~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4622,6 +4916,7 @@ End
 
 #SKILL
 Name         dual wield~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4634,6 +4929,7 @@ End
 
 #SKILL
 Name         dye~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4646,6 +4942,7 @@ End
 
 #SKILL
 Name         earthspeak~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4656,6 +4953,7 @@ End
 
 #SKILL
 Name         effloresce~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4670,6 +4968,7 @@ End
 
 #SKILL
 Name         eighth attack~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4680,6 +4979,7 @@ End
 
 #SKILL
 Name         elbow~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4692,6 +4992,7 @@ End
 
 #SKILL
 Name         eldritch bolt~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4705,6 +5006,7 @@ End
 
 #SKILL
 Name         energy containment~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4717,6 +5019,7 @@ End
 
 #SKILL
 Name         enlightenment~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4738,6 +5041,7 @@ End
 
 #SKILL
 Name         enrage~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        1024
@@ -4749,6 +5053,7 @@ End
 
 #SKILL
 Name         ensnare~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4761,6 +5066,7 @@ End
 
 #SKILL
 Name         entangle~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4774,6 +5080,7 @@ End
 
 #SKILL
 Name         ethereal attack~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4786,6 +5093,7 @@ End
 
 #SKILL
 Name         ethereal body~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4797,6 +5105,7 @@ End
 
 #SKILL
 Name         fade~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4811,6 +5120,7 @@ End
 
 #SKILL
 Name         fear~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4823,6 +5133,7 @@ End
 
 #SKILL
 Name         feed~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4836,6 +5147,7 @@ End
 
 #SKILL
 Name         feign death~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4848,6 +5160,7 @@ End
 
 #SKILL
 Name         fell~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4860,6 +5173,7 @@ End
 
 #SKILL
 Name         ferocious strike~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4872,6 +5186,7 @@ End
 
 #SKILL
 Name         festering wound~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4885,6 +5200,7 @@ End
 
 #SKILL
 Name         fifth attack~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4897,6 +5213,7 @@ End
 
 #SKILL
 Name         find water~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4906,6 +5223,7 @@ End
 
 #SKILL
 Name         find weakness~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4919,6 +5237,7 @@ End
 
 #SKILL
 Name         flamebreath~
+AdminOnly    0
 Type         Skill
 Info         1
 Flags        0
@@ -4933,6 +5252,7 @@ End
 
 #SKILL
 Name         flaming whip~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4946,6 +5266,7 @@ End
 
 #SKILL
 Name         flint fire~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4955,6 +5276,7 @@ End
 
 #SKILL
 Name         flurry~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4975,6 +5297,7 @@ End
 
 #SKILL
 Name         fly home~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4985,6 +5308,7 @@ End
 
 #SKILL
 Name         flyby~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -4998,6 +5322,7 @@ End
 
 #SKILL
 Name         forest~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5008,6 +5333,7 @@ End
 
 #SKILL
 Name         forge~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5021,6 +5347,7 @@ End
 
 #SKILL
 Name         forward charge~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        6144
@@ -5036,6 +5363,7 @@ End
 
 #SKILL
 Name         fourth attack~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5048,6 +5376,7 @@ End
 
 #SKILL
 Name         freeze~
+AdminOnly    0
 Type         Skill
 Info         394
 Flags        6144
@@ -5064,6 +5393,7 @@ End
 
 #SKILL
 Name         frenzy~
+AdminOnly    0
 Type         Skill
 Info         392
 Flags        6144
@@ -5080,6 +5410,7 @@ End
 
 #SKILL
 Name         frigid touch~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5093,6 +5424,7 @@ End
 
 #SKILL
 Name         frost~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5107,6 +5439,7 @@ End
 
 #SKILL
 Name         frost touch~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5124,6 +5457,7 @@ End
 
 #SKILL
 Name         fumes~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        8192
@@ -5138,6 +5472,7 @@ End
 
 #SKILL
 Name         fury~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5152,6 +5487,7 @@ End
 
 #SKILL
 Name         gather~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5163,6 +5499,7 @@ End
 
 #SKILL
 Name         gauge~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5174,6 +5511,7 @@ End
 
 #SKILL
 Name         glacial armor~
+AdminOnly    0
 Type         Skill
 Info         8192
 Flags        0
@@ -5186,6 +5524,7 @@ End
 
 #SKILL
 Name         gorge~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5198,6 +5537,7 @@ End
 
 #SKILL
 Name         gouge~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5212,6 +5552,7 @@ End
 
 #SKILL
 Name         graft weapon~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5223,6 +5564,7 @@ End
 
 #SKILL
 Name         grapple~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5235,6 +5577,7 @@ End
 
 #SKILL
 Name         grendals stance~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5246,6 +5589,7 @@ End
 
 #SKILL
 Name         grip~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5258,6 +5602,7 @@ End
 
 #SKILL
 Name         gust of wind~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5270,6 +5615,7 @@ End
 
 #SKILL
 Name         gut~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5282,6 +5628,7 @@ End
 
 #SKILL
 Name         hardened scales~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5292,6 +5639,7 @@ End
 
 #SKILL
 Name         harness mana~
+AdminOnly    0
 Type         Skill
 Info         392
 Flags        0
@@ -5311,6 +5659,7 @@ End
 
 #SKILL
 Name         hawk spirit~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5327,6 +5676,7 @@ End
 
 #SKILL
 Name         headbutt~
+AdminOnly    0
 Type         Skill
 Info         8192
 Flags        6144
@@ -5341,6 +5691,7 @@ End
 
 #SKILL
 Name         healing thoughts~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        256
@@ -5352,6 +5703,7 @@ End
 
 #SKILL
 Name         heavy hands~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        6144
@@ -5366,6 +5718,7 @@ End
 
 #SKILL
 Name         hellfire~
+AdminOnly    0
 Type         Skill
 Info         1
 Flags        0
@@ -5381,6 +5734,7 @@ End
 
 #SKILL
 Name         hex~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        256
@@ -5399,6 +5753,7 @@ End
 
 #SKILL
 Name         hide~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5412,6 +5767,7 @@ End
 
 #SKILL
 Name         higher magic~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5424,6 +5780,7 @@ End
 
 #SKILL
 Name         hone claws~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5434,6 +5791,7 @@ End
 
 #SKILL
 Name         human form~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5445,6 +5803,7 @@ End
 
 #SKILL
 Name         hunker down~
+AdminOnly    0
 Type         Skill
 Info         908
 Flags        0
@@ -5459,6 +5818,7 @@ End
 
 #SKILL
 Name         hunt~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5469,6 +5829,7 @@ End
 
 #SKILL
 Name         hurl~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5480,6 +5841,7 @@ End
 
 #SKILL
 Name         hypnotize~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5491,6 +5853,7 @@ End
 
 #SKILL
 Name         icy touch~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5509,6 +5872,7 @@ End
 
 #SKILL
 Name         impale~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5521,6 +5885,7 @@ End
 
 #SKILL
 Name         inertial barrier~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5541,6 +5906,7 @@ End
 
 #SKILL
 Name         infectious claws~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5551,6 +5917,7 @@ End
 
 #SKILL
 Name         inferno~
+AdminOnly    0
 Type         Skill
 Info         393
 Flags        6160
@@ -5566,6 +5933,7 @@ End
 
 #SKILL
 Name         infrasion~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5577,6 +5945,7 @@ End
 
 #SKILL
 Name         inner strength~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5590,6 +5959,7 @@ End
 
 #SKILL
 Name         iron skin~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5606,6 +5976,7 @@ End
 
 #SKILL
 Name         jewelry~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5617,6 +5988,7 @@ End
 
 #SKILL
 Name         join~
+AdminOnly    0
 Type         Skill
 Info         8192
 Flags        6144
@@ -5628,6 +6000,7 @@ End
 
 #SKILL
 Name         judge~
+AdminOnly    0
 Type         Skill
 Info         520
 Flags        16384
@@ -5641,6 +6014,7 @@ End
 
 #SKILL
 Name         judo chop~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5654,6 +6028,7 @@ End
 
 #SKILL
 Name         juggle~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5664,6 +6039,7 @@ End
 
 #SKILL
 Name         keen eye~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5679,6 +6055,7 @@ End
 
 #SKILL
 Name         kick~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5694,6 +6071,7 @@ End
 
 #SKILL
 Name         kinetic barrier ~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5706,6 +6084,7 @@ End
 
 #SKILL
 Name         knee~
+AdminOnly    0
 Type         Skill
 Info         8192
 Flags        6144
@@ -5719,6 +6098,7 @@ End
 
 #SKILL
 Name         knifehand strike~
+AdminOnly    0
 Type         Skill
 Info         392
 Flags        0
@@ -5735,6 +6115,7 @@ End
 
 #SKILL
 Name         know enemy~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5748,6 +6129,7 @@ End
 
 #SKILL
 Name         leech~
+AdminOnly    0
 Type         Skill
 Info         15
 Flags        0
@@ -5759,6 +6141,7 @@ End
 
 #SKILL
 Name         leg sweep~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5774,7 +6157,8 @@ Minlevel     40
 End
 
 #SKILL
-Name         leg sweep~
+Name         immortal leg sweep~
+AdminOnly    1
 Type         Skill
 Info         8584
 Flags        6144
@@ -5788,6 +6172,7 @@ End
 
 #SKILL
 Name         lesser skeleton~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5799,6 +6184,7 @@ End
 
 #SKILL
 Name         lick~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        256
@@ -5810,6 +6196,7 @@ End
 
 #SKILL
 Name         lore~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5820,6 +6207,7 @@ End
 
 #SKILL
 Name         low blow~
+AdminOnly    0
 Type         Skill
 Info         392
 Flags        6144
@@ -5833,6 +6221,7 @@ End
 
 #SKILL
 Name         maim~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5847,6 +6236,7 @@ End
 
 #SKILL
 Name         maintain position~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5860,6 +6250,7 @@ End
 
 #SKILL
 Name         manufacture~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5871,6 +6262,7 @@ End
 
 #SKILL
 Name         marble skin~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5880,6 +6272,7 @@ End
 
 #SKILL
 Name         martial arts~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5891,6 +6284,7 @@ End
 
 #SKILL
 Name         masters eye~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5904,6 +6298,7 @@ End
 
 #SKILL
 Name         maul~
+AdminOnly    0
 Type         Skill
 Info         8192
 Flags        6144
@@ -5917,6 +6312,7 @@ End
 
 #SKILL
 Name         mechanism~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5929,6 +6325,7 @@ End
 
 #SKILL
 Name         meditate~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        530432
@@ -5943,6 +6340,7 @@ End
 
 #SKILL
 Name         mend~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        256
@@ -5960,6 +6358,7 @@ End
 
 #SKILL
 Name         mental assault~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -5974,6 +6373,7 @@ End
 
 #SKILL
 Name         migraine~
+AdminOnly    0
 Type         Skill
 Info         392
 Flags        6144
@@ -5988,6 +6388,7 @@ End
 
 #SKILL
 Name         mill~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6001,6 +6402,7 @@ End
 
 #SKILL
 Name         mine~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6013,6 +6415,7 @@ End
 
 #SKILL
 Name         minor restore~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        6400
@@ -6025,6 +6428,7 @@ End
 
 #SKILL
 Name         mist acid~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6036,6 +6440,7 @@ End
 
 #SKILL
 Name         mistform~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6050,6 +6455,7 @@ End
 
 #SKILL
 Name         mistwalk~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6065,6 +6471,7 @@ End
 
 #SKILL
 Name         mitigate~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6078,6 +6485,7 @@ End
 
 #SKILL
 Name         mix~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6089,6 +6497,7 @@ End
 
 #SKILL
 Name         morris dance~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6102,6 +6511,7 @@ End
 
 #SKILL
 Name         mortify~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6113,6 +6523,7 @@ End
 
 #SKILL
 Name         mount~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6125,6 +6536,7 @@ End
 
 #SKILL
 Name         necromantic touch~
+AdminOnly    0
 Type         Skill
 Info         399
 Flags        6144
@@ -6148,6 +6560,7 @@ End
 
 #SKILL
 Name         net~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6160,6 +6573,7 @@ End
 
 #SKILL
 Name         nosight~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6179,6 +6593,7 @@ End
 
 #SKILL
 Name         object reading~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6189,6 +6604,7 @@ End
 
 #SKILL
 Name         offensive stance~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6211,6 +6627,7 @@ End
 
 #SKILL
 Name         overhead slash~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6226,6 +6643,7 @@ End
 
 #SKILL
 Name         parry~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6238,6 +6656,7 @@ End
 
 #SKILL
 Name         passage~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6248,6 +6667,7 @@ End
 
 #SKILL
 Name         pawn mark~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        6144
@@ -6260,6 +6680,7 @@ End
 
 #SKILL
 Name         peek~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6271,6 +6692,7 @@ End
 
 #SKILL
 Name         pet companion~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6285,6 +6707,7 @@ End
 
 #SKILL
 Name         phase~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6299,6 +6722,7 @@ End
 
 #SKILL
 Name         pick lock~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6311,6 +6735,7 @@ End
 
 #SKILL
 Name         play~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6322,6 +6747,7 @@ End
 
 #SKILL
 Name         pluck~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6335,6 +6761,7 @@ End
 
 #SKILL
 Name         poison weapon~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6350,6 +6777,7 @@ End
 
 #SKILL
 Name         poultice~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6363,6 +6791,7 @@ End
 
 #SKILL
 Name         pounce~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6375,6 +6804,7 @@ End
 
 #SKILL
 Name         produce~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6387,6 +6817,7 @@ End
 
 #SKILL
 Name         psionic blast~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6400,6 +6831,7 @@ End
 
 #SKILL
 Name         punch~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6413,6 +6845,7 @@ End
 
 #SKILL
 Name         quick blade~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6427,6 +6860,7 @@ End
 
 #SKILL
 Name         quivering palm~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6439,6 +6873,7 @@ End
 
 #SKILL
 Name         rage~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6452,6 +6887,7 @@ End
 
 #SKILL
 Name         rake~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6464,6 +6900,7 @@ End
 
 #SKILL
 Name         rallying cry~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6481,6 +6918,7 @@ End
 
 #SKILL
 Name         rapid healing~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6493,6 +6931,7 @@ End
 
 #SKILL
 Name         recoil~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        39936
@@ -6509,6 +6948,7 @@ End
 
 #SKILL
 Name         regenerate~
+AdminOnly    0
 Type         Skill
 Info         8192
 Flags        6144
@@ -6520,6 +6960,7 @@ End
 
 #SKILL
 Name         remember~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6535,6 +6976,7 @@ End
 
 #SKILL
 Name         restring~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6546,6 +6988,7 @@ End
 
 #SKILL
 Name         righteous blow~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6560,6 +7003,7 @@ End
 
 #SKILL
 Name         root~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6574,6 +7018,7 @@ End
 
 #SKILL
 Name         scan~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6586,6 +7031,7 @@ End
 
 #SKILL
 Name         scribe~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6600,6 +7046,7 @@ End
 
 #SKILL
 Name         second attack~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6610,6 +7057,7 @@ End
 
 #SKILL
 Name         serenity~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6621,6 +7069,7 @@ End
 
 #SKILL
 Name         seventh attack~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6631,6 +7080,7 @@ End
 
 #SKILL
 Name         shapeshift~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6644,6 +7094,7 @@ End
 
 #SKILL
 Name         share~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6655,6 +7106,7 @@ End
 
 #SKILL
 Name         sharpen~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6664,6 +7116,7 @@ End
 
 #SKILL
 Name         shield~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6678,6 +7131,7 @@ End
 
 #SKILL
 Name         shriek~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6693,6 +7147,7 @@ End
 
 #SKILL
 Name         shroud spirit~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6703,6 +7158,7 @@ End
 
 #SKILL
 Name         siphon strength~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6716,6 +7172,7 @@ End
 
 #SKILL
 Name         sixth attack~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6726,6 +7183,7 @@ End
 
 #SKILL
 Name         slice~
+AdminOnly    0
 Type         Skill
 Info         392
 Flags        0
@@ -6738,6 +7196,7 @@ End
 
 #SKILL
 Name         smell~
+AdminOnly    0
 Type         Ability
 Info         0
 Flags        0
@@ -6749,6 +7208,7 @@ End
 
 #SKILL
 Name         smuggle~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6760,6 +7220,7 @@ End
 
 #SKILL
 Name         snatch~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6771,6 +7232,7 @@ End
 
 #SKILL
 Name         sneak~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6786,6 +7248,7 @@ End
 
 #SKILL
 Name         spectral ward~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6799,6 +7262,7 @@ End
 
 #SKILL
 Name         spike~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6811,6 +7275,7 @@ End
 
 #SKILL
 Name         spinkick~
+AdminOnly    0
 Type         Skill
 Info         9096
 Flags        6144
@@ -6829,6 +7294,7 @@ End
 
 #SKILL
 Name         spirit travel~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6840,6 +7306,7 @@ End
 
 #SKILL
 Name         spirits ward~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6852,6 +7319,7 @@ End
 
 #SKILL
 Name         sprout spikes~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6866,6 +7334,7 @@ End
 
 #SKILL
 Name         stalk prey~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6876,6 +7345,7 @@ End
 
 #SKILL
 Name         steal~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6887,6 +7357,7 @@ End
 
 #SKILL
 Name         steed~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6896,6 +7367,7 @@ End
 
 #SKILL
 Name         steel flex~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6909,6 +7381,7 @@ End
 
 #SKILL
 Name         stomp~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6922,6 +7395,7 @@ End
 
 #SKILL
 Name         story~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6934,6 +7408,7 @@ End
 
 #SKILL
 Name         strings~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6943,6 +7418,7 @@ End
 
 #SKILL
 Name         stun~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6958,6 +7434,7 @@ End
 
 #SKILL
 Name         submerged~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6971,6 +7448,7 @@ End
 
 #SKILL
 Name         surreal speed~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6983,6 +7461,7 @@ End
 
 #SKILL
 Name         sustain self~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -6994,6 +7473,7 @@ End
 
 #SKILL
 Name         sustenance~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -7005,6 +7485,7 @@ End
 
 #SKILL
 Name         swarm~
+AdminOnly    0
 Type         Skill
 Info         392
 Flags        6160
@@ -7018,6 +7499,7 @@ End
 
 #SKILL
 Name         swim~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -7028,6 +7510,7 @@ End
 
 #SKILL
 Name         sylvan touch~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -7042,6 +7525,7 @@ End
 
 #SKILL
 Name         tail swipe~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        256
@@ -7055,6 +7539,7 @@ End
 
 #SKILL
 Name         takeover~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -7066,6 +7551,7 @@ End
 
 #SKILL
 Name         talkup~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -7080,6 +7566,7 @@ End
 
 #SKILL
 Name         talons~
+AdminOnly    0
 Type         Ability
 Info         0
 Flags        0
@@ -7093,6 +7580,7 @@ End
 
 #SKILL
 Name         tame~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -7102,6 +7590,7 @@ End
 
 #SKILL
 Name         tan~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        32768
@@ -7114,6 +7603,7 @@ End
 
 #SKILL
 Name         target~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -7129,6 +7619,7 @@ End
 
 #SKILL
 Name         taunt~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        1024
@@ -7140,6 +7631,7 @@ End
 
 #SKILL
 Name         telepathy~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -7150,6 +7642,7 @@ End
 
 #SKILL
 Name         tend~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -7167,6 +7660,7 @@ End
 
 #SKILL
 Name         thaitin~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -7182,6 +7676,7 @@ End
 
 #SKILL
 Name         thick hide~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -7191,6 +7686,7 @@ End
 
 #SKILL
 Name         thicken skin~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -7203,6 +7699,7 @@ End
 
 #SKILL
 Name         third attack~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -7214,6 +7711,7 @@ End
 
 #SKILL
 Name         throat punch~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -7230,6 +7728,7 @@ End
 
 #SKILL
 Name         torture mind~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -7242,6 +7741,7 @@ End
 
 #SKILL
 Name         touch~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -7254,6 +7754,7 @@ End
 
 #SKILL
 Name         toxin~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -7271,6 +7772,7 @@ End
 
 #SKILL
 Name         track~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -7283,6 +7785,7 @@ End
 
 #SKILL
 Name         trance~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        530432
@@ -7296,6 +7799,7 @@ End
 
 #SKILL
 Name         travel~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -7308,6 +7812,7 @@ End
 
 #SKILL
 Name         truesight~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -7322,6 +7827,7 @@ End
 
 #SKILL
 Name         tumble~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -7334,6 +7840,7 @@ End
 
 #SKILL
 Name         unearth~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -7347,6 +7854,7 @@ End
 
 #SKILL
 Name         unholy sphere~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -7357,6 +7865,7 @@ End
 
 #SKILL
 Name         untangle~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -7368,6 +7877,7 @@ End
 
 #SKILL
 Name         valtors song~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        8192
@@ -7381,6 +7891,7 @@ End
 
 #SKILL
 Name         vines~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -7398,6 +7909,7 @@ End
 
 #SKILL
 Name         vocals~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -7407,6 +7919,7 @@ End
 
 #SKILL
 Name         vomica pravus~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -7431,6 +7944,7 @@ End
 
 #SKILL
 Name         wailing haze~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -7443,6 +7957,7 @@ End
 
 #SKILL
 Name         ward of ethereal~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -7456,6 +7971,7 @@ End
 
 #SKILL
 Name         whip of murazor ~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -7469,6 +7985,7 @@ End
 
 #SKILL
 Name         whiplash~
+AdminOnly    0
 Type         Skill
 Info         384
 Flags        6160
@@ -7482,6 +7999,7 @@ End
 
 #SKILL
 Name         willow skin~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -7498,6 +8016,7 @@ End
 
 #SKILL
 Name         wings~
+AdminOnly    0
 Type         Ability
 Info         0
 Flags        0
@@ -7511,6 +8030,7 @@ End
 
 #SKILL
 Name         wolf spirit~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -7525,7 +8045,8 @@ Minlevel     40
 End
 
 #SKILL
-Name         wolf spirit~
+Name         immortal wolf spirit~
+AdminOnly    1
 Type         Skill
 Info         0
 Flags        0
@@ -7538,6 +8059,7 @@ End
 
 #SKILL
 Name         woodwinds~
+AdminOnly    0
 Type         Skill
 Info         0
 Flags        0
@@ -7547,6 +8069,7 @@ End
 
 #SKILL
 Name         1h axes~
+AdminOnly    0
 Type         Weapon
 Info         0
 Flags        0
@@ -7557,6 +8080,7 @@ End
 
 #SKILL
 Name         1h bludgeons~
+AdminOnly    0
 Type         Weapon
 Info         0
 Flags        0
@@ -7567,6 +8091,7 @@ End
 
 #SKILL
 Name         1h long blades~
+AdminOnly    0
 Type         Weapon
 Info         0
 Flags        0
@@ -7578,6 +8103,7 @@ End
 
 #SKILL
 Name         1h short blades~
+AdminOnly    0
 Type         Weapon
 Info         0
 Flags        0
@@ -7589,6 +8115,7 @@ End
 
 #SKILL
 Name         2h axes~
+AdminOnly    0
 Type         Weapon
 Info         0
 Flags        0
@@ -7600,6 +8127,7 @@ End
 
 #SKILL
 Name         2h bludgeons~
+AdminOnly    0
 Type         Weapon
 Info         0
 Flags        0
@@ -7610,6 +8138,7 @@ End
 
 #SKILL
 Name         2h long blades~
+AdminOnly    0
 Type         Weapon
 Info         0
 Flags        0
@@ -7620,6 +8149,7 @@ End
 
 #SKILL
 Name         archery~
+AdminOnly    0
 Type         Weapon
 Info         0
 Flags        0
@@ -7631,6 +8161,7 @@ End
 
 #SKILL
 Name         blowguns~
+AdminOnly    0
 Type         Weapon
 Info         0
 Flags        0
@@ -7642,6 +8173,7 @@ End
 
 #SKILL
 Name         flails~
+AdminOnly    0
 Type         Weapon
 Info         0
 Flags        0
@@ -7653,6 +8185,7 @@ End
 
 #SKILL
 Name         lances~
+AdminOnly    0
 Type         Weapon
 Info         0
 Flags        0
@@ -7664,6 +8197,7 @@ End
 
 #SKILL
 Name         polearms~
+AdminOnly    0
 Type         Weapon
 Info         0
 Flags        0
@@ -7673,6 +8207,7 @@ End
 
 #SKILL
 Name         pugilism~
+AdminOnly    0
 Type         Weapon
 Info         0
 Flags        0
@@ -7683,6 +8218,7 @@ End
 
 #SKILL
 Name         spears~
+AdminOnly    0
 Type         Weapon
 Info         0
 Flags        0
@@ -7694,6 +8230,7 @@ End
 
 #SKILL
 Name         staves~
+AdminOnly    0
 Type         Weapon
 Info         0
 Flags        0
@@ -7705,6 +8242,7 @@ End
 
 #SKILL
 Name         katar~
+AdminOnly    0
 Type         Weapon
 Info         0
 Flags        0
@@ -7716,6 +8254,7 @@ End
 
 #SKILL
 Name         whips~
+AdminOnly    0
 Type         Weapon
 Info         0
 Flags        0
@@ -7727,6 +8266,7 @@ End
 
 #SKILL
 Name         celestial~
+AdminOnly    0
 Type         Tongue
 Info         0
 Flags        0
@@ -7736,6 +8276,7 @@ End
 
 #SKILL
 Name         centaurian~
+AdminOnly    0
 Type         Tongue
 Info         0
 Flags        0
@@ -7745,6 +8286,7 @@ End
 
 #SKILL
 Name         common~
+AdminOnly    0
 Type         Tongue
 Info         0
 Flags        0
@@ -7755,6 +8297,7 @@ End
 
 #SKILL
 Name         demonic~
+AdminOnly    0
 Type         Tongue
 Info         0
 Flags        0
@@ -7764,6 +8307,7 @@ End
 
 #SKILL
 Name         draconic~
+AdminOnly    0
 Type         Tongue
 Info         0
 Flags        0
@@ -7773,6 +8317,7 @@ End
 
 #SKILL
 Name         dwarven~
+AdminOnly    0
 Type         Tongue
 Info         0
 Flags        0
@@ -7782,6 +8327,7 @@ End
 
 #SKILL
 Name         elven~
+AdminOnly    0
 Type         Tongue
 Info         0
 Flags        0
@@ -7791,6 +8337,7 @@ End
 
 #SKILL
 Name         gnomish~
+AdminOnly    0
 Type         Tongue
 Info         0
 Flags        0
@@ -7800,6 +8347,7 @@ End
 
 #SKILL
 Name         goblic~
+AdminOnly    0
 Type         Tongue
 Info         0
 Flags        0
@@ -7809,6 +8357,7 @@ End
 
 #SKILL
 Name         hobbit~
+AdminOnly    0
 Type         Tongue
 Info         0
 Flags        0
@@ -7818,6 +8367,7 @@ End
 
 #SKILL
 Name         infernal~
+AdminOnly    0
 Type         Tongue
 Info         0
 Flags        0
@@ -7827,6 +8377,7 @@ End
 
 #SKILL
 Name         ogrian~
+AdminOnly    0
 Type         Tongue
 Info         0
 Flags        0
@@ -7836,6 +8387,7 @@ End
 
 #SKILL
 Name         orcish~
+AdminOnly    0
 Type         Tongue
 Info         0
 Flags        0
@@ -7845,6 +8397,7 @@ End
 
 #SKILL
 Name         pixish~
+AdminOnly    0
 Type         Tongue
 Info         0
 Flags        0
@@ -7854,6 +8407,7 @@ End
 
 #SKILL
 Name         silent~
+AdminOnly    0
 Type         Tongue
 Info         0
 Flags        0
@@ -7863,6 +8417,7 @@ End
 
 #SKILL
 Name         trollese~
+AdminOnly    0
 Type         Tongue
 Info         0
 Flags        0
@@ -7872,6 +8427,7 @@ End
 
 #SKILL
 Name         uncommon~
+AdminOnly    0
 Type         Tongue
 Info         0
 Flags        0
@@ -7881,6 +8437,7 @@ End
 
 #SKILL
 Name         druidic hymn~
+AdminOnly    0
 Type         Song
 Info         0
 Flags        0
@@ -7896,6 +8453,7 @@ End
 
 #SKILL
 Name         evac crescendo~
+AdminOnly    0
 Type         Song
 Info         0
 Flags        0
@@ -7909,6 +8467,7 @@ End
 
 #SKILL
 Name         harmonic melody~
+AdminOnly    0
 Type         Song
 Info         0
 Flags        8192
@@ -7921,6 +8480,7 @@ End
 
 #SKILL
 Name         ottos dance~
+AdminOnly    0
 Type         Song
 Info         0
 Flags        0
@@ -7936,6 +8496,7 @@ End
 
 #SKILL
 Name         rousing tune~
+AdminOnly    0
 Type         Song
 Info         0
 Flags        0
@@ -7949,6 +8510,7 @@ End
 
 #SKILL
 Name         shrieking note~
+AdminOnly    0
 Type         Song
 Info         0
 Flags        0
@@ -7962,6 +8524,7 @@ End
 
 #SKILL
 Name         sound waves~
+AdminOnly    0
 Type         Song
 Info         0
 Flags        0
@@ -7976,6 +8539,7 @@ End
 
 #SKILL
 Name         stirring ballad~
+AdminOnly    0
 Type         Song
 Info         0
 Flags        0
@@ -7989,6 +8553,7 @@ End
 
 #SKILL
 Name         thunderous hymn~
+AdminOnly    0
 Type         Song
 Info         0
 Flags        0
@@ -8001,6 +8566,7 @@ End
 
 #SKILL
 Name         unholy melody~
+AdminOnly    0
 Type         Song
 Info         840
 Flags        0

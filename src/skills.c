@@ -9,6 +9,7 @@
  * - Player skills module                                                  *
  ***************************************************************************/
 
+#include <ctype.h>
 #include <limits.h>
 #include <string.h>
 #include "h/mud.h"

@@ -5296,4 +5296,14 @@ CShow       0
 Log         0
 End
 
+#COMMAND
+Name        adminskill~
+Code        do_adminskill
+Position    100
+Level       0
+CShow       0
+Log         1
+Flags       128
+End
+
 #END
