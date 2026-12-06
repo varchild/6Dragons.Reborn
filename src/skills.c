@@ -172,6 +172,21 @@ bool is_legal_kill(CHAR_DATA *ch, CHAR_DATA *vch)
   return TRUE;
 }
 
+/* Administrative access only; callers still enforce normal use requirements. */
+bool has_skill_admin_access(const CHAR_DATA *ch, int sn)
+{
+  if(!ch || sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
+    return FALSE;
+
+  if(!skill_table[sn]->admin_only)
+    return TRUE;
+
+  if(ch->desc && ch->desc->original)
+    ch = ch->desc->original;
+
+  return IS_NPC(ch) || ch->level > 100;
+}
+
 extern char            *target_name;  /* from magic.c */
 
 /*
@@ -224,6 +239,12 @@ bool check_skill(CHAR_DATA *ch, char *command, char *argument)
       top = sn - 1;
     else
       first = sn + 1;
+  }
+
+  if(!has_skill_admin_access(ch, sn))
+  {
+    send_to_char("&BYou can't do that.\r\n", ch);
+    return TRUE;  /* A selected but denied skill must not fall through. */
   }
 
   if(xIS_SET(ch->act, PLR_LIFE))
@@ -3832,7 +3853,8 @@ void do_bite(CHAR_DATA *ch, char *argument)
   }
 
   /* Bite eligibility comes from ability grants. */
-  if(!IS_NPC(ch) && !can_use_ability(ch, gsn_bite)) {
+  /* Direct use is gated by check_skill; combat also calls this handler. */
+  if(!IS_NPC(ch) && !meets_ability_use_requirements(ch, gsn_bite)) {
     error(ch);
     return;
   }
@@ -4019,7 +4041,8 @@ void do_claw(CHAR_DATA *ch, char *argument)
     return;
   }
 
-  if(!IS_NPC(ch) && !can_use_ability(ch, gsn_claw))
+  /* Direct use is gated by check_skill; combat also calls this handler. */
+  if(!IS_NPC(ch) && !meets_ability_use_requirements(ch, gsn_claw))
   {
     send_to_char("That isn't quite one of your natural skills.\r\n", ch);
     return;
@@ -6446,6 +6469,12 @@ void do_scribe(CHAR_DATA *ch, char *argument)
     return;
   }
 
+  if(!has_skill_admin_access(ch, sn))
+  {
+    send_to_char("&BYou can't do that.\r\n", ch);
+    return;
+  }
+
   if(skill_table[sn]->spell_fun == spell_null)
   {
     send_to_char("That's not a spell!\r\n", ch);
@@ -6556,6 +6585,12 @@ void do_brew(CHAR_DATA *ch, char *argument)
   if((sn = find_spell(ch, argument, TRUE)) < 0)
   {
     send_to_char("You have not learned that spell.\r\n", ch);
+    return;
+  }
+
+  if(!has_skill_admin_access(ch, sn))
+  {
+    send_to_char("&BYou can't do that.\r\n", ch);
     return;
   }
 
@@ -7707,7 +7742,7 @@ void do_sharpen(CHAR_DATA *ch, char *argument)
 void do_fly_natural(CHAR_DATA *ch, char *argument)
 {
   /* Shared ability eligibility check for all flight entry points. */
-  if(!IS_NPC(ch) && !can_use_ability(ch, gsn_wings))
+  if(!can_use_ability(ch, gsn_wings))
   {
     error(ch);
     return;
@@ -7789,6 +7824,11 @@ void do_fly(CHAR_DATA *ch, char *argument)
    * Other races with Wings proficiency use normal flight, not fly home. */
   if(!str_cmp(argument, "home"))
   {
+    if(!has_skill_admin_access(ch, gsn_fly_home))
+    {
+      send_to_char("&BYou can't do that.\r\n", ch);
+      return;
+    }
     do_fly_home(ch, (char *)"");
     return;
   }

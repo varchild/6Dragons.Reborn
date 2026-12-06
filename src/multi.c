@@ -128,23 +128,16 @@ bool CAN_LEARN(CHAR_DATA *ch, int sn, bool canlearnnow)
 }
 
 /*
- * Helper: can_use_ability - determines if a character can currently use an inherent ability.
+ * Normal ability eligibility, shared by direct use and engine-triggered abilities.
  * Considers: permanent race grants, permanent class grants, legitimate animal forms,
  *            explicit temporary morph grants, and explicit morph no_skills restrictions.
  * Does NOT: initialize learned proficiency, permanently grant abilities,
  *           consume practice sessions, modify player save data,
  *           or change ordinary skill or spell acquisition.
  */
-bool can_use_ability(CHAR_DATA *ch, int sn)
+bool meets_ability_use_requirements(CHAR_DATA *ch, int sn)
 {
-  /* Step A — Validate references */
-  if(!ch)
-    return FALSE;
-
-  if(sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
-    return FALSE;
-
-  if(!skill_table[sn] || !skill_table[sn]->name)
+  if(!ch || sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
     return FALSE;
 
   /* Handle NPCs safely - they don't have player data */
@@ -184,6 +177,11 @@ bool can_use_ability(CHAR_DATA *ch, int sn)
   /* If a character is in animal form (RACE_ANIMAL with animal class), CAN_LEARN handles it */
 
   return FALSE;
+}
+
+bool can_use_ability(CHAR_DATA *ch, int sn)
+{
+  return has_skill_admin_access(ch, sn) && meets_ability_use_requirements(ch, sn);
 }
 
 /*
@@ -233,11 +231,7 @@ int get_effective_proficiency(CHAR_DATA *ch, int sn)
  */
 int get_smell_search_proficiency(CHAR_DATA *ch, int sn)
 {
-  /* Validate references */
-  if(!ch || sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
-    return 0;
-
-  if(!skill_table[sn])
+  if(!has_skill_admin_access(ch, sn))
     return 0;
 
   /* Handle NPCs */

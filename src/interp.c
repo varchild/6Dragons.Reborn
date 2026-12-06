@@ -152,6 +152,28 @@ bool check_pos(CHAR_DATA *ch, short position)
 
 extern char             lastplayercmd[MIL * 2];
 
+/* Bind fixed-skill handlers to their actual GSN, not the typed command name
+ * or a reverse lookup of skill_fun (which can be shared by definitions). */
+static bool registered_skill_access(const CHAR_DATA *ch, const CMDTYPE *cmd)
+{
+  static const struct
+  {
+    DO_FUN                 *handler;
+    const short            *sn;
+  } bindings[] = {
+    { do_backstab, &gsn_backstab },
+    { do_boost, &gsn_boost },
+    { do_cook, &gsn_cook },
+    { do_talons, &gsn_talons }
+  };
+
+  for(unsigned int i = 0; i < sizeof(bindings) / sizeof(bindings[0]); ++i)
+    if(cmd->do_fun == bindings[i].handler)
+      return has_skill_admin_access(ch, *bindings[i].sn);
+
+  return TRUE;
+}
+
 /*
  * The main entry point for executing commands.
  * Can be recursively called from 'at', 'order', 'force'.
@@ -421,6 +443,12 @@ void interpret(CHAR_DATA *ch, char *argument)
       }
       error(ch);
     }
+    return;
+  }
+
+  if(!registered_skill_access(ch, cmd))
+  {
+    send_to_char("&BYou can't do that.\r\n", ch);
     return;
   }
 

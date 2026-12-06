@@ -1396,6 +1396,17 @@ void                   *locate_targets(CHAR_DATA *ch, char *arg, int sn, CHAR_DA
 char                   *target_name;
 char                   *ranged_target_name = NULL;
 
+/* A controlled body's pending administrative cast must not become an
+ * autonomous NPC cast if the controlling player leaves before completion. */
+static bool has_pending_cast_access(const CHAR_DATA *ch, int sn, int timer_substate)
+{
+  if(!has_skill_admin_access(ch, sn))
+    return FALSE;
+
+  return !skill_table[sn]->admin_only || timer_substate != SUB_TIMER_CAST_CONTROLLED
+    || (ch->desc && ch->desc->original);
+}
+
 /*
  * Cast a spell.  Multi-caster and component support by Thoric
  */
@@ -1417,6 +1428,20 @@ void do_cast(CHAR_DATA *ch, char *argument)
   struct timeval          time_used;
 
   retcode = rNONE;
+
+  if(ch->substate == 1 || ch->substate == SUB_TIMER_CAST_CONTROLLED || ch->substate == SUB_TIMER_DO_ABORT)
+  {
+    TIMER *timer = get_timerptr(ch, TIMER_DO_FUN);
+    if(!has_pending_cast_access(ch, ch->tempnum, timer ? timer->value : ch->substate))
+    {
+      if(ch->alloc_ptr)
+        DISPOSE(ch->alloc_ptr);
+      ch->tempnum = -1;
+      ch->substate = SUB_NONE;
+      send_to_char("You stop chanting...\r\n", ch);
+      return;
+    }
+  }
 
   if(check_casting_distance(ch) == TRUE)
     return;
@@ -1522,6 +1547,12 @@ void do_cast(CHAR_DATA *ch, char *argument)
           send_to_char("We didn't finish that one yet...\r\n", ch);
           return;
         }
+      }
+
+      if(!has_skill_admin_access(ch, sn))
+      {
+        send_to_char("&BYou can't do that.\r\n", ch);
+        return;
       }
 
       /*
@@ -1716,7 +1747,8 @@ void do_cast(CHAR_DATA *ch, char *argument)
       /*
        * multi-participant spells   -Thoric 
        */
-      add_timer(ch, TIMER_DO_FUN, UMIN(skill->beats / 10, 3), do_cast, 1);
+      add_timer(ch, TIMER_DO_FUN, UMIN(skill->beats / 10, 3), do_cast,
+                ch->desc && ch->desc->original ? SUB_TIMER_CAST_CONTROLLED : 1);
       act(AT_MAGIC, "You begin to chant...", ch, NULL, NULL, TO_CHAR);
       act(AT_MAGIC, "$n begins to chant...", ch, NULL, NULL, TO_ROOM);
       snprintf(staticbuf, MIL, "%s %s", arg2, target_name);
@@ -1754,6 +1786,7 @@ void do_cast(CHAR_DATA *ch, char *argument)
        * should add chance of backfire here 
        */
       return;
+    case SUB_TIMER_CAST_CONTROLLED:
     case 1:
       sn = ch->tempnum;
       if((skill = get_skilltype(sn)) == NULL)
@@ -1789,12 +1822,14 @@ void do_cast(CHAR_DATA *ch, char *argument)
         TIMER                  *t = NULL;
 
         for(tmp = ch->in_room->first_person; tmp; tmp = tmp->next_in_room)
-          if(tmp != ch && (t = get_timerptr(tmp, TIMER_DO_FUN)) != NULL && t->count >= 1 && t->do_fun == do_cast && tmp->tempnum == sn && tmp->alloc_ptr && !str_cmp(tmp->alloc_ptr, staticbuf))
+          if(tmp != ch && (t = get_timerptr(tmp, TIMER_DO_FUN)) != NULL && t->count >= 1 && t->do_fun == do_cast && tmp->tempnum == sn && tmp->alloc_ptr && !str_cmp(tmp->alloc_ptr, staticbuf)
+             && has_pending_cast_access(tmp, sn, t->value))
             ++cnt;
         if(cnt >= skill->participants)
         {
           for(tmp = ch->in_room->first_person; tmp; tmp = tmp->next_in_room)
-            if(tmp != ch && (t = get_timerptr(tmp, TIMER_DO_FUN)) != NULL && t->count >= 1 && t->do_fun == do_cast && tmp->tempnum == sn && tmp->alloc_ptr && !str_cmp(tmp->alloc_ptr, staticbuf))
+            if(tmp != ch && (t = get_timerptr(tmp, TIMER_DO_FUN)) != NULL && t->count >= 1 && t->do_fun == do_cast && tmp->tempnum == sn && tmp->alloc_ptr && !str_cmp(tmp->alloc_ptr, staticbuf)
+               && has_pending_cast_access(tmp, sn, t->value))
             {
               extract_timer(tmp, t);
               act(AT_MAGIC, "Channeling your energy into $n, you help cast the spell!", ch, NULL, tmp, TO_VICT);

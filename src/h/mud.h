@@ -733,7 +733,7 @@ typedef enum
   /*
    * timer types ONLY below this point 
    */
-  SUB_TIMER_DO_ABORT = 128, SUB_TIMER_CANT_ABORT
+  SUB_TIMER_DO_ABORT = 128, SUB_TIMER_CANT_ABORT, SUB_TIMER_CAST_CONTROLLED
 } char_substates;
 
 /* Descriptor (channel) structure. */
@@ -5807,6 +5807,7 @@ void set_title          args((CHAR_DATA *ch, char *title));
 int GetMaxBlood         args((CHAR_DATA *ch));
 
 /* skills.c */
+bool has_skill_admin_access args((const CHAR_DATA *ch, int sn));
 bool can_use_skill      args((CHAR_DATA *ch, int percent, int gsn));
 bool check_skill        args((CHAR_DATA *ch, char *command, char *argument));
 void learn_from_success args((CHAR_DATA *ch, int sn));
@@ -5828,6 +5829,7 @@ int get_maxadept        args((CHAR_DATA *ch, int sn, bool availabletochar));
 int get_maxskill        args((CHAR_DATA *ch, int sn, bool availabletochar));
 bool CAN_LEARN          args((CHAR_DATA *ch, int sn, bool canlearnnow));
 bool can_use_ability    args((CHAR_DATA *ch, int sn));
+bool meets_ability_use_requirements args((CHAR_DATA *ch, int sn));
 int  get_effective_proficiency args((CHAR_DATA *ch, int sn));
 int  get_smell_search_proficiency args((CHAR_DATA *ch, int sn));
 void grant_abilities args((CHAR_DATA *ch, bool silent));
