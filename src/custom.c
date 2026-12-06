@@ -3105,6 +3105,7 @@ bool animal_change(CHAR_DATA *ch, bool toanimal, form_change_reason reason)
     if(!IS_NPC(ch))
       update_aris(ch);
 
+    grant_abilities(ch, FALSE);
     save_char_obj(ch);
 
     if(ch->pcdata->choice == 7)
@@ -3253,6 +3254,7 @@ bool animal_change(CHAR_DATA *ch, bool toanimal, form_change_reason reason)
 
     if(!IS_NPC(ch))
       update_aris(ch);
+    grant_abilities(ch, FALSE);
     save_char_obj(ch);
   }
   ch->changing_form = false;

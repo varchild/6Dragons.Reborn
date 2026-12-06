@@ -72,7 +72,14 @@ void do_companion(CHAR_DATA *ch, char *argument)
 
     remove_all_equipment(ch);
     for(sn = 1; sn < top_sn; sn++)
-      ch->pcdata->learned[sn] = ch->pcdata->colearned[sn];
+    {
+      /* The form guard above limits restoration to the original form.
+       * Keep earned ability gains without applying the current effective cap. */
+      if(IS_VALID_SN(sn) && skill_table[sn]->type == SKILL_ABILITY)
+        ch->pcdata->learned[sn] = UMAX(ch->pcdata->learned[sn], ch->pcdata->colearned[sn]);
+      else
+        ch->pcdata->learned[sn] = ch->pcdata->colearned[sn];
+    }
 
     /* Clear Companion backup after successful restoration to prevent re-restoration. */
     for(sn = 1; sn < top_sn; sn++)
