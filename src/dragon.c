@@ -2806,10 +2806,24 @@ void do_fly_home(CHAR_DATA *ch, char *argument)
     return;
   }
 
-  /* Fly home eligibility: only legitimate permanent grant races/classes.
-   * Pixies and other Wings users cannot fly home merely because they can fly.
-   * Eligible: Dragon, Celestial, Demon, Vampire, Bat class, Owl class */
-  if(!(ch->race == RACE_DRAGON || ch->race == RACE_CELESTIAL || ch->race == RACE_DEMON || ch->race == RACE_VAMPIRE || ch->Class == CLASS_BAT || ch->Class == CLASS_OWL))
+  /* Fly Home is a separate learned skill, not a racial Wings privilege. */
+  if(!has_skill_admin_access(ch, gsn_fly_home) || ch->pcdata->learned[gsn_fly_home] <= 0)
+  {
+    error(ch);
+    return;
+  }
+
+  const SKILLTYPE *skill = skill_table[gsn_fly_home];
+  const auto class_grants = [skill](int cl, int level) {
+    return cl >= 0 && cl < MAX_CLASS && class_table[cl]
+      && skill->skill_level[cl] < LEVEL_IMMORTAL && skill->skill_level[cl] <= level;
+  };
+  const bool multiclass = ch->race != RACE_ANIMAL && IS_SECONDCLASS(ch);
+  const bool race_grants = ch->race >= 0 && ch->race < MAX_RACE && race_table[ch->race]
+    && skill->race_level[ch->race] < LEVEL_IMMORTAL && skill->race_level[ch->race] <= ch->level;
+  if(!race_grants && !class_grants(ch->Class, multiclass ? ch->firstlevel : ch->level)
+     && !(multiclass && class_grants(ch->secondclass, ch->secondlevel))
+     && !(ch->race != RACE_ANIMAL && class_grants(ch->thirdclass, ch->thirdlevel)))
   {
     error(ch);
     return;

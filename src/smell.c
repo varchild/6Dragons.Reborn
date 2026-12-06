@@ -53,7 +53,8 @@ void do_smell(CHAR_DATA *ch, char *argument)
   bool                    firststep = true;
 
   /* Smell eligibility comes from ability grants. */
-  if(!IS_NPC(ch) && !can_use_ability(ch, gsn_smell)) {
+  const int proficiency = get_smell_search_proficiency(ch, gsn_smell);
+  if(proficiency <= 0) {
     error(ch);
     return;
   }
@@ -78,8 +79,7 @@ void do_smell(CHAR_DATA *ch, char *argument)
   }
 
   maxdist = 100 + ch->level * 30;
-  if(!IS_NPC(ch))
-    maxdist = (maxdist * get_smell_search_proficiency(ch, gsn_smell)) / 100;
+  maxdist = (maxdist * proficiency) / 100;
 
   /*
    * Ok I want it to give a nice quick overview to how to get there 

@@ -2807,6 +2807,11 @@ void                    new_dam_message(CHAR_DATA *ch, CHAR_DATA *victim, int da
 
 ch_ret damage(CHAR_DATA *ch, CHAR_DATA *victim, int dam, int dt)
 {
+  return damage_with_proficiency(ch, victim, dam, dt, -1);
+}
+
+ch_ret damage_with_proficiency(CHAR_DATA *ch, CHAR_DATA *victim, int dam, int dt, int sn)
+{
   OBJ_DATA               *damobj;
   OBJ_DATA               *pObj;
   CHAR_DATA              *gch;
@@ -3726,6 +3731,10 @@ ch_ret damage(CHAR_DATA *ch, CHAR_DATA *victim, int dam, int dt)
   /*
    * Hurt the victim, Inform the victim of his new state.
    */
+  /* Award only after combat accepts the attack, before hit/death processing
+   * can invalidate either character. Zero damage alone is not a rejection. */
+  if(sn > 0 && ch != victim && !char_died(ch) && ch->position != POS_DEAD)
+    learn_from_success(ch, sn);
   victim->hit -= dam;
 
   short                   arrow = number_range(1, 4);

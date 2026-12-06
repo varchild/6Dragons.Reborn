@@ -2033,7 +2033,7 @@ void learn_from_success(CHAR_DATA *ch, int sn)
         gain = (int)number_range(200, 350);
     }
 
-    // Lets stop losing exp from the mess above. -Taon 
+    // Lets stop losing exp from the mess above. -Taon
     if(gain < 1)
       gain = 1;
     gain_exp(ch, gain);
@@ -3982,7 +3982,7 @@ void do_bite(CHAR_DATA *ch, char *argument)
 
   /* Bite eligibility comes from ability grants. */
   /* Direct use is gated by check_skill; combat also calls this handler. */
-  if(!IS_NPC(ch) && !meets_ability_use_requirements(ch, gsn_bite)) {
+  if(!meets_ability_use_requirements(ch, gsn_bite)) {
     error(ch);
     return;
   }
@@ -4016,34 +4016,25 @@ void do_bite(CHAR_DATA *ch, char *argument)
     if(IS_NPC(ch) || (ch->pcdata->learned[gsn_crushing_jaw] > 0 && ch->race == RACE_ANIMAL))
     {
 
-      short                   plaus;
-
-      plaus = number_range(1, 4);
-
-      if(plaus == 1)
-      {
-        learn_from_success(ch, gsn_crushing_jaw);
-      }
-      else
-      {
-        learn_from_success(ch, gsn_bite);
-      }
       if(xIS_SET(ch->act, ACT_PET))
       {
-        global_retcode = damage(ch, victim, extrahigh, gsn_crushing_jaw);
-        WAIT_STATE(ch, 12);
+        global_retcode = damage_with_proficiency(ch, victim, extrahigh, gsn_crushing_jaw, gsn_bite);
+        if(global_retcode != rCHAR_DIED && !char_died(ch))
+          WAIT_STATE(ch, 12);
         return;
       }
       if(!xIS_SET(ch->act, ACT_PET) && !IS_NPC(ch))
       {
-        global_retcode = damage(ch, victim, medium, gsn_crushing_jaw);
-        WAIT_STATE(ch, 12);
+        global_retcode = damage_with_proficiency(ch, victim, medium, gsn_crushing_jaw, gsn_bite);
+        if(global_retcode != rCHAR_DIED && !char_died(ch))
+          WAIT_STATE(ch, 12);
         return;
       }
       if(!xIS_SET(ch->act, ACT_PET) && IS_NPC(ch))
       {
-        global_retcode = damage(ch, victim, low, gsn_crushing_jaw);
-        WAIT_STATE(ch, 12);
+        global_retcode = damage_with_proficiency(ch, victim, low, gsn_crushing_jaw, gsn_bite);
+        if(global_retcode != rCHAR_DIED && !char_died(ch))
+          WAIT_STATE(ch, 12);
         return;
       }
     }
@@ -4093,9 +4084,7 @@ void do_bite(CHAR_DATA *ch, char *argument)
         act(AT_PLAIN, "$n's massive jaws wrap around $N's chest!", ch, NULL, victim, TO_NOTVICT);
       }
 
-      if(!IS_NPC(ch))
-        learn_from_success(ch, gsn_bite);
-      global_retcode = damage(ch, victim, nominal, gsn_bite);
+      global_retcode = damage_with_proficiency(ch, victim, nominal, gsn_bite, gsn_bite);
       return;
     }
 
@@ -4142,9 +4131,7 @@ void do_bite(CHAR_DATA *ch, char *argument)
       act(AT_PLAIN, "$n steps in close to $N and bites $S right arm!", ch, NULL, victim, TO_NOTVICT);
     }
 
-    if(!IS_NPC(ch))
-      learn_from_success(ch, gsn_bite);
-    global_retcode = damage(ch, victim, nominal, gsn_bite);
+    global_retcode = damage_with_proficiency(ch, victim, nominal, gsn_bite, gsn_bite);
     return;
   }
 
@@ -4170,7 +4157,7 @@ void do_claw(CHAR_DATA *ch, char *argument)
   }
 
   /* Direct use is gated by check_skill; combat also calls this handler. */
-  if(!IS_NPC(ch) && !meets_ability_use_requirements(ch, gsn_claw))
+  if(!meets_ability_use_requirements(ch, gsn_claw))
   {
     send_to_char("That isn't quite one of your natural skills.\r\n", ch);
     return;
@@ -4199,11 +4186,10 @@ void do_claw(CHAR_DATA *ch, char *argument)
   WAIT_STATE(ch, skill_table[gsn_claw]->beats);
   if(can_use_skill(ch, number_percent(), gsn_claw))
   {
-    learn_from_success(ch, gsn_claw);
     if(xIS_SET(ch->act, ACT_PET))
-      global_retcode = damage(ch, victim, extrahigh, gsn_claw);
+      global_retcode = damage_with_proficiency(ch, victim, extrahigh, gsn_claw, gsn_claw);
     else
-      global_retcode = damage(ch, victim, nominal, gsn_claw);
+      global_retcode = damage_with_proficiency(ch, victim, nominal, gsn_claw, gsn_claw);
   }
   else
   {
@@ -7565,27 +7551,19 @@ bool can_use_skill(CHAR_DATA *ch, int percent, int gsn)
   if(!ch || gsn < 0 || gsn >= top_sn || !IS_VALID_SN(gsn) || !skill_table[gsn])
     return FALSE;
 
-  /* Evaluate original NPC probability condition */
-  if(IS_NPC(ch) && percent < 85)
-    check = TRUE;
-
-  /* Evaluate player character proficiency */
-  if(!IS_NPC(ch))
+  if(skill_table[gsn]->type == SKILL_ABILITY)
   {
-    if(IS_VALID_SN(gsn) && skill_table[gsn]->type == SKILL_ABILITY)
-    {
-      /* Inherent abilities use effective proficiency for probability comparison */
-      int effective = get_effective_proficiency(ch, gsn);
-      if(effective > 0 && percent <= effective)
-        check = TRUE;
-    }
-    else
-    {
-      /* Ordinary skills and spells retain existing comparisons */
-      if(percent < LEARNED(ch, gsn))
-        check = TRUE;
-    }
+    bool exclusive;
+    const int proficiency = natural_ability_proficiency(ch, gsn, &exclusive);
+    return proficiency > 0 && (exclusive ? percent < proficiency : percent <= proficiency);
   }
+
+  if(IS_NPC(ch))
+    check = percent < 85;
+  else if(ch->pcdata)
+    check = percent < LEARNED(ch, gsn);
+  else
+    return FALSE;
 
   /* Evaluate original legitimate morph fallback independently */
   if(!check && ch->morph && ch->morph->morph && ch->morph->morph->skills
@@ -16598,8 +16576,8 @@ bool IS_AFFECTED(CHAR_DATA *ch, int arg)
   return FALSE;
 }
 
-/* Volk - new stuff for bards. Woodwinds, strings, brass, drums. Vocals are easy 
-   because no instruments are involved, but at higher levels need to be HOLDING 
+/* Volk - new stuff for bards. Woodwinds, strings, brass, drums. Vocals are easy
+   because no instruments are involved, but at higher levels need to be HOLDING
    the instrument, have it tuned up and ready to go. v0 is the instrument type,
    v1 its 'tune', v2 its condition (ie 0-10, 0 needs bits replaced etc), v3 and
    v4 are extras, possibly dam+ or elemental damage for each song */
@@ -16697,7 +16675,7 @@ bool HAS_INSTRUMENT(CHAR_DATA *ch, int type)
 {
 /* Types are 1 - woodwind, 2 - strings, 3 - brass, 4 - drums. YES I could put these in a 
    struct and call them from obj->v0 but.. cbf. :P 
-   Again, messages in function - just if !HAS_INSTRUMENT(ch, whatever)->return. 
+   Again, messages in function - just if !HAS_INSTRUMENT(ch, whatever)->return.
    ALSO use 0 as the type if instrument type DOESN'T MATTER (ie tune)
 */
 

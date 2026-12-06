@@ -16,36 +16,26 @@
 
 extern bool             doubleexp;
 
+static bool valid_proficiency_class(int cl)
+{
+  return cl >= 0 && cl < MAX_CLASS && class_table[cl];
+}
+
+static bool valid_proficiency_race(int race)
+{
+  return race >= 0 && race < MAX_RACE && race_table[race];
+}
+
+
 // BS function I have to write, because of teacher code
 bool IS_UNDERTWENTY(CHAR_DATA *ch, int sn)
 {
-  if(sn < 0 || sn >= top_sn || !IS_VALID_SN(sn))
-  {
-    bug("%s: invalid sn [%d]", __FUNCTION__, sn);
+  if(!ch || sn >= top_sn || !IS_VALID_SN(sn))
     return FALSE;
-  }
 
-  if(IS_THIRDCLASS(ch))
-  {
-    if(skill_table[sn]->skill_level[ch->thirdclass] < 21 || skill_table[sn]->skill_level[ch->secondclass] < 21 || skill_table[sn]->skill_level[ch->Class] < 21)
-      return TRUE;
-  }
-  else if(IS_SECONDCLASS(ch))
-  {
-    if(skill_table[sn]->skill_level[ch->secondclass] < 21 || skill_table[sn]->skill_level[ch->Class] < 21)
-      return TRUE;
-  }
-  else if(IS_SINGLECLASS(ch))
-  {
-    if(skill_table[sn]->skill_level[ch->Class] < 21)
-      return TRUE;
-  }
-  else
-  {
-    return FALSE;
-  }
-
-  return FALSE;
+  return (valid_proficiency_class(ch->Class) && skill_table[sn]->skill_level[ch->Class] < 21)
+      || (valid_proficiency_class(ch->secondclass) && skill_table[sn]->skill_level[ch->secondclass] < 21)
+      || (valid_proficiency_class(ch->thirdclass) && skill_table[sn]->skill_level[ch->thirdclass] < 21);
 }
 
 /*
@@ -58,7 +48,7 @@ bool CAN_LEARN(CHAR_DATA *ch, int sn, bool canlearnnow)
 
 bool meets_skill_learning_requirements(CHAR_DATA *ch, int sn, bool canlearnnow)
 {
-  if(sn < 0 || sn >= top_sn || !IS_VALID_SN(sn))
+  if(!ch || (!IS_NPC(ch) && !ch->pcdata) || sn >= top_sn || !IS_VALID_SN(sn))
   {
     bug("%s: invalid sn [%d]", __FUNCTION__, sn);
     return FALSE;
@@ -94,7 +84,7 @@ bool meets_skill_learning_requirements(CHAR_DATA *ch, int sn, bool canlearnnow)
 
   }
 
-  if(IS_THIRDCLASS(ch) && ch->race != RACE_ANIMAL)
+  if(valid_proficiency_class(ch->thirdclass) && ch->race != RACE_ANIMAL)
   {
     if(ch->thirdlevel >= skill_table[sn]->skill_level[ch->thirdclass])
       return TRUE;
@@ -103,7 +93,7 @@ bool meets_skill_learning_requirements(CHAR_DATA *ch, int sn, bool canlearnnow)
       return TRUE;
   }
 
-  if(IS_SECONDCLASS(ch) && ch->race != RACE_ANIMAL)
+  if(valid_proficiency_class(ch->secondclass) && ch->race != RACE_ANIMAL)
   {
     if(ch->secondlevel >= skill_table[sn]->skill_level[ch->secondclass])
       return TRUE;
@@ -111,16 +101,16 @@ bool meets_skill_learning_requirements(CHAR_DATA *ch, int sn, bool canlearnnow)
     if(!canlearnnow && skill_table[sn]->skill_level[ch->secondclass] < 101 && skill_table[sn]->skill_level[ch->secondclass] > 0)
       return TRUE;
 
-    if(ch->firstlevel >= skill_table[sn]->skill_level[ch->Class])
+    if(valid_proficiency_class(ch->Class) && ch->firstlevel >= skill_table[sn]->skill_level[ch->Class])
       return TRUE;
   }
-  else if(ch->level >= skill_table[sn]->skill_level[ch->Class])
+  else if(valid_proficiency_class(ch->Class) && ch->level >= skill_table[sn]->skill_level[ch->Class])
     return TRUE;
 
-  if(!canlearnnow && skill_table[sn]->skill_level[ch->Class] < 101 && skill_table[sn]->skill_level[ch->Class] > 0)
+  if(!canlearnnow && valid_proficiency_class(ch->Class) && skill_table[sn]->skill_level[ch->Class] < 101 && skill_table[sn]->skill_level[ch->Class] > 0)
     return TRUE;
 
-  if(ch->race >= 0 && ch->race < MAX_RACE && skill_table[sn]->race_level[ch->race] < LEVEL_IMMORTAL)
+  if(valid_proficiency_race(ch->race) && skill_table[sn]->race_level[ch->race] < LEVEL_IMMORTAL)
   {
     if(ch->level >= skill_table[sn]->race_level[ch->race])
       return TRUE;
@@ -132,56 +122,42 @@ bool meets_skill_learning_requirements(CHAR_DATA *ch, int sn, bool canlearnnow)
   return FALSE;
 }
 
-/*
- * Normal ability eligibility, shared by direct use and engine-triggered abilities.
- * Considers: permanent race grants, permanent class grants, legitimate animal forms,
- *            explicit temporary morph grants, and explicit morph no_skills restrictions.
- * Does NOT: initialize learned proficiency, permanently grant abilities,
- *           consume practice sessions, modify player save data,
- *           or change ordinary skill or spell acquisition.
- */
+/* One decision for eligibility, probability and effective search range. */
+int natural_ability_proficiency(CHAR_DATA *ch, int sn, bool *exclusive_threshold)
+{
+  if(exclusive_threshold)
+    *exclusive_threshold = FALSE;
+  if(!ch || sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn) || skill_table[sn]->type != SKILL_ABILITY)
+    return 0;
+
+  MORPH_DATA *morph = ch->morph ? ch->morph->morph : NULL;
+  if(morph && VLD_STR(morph->no_skills) && is_name(skill_table[sn]->name, morph->no_skills))
+    return 0;
+
+  if(IS_NPC(ch))
+  {
+    if(exclusive_threshold)
+      *exclusive_threshold = TRUE;
+    return 85;
+  }
+  if(!ch->pcdata)
+    return 0;
+
+  if(ch->pcdata->learned[sn] > 0 && meets_skill_learning_requirements(ch, sn, TRUE))
+    return UMAX(0, UMIN(ch->pcdata->learned[sn], get_maxadept(ch, sn, TRUE)));
+
+  if(morph && VLD_STR(morph->skills) && is_name(skill_table[sn]->name, morph->skills))
+  {
+    if(exclusive_threshold)
+      *exclusive_threshold = TRUE;
+    return 85;
+  }
+  return 0;
+}
+
 bool meets_ability_use_requirements(CHAR_DATA *ch, int sn)
 {
-  if(!ch || sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
-    return FALSE;
-
-  /* Handle NPCs safely - they don't have player data */
-  if(IS_NPC(ch))
-    return TRUE;  /* NPCs were previously exempt from player eligibility checks */
-
-  /* Ensure player data exists */
-  if(!ch->pcdata)
-    return FALSE;
-
-  /* Step B — Explicit morph restrictions (take precedence) */
-  if(ch->morph && ch->morph->morph && ch->morph->morph->no_skills
-     && ch->morph->morph->no_skills[0] != '\0')
-  {
-    if(is_name(skill_table[sn]->name, ch->morph->morph->no_skills))
-      return FALSE;
-  }
-
-  /* Step C — Permanent eligibility (current level requirements) */
-  if(meets_skill_learning_requirements(ch, sn, TRUE) && ch->pcdata->learned[sn] > 0)
-    return TRUE;
-
-  /* Step D — Temporary morph eligibility */
-  if(ch->morph && ch->morph->morph && ch->morph->morph->skills
-     && ch->morph->morph->skills[0] != '\0')
-  {
-    /* Check if this skill is in the morph's skills list */
-    if(is_name(skill_table[sn]->name, ch->morph->morph->skills))
-    {
-      /* Temporary morph grants don't require positive permanently learned proficiency */
-      return TRUE;
-    }
-  }
-
-  /* Step E — Animal forms (inspect actual implementation) */
-  /* Animal forms are implemented via race/class changes, which are covered by CAN_LEARN above */
-  /* If a character is in animal form (RACE_ANIMAL with animal class), CAN_LEARN handles it */
-
-  return FALSE;
+  return natural_ability_proficiency(ch, sn, NULL) > 0;
 }
 
 bool can_use_ability(CHAR_DATA *ch, int sn)
@@ -189,107 +165,39 @@ bool can_use_ability(CHAR_DATA *ch, int sn)
   return has_skill_admin_access(ch, sn) && meets_ability_use_requirements(ch, sn);
 }
 
-/*
- * Helper: get_effective_proficiency - calculates the effective proficiency for an ability
- * considering the current permanent maximum. Stored proficiency is preserved.
- */
 int get_effective_proficiency(CHAR_DATA *ch, int sn)
 {
-  /* Validate references */
-  if(!ch || sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
-    return 0;
-
-  if(!skill_table[sn])
-    return 0;
-
-  /* Handle NPCs */
-  if(IS_NPC(ch))
+  bool exclusive;
+  const int proficiency = natural_ability_proficiency(ch, sn, &exclusive);
+  if(proficiency > 0 && IS_NPC(ch))
     return 80;
-
-  /* Ensure player data exists */
-  if(!ch->pcdata)
-    return 0;
-
-  /* For eligible permanent abilities: effective = min(stored, current_max) */
-  if(meets_skill_learning_requirements(ch, sn, TRUE))
-  {
-    int stored = LEARNED(ch, sn);
-    int max_permanent = get_maxadept(ch, sn, TRUE);
-
-    if(max_permanent <= 0)
-      return 0;
-
-    int effective = UMIN(stored, max_permanent);
-    return (effective < 0) ? 0 : effective;
-  }
-
-  /* For temporary morph grants, preserve existing morph-specific probability */
-  /* Return 0 to indicate no permanent proficiency, morph fallback will handle it */
-  return 0;
+  return exclusive ? 0 : proficiency;
 }
 
-/*
- * Helper: get_smell_search_proficiency - calculates the proficiency for Smell search distance.
- * For permanent abilities: uses effective permanent proficiency (min of stored and current max).
- * For temporary morph grants: uses the morph success probability threshold (85).
- * This ensures temporary morph-only Smell users get a usable search budget.
- */
 int get_smell_search_proficiency(CHAR_DATA *ch, int sn)
 {
   if(!has_skill_admin_access(ch, sn))
     return 0;
-
-  /* Handle NPCs */
-  if(IS_NPC(ch))
-    return 80;
-
-  /* Ensure player data exists */
-  if(!ch->pcdata)
-    return 0;
-
-  /* Check explicit morph prohibitions first (take precedence) */
-  if(ch->morph && ch->morph->morph && ch->morph->morph->no_skills
-     && ch->morph->morph->no_skills[0] != '\0')
-  {
-    if(is_name(skill_table[sn]->name, ch->morph->morph->no_skills))
-      return 0;
-  }
-
-  /* Calculate effective permanent proficiency using existing helper */
-  int effective_perm = get_effective_proficiency(ch, sn);
-  if(effective_perm > 0)
-    return effective_perm;
-
-  /* Evaluate legitimate temporary morph grants */
-  if(ch->morph && ch->morph->morph && ch->morph->morph->skills
-     && ch->morph->morph->skills[0] != '\0')
-  {
-    if(is_name(skill_table[sn]->name, ch->morph->morph->skills))
-    {
-      /* Return morph success probability threshold for search budget */
-      return 85;
-    }
-  }
-
-  return 0;
+  const int proficiency = natural_ability_proficiency(ch, sn, NULL);
+  return proficiency > 0 && IS_NPC(ch) ? 100 : proficiency;
 }
 
 int get_maxadept(CHAR_DATA *ch, int sn, bool availabletochar)
 {
   int                     class1 = 0, class2 = 0, class3 = 0, racial = 0, result = 0;
 
+  if(!ch || sn >= top_sn || !IS_VALID_SN(sn))
+    return 0;
+
   if(IS_NPC(ch))
     return 80;
+
+  if(!ch->pcdata)
+    return 0;
 
   if(IS_IMMORTAL(ch))
     return 100;
 
-  if(sn < 0)
-  {
-    // this bug has to do with the w_index in fight.c
-    // bug( "player %s %s: 'sn is less than 0.", ch->name, __FUNCTION__ );
-    return 100;
-  }
   if(ch->pcdata->tradeclass == 20 && (sn == gsn_mine || sn == gsn_forge))
   {
     return 95;
@@ -314,7 +222,7 @@ int get_maxadept(CHAR_DATA *ch, int sn, bool availabletochar)
   {
     return 95;
   }
-  if(IS_THIRDCLASS(ch) && ch->race != RACE_ANIMAL)
+  if(valid_proficiency_class(ch->thirdclass) && ch->race != RACE_ANIMAL)
   {
     if(skill_table[sn]->skill_level[ch->thirdclass] < 101)
     {
@@ -325,7 +233,7 @@ int get_maxadept(CHAR_DATA *ch, int sn, bool availabletochar)
     }
   }
 
-  if(IS_SECONDCLASS(ch) && ch->race != RACE_ANIMAL)
+  if(valid_proficiency_class(ch->secondclass) && ch->race != RACE_ANIMAL)
   {
     if(skill_table[sn]->skill_level[ch->secondclass] < 101)
     {
@@ -336,12 +244,12 @@ int get_maxadept(CHAR_DATA *ch, int sn, bool availabletochar)
     }
   }
 
-  if(skill_table[sn]->skill_level[ch->Class] < 101)
+  if(valid_proficiency_class(ch->Class) && skill_table[sn]->skill_level[ch->Class] < 101)
     class1 = skill_table[sn]->skill_adept[ch->Class];
 
-  if(availabletochar)
+  if(availabletochar && valid_proficiency_class(ch->Class))
   {
-    if(IS_SECONDCLASS(ch))
+    if(valid_proficiency_class(ch->secondclass))
     {
       if(skill_table[sn]->skill_level[ch->Class] > ch->firstlevel)
         class1 = 0;
@@ -357,7 +265,7 @@ int get_maxadept(CHAR_DATA *ch, int sn, bool availabletochar)
   class2 = URANGE(0, class2, sysdata.class2maxadept);
   class1 = URANGE(0, class1, sysdata.class1maxadept);
 
-  if(ch->race >= 0 && ch->race < MAX_RACE && skill_table[sn]->race_level[ch->race] < LEVEL_IMMORTAL)
+  if(valid_proficiency_race(ch->race) && skill_table[sn]->race_level[ch->race] < LEVEL_IMMORTAL)
   {
     if(!availabletochar || skill_table[sn]->race_level[ch->race] <= ch->level)
       racial = URANGE(0, skill_table[sn]->race_adept[ch->race], 100);
@@ -386,9 +294,15 @@ int get_maxadept(CHAR_DATA *ch, int sn, bool availabletochar)
 
 int get_maxskill(CHAR_DATA *ch, int sn, bool availabletochar)
 {
-  int                     sklvl1 = skill_table[sn]->skill_level[ch->Class];
-  int                     sklvl2 = skill_table[sn]->skill_level[ch->secondclass];
-  int                     sklvl3 = skill_table[sn]->skill_level[ch->thirdclass];
+  if(!ch || sn >= top_sn || !IS_VALID_SN(sn))
+    return 0;
+
+  const bool primary = valid_proficiency_class(ch->Class);
+  const bool secondary = valid_proficiency_class(ch->secondclass);
+  const bool tertiary = valid_proficiency_class(ch->thirdclass);
+  int                     sklvl1 = primary ? skill_table[sn]->skill_level[ch->Class] : 0;
+  int                     sklvl2 = secondary ? skill_table[sn]->skill_level[ch->secondclass] : 0;
+  int                     sklvl3 = tertiary ? skill_table[sn]->skill_level[ch->thirdclass] : 0;
   int                     result = 0;
   bool                    one = FALSE, two = FALSE, three = FALSE;
 
@@ -402,26 +316,26 @@ int get_maxskill(CHAR_DATA *ch, int sn, bool availabletochar)
 /* Means players have access to said sn */
   if(availabletochar)
   {
-    if(sklvl3 <= ch->thirdlevel)
+    if(tertiary && sklvl3 <= ch->thirdlevel)
       three = TRUE;
-    if(sklvl2 <= ch->secondlevel)
+    if(secondary && sklvl2 <= ch->secondlevel)
       two = TRUE;
-    if(IS_SECONDCLASS(ch))
+    if(secondary)
     {
-      if(sklvl1 <= ch->firstlevel)
+      if(primary && sklvl1 <= ch->firstlevel)
         one = TRUE;
     }
     else
     {
-      if(sklvl1 <= ch->Class)
+      if(primary && sklvl1 <= ch->Class)
         one = TRUE;
     }
   }
   else
   {
-    three = TRUE;
-    two = TRUE;
-    one = TRUE;
+    three = tertiary;
+    two = secondary;
+    one = primary;
   }
 
   if(three)
@@ -442,11 +356,14 @@ int get_maxskill(CHAR_DATA *ch, int sn, bool availabletochar)
       result = UMAX(sklvl3, sklvl1);
   }
   else if(two)
-    result = UMAX(sklvl2, sklvl1);
-  else
+    result = primary ? UMAX(sklvl2, sklvl1) : sklvl2;
+  else if(primary)
     result = sklvl1;
 
-  if(ch->race >= 0 && ch->race < MAX_RACE && skill_table[sn]->race_level[ch->race] < LEVEL_IMMORTAL)
+  if(three && !two && !one && !primary)
+    result = sklvl3;
+
+  if(valid_proficiency_race(ch->race) && skill_table[sn]->race_level[ch->race] < LEVEL_IMMORTAL)
   {
     int racelvl = skill_table[sn]->race_level[ch->race];
 
@@ -519,10 +436,10 @@ void grant_abilities(CHAR_DATA *ch, bool silent)
 {
   int                     sn;
 
-  if(!ch || IS_NPC(ch) || !ch->pcdata || ch->race < 0 || ch->race >= MAX_RACE)
+  if(!ch || IS_NPC(ch) || !ch->pcdata || !valid_proficiency_race(ch->race))
     return;
 
-  for(sn = 0; sn < top_sn; sn++)
+  for(sn = 1; sn < top_sn && sn < MAX_SKILL; sn++)
   {
     if(!skill_table[sn] || !skill_table[sn]->name)
       continue;
