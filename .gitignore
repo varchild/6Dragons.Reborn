@@ -23,3 +23,7 @@
 /AGENTS.md
 /INVESTIGATION_REPORT.md
 
+
+# Preserve object directory but exclude generated contents
+/src/o/*
+!/src/o/.gitkeep
