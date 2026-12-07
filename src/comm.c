@@ -685,6 +685,20 @@ int main(int argc, char **argv)
   bool                    fCopyOver = FALSE;
 
   // Local maintenance only: no database boot, listeners, or legacy login fallback.
+  if(argc == 3 && !strcmp(argv[1], "--inspect-account-deletion"))
+  {
+    const AccountResult result = inspect_login_deletion(argv[2], stdout);
+    if(result != ACCOUNT_OK)
+      fprintf(stderr, "%s\n", login_account_result_message(result));
+    return result == ACCOUNT_OK ? EXIT_SUCCESS : EXIT_FAILURE;
+  }
+  if(argc == 3 && !strcmp(argv[1], "--inspect-account-creation"))
+  {
+    const AccountResult result = inspect_login_creation(argv[2], PLAYER_DIR, stdout);
+    if(result != ACCOUNT_OK)
+      fprintf(stderr, "%s\n", login_account_result_message(result));
+    return result == ACCOUNT_OK ? EXIT_SUCCESS : EXIT_FAILURE;
+  }
   if(argc == 2 && !strcmp(argv[1], "--initialize-accounts"))
   {
     AccountResult result = prepare_login_account_storage();

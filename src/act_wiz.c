@@ -5652,125 +5652,132 @@ void close_area(AREA_DATA *pArea)
   DISPOSE(pArea);
 }
 
+AccountResult destroy_validated_offline_account_character(const CHAR_DATA *actor, const char *character, unsigned char (*cleanup)(char *));
+
+static bool deletion_gameplay_clear(const char *character, const CHAR_DATA *allowed_body)
+{
+  char name[13], path[MIL];
+  struct stat st;
+  if(!canonical_login_character(character, name) || !login_character_creation_clear(name))
+    return FALSE;
+  for(CHAR_DATA *body = first_char; body; body = body->next)
+    if(body != allowed_body && !IS_NPC(body) && ((body->name && !str_cmp(body->name, name))
+        || (body->pcdata && body->pcdata->filename && !str_cmp(body->pcdata->filename, name))))
+      return FALSE;
+  for(DESCRIPTOR_DATA *d = first_descriptor; d; d = d->next)
+  {
+    CHAR_DATA *bodies[] = {d->character, d->original};
+    for(CHAR_DATA *body : bodies)
+      if(body && !(body == allowed_body && d == allowed_body->desc && d->character == body && !d->original)
+          && ((body->name && !str_cmp(body->name, name))
+          || (body->pcdata && body->pcdata->filename && !str_cmp(body->pcdata->filename, name))))
+        return FALSE;
+  }
+  // Builder/staff archival is not part of this transaction. Refuse these
+  // targets before publication rather than overwrite an existing backup.
+  snprintf(path, sizeof(path), "%s%s", STAFF_DIR, name);
+  if(lstat(path, &st) != -1 || errno != ENOENT)
+    return FALSE;
+  snprintf(path, sizeof(path), "%s%s.are", BUILD_DIR, name);
+  if(lstat(path, &st) != -1 || errno != ENOENT)
+    return FALSE;
+  snprintf(path, sizeof(path), "%s.are", name);
+  for(AREA_DATA *area = first_build; area; area = area->next)
+    if(area->filename && !str_cmp(area->filename, path))
+      return FALSE;
+  return TRUE;
+}
+
+bool character_deletion_eligible(const char *character)
+{
+  return deletion_gameplay_clear(character, NULL);
+}
+
+bool remove_deleted_character_auth(char *name);
+
+static unsigned char cleanup_deleted_character(char *name)
+{
+  // Reload any session still displaying the old membership. Keep its page
+  // mapping intact: selection checks the latest membership before load.
+  for(DESCRIPTOR_DATA *d = first_descriptor; d; d = d->next)
+    if(login_account_has_member(d->login_account_session, name))
+      refresh_login_account_session(d->login_account_session);
+  if(!remove_deleted_character_auth(name))
+    return FALSE;
+  remove_from_rosters(name);
+  remove_from_rollcalls(name);
+  return TRUE;
+}
+
+AccountResult delete_offline_account_member(LOGIN_ACCOUNT_SESSION *session, const char *name)
+{
+  if(!character_deletion_eligible(name))
+  {
+    cancel_character_deletion(session);
+    return ACCOUNT_INVALID;
+  }
+  return delete_account_character(session, name, cleanup_deleted_character);
+}
+
+static bool may_destroy_character(CHAR_DATA *actor)
+{
+  CMDTYPE *command = find_command("destroy");
+  return actor && !IS_NPC(actor) && actor->desc && actor->desc->connected == CON_PLAYING
+      && actor->desc->character == actor && !actor->desc->original && !actor->switched
+      && !IS_PUPPET(actor) && !actor->redirect && !IS_AFFECTED(actor, AFF_POSSESS)
+      && has_admin_invoker(actor) && !invocation_is_forwarded() && command && get_trust(actor) >= command->level;
+}
+
+unsigned char authorized_offline_destruction(const CHAR_DATA *actor, const char *name)
+{
+  return may_destroy_character(const_cast<CHAR_DATA *>(actor)) && str_cmp(actor->name, name)
+      && character_deletion_eligible(name);
+}
+
 void do_destroy(CHAR_DATA *ch, char *argument)
 {
-  CHAR_DATA              *victim;
-  char                    buf[MAX_STRING_LENGTH];
-  char                    buf2[MAX_STRING_LENGTH];
-  char                    buf3[MAX_STRING_LENGTH];
-  char                    buf4[MAX_STRING_LENGTH];
-  char                    arg[MAX_INPUT_LENGTH];
-  char                   *name;
-  struct stat             fst;
-
-   /******************************************************************/
-
-  set_char_color(AT_RED, ch);
-
-  one_argument(argument, arg);
-  if(arg[0] == '\0')
+  if(!may_destroy_character(ch))
+    return;
+  char name[13];
+  if(!canonical_login_character(argument, name) || !str_cmp(name, ch->name))
   {
-    send_to_char("Destroy what player file?\r\n", ch);
+    send_to_char("Destroy requires one exact character name other than your own.\r\n", ch);
     return;
   }
-
-  /*
-   * Set the file points.
-   */
-  name = capitalize(arg);
-  snprintf(buf, MAX_STRING_LENGTH, "%s%c/%s", PLAYER_DIR, tolower(arg[0]), name);
-
-  /*
-   * This check makes sure the name is valid and that the file is there, else there
-   * is no need to go on. -Orion
-   */
-  if(!check_parse_name(name, TRUE) || lstat(buf, &fst) == -1)
+  if(!character_deletion_eligible(name))
   {
-    ch_printf(ch, "No player exists by the name %s.\r\n", name);
-    return;
-  }
-
-  for(victim = first_char; victim; victim = victim->next)
-    if(!IS_NPC(victim) && !str_cmp(victim->name, arg))
-      break;
-
-  // Do not load an offline body through the gameplay loader just to check
-  // ownership. It can mutate the world before the file is proven safe.
-  if(!victim || !victim->pcdata || victim->pcdata->login_ownership.state != LOGIN_UNASSOCIATED)
-  {
-    send_to_char("Destroy requires a loaded character with confirmed unassociated ownership.\r\n", ch);
-    return;
-  }
-  if(!victim->pcdata->filename || str_cmp(victim->pcdata->filename, name))
-  {
-    send_to_char("Destroy refused: the loaded filename does not match the requested character.\r\n", ch);
-    return;
-  }
-
-  quitting_char = victim;
-  save_char_obj(victim);
-  saving_char = NULL;
-  extract_char(victim, TRUE);
-  for(int x = 0; x < MAX_WEAR; x++)
-    for(int y = 0; y < MAX_LAYERS; y++)
-      save_equipment[x][y] = NULL;
-
-  if(!remove(buf))
-  {
-    AREA_DATA              *pArea;
-
-    remove_from_rosters(name);
-    remove_from_rollcalls(name);
-
-    set_char_color(AT_RED, ch);
-    ch_printf(ch, "Player %s destroyed.\r\n", name);
-    snprintf(buf, MAX_STRING_LENGTH, "%s%s", STAFF_DIR, name);
-    if(!remove(buf))
-      send_to_char("Player's staff data destroyed.\r\n", ch);
-    else if(errno != ENOENT)
-    {
-      ch_printf(ch, "Unknown error #%d - %s (staff data). Report to http://6dragons.tk\r\n", errno, strerror(errno));
-      snprintf(buf2, MAX_STRING_LENGTH, "%s destroying %s", ch->name, buf);
-      perror(buf2);
-    }
-
-    snprintf(buf2, MAX_STRING_LENGTH, "%s.are", name);
-    for(pArea = first_build; pArea; pArea = pArea->next)
-    {
-      if(pArea->filename && !str_cmp(pArea->filename, buf2))
+    CHAR_DATA *online = NULL;
+    for(CHAR_DATA *body = first_char; body; body = body->next)
+      if(!IS_NPC(body) && body->name && !str_cmp(body->name, name))
       {
-        snprintf(buf, MAX_STRING_LENGTH, "%s%s", BUILD_DIR, buf2);
-        if(IS_SET(pArea->status, AREA_LOADED))
-          fold_area(pArea, buf, FALSE);
-        close_area(pArea);
-        snprintf(buf2, MAX_STRING_LENGTH, "%s.bak", buf);
-        set_char_color(AT_RED, ch); /* Log message changes colors */
-        remove(buf2);
-        if(!rename(buf, buf2))
-          send_to_char("Player's area data destroyed.  Area saved as backup.\r\n", ch);
-        else if(errno != ENOENT)
-        {
-          ch_printf(ch, "Unknown error #%d - %s (area data). Report to someone.\r\n", errno, strerror(errno));
-          snprintf(buf2, MAX_STRING_LENGTH, "%s destroying %s", ch->name, buf);
-          perror(buf2);
-        }
+        online = body;
         break;
       }
+    if(!online || !online->pcdata || !online->pcdata->filename || str_cmp(online->pcdata->filename, name)
+       || !online->desc || online->desc->connected != CON_PLAYING || online->desc->character != online
+       || online->desc->original || online->switched || online->redirect || online->fighting
+       || IS_PUPPET(online) || IS_AFFECTED(online, AFF_POSSESS) || online->Class == CLASS_DRAGONLORD
+       || online->position != POS_STANDING || !deletion_gameplay_clear(name, online)
+       || inspect_offline_character(name) != CHARACTER_ASSOCIATED
+       || !login_account_character_access(online->desc->login_account_session, name, online->pcdata->login_ownership))
+    {
+      send_to_char("Destroy refused: have the character quit normally first; pending operations or staff/building records also block destruction.\r\n", ch);
+      return;
+    }
+    // Checked save and ordinary quit own all descriptor and extraction work.
+    // Do not dereference the target again, regardless of quit's outcome.
+    quit_character_to_account(online);
+    if(!character_deletion_eligible(name))
+    {
+      send_to_char("Destroy refused: the target did not safely leave gameplay.\r\n", ch);
+      return;
     }
   }
-  else if(errno == ENOENT)
-  {
-    set_char_color(AT_PLAIN, ch);
-    send_to_char("Player does not exist.\r\n", ch);
-  }
+  const AccountResult result = destroy_validated_offline_account_character(ch, name, cleanup_deleted_character);
+  if(result == ACCOUNT_OK)
+    ch_printf(ch, "%s was destroyed.\r\n", name);
   else
-  {
-    set_char_color(AT_WHITE, ch);
-    ch_printf(ch, "Unknown error #%d - %s. Report to http://6dragons.tk\r\n", errno, strerror(errno));
-    snprintf(buf, MAX_STRING_LENGTH, "%s destroying %s", ch->name, arg);
-    perror(buf);
-  }
-
+    ch_printf(ch, "%s\r\n", login_account_result_message(result));
 }
 
 extern ROOM_INDEX_DATA *room_index_hash[MAX_KEY_HASH];  /* db.c */

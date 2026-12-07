@@ -22,6 +22,7 @@ struct AccountPrompt
   char name[LOGIN_ACCOUNT_NAME_MAX + 1];
   char current[129];
   char proposed[129];
+  char deletion_name[13];
   char visible[account_page_size][13];
   unsigned visible_count;
   bool has_next;
@@ -56,7 +57,8 @@ bool account_password_state(int state)
 {
   return state == CON_LOGIN_ACCOUNT_PASSWORD || state == CON_REGISTER_ACCOUNT_PASSWORD
       || state == CON_REGISTER_ACCOUNT_CONFIRM || state == CON_ACCOUNT_CURRENT_PASSWORD
-      || state == CON_ACCOUNT_NEW_PASSWORD || state == CON_ACCOUNT_CONFIRM_PASSWORD;
+      || state == CON_ACCOUNT_NEW_PASSWORD || state == CON_ACCOUNT_CONFIRM_PASSWORD
+      || state == CON_ACCOUNT_DELETE_PASSWORD;
 }
 
 static void password_prompt(DESCRIPTOR_DATA *d, int state, const char *prompt)
@@ -103,6 +105,7 @@ static void print_member(void *context, const char *name)
 
 void show_account_menu(DESCRIPTOR_DATA *d)
 {
+  cancel_character_deletion(d->login_account_session);
   clear_account_prompt(d);
   write_to_buffer(d, (const char *)echo_on_str, 0);
   if(refresh_login_account_session(d->login_account_session) != ACCOUNT_OK)
@@ -130,7 +133,7 @@ void show_account_menu(DESCRIPTOR_DATA *d)
     write_to_buffer(d, "N. Next character page\r\n", 0);
   if(d->account_menu_page)
     write_to_buffer(d, "B. Previous character page\r\n", 0);
-  write_to_buffer(d, "\r\nC. Create a new character\r\nP. Change account password\r\nQ. Disconnect\r\n\r\nSelection: ", 0);
+  write_to_buffer(d, "\r\nC. Create a new character\r\nD. Delete a character\r\nP. Change account password\r\nQ. Disconnect\r\n\r\nSelection: ", 0);
 }
 
 static void select_character(DESCRIPTOR_DATA *d, const char *input)
@@ -147,7 +150,9 @@ static void select_character(DESCRIPTOR_DATA *d, const char *input)
   else if(!canonical_login_character(input, name))
     name[0] = '\0';
 
-  if(!name[0] || !login_account_has_member(d->login_account_session, name)
+  if(!name[0] || !login_character_creation_clear(name)
+     || refresh_login_account_session(d->login_account_session) != ACCOUNT_OK
+     || !login_account_has_member(d->login_account_session, name)
      || check_playing(d, name, FALSE))
   {
     write_to_buffer(d, "That character is not available for selection.\r\n", 0);
@@ -249,7 +254,7 @@ bool handle_account_input(DESCRIPTOR_DATA *d, const char *input)
 {
   const int state = d->connected;
   if(state != CON_ACCOUNT_MENU && state != CON_LOGIN_ACCOUNT_NAME && state != CON_REGISTER_ACCOUNT_NAME
-     && !account_password_state(state))
+     && state != CON_ACCOUNT_DELETE_NAME && state != CON_ACCOUNT_DELETE_CONFIRM && !account_password_state(state))
     return FALSE;
 
   if(state == CON_LOGIN_ACCOUNT_NAME)
@@ -309,6 +314,12 @@ bool handle_account_input(DESCRIPTOR_DATA *d, const char *input)
         write_to_buffer(d, "New character name (or CANCEL): ", 0);
       }
     }
+    else if(!str_cmp(input, "d"))
+    {
+      cancel_character_deletion(d->login_account_session);
+      d->connected = CON_ACCOUNT_DELETE_NAME;
+      write_to_buffer(d, "Which character would you like to delete? Enter the exact name, or press ENTER to cancel.\r\nCharacter: ", 0);
+    }
     else if(!str_cmp(input, "p"))
     {
       clear_account_prompt(d);
@@ -324,6 +335,62 @@ bool handle_account_input(DESCRIPTOR_DATA *d, const char *input)
     close_socket(d, FALSE);
     return TRUE;
   }
+  if(state == CON_ACCOUNT_DELETE_NAME || state == CON_ACCOUNT_DELETE_PASSWORD || state == CON_ACCOUNT_DELETE_CONFIRM)
+  {
+    AccountPrompt &deletion = *d->account_prompt;
+    if(!*input || !strcmp(input, " "))
+    {
+      show_account_menu(d);
+      return TRUE;
+    }
+    if(state == CON_ACCOUNT_DELETE_NAME)
+    {
+      if(!canonical_login_character(input, deletion.deletion_name)
+         || refresh_login_account_session(d->login_account_session) != ACCOUNT_OK
+         || !login_account_has_member(d->login_account_session, deletion.deletion_name)
+         || !character_deletion_eligible(deletion.deletion_name)
+         || inspect_offline_character(deletion.deletion_name) != CHARACTER_ASSOCIATED)
+      {
+        write_to_buffer(d, "That character is not eligible. It must be owned, completely offline, and have no pending operation or staff/building data.\r\n", 0);
+        show_account_menu(d);
+      }
+      else
+        password_prompt(d, CON_ACCOUNT_DELETE_PASSWORD, "Enter your current account password: ");
+    }
+    else if(state == CON_ACCOUNT_DELETE_PASSWORD)
+    {
+      const AccountResult result = authorize_character_deletion(d->login_account_session, deletion.deletion_name, input);
+      write_to_buffer(d, (const char *)echo_on_str, 0);
+      if(result != ACCOUNT_OK)
+      {
+        write_to_buffer(d, "Deletion authorization failed.\r\n", 0);
+        if(retry_account_input(d))
+          show_account_menu(d);
+        return TRUE;
+      }
+      d->connected = CON_ACCOUNT_DELETE_CONFIRM;
+      char warning[180];
+      snprintf(warning, sizeof(warning), "\r\nWARNING: This will permanently delete %s.\r\nTo confirm, type DELETE %s.\r\nPress ENTER to cancel.\r\nConfirmation: ",
+               deletion.deletion_name, deletion.deletion_name);
+      write_to_buffer(d, warning, 0);
+    }
+    else
+    {
+      char expected[24];
+      snprintf(expected, sizeof(expected), "DELETE %s", deletion.deletion_name);
+      if(strcmp(input, expected))
+        write_to_buffer(d, "Deletion cancelled; confirmation did not match.\r\n", 0);
+      else
+      {
+        const AccountResult result = delete_offline_account_member(d->login_account_session, deletion.deletion_name);
+        write_to_buffer(d, result == ACCOUNT_OK ? "Character deleted." : login_account_result_message(result), 0);
+        write_to_buffer(d, "\r\n", 0);
+      }
+      show_account_menu(d);
+    }
+    return TRUE;
+  }
+
   const bool changing = state == CON_ACCOUNT_CURRENT_PASSWORD || state == CON_ACCOUNT_NEW_PASSWORD
                      || state == CON_ACCOUNT_CONFIRM_PASSWORD;
   if(!*input || !strcmp(input, " ") || (state == CON_REGISTER_ACCOUNT_NAME && !str_cmp(input, "cancel")))

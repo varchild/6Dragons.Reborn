@@ -79,10 +79,27 @@ not proof of provenance. Review the trusted backups and operation history
 before clearing any intent, with the server stopped. If provenance is unclear,
 leave it reserved and use another name rather than guessing.
 
+With the server stopped, run `./6dragons --inspect-account-creation CharacterName`
+from the installation root as the filesystem owner. This read-only command
+reports whether the intent and its account membership exist and whether the
+player path is absent or contains a regular file. It checks the intent against
+the account and the current instance without printing keys or hashes. It streams the player save without constructing a character, inventory, or pet.
+It checks record framing, saved name, and ownership consistency, but does not
+validate gameplay field values. Unknown record types or fields are refused
+rather than guessed. A consistent save does not prove that this operation
+created it. A missing account, invalid record, or I/O
+error is not permission to clear the intent. No files are modified by inspection.
+
 Account character deletion and renaming are unavailable. Staff can still
 approve names normally or use non-destructive `deny` for a loaded character;
 legacy authorization options that delete a file or require an unsafe rename
 are disabled. Copyover is unavailable: use a normal saving shutdown and restart.
+
+If `system/auth.dat` is genuinely absent at startup, the server publishes an
+empty `#END` authorization list without overwriting an existing file. If an
+existing file is unreadable or malformed, startup fails; inspect or restore
+that file rather than replacing it with a blank list. This file is separate
+from login accounts.
 
 ## Optional archive before reusing old test names
 
@@ -122,3 +139,44 @@ material. Reserved names remain reserved. The player alphabet directories and
 Git placeholders are not moved. The generated staff list is rebuilt at boot.
 Do not move `accounts/`, its instance key, or shared world definitions as part
 of this procedure.
+
+### Character deletion
+
+Quit normally to the account menu, select `D. Delete a character`, and enter
+its full name. Enter the current account password, then type `DELETE Name`
+exactly as prompted. Enter a blank line at any prompt to cancel. The character
+must be completely offline; reconnect and quit normally if it is link-dead.
+Deleting the last character leaves the account and its password intact.
+
+Authorized staff can use `destroy Name`. For a supported connected character,
+this attempts the ordinary checked-save and quit-to-menu path first. If the
+character cannot quit safely, destruction is refused; have them quit normally.
+Staff/builder records and personal builder areas currently block destruction
+rather than risk losing builder work or overwriting an existing backup.
+
+**Interrupted deletion:** Stop the server and preserve filesystem backups
+before reviewing the transaction. Run from `src/`:
+
+```fish
+./6dragons --inspect-account-deletion CharacterName
+```
+
+This only reports the reservation, membership and primary/quarantine paths.
+The reservation is `accounts/.delete.Name`; quarantine is the private
+`.deleted/Name` directory entry in the corresponding player-letter directory.
+If the primary still exists and there is no quarantine or membership change,
+publication may not have started. If the quarantine exists and membership is
+present, staging may have finished without publishing membership. If membership
+is absent, cleanup or disposal may still be incomplete; if both paths are
+absent, only intent removal may remain. An unexpected entry, or any uncertain
+sync or cleanup, requires owner review. Matching device/inode is a clue, not
+permission to remove or restore a file. Keep the reservation; do not manually
+clear it, edit membership, or remove either copy based only on this inspection.
+There is no modifying recovery command. Provide the diagnostic and server logs
+for review alongside a consistent stopped-server backup.
+
+The game is the only supported writer while running. Do not replace player,
+account or quarantine files concurrently from outside the server. The transaction
+uses checked filesystem identity and no-overwrite staging, not a lock against a
+privileged local process. The player tree must support hard links within the
+letter directory and directory synchronization.

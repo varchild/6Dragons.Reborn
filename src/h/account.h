@@ -15,7 +15,7 @@ enum AccountResult
 {
   ACCOUNT_OK, ACCOUNT_NOT_FOUND, ACCOUNT_INVALID, ACCOUNT_IO_ERROR, ACCOUNT_EXISTS,
   ACCOUNT_UNINITIALIZED, ACCOUNT_INSTANCE_MISSING, ACCOUNT_RANDOM_ERROR,
-  ACCOUNT_AUTH_REJECTED, ACCOUNT_BAD_PASSWORD, ACCOUNT_PASSWORD_MISMATCH, ACCOUNT_CRYPTO_ERROR
+  ACCOUNT_AUTH_REJECTED, ACCOUNT_BAD_PASSWORD, ACCOUNT_PASSWORD_MISMATCH, ACCOUNT_CRYPTO_ERROR, ACCOUNT_DELETE_PENDING
 };
 
 enum LoginOwnershipState
@@ -75,6 +75,18 @@ AccountResult begin_login_character_creation(LOGIN_ACCOUNT_SESSION *session, con
 AccountResult finish_login_character_creation(LOGIN_ACCOUNT_SESSION *session, const char *character, const LoginOwnership &ownership);
 AccountResult cancel_login_character_creation(const char *character, const LoginOwnership &ownership);
 unsigned char login_character_creation_clear(const char *character);
+// Local, read-only diagnostics: never load a player or disclose record secrets.
+AccountResult inspect_login_creation(const char *character, const char *player_dir, FILE *out);
+
+enum CharacterInspection
+{
+  CHARACTER_INVALID_ID, CHARACTER_ABSENT, CHARACTER_IO, CHARACTER_MALFORMED,
+  CHARACTER_UNASSOCIATED, CHARACTER_ASSOCIATED, CHARACTER_ACCOUNT_ABSENT,
+  CHARACTER_ACCOUNT_INVALID, CHARACTER_MEMBERSHIP_ABSENT, CHARACTER_LINK_MISMATCH,
+  CHARACTER_INSTANCE_INVALID, CHARACTER_CREATION_PENDING
+};
+// Snapshot only: future mutators must revalidate the same file under their transaction.
+CharacterInspection inspect_offline_character(const char *character);
 unsigned char calculate_account_link(uint32_t instance_key, uint32_t account_key, const char *character, uint32_t &link);
 unsigned char canonical_login_character(const char *name, char (&canonical)[13]);
 
@@ -83,5 +95,11 @@ unsigned char canonical_login_character(const char *name, char (&canonical)[13])
 void read_login_ownership_record(FILE *fp, LoginOwnership &ownership, unsigned char is_name, unsigned char whole_key);
 void finish_login_ownership(LoginOwnership &ownership, unsigned char complete_player_record);
 void write_login_ownership(FILE *fp, const LoginOwnership &ownership);
+
+// Password proof is single-use, specific to a character and this session.
+AccountResult authorize_character_deletion(LOGIN_ACCOUNT_SESSION *session, const char *name, const char *password);
+AccountResult inspect_login_deletion(const char *character, FILE *out);
+void cancel_character_deletion(LOGIN_ACCOUNT_SESSION *session);
+AccountResult delete_account_character(LOGIN_ACCOUNT_SESSION *session, const char *name, unsigned char (*cleanup)(char *));
 
 #endif

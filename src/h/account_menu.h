@@ -9,4 +9,7 @@ void show_account_menu(DESCRIPTOR_DATA *d);
 void clear_account_prompt(DESCRIPTOR_DATA *d);
 void discard_unentered_character(DESCRIPTOR_DATA *d);
 
+bool character_deletion_eligible(const char *name);
+AccountResult delete_offline_account_member(LOGIN_ACCOUNT_SESSION *session, const char *name);
+
 #endif

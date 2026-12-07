@@ -1,4 +1,5 @@
 #include "h/account.h"
+#include "h/files.h"
 
 #include <cerrno>
 #include <crypt.h>
@@ -25,6 +26,7 @@ struct LOGIN_ACCOUNT_DATA
 struct LOGIN_ACCOUNT_SESSION
 {
   std::unique_ptr<LOGIN_ACCOUNT_DATA> account;
+  char deletion_target[13];
 };
 
 namespace
@@ -611,6 +613,7 @@ const char *login_account_result_message(AccountResult result)
     case ACCOUNT_AUTH_REJECTED: return "Authentication rejected.";
     case ACCOUNT_BAD_PASSWORD: return "Use 8 to 128 printable ASCII characters.";
     case ACCOUNT_PASSWORD_MISMATCH: return "Passwords do not match.";
+    case ACCOUNT_DELETE_PENDING: return "Deletion is incomplete or uncertain. The name remains reserved; contact staff.";
     case ACCOUNT_CRYPTO_ERROR: return "The password backend failed.";
   }
   return "Account operation failed.";
@@ -950,13 +953,561 @@ unsigned char login_character_creation_clear(const char *character)
     return false;
   Fd root(open_directory(AT_FDCWD, LOGIN_ACCOUNT_DIR));
   struct stat st;
-  return root.fd >= 0 && fstatat(root.fd, file, &st, AT_SYMLINK_NOFOLLOW) != 0 && errno == ENOENT;
+  if(root.fd < 0 || fstatat(root.fd, file, &st, AT_SYMLINK_NOFOLLOW) == 0 || errno != ENOENT)
+    return false;
+  char name[13];
+  if(!canonical_login_character(character, name))
+    return false;
+  snprintf(file, sizeof(file), ".delete.%s", name);
+  return fstatat(root.fd, file, &st, AT_SYMLINK_NOFOLLOW) != 0 && errno == ENOENT;
+}
+
+namespace
+{
+// Record framing from the corresponding save writers. Unknown fields fail
+// closed rather than risking interpretation of text as ownership metadata.
+constexpr char player0[] =
+  " ACPenalty Act Adjust AffectDataL AffectL AffectedBy Age Alignment AppBlood ArenaLoss "
+  " ArenaWins Armor AttrMod AttrPerm Banish Bardsn Bardtimer BaseHp Blood Boatvnum Cansail "
+  " ChanInvite Choice ClanTimer Clanpoints Class CoCount CoLevel CoMaxBlood CoMaxHit "
+  " CoMaxMana CoMaxMove CoSkill CoTrust CoVersion Colors Condition Craftpoints DExpTimer "
+  " Damroll Deaf Direction Exp Failsafe Faith FirstExpR Firstexp Firstlevel Flags Frostbite "
+  " GetsDExp Height Hitroll Holdbreath HpManaMove Hull IllegalPK Immune Invite Killed LAIR "
+  " LDExpUpdate Languages LastNews Lastrated Level MB MDeaths MKills MapDescToggle "
+  " MapNameToggle MapSize MapToggle MapType MartialArts MaxColors Mentalstate Minsnoop "
+  " MobCount MobRange Money MonkBlood NNSkill NNSong NNSpell NNTongue NNWeapon NoAffectedBy "
+  " NoImmune NoResistant NoSusceptible NuisanceNew ObjCount ObjRange PDeaths PKills PTimer "
+  " Pagerlen Palace Petaffection Petexp Pethp Pethungry Petlevel Petthirsty Played "
+  " Portalstonelag Position PotionTimer Practice QuestAccum QuestCurr RECAST Race Resistant "
+  " Room RoomRange Rprate SavingThrows SecondExpR Secondclass Secondexp Secondlevel Sex Ship "
+  " Siege Site Speed Style Susceptible THYQuestN Textspeed ThirdExpR Thirdclass Thirdexp "
+  " Thirdlevel TmpResist Tradeclass Tradelevel Trust UsedTrade Version Watervnum Weight "
+  " Wimpy WizInvis extlevel timezone tmparmor tmpclass tmpcrawl tmpheight tmplevel tmprace "
+  " tmproom tmpsecond tmpthird tmptrust tmpweight ";
+constexpr char player1[] =
+  " Account Alt1 Alt10 Alt11 Alt12 Alt2 Alt3 Alt4 Alt5 Alt6 Alt7 Alt8 Alt9 AuthedBy Bamfin "
+  " Bamfout Bank Bestowments Bio Channels City Clan Coal1 Coal2 Coal3 Combo1 Combo2 Combo3 "
+  " Council Description Email FPrompt Fightingip FoundArea Helled Homepage Htown Ignored "
+  " Lastip Name PKilled Password Prompt Rand Rank Title Vamp_status ";
+constexpr char player2[] =
+  " Alias ";
+constexpr char object0[] =
+  " Affect AffectData Color Cost Count Craft1 Craft10 Craft11 Craft12 Craft13 Craft14 "
+  " Craft15 Craft16 Craft17 Craft18 Craft19 Craft2 Craft20 Craft3 Craft4 Craft5 Craft6 "
+  " Craft7 Craft8 Craft9 Currtype Extra Extra2 Extra3 Extra4 ExtraFlags Glory ItemType Level "
+  " Nest Room Rvnum Size Spell Timer Values Vnum WearFlags WearLoc Weight ";
+constexpr char object1[] =
+  " ActionDesc City Description Name Owner ShortDescr ";
+constexpr char object2[] =
+  " ExtraDescr ";
+constexpr char mobile0[] =
+  " Armor Color Damroll Flags Hitpoints Hitroll Influence Level Mana Move Position Room Vnum ";
+constexpr char mobile1[] =
+  " Clanname Description Long Name Short ";
+constexpr char mobile2[] = "";
+constexpr char morph0[] =
+  " Affect Affect2 Armor Blood Charisma Constitution Damroll Dexterity Dodge Hit Hitroll "
+  " Immune Intelligence Luck Mana Move NoAffect NoAffect2 NoImmune NoResistant NoSuscept "
+  " Parry Resistant Save1 Save2 Save3 Save4 Save5 Strength Suscept Timer Tumble Vnum Wisdom ";
+constexpr char morph1[] =
+  " Name ";
+constexpr char morph2[] = "";
+constexpr char variable0[] =
+  " Ctime Flags Int Mtime Rtime Timer Type Vnum Xbit ";
+constexpr char variable1[] =
+  " Str Tag ";
+constexpr char variable2[] = "";
+
+
+bool framed_field(const char *fields, const char *key)
+{
+  char needle[64];
+  if(strlen(key) > sizeof(needle) - 3)
+    return false;
+  snprintf(needle, sizeof(needle), " %s ", key);
+  return strstr(fields, needle) != nullptr;
+}
+
+CharacterInspection inspect_player_sections(FILE *fp, const char *canonical, LoginOwnership &ownership)
+{
+  struct Section { const char *tag, *end, *plain, *one, *two; };
+  constexpr Section schema[] = {
+    {"#PLAYER", "End", player0, player1, player2},
+    {"#OBJECT", "End", object0, object1, object2},
+    {"#MOBILE", "EndMobile", mobile0, mobile1, mobile2},
+    {"#MorphData", "End", morph0, morph1, morph2},
+    {"#VARIABLE", "End", variable0, variable1, variable2}
+  };
+  char line[16384];
+  int section = -1, strings = 0;
+  bool player = false, mobile = false, object_in_mobile = false, named = false, level_seen = false;
+  for(unsigned rows = 0; rows < 131072; ++rows)
+  {
+    const LineResult status = read_line(fp, line, sizeof(line));
+    if(status != LINE_OK)
+      return status == LINE_IO ? CHARACTER_IO : CHARACTER_MALFORMED;
+    const long offset = ftell(fp);
+    if(offset < 0)
+      return CHARACTER_IO;
+    if(offset > 16 * 1024 * 1024)
+      return CHARACTER_MALFORMED;
+    char *text = line + strspn(line, " \t");
+    if(!strings)
+    {
+      char *end = text + strlen(text);
+      while(end > text && (end[-1] == ' ' || end[-1] == '\t'))
+        *--end = '\0';
+      if(!*text)
+        continue;
+      if(section < 0 || (section == 2 && !strcmp(text, "#OBJECT")))
+      {
+        if(player && !mobile && !strcmp(text, "#END"))
+        {
+          int c;
+          do { c = getc(fp); } while(c == ' ' || c == '\t' || c == '\r' || c == '\n');
+          if(ferror(fp))
+            return CHARACTER_IO;
+          if(c != EOF || !named || !level_seen)
+            return CHARACTER_MALFORMED;
+          finish_login_ownership(ownership, 1);
+          return ownership.state == LOGIN_UNASSOCIATED ? CHARACTER_UNASSOCIATED :
+                 ownership.state == LOGIN_OWNERSHIP_COMPLETE ? CHARACTER_ASSOCIATED : CHARACTER_MALFORMED;
+        }
+        int next = 0;
+        while(next < 5 && strcmp(text, schema[next].tag))
+          ++next;
+        if(next == 5 || (!player && next != 0) || (player && next == 0))
+          return CHARACTER_MALFORMED;
+        object_in_mobile = section == 2 && next == 1;
+        section = next;
+        player = true;
+        if(next == 2)
+          mobile = true;
+        continue;
+      }
+      if(!strcmp(text, schema[section].end))
+      {
+        if(section == 2)
+          mobile = false;
+        section = object_in_mobile ? 2 : -1;
+        object_in_mobile = false;
+        continue;
+      }
+      char *value = text + strcspn(text, " \t");
+      if(!*value)
+        return CHARACTER_MALFORMED;
+      *value++ = '\0';
+      value += strspn(value, " \t");
+      if(section == 0 && !strcmp(text, "Name"))
+      {
+        char identity[13];
+        if(named || !tilde_record(value) || !canonical_login_character(value, identity) || strcmp(canonical, identity))
+          return CHARACTER_INVALID_ID;
+        named = true;
+        continue;
+      }
+      if(section == 0 && !strcmp(text, "Level"))
+      {
+        uint32_t level;
+        if(level_seen || !decimal(value, 108, level) || level == 0)
+          return CHARACTER_MALFORMED;
+        level_seen = true;
+        continue;
+      }
+      if(section == 0 && !strcmp(text, "LoginAccount"))
+      {
+        if(ownership.name_seen || !tilde_record(value) || !canonical_name(value, ownership.name, LOGIN_ACCOUNT_NAME_MAX, false))
+          return CHARACTER_MALFORMED;
+        ownership.name_seen = 1;
+        continue;
+      }
+      if(section == 0 && !strcmp(text, "AccountLink"))
+      {
+        if(ownership.link_seen || !decimal(value, ACCOUNT_KEY_MASK, ownership.link))
+          return CHARACTER_MALFORMED;
+        ownership.link_seen = 1;
+        continue;
+      }
+      if(framed_field(schema[section].plain, text))
+      {
+        if(!*value || strchr(value, '~'))
+          return CHARACTER_MALFORMED;
+        continue;
+      }
+      strings = framed_field(schema[section].one, text) ? 1 : framed_field(schema[section].two, text) ? 2 : 0;
+      if(!strings)
+        return CHARACTER_MALFORMED;
+      text = value;
+    }
+    while(strings && (text = strchr(text, '~')) != nullptr)
+    {
+      --strings;
+      ++text;
+    }
+    if(!strings && text[strspn(text, " \t")])
+      return CHARACTER_MALFORMED;
+  }
+  return CHARACTER_MALFORMED;
+}
+
+CharacterInspection inspect_character_snapshot(const char *character, bool report_pending, LoginOwnership *observed = nullptr, struct stat *identity = nullptr)
+{
+  char name[13], marker[32];
+  if(!canonical_login_character(character, name) || !creation_marker(name, marker))
+    return CHARACTER_INVALID_ID;
+  if(report_pending)
+  {
+    Fd root(open_directory(AT_FDCWD, LOGIN_ACCOUNT_DIR));
+    struct stat st;
+    if(root.fd < 0)
+      return CHARACTER_IO;
+    if(fstatat(root.fd, marker, &st, AT_SYMLINK_NOFOLLOW) == 0)
+      return CHARACTER_CREATION_PENDING;
+    if(errno != ENOENT)
+      return CHARACTER_IO;
+    if(!login_character_creation_clear(name))
+      return CHARACTER_CREATION_PENDING;
+  }
+  // Use no-follow directory handles for both components of the player path.
+  char player_root[] = PLAYER_DIR;
+  player_root[sizeof(player_root) - 2] = '\0'; // PLAYER_DIR has a trailing slash.
+  Fd players(openat(AT_FDCWD, player_root, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC));
+  char bucket[] = {static_cast<char>(lowercase(name[0])), '\0'};
+  if(players.fd < 0)
+    return CHARACTER_IO;
+  Fd sub(openat(players.fd, bucket, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC));
+  if(sub.fd < 0)
+    return CHARACTER_IO;
+  Fd file(openat(sub.fd, name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC));
+  if(file.fd < 0)
+    return errno == ENOENT ? CHARACTER_ABSENT : errno == ELOOP ? CHARACTER_MALFORMED : CHARACTER_IO;
+  struct stat st;
+  if(fstat(file.fd, &st) != 0)
+    return CHARACTER_IO;
+  if(!S_ISREG(st.st_mode) || st.st_size > 16 * 1024 * 1024)
+    return CHARACTER_MALFORMED;
+  FILE *fp = fdopen(file.fd, "r");
+  if(!fp)
+    return CHARACTER_IO;
+  file.fd = -1;
+  LoginOwnership ownership{};
+  CharacterInspection parsed = inspect_player_sections(fp, name, ownership);
+  if(fclose(fp) != 0)
+    return CHARACTER_IO;
+  if(parsed != CHARACTER_ASSOCIATED)
+  {
+    if(parsed == CHARACTER_UNASSOCIATED && identity)
+      *identity = st;
+    return parsed;
+  }
+
+  uint32_t instance, expected;
+  if(load_login_account_instance(instance) != ACCOUNT_OK)
+    return CHARACTER_INSTANCE_INVALID;
+  LOGIN_ACCOUNT_DATA *raw = nullptr;
+  AccountResult result = load_login_account(ownership.name, raw);
+  std::unique_ptr<LOGIN_ACCOUNT_DATA> account(raw);
+  if(result == ACCOUNT_NOT_FOUND)
+    return CHARACTER_ACCOUNT_ABSENT;
+  if(result != ACCOUNT_OK)
+    return result == ACCOUNT_IO_ERROR ? CHARACTER_IO : CHARACTER_ACCOUNT_INVALID;
+  if(!account->characters.count(name))
+    return CHARACTER_MEMBERSHIP_ABSENT;
+  if(!calculate_account_link(instance, account->key, name, expected) || expected != ownership.link)
+    return CHARACTER_LINK_MISMATCH;
+  if(observed)
+    *observed = ownership;
+  if(identity)
+    *identity = st;
+  return CHARACTER_ASSOCIATED;
+}
+
+}
+
+CharacterInspection inspect_offline_character(const char *character)
+{
+  return inspect_character_snapshot(character, true);
+}
+
+void cancel_character_deletion(LOGIN_ACCOUNT_SESSION *session)
+{
+  if(session)
+    session->deletion_target[0] = '\0';
+}
+
+AccountResult authorize_character_deletion(LOGIN_ACCOUNT_SESSION *session, const char *character, const char *password)
+{
+  cancel_character_deletion(session);
+  char name[13];
+  LoginOwnership ownership{};
+  if(!session || !canonical_login_character(character, name) || !login_account_has_member(session, name)
+     || inspect_character_snapshot(name, true, &ownership) != CHARACTER_ASSOCIATED)
+    return ACCOUNT_INVALID;
+  AccountResult result = verify_login_account_password(session, password);
+  if(result != ACCOUNT_OK)
+    return result;
+  if(session->account->name != ownership.name || !login_account_has_member(session, name))
+    return ACCOUNT_AUTH_REJECTED;
+  strcpy(session->deletion_target, name);
+  return ACCOUNT_OK;
+}
+
+namespace
+{
+bool same_delete_file(const struct stat &a, const struct stat &b)
+{
+  return S_ISREG(b.st_mode) && a.st_dev == b.st_dev && a.st_ino == b.st_ino && a.st_size == b.st_size
+      && a.st_mtim.tv_sec == b.st_mtim.tv_sec && a.st_mtim.tv_nsec == b.st_mtim.tv_nsec;
+}
+
+// Single server writer. Do not edit account or player files concurrently from
+// outside the server. A failed step after intent creation leaves the name locked.
+AccountResult delete_character_record(const char *name, const char *required_account, unsigned char (*cleanup)(char *))
+{
+  LoginOwnership ownership{};
+  struct stat inspected, current;
+  const CharacterInspection inspection = inspect_character_snapshot(name, true, &ownership, &inspected);
+  const bool associated = inspection == CHARACTER_ASSOCIATED;
+  if(!associated && (required_account || inspection != CHARACTER_UNASSOCIATED))
+    return ACCOUNT_INVALID;
+  if(required_account && strcmp(required_account, ownership.name))
+    return ACCOUNT_AUTH_REJECTED;
+
+  Fd root(open_directory(AT_FDCWD, LOGIN_ACCOUNT_DIR));
+  if(root.fd < 0)
+    return ACCOUNT_IO_ERROR;
+  Fd directory(associated ? account_subdir(root.fd, ownership.name) : -1);
+  if(associated && directory.fd < 0)
+    return ACCOUNT_IO_ERROR;
+  LOGIN_ACCOUNT_DATA account{};
+  uint32_t instance, expected;
+  if(associated && (read_instance(root.fd, instance) != ACCOUNT_OK || load_at(directory.fd, ownership.name, account) != ACCOUNT_OK
+     || !account.characters.count(name) || !calculate_account_link(instance, account.key, name, expected)
+     || expected != ownership.link))
+    return ACCOUNT_INVALID;
+
+  char player_root[] = PLAYER_DIR;
+  player_root[sizeof(player_root) - 2] = '\0';
+  const char letter[] = {static_cast<char>(lowercase(name[0])), '\0'};
+  Fd players(open_directory(AT_FDCWD, player_root));
+  if(players.fd < 0)
+    return ACCOUNT_IO_ERROR;
+  Fd bucket(open_directory(players.fd, letter));
+  if(bucket.fd < 0)
+    return ACCOUNT_IO_ERROR;
+  Fd original(openat(bucket.fd, name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC));
+  if(original.fd < 0 || fstat(original.fd, &current) != 0 || !same_delete_file(inspected, current)
+      || current.st_nlink != 1 || fsync(original.fd) != 0)
+    return ACCOUNT_INVALID;
+
+  if(mkdirat(bucket.fd, ".deleted", 0700) != 0 && errno != EEXIST)
+    return ACCOUNT_IO_ERROR;
+  Fd quarantine(open_directory(bucket.fd, ".deleted"));
+  if(quarantine.fd < 0 || fstat(quarantine.fd, &current) != 0 || (current.st_mode & 0077)
+      || current.st_uid != geteuid() || fsync(bucket.fd) != 0)
+    return ACCOUNT_IO_ERROR;
+  char marker[32];
+  snprintf(marker, sizeof(marker), ".delete.%s", name);
+  if(fstatat(quarantine.fd, name, &current, AT_SYMLINK_NOFOLLOW) == 0 || errno != ENOENT)
+    return ACCOUNT_INVALID;
+  const AccountResult intent = write_private(root.fd, marker, true, [&](FILE *fp) {
+    fprintf(fp, "Delete 1 %s %s %" PRIu32 " %ju %ju\n", associated ? account.name.c_str() : "-", name, ownership.link,
+            static_cast<uintmax_t>(inspected.st_dev), static_cast<uintmax_t>(inspected.st_ino));
+  });
+  if(intent != ACCOUNT_OK)
+  {
+    if(intent == ACCOUNT_EXISTS)
+      return intent;
+    if(fstatat(root.fd, marker, &current, AT_SYMLINK_NOFOLLOW) != 0 && errno == ENOENT)
+      return intent; // No marker was published; the primary save is untouched.
+    return ACCOUNT_DELETE_PENDING;
+  }
+
+  if(linkat(bucket.fd, name, quarantine.fd, name, 0) != 0
+     || fstatat(quarantine.fd, name, &current, AT_SYMLINK_NOFOLLOW) != 0 || !same_delete_file(inspected, current)
+     || fsync(quarantine.fd) != 0
+     || fstatat(bucket.fd, name, &current, AT_SYMLINK_NOFOLLOW) != 0 || !same_delete_file(inspected, current)
+     || unlinkat(bucket.fd, name, 0) != 0 || fsync(bucket.fd) != 0)
+    return ACCOUNT_DELETE_PENDING;
+
+  account.characters.erase(name);
+  if(associated && write_account(directory.fd, account, account.password_hash.c_str(), false) != ACCOUNT_OK)
+    return ACCOUNT_DELETE_PENDING;
+  char cleanup_name[13];
+  strcpy(cleanup_name, name);
+  if(!cleanup(cleanup_name))
+    return ACCOUNT_DELETE_PENDING;
+  if(fstatat(quarantine.fd, name, &current, AT_SYMLINK_NOFOLLOW) != 0 || !same_delete_file(inspected, current)
+     || unlinkat(quarantine.fd, name, 0) != 0 || fsync(quarantine.fd) != 0
+     || remove_creation_marker(root.fd, marker) != ACCOUNT_OK)
+    return ACCOUNT_DELETE_PENDING;
+  return ACCOUNT_OK;
+}
+}
+
+unsigned char character_deletion_eligible(const char *character);
+
+AccountResult delete_account_character(LOGIN_ACCOUNT_SESSION *session, const char *character, unsigned char (*cleanup)(char *))
+{
+  char name[13];
+  bool permitted = session && canonical_login_character(character, name) && !strcmp(name, session->deletion_target);
+  cancel_character_deletion(session);
+  if(!permitted || !character_deletion_eligible(name) || refresh_login_account_session(session) != ACCOUNT_OK)
+    return ACCOUNT_AUTH_REJECTED;
+  return delete_character_record(name, session->account->name.c_str(), cleanup);
+}
+
+struct char_data;
+unsigned char authorized_offline_destruction(const char_data *actor, const char *name);
+AccountResult destroy_validated_offline_account_character(const char_data *actor, const char *character,
+                                                          unsigned char (*cleanup)(char *))
+{
+  char name[13];
+  if(!canonical_login_character(character, name) || !authorized_offline_destruction(actor, name))
+    return ACCOUNT_AUTH_REJECTED;
+  return delete_character_record(name, nullptr, cleanup);
+}
+
+AccountResult inspect_login_deletion(const char *character, FILE *out)
+{
+  char name[13], marker[32], line[160];
+  if(!canonical_login_character(character, name))
+    return ACCOUNT_INVALID;
+  snprintf(marker, sizeof(marker), ".delete.%s", name);
+  Fd root(open_directory(AT_FDCWD, LOGIN_ACCOUNT_DIR));
+  if(root.fd < 0)
+    return ACCOUNT_IO_ERROR;
+  FILE *fp = nullptr;
+  AccountResult status = open_private_file(root.fd, marker, fp, sizeof(line));
+  if(status != ACCOUNT_OK)
+    return status;
+  const bool complete = read_line(fp, line, sizeof(line)) == LINE_OK && getc(fp) == EOF;
+  const bool io = ferror(fp);
+  if(fclose(fp) != 0 || io)
+    return ACCOUNT_IO_ERROR;
+  char account_name[33], saved_name[13], link[16], device[32], inode[32], extra[2];
+  if(!complete || strncmp(line, "Delete 1 ", 9)
+     || sscanf(line + 9, "%32s %12s %15s %31s %31s %1s", account_name, saved_name, link, device, inode, extra) != 5
+     || strcmp(saved_name, name))
+    return ACCOUNT_INVALID;
+  if(!strcmp(account_name, "-"))
+    fputs("Deletion intent present. Membership: not applicable.\n", out);
+  else
+  {
+    LOGIN_ACCOUNT_DATA *raw = nullptr;
+    status = load_login_account(account_name, raw);
+    std::unique_ptr<LOGIN_ACCOUNT_DATA> account(raw);
+    if(status != ACCOUNT_OK)
+      return status;
+    fprintf(out, "Deletion intent present. Membership: %s.\n", account->characters.count(name) ? "present" : "absent");
+  }
+  char player_root[] = PLAYER_DIR;
+  player_root[sizeof(player_root) - 2] = '\0';
+  const char letter[] = {static_cast<char>(lowercase(name[0])), '\0'};
+  Fd players(open_directory(AT_FDCWD, player_root));
+  if(players.fd < 0)
+    return ACCOUNT_IO_ERROR;
+  Fd bucket(open_directory(players.fd, letter));
+  if(bucket.fd < 0)
+    return ACCOUNT_IO_ERROR;
+  Fd quarantine(open_directory(bucket.fd, ".deleted"));
+  if(quarantine.fd < 0)
+    return ACCOUNT_IO_ERROR;
+  const int locations[] = {bucket.fd, quarantine.fd};
+  const char *const labels[] = {"Primary path", "Quarantine"};
+  for(unsigned i = 0; i < 2; ++i)
+  {
+    struct stat st;
+    if(fstatat(locations[i], name, &st, AT_SYMLINK_NOFOLLOW) != 0)
+    {
+      if(errno != ENOENT)
+        return ACCOUNT_IO_ERROR;
+      fprintf(out, "%s: absent.\n", labels[i]);
+      continue;
+    }
+    char actual_device[32], actual_inode[32];
+    snprintf(actual_device, sizeof(actual_device), "%ju", static_cast<uintmax_t>(st.st_dev));
+    snprintf(actual_inode, sizeof(actual_inode), "%ju", static_cast<uintmax_t>(st.st_ino));
+    fprintf(out, "%s: %s.\n", labels[i], S_ISREG(st.st_mode) && !strcmp(device, actual_device)
+        && !strcmp(inode, actual_inode) ? "present, matches recorded device and inode" : "unexpected entry; do not remove");
+  }
+  fputs("No changes made. Auxiliary cleanup or durability may be uncertain; leave the reservation for owner review.\n", out);
+  return ACCOUNT_OK;
+}
+
+AccountResult inspect_login_creation(const char *character, const char *player_dir, FILE *out)
+{
+  char canonical[13], marker[32];
+  if(!canonical_login_character(character, canonical) || !creation_marker(canonical, marker))
+    return ACCOUNT_INVALID;
+  Fd root(open_directory(AT_FDCWD, LOGIN_ACCOUNT_DIR));
+  if(root.fd < 0)
+    return ACCOUNT_IO_ERROR;
+  FILE *fp = nullptr;
+  AccountResult result = open_private_file(root.fd, marker, fp, 80);
+  if(result != ACCOUNT_OK)
+  {
+    if(result == ACCOUNT_NOT_FOUND)
+      fputs("No pending creation intent for that name.\n", out);
+    return result;
+  }
+  char line[80];
+  const bool complete = read_line(fp, line, sizeof(line)) == LINE_OK && getc(fp) == EOF;
+  const bool io = ferror(fp);
+  if(fclose(fp) != 0 || io)
+    return ACCOUNT_IO_ERROR;
+  if(!complete || strncmp(line, "Create ", 7))
+    return ACCOUNT_INVALID;
+  char *name = line + 7;
+  char *separator = strchr(name, ' ');
+  char account_name[LOGIN_ACCOUNT_NAME_MAX + 1];
+  uint32_t link, instance;
+  if(!separator)
+    return ACCOUNT_INVALID;
+  *separator++ = '\0';
+  if(!canonical_name(name, account_name, LOGIN_ACCOUNT_NAME_MAX, false) || strcmp(name, account_name)
+      || !decimal(separator, ACCOUNT_KEY_MASK, link))
+    return ACCOUNT_INVALID;
+  fputs("Creation intent: present (name remains reserved).\n", out);
+  result = read_instance(root.fd, instance);
+  if(result == ACCOUNT_NOT_FOUND)
+    return ACCOUNT_INSTANCE_MISSING;
+  if(result != ACCOUNT_OK)
+    return result;
+  LOGIN_ACCOUNT_DATA *raw = nullptr;
+  result = load_login_account(account_name, raw);
+  std::unique_ptr<LOGIN_ACCOUNT_DATA> account(raw);
+  if(result != ACCOUNT_OK)
+  {
+    fputs("Membership could not be inspected. Leave the intent in place.\n", out);
+    return result;
+  }
+  fprintf(out, "Membership: %s.\n", account->characters.count(canonical) ? "present" : "absent");
+  uint32_t expected;
+  if(!calculate_account_link(instance, account->key, canonical, expected) || link != expected)
+    return ACCOUNT_INVALID;
+
+  (void)player_dir; // Retained for the existing maintenance caller; use PLAYER_DIR only.
+  switch(inspect_character_snapshot(canonical, false))
+  {
+    case CHARACTER_ABSENT: fputs("Player path: absent.\n", out); break;
+    case CHARACTER_ASSOCIATED: fputs("Player file: consistent ownership; transaction provenance unverified.\n", out); break;
+    case CHARACTER_UNASSOCIATED: fputs("Player file: structurally recognized but unassociated.\n", out); break;
+    case CHARACTER_MEMBERSHIP_ABSENT: fputs("Player file: account membership missing.\n", out); break;
+    case CHARACTER_LINK_MISMATCH: fputs("Player file: ownership link mismatch.\n", out); break;
+    case CHARACTER_IO: return ACCOUNT_IO_ERROR;
+    default:
+      fputs("Player file: inspection did not establish identity and ownership.\n", out);
+      return ACCOUNT_INVALID;
+  }
+  fputs("Inspection only. No recovery performed; leave the intent for owner review.\n", out);
+  return ACCOUNT_OK;
 }
 
 AccountResult begin_login_character_creation(LOGIN_ACCOUNT_SESSION *session, const char *character, LoginOwnership &ownership)
 {
   char file[32];
-  if(!creation_marker(character, file))
+  if(!creation_marker(character, file) || !login_character_creation_clear(character))
     return ACCOUNT_INVALID;
   LoginOwnership staged{};
   AccountResult result = prepare_new_character_ownership(session, character, staged);

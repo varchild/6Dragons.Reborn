@@ -23,6 +23,9 @@
  *  you must give credit to the original author(s).
  */
 
+#include <errno.h>
+#include <fcntl.h>
+#include <unistd.h>
 #include <ctype.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -256,64 +259,80 @@ void write_auth_file(FILE * fpout, AUTH_LIST * list)
   fprintf(fpout, "End\n\n");
 }
 
-AUTH_LIST              *fread_auth(FILE * fp)
+// Read writer-format authorization records strictly before pruning or saving.
+static bool auth_line(FILE *fp, char *line, size_t size)
 {
-  AUTH_LIST              *new_auth;
-  bool                    fMatch;
-  const char             *word;
+  if(!fgets(line, size, fp))
+    return FALSE;
+  size_t n = strlen(line);
+  if(!n || line[n - 1] != '\n')
+    return FALSE;
+  line[--n] = '\0';
+  if(n && line[n - 1] == '\r')
+    line[n - 1] = '\0';
+  return TRUE;
+}
 
-  CREATE(new_auth, AUTH_LIST, 1);
-  new_auth->authed_by = NULL;
-  new_auth->change_by = NULL;
-  new_auth->denied_by = NULL;
-  for(;;)
+static bool read_auth_record(FILE *fp)
+{
+  char line[MIL], name[13] = {}, by[3][MIL] = {};
+  const char *const fields[] = {"AuthedBy", "Change", "Denied"};
+  int state = -1;
+  unsigned seen = 0;
+  while(auth_line(fp, line, sizeof(line)))
   {
-    word = feof(fp) ? "End" : fread_word(fp);
-    fMatch = FALSE;
-    switch (UPPER(word[0]))
+    char *key = line + strspn(line, " \t");
+    if(*key == '*' || !*key)
+      continue;
+    if(!strcmp(key, "End"))
     {
-      case '*':
-        fMatch = TRUE;
-        fread_to_eol(fp);
-        break;
-      case 'A':
-        KEY("AuthedBy", new_auth->authed_by, fread_string(fp));
-        break;
-      case 'C':
-        KEY("Change", new_auth->change_by, fread_string(fp));
-        break;
-      case 'D':
-        KEY("Denied", new_auth->denied_by, fread_string(fp));
-        break;
-      case 'E':
-        if(!str_cmp(word, "End"))
-        {
-          fMatch = TRUE;
-          LINK(new_auth, first_auth_name, last_auth_name, next, prev);
-          return NULL;
-        }
-        break;
-      case 'N':
-        KEY("Name", new_auth->name, fread_string(fp));
-        break;
-      case 'S':
-        if(!str_cmp(word, "State"))
-        {
-          new_auth->state = fread_number(fp);
-          if(new_auth->state == AUTH_ONLINE || new_auth->state == AUTH_LINK_DEAD)
-            new_auth->state = AUTH_OFFLINE;
-          fMatch = TRUE;
-          break;
-        }
-        break;
+      if(!*name || state < 0 || get_auth_name(name))
+        return FALSE;
+      AUTH_LIST *entry;
+      CREATE(entry, AUTH_LIST, 1);
+      entry->name = STRALLOC(name);
+      entry->state = state == AUTH_ONLINE || state == AUTH_LINK_DEAD ? AUTH_OFFLINE : state;
+      if(seen & 1) entry->authed_by = STRALLOC(by[0]);
+      if(seen & 2) entry->change_by = STRALLOC(by[1]);
+      if(seen & 4) entry->denied_by = STRALLOC(by[2]);
+      LINK(entry, first_auth_name, last_auth_name, next, prev);
+      return TRUE;
     }
-    if(!fMatch)
+    char *value = key + strcspn(key, " \t");
+    if(!*value)
+      return FALSE;
+    *value++ = '\0';
+    value += strspn(value, " \t");
+    if(!strcmp(key, "State"))
     {
-      bug("Fread_auth: no match: %s", word);
-      fread_to_eol(fp);
+      char *end;
+      errno = 0;
+      long n = strtol(value, &end, 10);
+      if(state >= 0 || end == value || *end || errno || n < AUTH_ONLINE || n > AUTH_AUTHED)
+        return FALSE;
+      state = static_cast<int>(n);
+      continue;
+    }
+    char *tilde = strchr(value, '~');
+    if(!tilde || tilde[1])
+      return FALSE;
+    *tilde = '\0';
+    if(!strcmp(key, "Name"))
+    {
+      if(*name || !canonical_login_character(value, name))
+        return FALSE;
+    }
+    else
+    {
+      unsigned i = 0;
+      while(i < 3 && strcmp(key, fields[i])) ++i;
+      if(i == 3 || (seen & (1u << i)))
+        return FALSE;
+      seen |= 1u << i;
+      mudstrlcpy(by[i], value, sizeof(by[i]));
     }
   }
-  DISPOSE(new_auth);
+  return FALSE;
 }
 
 void save_auth_list(void)
@@ -359,51 +378,81 @@ void clear_auth_list(void)
   save_auth_list();
 }
 
+static bool create_empty_auth_list()
+{
+  char temp[] = AUTH_FILE ".XXXXXX";
+  int fd = mkostemp(temp, O_CLOEXEC);
+  if(fd < 0)
+    return FALSE;
+  const char end[] = "#END\n";
+  bool good = write(fd, end, sizeof(end) - 1) == sizeof(end) - 1 && fsync(fd) == 0;
+  if(close(fd) != 0)
+    good = FALSE;
+  if(good)
+    good = link(temp, AUTH_FILE) == 0;
+  if(unlink(temp) != 0)
+    good = FALSE;
+  if(!good)
+    return FALSE;
+  int dir = open(SYSTEM_DIR, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+  if(dir < 0)
+    return FALSE;
+  good = fsync(dir) == 0;
+  if(close(dir) != 0)
+    good = FALSE;
+  return good;
+}
+
 void load_auth_list(void)
 {
-  FILE                   *fp;
-  int                     x;
-
   first_auth_name = last_auth_name = NULL;
-  if((fp = FileOpen(AUTH_FILE, "r")) != NULL)
+  int fd = open(AUTH_FILE, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
+  if(fd < 0 && errno == ENOENT)
   {
-    x = 0;
-    for(;;)
+    if(!create_empty_auth_list())
     {
-      char                    letter;
-      char                   *word;
-
-      letter = fread_letter(fp);
-      if(letter == '*')
-      {
-        fread_to_eol(fp);
-        continue;
-      }
-      if(letter != '#')
-      {
-        bug("%s", "Load_auth_list: # not found.");
-        break;
-      }
-      word = fread_word(fp);
-      if(!str_cmp(word, "AUTH"))
-      {
-        fread_auth(fp);
-        continue;
-      }
-      else if(!str_cmp(word, "END"))
-        break;
-      else
-      {
-        bug("%s", "load_auth_list: bad section.");
-        continue;
-      }
+      bug("Cannot safely initialize missing %s.", AUTH_FILE);
+      exit(EXIT_FAILURE);
     }
-    FileClose(fp);
+    log_string("Initialized an empty name authorization list.");
+    return;
   }
-  else
+  if(fd < 0)
   {
-    bug("Cannot open %s", AUTH_FILE);
-    exit(0);
+    perror(AUTH_FILE);
+    exit(EXIT_FAILURE);
+  }
+  struct stat st;
+  FILE *fp = fstat(fd, &st) == 0 && S_ISREG(st.st_mode) ? fdopen(fd, "r") : NULL;
+  if(!fp)
+  {
+    close(fd);
+    bug("Cannot read a regular authorization file at %s.", AUTH_FILE);
+    exit(EXIT_FAILURE);
+  }
+  bool valid = FALSE;
+  char line[MIL];
+  while(auth_line(fp, line, sizeof(line)))
+  {
+    char *key = line + strspn(line, " \t");
+    if(!*key || *key == '*')
+      continue;
+    if(!strcmp(key, "#END"))
+    {
+      int c;
+      do { c = getc(fp); } while(c != EOF && isspace(static_cast<unsigned char>(c)));
+      valid = c == EOF && !ferror(fp);
+      break;
+    }
+    if(strcmp(key, "#AUTH") || !read_auth_record(fp))
+      break;
+  }
+  if((fclose)(fp) != 0)
+    valid = FALSE;
+  if(!valid)
+  {
+    bug("Malformed or unreadable authorization file %s; original preserved.", AUTH_FILE);
+    exit(EXIT_FAILURE);
   }
   clear_auth_list();
 }
@@ -478,6 +527,55 @@ void remove_from_auth(char *name)
     DISPOSE(old_name);
     save_auth_list();
   }
+}
+
+bool remove_deleted_character_auth(char *name)
+{
+  AUTH_LIST *removed = get_auth_name(name);
+  if(!removed)
+    return TRUE;
+  char temp[] = AUTH_FILE ".XXXXXX";
+  int fd = mkostemp(temp, O_CLOEXEC);
+  if(fd < 0)
+    return FALSE;
+  FILE *fp = fdopen(fd, "w");
+  if(!fp)
+  {
+    close(fd);
+    unlink(temp);
+    return FALSE;
+  }
+  for(AUTH_LIST *entry = first_auth_name; entry; entry = entry->next)
+    if(entry != removed)
+    {
+      fprintf(fp, "#AUTH\n");
+      write_auth_file(fp, entry);
+    }
+  fprintf(fp, "#END\n");
+  bool good = !ferror(fp) && fflush(fp) == 0 && fsync(fd) == 0;
+  if((fclose)(fp) != 0)
+    good = FALSE;
+  if(!good || rename(temp, AUTH_FILE) != 0)
+  {
+    unlink(temp);
+    return FALSE;
+  }
+  UNLINK(removed, first_auth_name, last_auth_name, next, prev);
+  if(removed->authed_by)
+    STRFREE(removed->authed_by);
+  if(removed->change_by)
+    STRFREE(removed->change_by);
+  if(removed->denied_by)
+    STRFREE(removed->denied_by);
+  STRFREE(removed->name);
+  DISPOSE(removed);
+  const int dir = open(SYSTEM_DIR, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+  if(dir < 0)
+    return FALSE;
+  good = fsync(dir) == 0;
+  if(close(dir) != 0)
+    good = FALSE;
+  return good;
 }
 
 void check_auth_state(CHAR_DATA *ch)

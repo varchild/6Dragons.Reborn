@@ -655,7 +655,9 @@ static void interpret_command(CHAR_DATA *ch, char *argument, bool player_input)
 
   ch->last_cmd = cmd->do_fun;
   start_timer(&time_used);
-  if(cmd->do_fun == do_name && !IS_NPC(ch) && ch->pcdata->login_ownership.state != LOGIN_UNASSOCIATED)
+  if(cmd->do_fun == do_delete && !IS_NPC(ch))
+    send_to_char("Character deletion is managed through your account menu. Quit to your account menu and select D to delete a character.\r\n", ch);
+  else if(cmd->do_fun == do_name && !IS_NPC(ch) && ch->pcdata->login_ownership.state != LOGIN_UNASSOCIATED)
     send_to_char("Account-linked characters cannot be renamed yet. Please contact staff.\r\n", ch);
   else if(cmd->do_fun == do_authorize)
   {
