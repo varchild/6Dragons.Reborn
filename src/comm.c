@@ -1539,16 +1539,15 @@ void close_socket(DESCRIPTOR_DATA *dclose, bool force)
   /*
    * Check for switched people who go link-dead. -- Altrag 
    */
-  if(dclose->original)
+  if(dclose->original && !return_to_original(dclose))
   {
-    if((ch = dclose->character) != NULL)
-      do_return(ch, (char *)"");
-    else
-    {
-      bug("Close_socket: dclose->original without character %s", (dclose->original->name ? dclose->original->name : "unknown"));
-      dclose->character = dclose->original;
-      dclose->original = NULL;
-    }
+    bug("%s: mismatched switched descriptor.", __FUNCTION__);
+    /* The connection is closing, but a mismatched body pair cannot be restored. */
+    for(CHAR_DATA *wch = first_char; wch; wch = wch->next)
+      if(wch->desc == dclose)
+        wch->desc = NULL;
+    dclose->character = NULL;
+    dclose->original = NULL;
   }
   ch = dclose->character;
   /*
@@ -2508,6 +2507,7 @@ bool check_reconnect(DESCRIPTOR_DATA *d, char *name, bool fConn)
          */
         d->character->desc = NULL;
         free_char(d->character);
+        invalidate_invocation_body(d, ch);
         d->character = ch;
         ch->desc = d;
         ch->timer = 0;
@@ -2610,18 +2610,21 @@ bool check_playing(DESCRIPTOR_DATA *d, char *name, bool kick)
       write_to_buffer(d, "Already playing... Kicking off old connection.\r\n", 0);
       write_to_buffer(dold, "Kicking off old connection... bye!\r\n", 0);
       close_socket(dold, FALSE);
+      if(ch->desc || ch->switched)
+      {
+        write_to_buffer(d, "Could not restore your original body. Please contact staff.\r\n", 0);
+        return BERR;
+      }
       /*
        * clear descriptor pointer to get rid of bug message in log 
        */
 
       d->character->desc = NULL;
       free_char(d->character);
+      invalidate_invocation_body(d, ch);
       d->character = ch;
       ch->desc = d;
       ch->timer = 0;
-      if(ch->switched)
-        do_return(ch->switched, (char *)"");
-      ch->switched = NULL;
       if(IS_PUPPET(ch))
         REMOVE_BIT(ch->pcdata->flags, PCFLAG_PUPPET);
       if(xIS_SET(ch->act, PLR_TUTORIAL))

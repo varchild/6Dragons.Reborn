@@ -194,6 +194,7 @@ void invalidate_invocation_body(DESCRIPTOR_DATA *d, CHAR_DATA *incoming)
   d->invocation_body = 0;
   if(incoming)
   {
+    d->staff_switch = false;
     /* A descriptorless cast must not become valid again on release. */
     TIMER *timer = get_timerptr(incoming, TIMER_DO_FUN);
     if(timer && timer->do_fun == do_cast && timer->cast_admin_only)

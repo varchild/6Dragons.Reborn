@@ -2640,6 +2640,7 @@ void do_switch(CHAR_DATA *ch, char *argument)
     return;
   }
   invalidate_invocation_body(ch->desc, victim);
+  ch->desc->staff_switch = true;
   ch->desc->character = victim;
   ch->desc->original = ch;
   victim->desc = ch->desc;
@@ -2649,39 +2650,82 @@ void do_switch(CHAR_DATA *ch, char *argument)
   return;
 }
 
+/* Only dereference bodies found in the live list. The descriptor is supplied
+ * by the connection loop or a character holding that connection. */
+CHAR_DATA *verified_switched_body(const DESCRIPTOR_DATA *d)
+{
+  if(!d || !d->original || !d->character || d->original == d->character)
+    return NULL;
+
+  bool original_matches = false;
+  CHAR_DATA *body = NULL;
+  for(CHAR_DATA *wch = first_char; wch; wch = wch->next)
+  {
+    if(wch == d->original)
+      original_matches = !wch->desc && wch->switched == d->character;
+    else if(wch == d->character && wch->desc == d)
+      body = wch;
+    if(original_matches && body)
+      return body;
+  }
+  return NULL;
+}
+
+bool return_to_original(DESCRIPTOR_DATA *d)
+{
+  CHAR_DATA *body = verified_switched_body(d);
+  if(!body)
+    return false;
+
+  CHAR_DATA *original = d->original;
+  invalidate_invocation_body(d, original);
+  d->character = original;
+  d->original = NULL;
+  original->desc = d;
+  original->switched = NULL;
+  body->desc = NULL;
+
+  if(IS_NPC(body) && IS_AFFECTED(body, AFF_POSSESS))
+  {
+    affect_strip(body, gsn_possess);
+    xREMOVE_BIT(body->affected_by, AFF_POSSESS);
+  }
+  return true;
+}
+
 void do_return(CHAR_DATA *ch, char *argument)
 {
+  DESCRIPTOR_DATA *d = ch->desc;
+  if(d && d->original && verified_switched_body(d) != ch)
+  {
+    bug("%s: mismatched switched descriptor.", __FUNCTION__);
+    return;
+  }
 
   if(!IS_NPC(ch) && get_trust(ch) < LEVEL_IMMORTAL)
   {
+    /* extract_char calls this before unlinking a fully extracted body. */
+    for(const EXTRACT_CHAR_DATA *entry = extracted_char_queue; entry; entry = entry->next)
+      if(entry->ch == ch && entry->extract && d && d->original)
+      {
+        return_to_original(d);
+        return;
+      }
     error(ch);
     return;
   }
   set_char_color(AT_IMMORT, ch);
 
-  if(!ch->desc)
+  if(!d)
     return;
-  if(!ch->desc->original)
+  if(!d->original)
   {
     send_to_char("You aren't switched.\r\n", ch);
     return;
   }
 
-  send_to_char("You return to your original body.\r\n", ch);
-
-  if(IS_NPC(ch) && IS_AFFECTED(ch, AFF_POSSESS))
-  {
-    affect_strip(ch, gsn_possess);
-    xREMOVE_BIT(ch->affected_by, AFF_POSSESS);
-  }
-
-  invalidate_invocation_body(ch->desc, ch->desc->original);
-  ch->desc->character = ch->desc->original;
-  ch->desc->original = NULL;
-  ch->desc->character->desc = ch->desc;
-  ch->desc->character->switched = NULL;
-  ch->desc = NULL;
-  return;
+  if(return_to_original(d))
+    send_to_char("You return to your original body.\r\n", d->character);
 }
 
 void do_minvoke(CHAR_DATA *ch, char *argument)

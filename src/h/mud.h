@@ -742,6 +742,7 @@ struct descriptor_data
   uint64_t                invocation_session;
   uint64_t                invocation_player;
   uint64_t                invocation_body;
+  bool                    staff_switch;
   DESCRIPTOR_DATA        *next;
   DESCRIPTOR_DATA        *prev;
   DESCRIPTOR_DATA        *snoop_by;
@@ -5838,6 +5839,8 @@ public:
 };
 uint64_t invocation_body_session(const CHAR_DATA *ch);
 void invalidate_invocation_body(DESCRIPTOR_DATA *d, CHAR_DATA *incoming = NULL);
+CHAR_DATA *verified_switched_body(const DESCRIPTOR_DATA *d);
+bool return_to_original(DESCRIPTOR_DATA *d);
 uint64_t invocation_origin(const CHAR_DATA *ch);
 bool invocation_is_forwarded();
 bool invocation_session_is_admin(uint64_t session);

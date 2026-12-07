@@ -716,6 +716,8 @@ void fwrite_char(CHAR_DATA *ch, FILE * fp)
 
   if(ch->pcdata && ch->pcdata->heaven_time)
     fprintf(fp, "Heaven_time %ld\n", ch->pcdata->heaven_time);
+  if(ch->trust)
+    fprintf(fp, "Trust        %d\n", ch->trust);
 
   if(IS_IMMORTAL(ch) || WAS_IMMORTAL(ch))
   {
@@ -723,8 +725,6 @@ void fwrite_char(CHAR_DATA *ch, FILE * fp)
       fprintf(fp, "Bamfin       %s~\n", ch->pcdata->bamfin);
     if(VLD_STR(ch->pcdata->bamfout))
       fprintf(fp, "Bamfout      %s~\n", ch->pcdata->bamfout);
-    if(ch->trust)
-      fprintf(fp, "Trust        %d\n", ch->trust);
     if(ch->pcdata && ch->pcdata->restore_time)
       fprintf(fp, "Restore_time %ld\n", ch->pcdata->restore_time);
     fprintf(fp, "WizInvis     %d\n", ch->pcdata->wizinvis);
@@ -3186,7 +3186,9 @@ void fread_char(CHAR_DATA *ch, FILE * fp, bool preload, bool copyover)
             ch->thirdexp = 0;
           int                     level = 0;
 
-          if(!IS_IMMORTAL(ch) && IS_THIRDCLASS(ch))
+          /* Reduced trust does not make an actual staff-level character a mortal. */
+          const bool normalize_multiclass = ch->level < LEVEL_IMMORTAL && !IS_IMMORTAL(ch);
+          if(normalize_multiclass && IS_THIRDCLASS(ch))
           {
 
             if(ch->level > ((ch->firstlevel + ch->secondlevel + ch->thirdlevel) / 3) + 1)
@@ -3203,7 +3205,7 @@ void fread_char(CHAR_DATA *ch, FILE * fp, bool preload, bool copyover)
               ch->thirdexp = 0;
             }
           }
-          else if(!IS_IMMORTAL(ch) && IS_SECONDCLASS(ch))
+          else if(normalize_multiclass && IS_SECONDCLASS(ch))
           {
             if(ch->level > ((ch->firstlevel + ch->secondlevel) / 2) + 1)
             {

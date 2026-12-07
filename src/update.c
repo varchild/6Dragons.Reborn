@@ -2064,14 +2064,22 @@ void char_update(void)
       affect_strip(ch, gsn_hide);
       xREMOVE_BIT(ch->affected_by, AFF_HIDE);
     }
-    if(!IS_STAFF(ch) && !IS_AFFECTED(ch, AFF_BEASTMELD) && !IS_AFFECTED(ch, AFF_TAKEOVER) && (ch->switched))
+    if(ch->switched)
     {
-   send_to_char("You cannot maintain control any longer and return to your normal body.\r\n", ch );
-  ch->desc->character = ch->desc->original;
-  ch->desc->original = NULL;
-  ch->desc->character->desc = ch->desc;
-  ch->desc->character->switched = NULL;
-  ch->desc = NULL;
+      DESCRIPTOR_DATA *d;
+      for(d = first_descriptor; d; d = d->next)
+        if(d->original == ch && d->character == ch->switched)
+          break;
+      CHAR_DATA *body = verified_switched_body(d);
+      if(!body)
+        bug("%s: mismatched control state for %s.", __FUNCTION__, ch->name);
+      else
+      {
+        const bool can_maintain_control = d->staff_switch ? IS_STAFF(ch)
+          : (IS_AFFECTED(ch, AFF_BEASTMELD) || IS_AFFECTED(body, AFF_POSSESS) || IS_AFFECTED(body, AFF_TAKEOVER));
+        if(!can_maintain_control && return_to_original(d))
+          send_to_char("You cannot maintain control any longer and return to your normal body.\r\n", ch);
+      }
     }
 
     if(!IS_NPC(ch))
