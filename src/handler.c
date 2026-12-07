@@ -2219,6 +2219,18 @@ void extract_char(CHAR_DATA *ch, bool fPull)
     return;
   }
 
+  if(fPull)
+  {
+    TIMER *pending = get_timerptr(ch, TIMER_DO_FUN);
+    if(pending && pending->do_fun == do_cast && pending->cast_admin_only && ch->alloc_ptr)
+    {
+      /* Character teardown owns the timer, not the cast's argument buffer. */
+      DISPOSE(ch->alloc_ptr);
+      ch->tempnum = -1;
+      ch->substate = SUB_NONE;
+    }
+  }
+
   if(ch == cur_char)
     cur_char_died = TRUE;
   /*

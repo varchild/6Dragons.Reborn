@@ -189,9 +189,16 @@ static uint64_t invocation_connection_session(const CHAR_DATA *ch)
   return d->invocation_session;
 }
 
-void invalidate_invocation_body(DESCRIPTOR_DATA *d)
+void invalidate_invocation_body(DESCRIPTOR_DATA *d, CHAR_DATA *incoming)
 {
   d->invocation_body = 0;
+  if(incoming)
+  {
+    /* A descriptorless cast must not become valid again on release. */
+    TIMER *timer = get_timerptr(incoming, TIMER_DO_FUN);
+    if(timer && timer->do_fun == do_cast && timer->cast_admin_only)
+      timer->cast_body_session = UINT64_MAX;
+  }
 }
 
 uint64_t invocation_body_session(const CHAR_DATA *ch)
@@ -218,7 +225,7 @@ static CHAR_DATA *session_player(uint64_t session)
   if(!session || session == UINT64_MAX)
     return NULL;
   for(const DESCRIPTOR_DATA *d = first_descriptor; d; d = d->next)
-    if(d->invocation_session == session && d->character)
+    if(d->invocation_session == session && d->character && d->character->desc == d)
     {
       CHAR_DATA *player = d->original ? d->original : d->character;
       if(player->invocation_identity == d->invocation_player && !IS_NPC(player))

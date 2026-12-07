@@ -3883,7 +3883,7 @@ void do_beast_meld(CHAR_DATA *ch, char *argument)
       send_to_char("!!SOUND(sound/beastmeld.wav)\r\n", ch);
     interpret(ch->master, (char *)"stand");
     interpret(ch->master, (char *)"visible");
-    invalidate_invocation_body(ch->desc);
+    invalidate_invocation_body(ch->desc, ch->desc->original);
     ch->desc->character = ch->desc->original;
     ch->desc->original = NULL;
     ch->desc->character->desc = ch->desc;
@@ -3950,7 +3950,7 @@ void do_beast_meld(CHAR_DATA *ch, char *argument)
     af.bitvector = meb(AFF_BEASTMELD);
     af.level = ch->level;
     affect_to_char(ch, &af);
-    invalidate_invocation_body(ch->desc);
+    invalidate_invocation_body(ch->desc, mob);
     ch->desc->character = mob;
     ch->desc->original = ch;
     mob->desc = ch->desc;

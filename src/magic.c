@@ -1400,13 +1400,17 @@ char                   *ranged_target_name = NULL;
  * and current authorization of the selecting player, when there was one. */
 static bool has_pending_cast_access(const CHAR_DATA *ch, int sn, const TIMER *timer)
 {
-  if(sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
+  if(!timer || timer->do_fun != do_cast || sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
     return FALSE;
-  if(!skill_table[sn]->admin_only)
-    return TRUE;
-  if(!timer || timer->do_fun != do_cast || timer->cast_body_session != invocation_body_session(ch))
+  const SKILLTYPE *skill = skill_table[sn];
+  if(!timer->cast_admin_only)
+    return !skill->admin_only;
+  if(!ch->alloc_ptr || !skill->admin_only || skill->type != SKILL_SPELL
+     || skill->participants <= 1 || skill->skill_fun || !skill->spell_fun || skill->spell_fun == spell_null
+     || timer->cast_body_session == UINT64_MAX || timer->cast_body_session != invocation_body_session(ch))
     return FALSE;
-  return timer->cast_origin ? invocation_session_is_admin(timer->cast_origin) : IS_NPC(ch);
+  return timer->cast_origin ? (invocation_session_is_admin(timer->cast_origin) && supports_admin_skill_dispatch(sn))
+    : IS_NPC(ch);
 }
 
 static void clear_pending_cast(CHAR_DATA *ch)
@@ -1454,7 +1458,7 @@ static void cast_spell_command(CHAR_DATA *ch, char *argument, int selected_sn)
   invocation_scope scope(pending ? pending->cast_origin : invocation_origin(ch),
                          pending ? pending->cast_forwarded : invocation_is_forwarded());
 
-  const bool admin_pending = pending && skill_table[ch->tempnum]->admin_only;
+  const bool admin_pending = pending && pending->cast_admin_only;
   const bool admin_abort = admin_pending && ch->substate == SUB_TIMER_DO_ABORT;
   if(!admin_abort && check_casting_distance(ch) == TRUE)
   {
@@ -1784,6 +1788,7 @@ static void cast_spell_command(CHAR_DATA *ch, char *argument, int selected_sn)
       pending->cast_origin = invocation_origin(ch);
       pending->cast_body_session = invocation_body_session(ch);
       pending->cast_forwarded = invocation_is_forwarded();
+      pending->cast_admin_only = skill->admin_only;
       act(AT_MAGIC, "You begin to chant...", ch, NULL, NULL, TO_CHAR);
       act(AT_MAGIC, "$n begins to chant...", ch, NULL, NULL, TO_ROOM);
       snprintf(staticbuf, MIL, "%s %s", arg2, target_name);
@@ -1849,8 +1854,13 @@ static void cast_spell_command(CHAR_DATA *ch, char *argument, int selected_sn)
       blood = UMAX(1, (mana + 4) / 8);
       mudstrlcpy(staticbuf, ch->alloc_ptr, MIL);
       target_name = one_argument(staticbuf, arg2);
-      DISPOSE(ch->alloc_ptr);
-      ch->substate = SUB_NONE;
+      if(admin_pending)
+        clear_pending_cast(ch);
+      else
+      {
+        DISPOSE(ch->alloc_ptr);
+        ch->substate = SUB_NONE;
+      }
       if(skill->participants > 1)
       {
         int                     cnt = 1;
@@ -6734,7 +6744,7 @@ ch_ret spell_possess(int sn, int level, CHAR_DATA *ch, void *vo)
 
   ch_printf(ch, "You have possessed %s!\r\n", victim->short_descr);
 
-  invalidate_invocation_body(ch->desc);
+  invalidate_invocation_body(ch->desc, victim);
   ch->desc->character = victim;
   ch->desc->original = ch;
   victim->desc = ch->desc;

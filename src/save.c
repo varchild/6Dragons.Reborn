@@ -714,6 +714,9 @@ void fwrite_char(CHAR_DATA *ch, FILE * fp)
         fprintf(fp, "FoundArea       %s~\n", found->area_name);
   }
 
+  if(ch->pcdata && ch->pcdata->heaven_time)
+    fprintf(fp, "Heaven_time %ld\n", ch->pcdata->heaven_time);
+
   if(IS_IMMORTAL(ch) || WAS_IMMORTAL(ch))
   {
     if(VLD_STR(ch->pcdata->bamfin))
@@ -724,8 +727,6 @@ void fwrite_char(CHAR_DATA *ch, FILE * fp)
       fprintf(fp, "Trust        %d\n", ch->trust);
     if(ch->pcdata && ch->pcdata->restore_time)
       fprintf(fp, "Restore_time %ld\n", ch->pcdata->restore_time);
-    if(ch->pcdata && ch->pcdata->heaven_time)
-      fprintf(fp, "Heaven_time %ld\n", ch->pcdata->heaven_time);
     fprintf(fp, "WizInvis     %d\n", ch->pcdata->wizinvis);
 
     if(ch->pcdata->alt1)

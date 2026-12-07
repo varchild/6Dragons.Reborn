@@ -49,7 +49,9 @@ void                    set_distance(CHAR_DATA *ch, int distance);
 void group_gain         args((CHAR_DATA *ch, CHAR_DATA *victim));
 int xp_compute          args((CHAR_DATA *gch, CHAR_DATA *victim));
 int                     align_compute(CHAR_DATA *gch, CHAR_DATA *victim);
-ch_ret one_hit          args((CHAR_DATA *ch, CHAR_DATA *victim, int dt));
+static ch_ret one_hit(CHAR_DATA *ch, CHAR_DATA *victim, int dt, bool &automatic_ended);
+static ch_ret multi_hit_round(CHAR_DATA *ch, CHAR_DATA *victim, int dt, bool &automatic_ended);
+static bool automatic_feed(CHAR_DATA *ch, CHAR_DATA *victim, ch_ret &retcode);
 int obj_hitroll         args((OBJ_DATA *obj));
 void show_condition     args((CHAR_DATA *ch, CHAR_DATA *victim));
 void make_corpse        args((CHAR_DATA *ch, CHAR_DATA *killer));
@@ -427,8 +429,9 @@ void violence_update(void)
             send_to_char("\r\n", ch);
           }
         }
-        if(paf->type == gsn_possess)
+        if(paf->type == gsn_possess && ch->desc && ch->desc->original)
         {
+          invalidate_invocation_body(ch->desc, ch->desc->original);
           ch->desc->character = ch->desc->original;
           ch->desc->original = NULL;
           ch->desc->character->desc = ch->desc;
@@ -507,7 +510,10 @@ void violence_update(void)
     }
     else if(IS_AWAKE(ch) && ch->in_room == victim->in_room)
     {
-      retcode = multi_hit(ch, victim, TYPE_UNDEFINED);
+      bool automatic_ended = false;
+      retcode = multi_hit_round(ch, victim, TYPE_UNDEFINED, automatic_ended);
+      if(automatic_ended)
+        continue;
       if(!IS_NPC(ch) && xIS_SET(ch->act, PLR_AUTOGLANCE) && ch != NULL && victim != NULL && who_fighting(ch) == victim && !char_died(victim) && !char_died(ch))
       {
         show_condition(ch, victim);
@@ -590,8 +596,8 @@ void violence_update(void)
               retcode = global_retcode;
               break;
             case ATCK_FEED:
-              do_feed(ch, (char *)"");
-              retcode = global_retcode;
+              if(automatic_feed(ch, victim, retcode))
+                continue;
               break;
             case ATCK_DRAIN:
               act(AT_MAGIC, "$n utters a few incantations.", ch, NULL, NULL, TO_ROOM);
@@ -949,7 +955,19 @@ struct automatic_round
   }
 };
 
-ch_ret multi_hit(CHAR_DATA *ch, CHAR_DATA *victim, int dt)
+static bool automatic_feed(CHAR_DATA *ch, CHAR_DATA *victim, ch_ret &retcode)
+{
+  const automatic_round round(ch, victim);
+  retcode = rNONE;
+  if(round.target != victim)
+    return true;
+  retcode = execute_feed(ch, (char *)"");
+  return round.ended(ch, victim, retcode);
+}
+
+/* A living interruption still returns rNONE. Keep it distinct from an
+ * ongoing exchange for the callers that have more round work to do. */
+static ch_ret multi_hit_round(CHAR_DATA *ch, CHAR_DATA *victim, int dt, bool &automatic_ended)
 {
   int                     chance;
   int                     dual_bonus;
@@ -979,9 +997,9 @@ ch_ret multi_hit(CHAR_DATA *ch, CHAR_DATA *victim, int dt)
   if(IS_AFFECTED(ch, AFF_BERSERK) && number_percent() < chance)
   {
     ch->success_attack = number_range(1, 2);
-    retcode = one_hit(ch, victim, dt);
+    retcode = one_hit(ch, victim, dt, automatic_ended);
 
-    if(retcode != rNONE || who_fighting(ch) != victim)
+    if(automatic_ended || retcode != rNONE || who_fighting(ch) != victim)
       return retcode;
   }
 
@@ -1067,9 +1085,9 @@ ch_ret multi_hit(CHAR_DATA *ch, CHAR_DATA *victim, int dt)
       ch->success_attack = 2;
     }
     ch->success_attack = (ch->success_attack / 2);
-    retcode = one_hit(ch, victim, dt);
+    retcode = one_hit(ch, victim, dt, automatic_ended);
 
-    if(retcode != rNONE || who_fighting(ch) != victim)
+    if(automatic_ended || retcode != rNONE || who_fighting(ch) != victim)
       return retcode;
   }
   else
@@ -1102,8 +1120,7 @@ ch_ret multi_hit(CHAR_DATA *ch, CHAR_DATA *victim, int dt)
     }
 
 
-    retcode = one_hit(ch, victim, dt);
-    return retcode;
+    return one_hit(ch, victim, dt, automatic_ended);
   }
   if(IS_AFFECTED(ch, AFF_SURREAL_SPEED) || IS_AFFECTED(ch, AFF_FURY))
     chance += 10;
@@ -1124,14 +1141,14 @@ ch_ret multi_hit(CHAR_DATA *ch, CHAR_DATA *victim, int dt)
     if(number_percent() < chance)
     {
       const automatic_round round(ch, victim);
-      if(round.target && round.target != victim)
+      if((automatic_ended = round.target && round.target != victim))
         return rNONE;
       retcode = rNONE;
       if(number_percent() > 80 && LEARNED(ch, gsn_feed) > 0)
-        do_feed(ch, (char *)"");
+        retcode = execute_feed(ch, (char *)"");
       else
         retcode = execute_bite(ch, (char *)"");
-      if(round.ended(ch, victim, retcode))
+      if((automatic_ended = round.ended(ch, victim, retcode)))
         return retcode;
     }
   }
@@ -1141,7 +1158,7 @@ ch_ret multi_hit(CHAR_DATA *ch, CHAR_DATA *victim, int dt)
   if(!IS_NPC(ch) && (IS_DRAGON(ch) || can_attempt_claw_attack(ch, gsn_talons)) && number_percent() >= 95)
   {
     const automatic_round round(ch, victim);
-    if(round.target && round.target != victim)
+    if((automatic_ended = round.target && round.target != victim))
       return rNONE;
     retcode = rNONE;
     if(number_range(1, 10) > 4)
@@ -1156,7 +1173,7 @@ ch_ret multi_hit(CHAR_DATA *ch, CHAR_DATA *victim, int dt)
       else if(can_attempt_claw_attack(ch, gsn_talons))
         retcode = execute_claw_attack(ch, (char *)"", gsn_talons);
     }
-    if(round.ended(ch, victim, retcode))
+    if((automatic_ended = round.ended(ch, victim, retcode)))
       return retcode;
   }
 
@@ -1351,7 +1368,8 @@ ch_ret multi_hit(CHAR_DATA *ch, CHAR_DATA *victim, int dt)
     }
   }
 
-  if((retcode = one_hit(ch, victim, dt)) != rNONE)
+  retcode = one_hit(ch, victim, dt, automatic_ended);
+  if(automatic_ended || retcode != rNONE)
     return retcode;
 
   retcode = rNONE;
@@ -1370,6 +1388,12 @@ ch_ret multi_hit(CHAR_DATA *ch, CHAR_DATA *victim, int dt)
   }
   return retcode;
 
+}
+
+ch_ret multi_hit(CHAR_DATA *ch, CHAR_DATA *victim, int dt)
+{
+  bool automatic_ended = false;
+  return multi_hit_round(ch, victim, dt, automatic_ended);
 }
 
 /*
@@ -1483,7 +1507,7 @@ short off_shld_lvl(CHAR_DATA *ch, CHAR_DATA *victim)
 /*
  * Hit one guy once.
  */
-ch_ret one_hit(CHAR_DATA *ch, CHAR_DATA *victim, int dt)
+static ch_ret one_hit(CHAR_DATA *ch, CHAR_DATA *victim, int dt, bool &automatic_ended)
 {
   OBJ_DATA               *wield;
   int                     victim_ac;
@@ -1599,11 +1623,11 @@ ch_ret one_hit(CHAR_DATA *ch, CHAR_DATA *victim, int dt)
       case ATCK_CLAWS:
       {
         const automatic_round round(ch, victim);
-        if(round.target != victim)
+        if((automatic_ended = round.target != victim))
           return rNONE;
         retcode = attacktype == ATCK_BITE ? execute_bite(ch, (char *)"")
           : execute_claw_attack(ch, (char *)"", gsn_claw);
-        if(round.ended(ch, victim, retcode))
+        if((automatic_ended = round.ended(ch, victim, retcode)))
           return retcode;
         break;
       }

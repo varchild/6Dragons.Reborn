@@ -2639,7 +2639,7 @@ void do_switch(CHAR_DATA *ch, char *argument)
     send_to_char("You shouldn't switch into a player that is frozen!\r\n", ch);
     return;
   }
-  invalidate_invocation_body(ch->desc);
+  invalidate_invocation_body(ch->desc, victim);
   ch->desc->character = victim;
   ch->desc->original = ch;
   victim->desc = ch->desc;
@@ -2675,7 +2675,7 @@ void do_return(CHAR_DATA *ch, char *argument)
     xREMOVE_BIT(ch->affected_by, AFF_POSSESS);
   }
 
-  invalidate_invocation_body(ch->desc);
+  invalidate_invocation_body(ch->desc, ch->desc->original);
   ch->desc->character = ch->desc->original;
   ch->desc->original = NULL;
   ch->desc->character->desc = ch->desc;

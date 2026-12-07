@@ -1944,6 +1944,7 @@ struct timer_data
   uint64_t                cast_origin;
   uint64_t                cast_body_session;
   bool                    cast_forwarded;
+  bool                    cast_admin_only;
   TIMER                  *prev;
   TIMER                  *next;
   DO_FUN                 *do_fun;
@@ -5836,7 +5837,7 @@ public:
   ~invocation_scope();
 };
 uint64_t invocation_body_session(const CHAR_DATA *ch);
-void invalidate_invocation_body(DESCRIPTOR_DATA *d);
+void invalidate_invocation_body(DESCRIPTOR_DATA *d, CHAR_DATA *incoming = NULL);
 uint64_t invocation_origin(const CHAR_DATA *ch);
 bool invocation_is_forwarded();
 bool invocation_session_is_admin(uint64_t session);
@@ -5857,6 +5858,7 @@ bool can_use_skill      args((CHAR_DATA *ch, int percent, int gsn));
 bool check_skill        args((CHAR_DATA *ch, char *command, char *argument));
 bool can_attempt_claw_attack args((CHAR_DATA *ch, int sn));
 ch_ret execute_bite(CHAR_DATA *ch, char *argument);
+ch_ret execute_feed(CHAR_DATA *ch, char *argument);
 ch_ret execute_claw_attack(CHAR_DATA *ch, char *argument, int sn);
 void learn_from_success args((CHAR_DATA *ch, int sn));
 void learn_from_failure args((CHAR_DATA *ch, int sn));

@@ -70,9 +70,6 @@ bool                    check_illegal_psteal(CHAR_DATA *ch, CHAR_DATA *victim);
 /* from magic.c */
 void                    failed_casting(struct skill_type *skill, CHAR_DATA *ch, CHAR_DATA *victim, OBJ_DATA *obj);
 
-//External from fight.c 
-ch_ret one_hit          args((CHAR_DATA *ch, CHAR_DATA *victim, int dt));
-
 /*
  * Dummy function
  */
@@ -4615,19 +4612,20 @@ void do_gorge(CHAR_DATA *ch, char *argument)
 
 }
 
-void do_feed(CHAR_DATA *ch, char *argument)
+ch_ret execute_feed(CHAR_DATA *ch, char *argument)
 {
   CHAR_DATA              *victim;
+  ch_ret                  retcode;
 
   if(IS_NPC(ch) && IS_AFFECTED(ch, AFF_CHARM))
   {
     send_to_char("You can't concentrate enough for that.\r\n", ch);
-    return;
+    return rNONE;
   }
   if(!can_use_skill(ch, 0, gsn_feed))
   {
     send_to_char("You have not yet practiced your new teeth.\r\n", ch);
-    return;
+    return rNONE;
   }
 
   if(!(victim = who_fighting(ch)))
@@ -4637,33 +4635,34 @@ void do_feed(CHAR_DATA *ch, char *argument)
       if(!(victim = get_char_room(ch, argument)))
       {
         send_to_char("They aren't here.\r\n", ch);
-        return;
+        return rNONE;
       }
     }
     else
     {
       send_to_char("Feed from who?\r\n", ch);
-      return;
+      return rNONE;
     }
   }
 
   if(victim == ch)
   {
     send_to_char("Why would you want to feed on yourself?\r\n", ch);
-    return;
+    return rNONE;
   }
 
   WAIT_STATE(ch, skill_table[gsn_feed]->beats);
   if(!can_use_skill(ch, number_percent(), gsn_feed))
   {
-    global_retcode = damage(ch, victim, 0, gsn_feed);
-    if(global_retcode == rNONE && !IS_NPC(ch) && ch->fighting && ch->blood < ch->max_blood)
+    retcode = damage(ch, victim, 0, gsn_feed);
+    if(retcode == rNONE && !char_died(ch) && !char_died(victim)
+       && !IS_NPC(ch) && ch->fighting && ch->blood < ch->max_blood)
     {
       act(AT_BLOOD, "The smell of $N's blood is driving you insane!", ch, NULL, victim, TO_CHAR);
       act(AT_BLOOD, "$n is lusting after your blood!", ch, NULL, victim, TO_VICT);
       learn_from_failure(ch, gsn_feed);
     }
-    return;
+    return retcode;
   }
   if(xIS_SET(ch->act, PLR_BATTLE))
     send_to_char("!!SOUND(sound/feed.wav)\r\n", ch);
@@ -4672,19 +4671,20 @@ void do_feed(CHAR_DATA *ch, char *argument)
   {
 
     if(ch->level < 20)
-      global_retcode = damage(ch, victim, low, gsn_feed);
-    else if(ch->level >= 20 && ch->level < 40)
-      global_retcode = damage(ch, victim, mediumhigh, gsn_feed);
-    else if(ch->level >= 40 && ch->level < 60)
-      global_retcode = damage(ch, victim, high, gsn_feed);
-    else if(ch->level >= 60)
-      global_retcode = damage(ch, victim, extrahigh, gsn_feed);
+      retcode = damage(ch, victim, low, gsn_feed);
+    else if(ch->level < 40)
+      retcode = damage(ch, victim, mediumhigh, gsn_feed);
+    else if(ch->level < 60)
+      retcode = damage(ch, victim, high, gsn_feed);
+    else
+      retcode = damage(ch, victim, extrahigh, gsn_feed);
   }
-  else if(ch->Class != CLASS_VAMPIRE)
+  else
   {
-    global_retcode = damage(ch, victim, nominal, gsn_feed);
+    retcode = damage(ch, victim, nominal, gsn_feed);
   }
-  if(global_retcode == rNONE && !IS_NPC(ch) && ch->fighting && ch->blood < ch->max_blood)
+  if(retcode == rNONE && !char_died(ch) && !char_died(victim)
+     && !IS_NPC(ch) && ch->fighting && ch->blood < ch->max_blood)
   {
     short                   temp; // check to make sure some blood
 
@@ -4757,6 +4757,12 @@ void do_feed(CHAR_DATA *ch, char *argument)
       learn_from_success(ch, gsn_feed);
     }
   }
+  return retcode;
+}
+
+void do_feed(CHAR_DATA *ch, char *argument)
+{
+  global_retcode = execute_feed(ch, argument);
 }
 
 /*
@@ -12957,7 +12963,7 @@ void do_takeover(CHAR_DATA *ch, char *argument)
   affect_to_char(victim, &af);
 
 // The takeover
-  invalidate_invocation_body(ch->desc);
+  invalidate_invocation_body(ch->desc, victim);
   ch->desc->character = victim;
   ch->desc->original = ch;
   victim->desc = ch->desc;
