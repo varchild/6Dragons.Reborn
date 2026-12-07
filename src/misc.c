@@ -451,13 +451,93 @@ void do_fill(CHAR_DATA *ch, char *argument)
   }
 }
 
+/* Keep a selected unit distinct through callbacks, including corpse transfer. */
+struct consumable_use
+{
+  static const consumable_use *active;
+  const consumable_use *previous;
+  CHAR_DATA *ch;
+  OBJ_DATA *obj;
+  OBJ_DATA *container;
+  OBJ_DATA *root;
+  ROOM_INDEX_DATA *room;
+  int type;
+  bool held;
+  char corpse_name[MSL];
+
+  consumable_use(CHAR_DATA *drinker, OBJ_DATA *item)
+    : previous(active), ch(drinker), obj(item), container(item->in_obj), root(item),
+      room(drinker->in_room), type(item->item_type)
+  {
+    while(root->in_obj)
+      root = root->in_obj;
+    held = root->carried_by == ch;
+    if(held)
+      snprintf(corpse_name, sizeof(corpse_name), "corpse %s", IS_NPC(ch) ? ch->short_descr : ch->name);
+    active = this;
+  }
+
+  ~consumable_use() { active = previous; }
+
+  bool still_selected() const
+  {
+    if(obj_extracted(obj) || obj->item_type != type || obj->in_obj != container || obj_extracted(root))
+      return false;
+    return held ? root->carried_by == ch : !root->carried_by && root->in_room == room;
+  }
+
+  bool ready() const
+  {
+    return !char_died(ch) && ch->position != POS_DEAD && ch->in_room
+      && (held || ch->in_room == room) && still_selected();
+  }
+
+  bool can_finish_after_spell() const
+  {
+    if(still_selected())
+      return true;
+    /* Full and non-full death can put the unit (or its bag) in a corpse. */
+    if(!held || !char_died(ch) || obj_extracted(obj) || obj_extracted(root)
+       || obj->item_type != type || (obj != root && obj->in_obj != container))
+      return false;
+    OBJ_DATA *corpse = root->in_obj;
+    return corpse && !obj_extracted(corpse) && corpse->in_room && !corpse->carried_by && !corpse->in_obj
+      && (corpse->item_type == ITEM_CORPSE_PC || corpse->item_type == ITEM_CORPSE_NPC)
+      && !str_cmp(corpse->name, corpse_name);
+  }
+};
+
+const consumable_use *consumable_use::active;
+
+bool consumable_in_use(const OBJ_DATA *obj)
+{
+  for(const consumable_use *use = consumable_use::active; use; use = use->previous)
+    if(use->obj == obj)
+      return true;
+  return false;
+}
+
+static bool consumable_terminal_result(ch_ret result)
+{
+  return result == rCHAR_DIED || result == rVICT_DIED || result == rBOTH_DIED
+    || result == rCHAR_QUIT || result == rVICT_QUIT || result == rBOTH_QUIT;
+}
+
+static int drink_liquid(OBJ_DATA *obj)
+{
+  const int liquid = obj->value[2];
+  if(liquid >= 0 && liquid < LIQ_MAX)
+    return liquid;
+  bug("Do_drink: bad liquid number %d.", liquid);
+  return obj->value[2] = 0;
+}
+
+static void drink_object(CHAR_DATA *ch, OBJ_DATA *obj);
+
 void do_drink(CHAR_DATA *ch, char *argument)
 {
   char                    arg[MIL];
   OBJ_DATA               *obj;
-  int                     amount;
-  int                     liquid;
-  AFFECT_DATA             af;
 
   argument = one_argument(argument, arg);
   /*
@@ -486,6 +566,44 @@ void do_drink(CHAR_DATA *ch, char *argument)
       return;
     }
   }
+
+  drink_object(ch, obj);
+}
+
+/* Returns false when the drink action should end without its usual wait. */
+static bool finish_drink(const consumable_use &use, int quality, bool notify)
+{
+  if(!use.can_finish_after_spell())
+    return false;
+  OBJ_DATA *obj = use.obj;
+  if(quality > 0)
+  {
+    if(cur_obj == obj->serial)
+      global_objcode = rOBJ_DRUNK;
+    extract_obj(obj);
+    return false;
+  }
+  if(obj->value[1] > 0)
+    --obj->value[1];
+  if(obj->value[1] <= 0)
+  {
+    if(notify)
+      act(AT_ACTION, "You have nothing left in $p to drink.", use.ch, obj, NULL, TO_CHAR);
+    return false;
+  }
+  return notify;
+}
+
+static void drink_object(CHAR_DATA *ch, OBJ_DATA *obj)
+{
+  if(consumable_in_use(obj))
+    return;
+  const consumable_use use(ch, obj);
+  if(!use.ready())
+    return;
+
+  int                     liquid;
+  AFFECT_DATA             af = {};
 
   if(xIS_SET(ch->act, PLR_COMMUNICATION))
     send_to_char("!!SOUND(sound/drink1.wav)\r\n", ch);
@@ -530,7 +648,10 @@ void do_drink(CHAR_DATA *ch, char *argument)
         }
         if(ch->blood < ch->max_blood)
         {
-          if(!oprog_use_trigger(ch, obj, NULL, NULL, NULL))
+          const bool scripted = oprog_use_trigger(ch, obj, NULL, NULL, NULL);
+          if(!use.ready() || IS_NPC(ch) || !IS_BLOODCLASS(ch) || ch->blood >= ch->max_blood)
+            return;
+          if(!scripted)
           {
             act(AT_BLOOD, "$n drinks from the spilled blood.", ch, NULL, NULL, TO_ROOM);
             set_char_color(AT_BLOOD, ch);
@@ -565,7 +686,11 @@ void do_drink(CHAR_DATA *ch, char *argument)
       break;
 
     case ITEM_FOUNTAIN:
-      if(!oprog_use_trigger(ch, obj, NULL, NULL, NULL))
+    {
+      const bool scripted = oprog_use_trigger(ch, obj, NULL, NULL, NULL);
+      if(!use.ready())
+        return;
+      if(!scripted)
       {
         act(AT_ACTION, "$n drinks from $p.", ch, obj, NULL, TO_ROOM);
         send_to_char("You take a long thirst quenching drink.\r\n", ch);
@@ -575,24 +700,22 @@ void do_drink(CHAR_DATA *ch, char *argument)
         gain_condition(ch, COND_THIRST, 20);
 
       break;
+    }
 
     case ITEM_DRINK_CON:
+    {
       if(obj->value[1] <= 0)
       {
         send_to_char("It is already empty.\r\n", ch);
         return;
       }
 
-      if((liquid = obj->value[2]) >= LIQ_MAX)
-      {
-        bug("Do_drink: bad liquid number %d.", liquid);
-        liquid = obj->value[2] = 0;
-      }
+      liquid = drink_liquid(obj);
 
       /*
        * drinking blood 
        */
-      if(obj->value[2] == 13)
+      if(liquid == 13)
       {
         if(IS_BLOODCLASS(ch) && !IS_NPC(ch))
         {
@@ -603,7 +726,12 @@ void do_drink(CHAR_DATA *ch, char *argument)
               send_to_char("You are too full to drink any blood.\r\n", ch);
               return;
             }
-            if(!oprog_use_trigger(ch, obj, NULL, NULL, NULL))
+            const bool scripted = oprog_use_trigger(ch, obj, NULL, NULL, NULL);
+            if(!use.ready() || obj->value[1] <= 0 || drink_liquid(obj) != 13
+               || IS_NPC(ch) || !IS_BLOODCLASS(ch) || ch->blood >= ch->max_blood
+               || ch->pcdata->condition[COND_FULL] >= STATED || ch->pcdata->condition[COND_THIRST] >= STATED)
+              return;
+            if(!scripted)
             {
               act(AT_ACTION, "$n drinks $T from $p.", ch, obj, liq_table[liquid].liq_name, TO_ROOM);
               act(AT_ACTION, "You drink $T from $p.", ch, obj, liq_table[liquid].liq_name, TO_CHAR);
@@ -632,17 +760,21 @@ void do_drink(CHAR_DATA *ch, char *argument)
         break;
       }
 
-      if(!oprog_use_trigger(ch, obj, NULL, NULL, NULL))
+      const bool scripted = oprog_use_trigger(ch, obj, NULL, NULL, NULL);
+      if(!use.ready() || obj->value[1] <= 0 || (liquid = drink_liquid(obj)) == 13)
+        return;
+      const int quality = obj->value[6];
+      if(quality < 0 || quality > 3 || (obj->extra >= 21 && obj->extra <= 24 && quality == 0))
+      {
+        send_to_char("This drink doesn't look safe to drink.\r\n", ch);
+        return;
+      }
+      const int duration = obj->level / 2 + (quality == 1 ? 100 : quality == 2 ? 125 : 250);
+      if(!scripted)
       {
         act(AT_ACTION, "$n drinks $T from $p.", ch, obj, liq_table[liquid].liq_name, TO_ROOM);
         act(AT_ACTION, "You drink $T from $p.", ch, obj, liq_table[liquid].liq_name, TO_CHAR);
       }
-
-      amount = 1; /* UMIN(amount, obj->value[1]); */
-      /*
-       * what was this? concentrated drinks?  concentrated water
-       * too I suppose... sheesh! 
-       */
 
       /*
        * Ok adding affects based on ingriedents 
@@ -741,44 +873,28 @@ void do_drink(CHAR_DATA *ch, char *argument)
         else if(obj->extra == 21)
         {
           af.type = gsn_noscent;
-          if(obj->value[6] == 1)
-            af.duration = (obj->level / 2) + 100;
-          if(obj->value[6] == 2)
-            af.duration = (obj->level / 2) + 125;
-          if(obj->value[6] == 3)
-            af.duration = (obj->level / 2) + 250;
+          af.duration = duration;
           af.location = APPLY_NONE;
           af.modifier = 0;
           af.bitvector = meb(AFF_NOSCENT);
-          if(obj->value[6] == 1)
-            af.level = (obj->level / 2) + 100;
-          if(obj->value[6] == 2)
-            af.level = (obj->level / 2) + 125;
-          if(obj->value[6] == 3)
-            af.level = (obj->level / 2) + 250;
+          af.level = duration;
           affect_join(ch, &af);
+          if(!use.ready())
+            return;
           act(AT_MAGIC, "Your odor is masked from wilderness beasts.", ch, NULL, NULL, TO_CHAR);
           act(AT_MAGIC, "$n's odor is masked from wilderness beasts.", ch, NULL, NULL, TO_ROOM);
         }
         else if(obj->extra == 22)
         {
           af.type = gsn_easy_victim;
-          if(obj->value[6] == 1)
-            af.duration = (obj->level / 2) + 100;
-          if(obj->value[6] == 2)
-            af.duration = (obj->level / 2) + 125;
-          if(obj->value[6] == 3)
-            af.duration = (obj->level / 2) + 250;
+          af.duration = duration;
           af.location = APPLY_NONE;
           af.modifier = 0;
           af.bitvector = meb(AFF_VICTIM);
-          if(obj->value[6] == 1)
-            af.level = (obj->level / 2) + 100;
-          if(obj->value[6] == 2)
-            af.level = (obj->level / 2) + 125;
-          if(obj->value[6] == 3)
-            af.level = (obj->level / 2) + 250;
+          af.level = duration;
           affect_join(ch, &af);
+          if(!use.ready())
+            return;
           act(AT_MAGIC, "Your odor is enhanced to wilderness beasts.", ch, NULL, NULL, TO_CHAR);
           act(AT_MAGIC, "$n's odor is enhanced to wilderness beasts.", ch, NULL, NULL, TO_ROOM);
 
@@ -788,15 +904,12 @@ void do_drink(CHAR_DATA *ch, char *argument)
           af.type = gsn_defend;
           af.bitvector = meb(AFF_ARMOR);
           af.level = ch->level;
-          if(obj->value[6] == 1)
-            af.duration = (obj->level / 2) + 100;
-          if(obj->value[6] == 2)
-            af.duration = (obj->level / 2) + 125;
-          if(obj->value[6] == 3)
-            af.duration = (obj->level / 2) + 250;
+          af.duration = duration;
           af.location = APPLY_AC;
           af.modifier = -30;
           affect_join(ch, &af);
+          if(!use.ready())
+            return;
           act(AT_WHITE, "Your reflexes and dexterity are suddenly razor sharp.", ch, NULL, NULL, TO_CHAR);
         }
         else if(obj->extra == 24)
@@ -811,49 +924,31 @@ void do_drink(CHAR_DATA *ch, char *argument)
 
       }
 
-      if(obj->value[6] == 1)
+      if(quality > 0)
       {
         act(AT_ACTION, "MmMmh, nothing satisfies like homemade mixed drink.", ch, NULL, NULL, TO_CHAR);
         act(AT_MAGIC, "\r\nYou feel a warmth fill your being.", ch, NULL, NULL, TO_CHAR);
-        af.type = gsn_crafted_drink1;
-        af.duration = (obj->level / 2) + 100;
+        af.type = quality == 1 ? gsn_crafted_drink1 : quality == 2 ? gsn_crafted_drink2 : gsn_crafted_drink3;
+        af.duration = duration;
         af.location = APPLY_AFFECT;
         af.modifier = 0;
-        af.bitvector = meb(AFF_CRAFTED_DRINK1);
+        af.bitvector = meb(quality == 1 ? AFF_CRAFTED_DRINK1 : quality == 2 ? AFF_CRAFTED_DRINK2 : AFF_CRAFTED_DRINK3);
         af.level = obj->level;
         affect_to_char(ch, &af);
+        if(!use.ready())
+          return;
       }
-
-      if(obj->value[6] == 2)
+      gain_condition(ch, COND_THIRST, liq_table[liquid].liq_affect[COND_THIRST]);
+      if(!use.ready())
       {
-        act(AT_ACTION, "MmMmh, nothing satisfies like homemade mixed drink.", ch, NULL, NULL, TO_CHAR);
-        act(AT_MAGIC, "\r\nYou feel a warmth fill your being.", ch, NULL, NULL, TO_CHAR);
-        af.type = gsn_crafted_drink2;
-        af.duration = (obj->level / 2) + 125;
-        af.location = APPLY_AFFECT;
-        af.modifier = 0;
-        af.bitvector = meb(AFF_CRAFTED_DRINK2);
-        af.level = obj->level;
-        affect_to_char(ch, &af);
+        finish_drink(use, quality, false);
+        return;
       }
-      if(obj->value[6] == 3)
-      {
-        act(AT_ACTION, "MmMmh, nothing satisfies like homemade mixed drink.", ch, NULL, NULL, TO_CHAR);
-        act(AT_MAGIC, "\r\nYou feel a warmth fill your being.", ch, NULL, NULL, TO_CHAR);
-        af.type = gsn_crafted_drink3;
-        af.duration = (obj->level / 2) + 250;
-        af.location = APPLY_AFFECT;
-        af.modifier = 0;
-        af.bitvector = meb(AFF_CRAFTED_DRINK3);
-        af.level = obj->level;
-        affect_to_char(ch, &af);
-      }
-      gain_condition(ch, COND_THIRST, amount * liq_table[liquid].liq_affect[COND_THIRST]);
 
       /*
        * drinking holy water 
        */
-      if(obj->value[2] == 20)
+      if(liquid == 20)
       {
         if(IS_GOOD(ch))
         {
@@ -893,16 +988,12 @@ void do_drink(CHAR_DATA *ch, char *argument)
         else if(ch->pcdata->condition[COND_THIRST] > 50)
           send_to_char("You do not feel thirsty.\r\n", ch);
       }
-      if(obj->value[4])
+      /* Alchemy can put a spell in a drink container. */
+      const ch_ret result = obj->value[4] ? obj_cast_spell(obj->value[4], obj->level, ch, ch, NULL) : rNONE;
+      if(!use.can_finish_after_spell())
+        return;
 
-        /*
-         * Volk put this in to allow spells in drink containers. Will
-         * eventually need for alchemy trade.
-         */
-
-        obj_cast_spell(obj->value[4], obj->level, ch, ch, NULL);
-
-      if(obj->value[3])
+      if(!consumable_terminal_result(result) && use.ready() && obj->value[3] > 0)
       {
         /*
          * The drink was poisoned! 
@@ -912,34 +1003,26 @@ void do_drink(CHAR_DATA *ch, char *argument)
         act(AT_POISON, "You sputter and gag.", ch, NULL, NULL, TO_CHAR);
         ch->mental_state = URANGE(20, ch->mental_state + 5, 100);
         af.type = gsn_poison;
-        af.duration = 3 * obj->value[3];
+        af.duration = UMIN(obj->value[3], 1000000 / 3) * 3;
         af.location = APPLY_NONE;
         af.modifier = 0;
         af.bitvector = meb(AFF_POISON);
         af.level = obj->level;
         affect_join(ch, &af);
       }
-      if(obj->value[6] > 0)
-      {
-        if(cur_obj == obj->serial)
-          global_objcode = rOBJ_DRUNK;
-        extract_obj(obj);
+      if(!finish_drink(use, quality, !consumable_terminal_result(result) && use.ready()))
         return;
-      }
-      obj->value[1] -= amount;
-      if(obj->value[1] <= 0)
-      {
-        act(AT_ACTION, "You have nothing left in $p to drink.", ch, obj, NULL, TO_CHAR);
-        return;
-      }
       break;
+    }
   }
 
+  if(!use.ready())
+    return;
   if(IS_NPC(ch) && xIS_SET(ch->act, ACT_PET))
   {
     CHAR_DATA              *owner = NULL;
 
-    if(VLD_STR(ch->master->name) && ch->master->Class == CLASS_BEAST)
+    if(ch->master && !char_died(ch->master) && ch->master->pcdata && ch->master->Class == CLASS_BEAST)
       owner = ch->master;
 
     if(owner)
@@ -1438,14 +1521,22 @@ raspberries = 20 corn = 21 radishes = 22 garlic = 23 pepper = 24
   return;
 }
 
+static CHAR_DATA *potion_opponent(CHAR_DATA *ch)
+{
+  CHAR_DATA *opponent = who_fighting(ch);
+  if(opponent)
+    for(CHAR_DATA *vch = first_char; vch; vch = vch->next)
+      if(vch == opponent)
+        return !char_died(vch) && vch->position != POS_DEAD && vch->in_room == ch->in_room ? vch : NULL;
+  return NULL;
+}
+
 void do_quaff(CHAR_DATA *ch, char *argument)
 {
-  CHAR_DATA              *victim;
   OBJ_DATA               *obj;
-  ch_ret                  retcode;
   bool                    hgflag = TRUE;
 
-  if(argument[0] == '\0' || !str_cmp(argument, "") || !argument)
+  if(!argument || argument[0] == '\0')
   {
     send_to_char("Quaff what?\r\n", ch);
     return;
@@ -1453,10 +1544,8 @@ void do_quaff(CHAR_DATA *ch, char *argument)
   if((obj = find_obj(ch, argument, TRUE)) == NULL)
     return;
 
-  if(ch->fighting)
-    victim = who_fighting(ch);
-  else
-    victim = NULL;
+  if(consumable_in_use(obj))
+    return;
 
   if(!IS_NPC(ch) && IS_AFFECTED(ch, AFF_CHARM))
     return;
@@ -1471,7 +1560,7 @@ void do_quaff(CHAR_DATA *ch, char *argument)
   if(obj->item_type != ITEM_POTION)
   {
     if(obj->item_type == ITEM_DRINK_CON)
-      do_drink(ch, obj->name);
+      drink_object(ch, obj);
     else
     {
       act(AT_ACTION, "$n lifts $p up to $s mouth and tries to drink from it...", ch, obj, NULL, TO_ROOM);
@@ -1492,6 +1581,9 @@ void do_quaff(CHAR_DATA *ch, char *argument)
   if(!IS_NPC(ch) && (!IS_PKILL(ch) || (IS_PKILL(ch) && !IS_SET(ch->pcdata->flags, PCFLAG_HIGHGAG))))
     hgflag = FALSE;
 
+  const consumable_use use(ch, obj);
+  if(!use.ready())
+    return;
   separate_obj(obj);
   if(obj->in_obj)
   {
@@ -1503,13 +1595,14 @@ void do_quaff(CHAR_DATA *ch, char *argument)
   }
 
 // Volk: If we've reached this stage, check their potion timer first!!
+  CHAR_DATA *opponent = potion_opponent(ch);
   if(ch->pcdata)
   {
     int                     timer = current_time;
 
-    if(ch->fighting)
+    if(opponent)
     {
-      if(IS_NPC(who_fighting(ch)))  // PvE
+      if(IS_NPC(opponent))  // PvE
       {
         timer -= ch->pcdata->potionspve;
         if(timer < sysdata.potionspve)
@@ -1542,7 +1635,9 @@ void do_quaff(CHAR_DATA *ch, char *argument)
   /*
    * If fighting, chance of dropping potion   -Thoric
    */
-  if(ch->fighting && number_percent() > (get_curr_dex(ch) * 2 + 40))
+  bool brewed = obj->pIndexData->vnum == OBJ_VNUM_FLASK_BREWING;
+  int value = obj->cost / 100;
+  if(opponent && number_percent() > (get_curr_dex(ch) * 2 + 40))
   {
     act(AT_MAGIC, "$n fumbles $p and shatters it into fragments.", ch, obj, NULL, TO_ROOM);
     if(!hgflag)
@@ -1550,7 +1645,10 @@ void do_quaff(CHAR_DATA *ch, char *argument)
   }
   else
   {
-    if(!oprog_use_trigger(ch, obj, NULL, NULL, NULL))
+    const bool scripted = oprog_use_trigger(ch, obj, NULL, NULL, NULL);
+    if(!use.ready())
+      return;
+    if(!scripted)
     {
       if(!CAN_PKILL(ch) || !obj->in_obj)
       {
@@ -1566,7 +1664,7 @@ void do_quaff(CHAR_DATA *ch, char *argument)
       }
     }
 
-    if(who_fighting(ch) && IS_PKILL(ch))
+    if(potion_opponent(ch) && IS_PKILL(ch))
       WAIT_STATE(ch, PULSE_PER_SECOND / 5);
     else
       WAIT_STATE(ch, PULSE_PER_SECOND / 3);
@@ -1574,30 +1672,35 @@ void do_quaff(CHAR_DATA *ch, char *argument)
     if(!IS_NPC(ch) && ch->pcdata->condition[COND_THIRST] <= STATED)
       gain_condition(ch, COND_THIRST, 1);
 
-    retcode = obj_cast_spell(obj->value[1], obj->value[0], ch, ch, NULL);
-    if(retcode == rNONE)
-      retcode = obj_cast_spell(obj->value[2], obj->value[0], ch, ch, NULL);
-    if(retcode == rNONE)
-      retcode = obj_cast_spell(obj->value[3], obj->value[0], ch, ch, NULL);
+    if(!use.ready())
+      return;
+    brewed = obj->pIndexData->vnum == OBJ_VNUM_FLASK_BREWING;
+    value = obj->cost / 100;
+    ch_ret retcode = rNONE;
+    for(int slot = 1; slot <= 3 && retcode == rNONE && use.ready(); ++slot)
+      retcode = obj_cast_spell(obj->value[slot], obj->value[0], ch, ch, NULL);
 
-// Volk: Put potion timers in here. 
-    if(ch->pcdata)
+    /* Charge the cooldown to the combat state after spell execution. */
+    if(!consumable_terminal_result(retcode) && !char_died(ch) && ch->position != POS_DEAD && ch->pcdata)
     {
-      if(ch->fighting)
-      {
-        if(IS_NPC(who_fighting(ch)))  // PvE
-          ch->pcdata->potionspve = current_time;
-        else  // PvP
-          ch->pcdata->potionspvp = current_time;
-      }
-      else  // Out of battle
+      opponent = potion_opponent(ch);
+      if(!opponent)
         ch->pcdata->potionsoob = current_time;
+      else if(IS_NPC(opponent))
+        ch->pcdata->potionspve = current_time;
+      else
+        ch->pcdata->potionspvp = current_time;
     }
   }
-  if(obj->pIndexData->vnum == OBJ_VNUM_FLASK_BREWING)
+  const bool extracted = obj_extracted(obj);
+  if(!extracted && !use.can_finish_after_spell())
+    return;
+  if(brewed)
     sysdata.brewed_used++;
   else
-    sysdata.upotion_val += obj->cost / 100;
+    sysdata.upotion_val += value;
+  if(extracted)
+    return;
   if(cur_obj == obj->serial)
     global_objcode = rOBJ_QUAFFED;
   extract_obj(obj);

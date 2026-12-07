@@ -2151,16 +2151,24 @@ ch_ret obj_cast_spell(int sn, int level, CHAR_DATA *ch, CHAR_DATA *victim, OBJ_D
 {
   void                   *vo;
   ch_ret                  retcode = rNONE;
-  int                     levdiff = ch->level - level;
-  SKILLTYPE              *skill = get_skilltype(sn);
   struct timeval          time_used;
 
   if(sn == -1 || sn == 0)
     return retcode;
 
+  SKILLTYPE *skill = get_skilltype(sn);
+  if(!skill)
+  {
+    bug("Obj_cast_spell: bad sn %d.", sn);
+    return rERROR;
+  }
+
   if(!str_cmp(skill->name, "spirits ward"))
   {
-    AFFECT_DATA             af;
+    if(!victim || char_died(victim) || victim->position == POS_DEAD)
+      return rERROR;
+
+    AFFECT_DATA             af = {};
 
     af.bitvector = meb(AFF_WARD);
     af.type = gsn_spirits_ward;
@@ -2169,18 +2177,23 @@ ch_ret obj_cast_spell(int sn, int level, CHAR_DATA *ch, CHAR_DATA *victim, OBJ_D
     af.modifier = 0;
     af.level = ch->level;
     affect_to_char(victim, &af);
+    if(char_died(ch))
+      return rCHAR_DIED;
+    if(char_died(victim))
+      return rVICT_DIED;
     victim->ward_dam = (200 + ch->level * 20);
     act(AT_YELLOW, "\r\nA glowing spirits ward shimmers around your body.", ch, NULL, NULL, TO_CHAR);
     return rNONE;
 
   }
 
-  if(!skill || !skill->spell_fun)
+  if(!skill->spell_fun)
   {
     bug("Obj_cast_spell: bad sn %d.", sn);
     return rERROR;
   }
 
+  const int levdiff = ch->level - level;
   if(IS_SET(ch->in_room->room_flags, ROOM_NO_MAGIC))
   {
     set_char_color(AT_MAGIC, ch);

@@ -4475,6 +4475,8 @@ OBJ_DATA               *group_object(OBJ_DATA *obj1, OBJ_DATA *obj2)
     return NULL;
   if(obj1 == obj2)
     return obj1;
+  if(consumable_in_use(obj1) || consumable_in_use(obj2))
+    return obj2;
 
   if(obj1->pIndexData == obj2->pIndexData
      &&

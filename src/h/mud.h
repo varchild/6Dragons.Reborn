@@ -6010,6 +6010,7 @@ bool chance_attrib      args((CHAR_DATA *ch, short percent, short attrib));
 OD                     *clone_object args((OBJ_DATA *obj));
 void split_obj          args((OBJ_DATA *obj, int num));
 void separate_obj       args((OBJ_DATA *obj));
+bool consumable_in_use(const OBJ_DATA *obj);
 bool empty_obj          args((OBJ_DATA *obj, OBJ_DATA *destobj, ROOM_INDEX_DATA *destroom, bool skelerot));
 OD                     *find_obj args((CHAR_DATA *ch, char *argument, bool carryonly));
 bool ms_find_obj        args((CHAR_DATA *ch));
