@@ -2237,6 +2237,38 @@ void extract_char(CHAR_DATA *ch, bool fPull)
    * shove onto extraction queue 
    */
   queue_extracted_char(ch, fPull);
+
+  if(fPull)
+  {
+    for(DESCRIPTOR_DATA *d = first_descriptor, *next; d; d = next)
+    {
+      next = d->next;
+      if(d->original != ch)
+        continue;
+
+      if(!verified_switched_body(d))
+        bug("%s: mismatched switched descriptor for extracted original.", __FUNCTION__);
+
+      invalidate_invocation_body(d);
+      for(CHAR_DATA *body = first_char; body; body = body->next)
+      {
+        if(body->desc != d)
+          continue;
+        invalidate_invocation_body(d, body);
+        body->desc = NULL;
+        /* die_follower will clear the master Beast Meld relies on. */
+        if(IS_NPC(body) && body->master == ch)
+          xREMOVE_BIT(body->act, ACT_BEASTMELD);
+      }
+      ch->switched = NULL;
+
+      /* Close as an extraction, not a return or link-dead transition. */
+      d->original = NULL;
+      d->character = NULL;
+      close_socket(d, TRUE);
+    }
+  }
+
   for(RQueue = first_relation; RQueue; RQueue = rq_next)
   {
     rq_next = RQueue->next;
