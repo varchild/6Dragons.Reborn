@@ -1762,18 +1762,16 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
       if(!ch->pcdata->textspeed)
         ch->pcdata->textspeed = 5;
 
-      grant_abilities(ch, FALSE);
+      grant_abilities(ch, FALSE, false); /* Login must not grant administrative proficiency. */
 
-       /* Volk: Make sure no skills are higher than they should be!
-        * Stored earned proficiency for inherent abilities is preserved.
-        * Effective proficiency is limited during use based on current maximum.
-        * Only cap ordinary skills, spells, weapon proficiencies, and trade skills. */
+       /* Cap ordinary proficiency only. Stored inherent and administrative
+        * proficiency is independent of current eligibility. */
        int                     sn;
 
        for(sn = 0; sn < top_sn; sn++)
        {
-         if(skill_table[sn] && skill_table[sn]->type == SKILL_ABILITY)
-           continue; /* Inherent abilities improve through use, don't cap stored proficiency */
+         if(skill_table[sn] && (skill_table[sn]->type == SKILL_ABILITY || skill_table[sn]->admin_only))
+           continue;
 
          if(ch->pcdata->learned[sn] > get_maxadept(ch, sn, TRUE))
            ch->pcdata->learned[sn] = get_maxadept(ch, sn, TRUE);

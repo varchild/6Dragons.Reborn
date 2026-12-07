@@ -2444,7 +2444,11 @@ struct pc_data
                                                  * save a new set of skills heh */
   short                   colearned[MAX_SKILL]; /* This is for Companion level regression, to
                                                  * save a set of skills separately from transformation storage */
-  int                     cove_version;       /* CoVersion marker: 0 = legacy, 1 = initialized independent storage */
+  int                     cove_version;       /* 0 = absent, 1 = certified, -1 = rejected on load */
+  short                   colevel;
+  short                   cotrust;
+  int                     comax_blood;
+  bool                    co_blood_present;   /* Captured or certified even when the saved value is zero */
   bool                    dshowlearned[MAX_SKILL];  /* Used for showing/not showing stuff 
                                                      * thats learned */
   bool                    dshowdlearned[MAX_SKILL]; /* Same as above for dragon's human
@@ -5509,6 +5513,10 @@ void                    fbite_msg(CHAR_DATA *ch, int percentage);
 enum form_change_reason { FORM_VOLUNTARY, FORM_FORCED, FORM_DEATH };
 bool is_dragon_human_form(const CHAR_DATA *ch);
 bool is_animal_form(const CHAR_DATA *ch);
+bool has_pending_companion(const CHAR_DATA *ch);
+bool has_valid_companion_backup(const CHAR_DATA *ch);
+bool companion_uses_blood_backup(const CHAR_DATA *ch);
+bool valid_companion_original_status(int level, int trust);
 bool humanform_change(CHAR_DATA *ch, bool tohuman, form_change_reason reason);
 bool animal_change(CHAR_DATA *ch, bool toanimal, form_change_reason reason);
 
@@ -5869,7 +5877,7 @@ int natural_ability_proficiency(CHAR_DATA *ch, int sn, bool *exclusive_threshold
 bool meets_ability_use_requirements args((CHAR_DATA *ch, int sn));
 int  get_effective_proficiency args((CHAR_DATA *ch, int sn));
 int  get_smell_search_proficiency args((CHAR_DATA *ch, int sn));
-void grant_abilities args((CHAR_DATA *ch, bool silent));
+void grant_abilities args((CHAR_DATA *ch, bool silent, bool allow_admin = true));
 bool can_teach          args((CHAR_DATA *ch, CHAR_DATA *teacher, int sn));
 
 /* ban.c */

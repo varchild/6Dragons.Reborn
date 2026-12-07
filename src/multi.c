@@ -195,6 +195,9 @@ int get_maxadept(CHAR_DATA *ch, int sn, bool availabletochar)
   if(!ch->pcdata)
     return 0;
 
+  if(skill_table[sn]->admin_only)
+    return has_skill_acquisition_access(ch, sn) ? 100 : 0;
+
   if(IS_IMMORTAL(ch))
     return 100;
 
@@ -432,7 +435,7 @@ void advance_class_level(CHAR_DATA *ch)
   }
 }
 
-void grant_abilities(CHAR_DATA *ch, bool silent)
+void grant_abilities(CHAR_DATA *ch, bool silent, bool allow_admin)
 {
   int                     sn;
 
@@ -444,7 +447,7 @@ void grant_abilities(CHAR_DATA *ch, bool silent)
     if(!skill_table[sn] || !skill_table[sn]->name)
       continue;
 
-    if(skill_table[sn]->type != SKILL_ABILITY)
+    if(skill_table[sn]->type != SKILL_ABILITY || (!allow_admin && skill_table[sn]->admin_only))
       continue;
 
     if(CAN_LEARN(ch, sn, TRUE)

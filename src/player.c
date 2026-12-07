@@ -1111,6 +1111,12 @@ void do_remort(CHAR_DATA *ch, char *argument)
     return;
   }
 
+  if(has_pending_companion(ch))
+  {
+    send_to_char("You cannot remort while Companion restoration is pending. Revert successfully first.\r\n", ch);
+    return;
+  }
+
   if(argument && argument[0] == '\0')
   {
     send_to_char("\r\nAre you sure you want to remort?  You will have to\r\nstart over with new spells/skills at level 1 and get new equipment.\r\nType remort yes if your sure.\r\n", ch);

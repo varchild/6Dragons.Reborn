@@ -429,8 +429,8 @@ void fwrite_char(CHAR_DATA *ch, FILE * fp)
 
   fprintf(fp, "#PLAYER\n");
   fprintf(fp, "Version      %d\n", SAVEVERSION);
-  if(ch->pcdata->cove_version == 1)
-    fprintf(fp, "CoVersion     %d\n", ch->pcdata->cove_version);
+  if(ch->pcdata->cove_version != 0)
+    fprintf(fp, "CoVersion     %d\n", has_valid_companion_backup(ch) ? 1 : -1);
   fprintf(fp, "Name         %s~\n", ch->name);
   if(VLD_STR(ch->description))
     fprintf(fp, "Description  %s~\n", strip_cr(ch->description));
@@ -856,6 +856,10 @@ void fwrite_char(CHAR_DATA *ch, FILE * fp)
     }
 
     /* Emit the independent Companion resource backups, exactly one record each. */
+    fprintf(fp, "CoLevel       %d\n", ch->pcdata->colevel);
+    fprintf(fp, "CoTrust       %d\n", ch->pcdata->cotrust);
+    if(ch->pcdata->co_blood_present)
+      fprintf(fp, "CoMaxBlood    %d\n", ch->pcdata->comax_blood);
     fprintf(fp, "CoMaxHit      %d\n", ch->pcdata->comax_hit);
     fprintf(fp, "CoMaxMana     %d\n", ch->pcdata->comax_mana);
     fprintf(fp, "CoMaxMove     %d\n", ch->pcdata->comax_move);
@@ -1582,6 +1586,10 @@ void fread_char(CHAR_DATA *ch, FILE * fp, bool preload, bool copyover)
 
   memset(ch->pcdata->colearned, 0, sizeof(ch->pcdata->colearned));
   ch->pcdata->cove_version = 0;
+  ch->pcdata->colevel = 0;
+  ch->pcdata->cotrust = 0;
+  ch->pcdata->comax_blood = 0;
+  ch->pcdata->co_blood_present = false;
   ch->pcdata->comax_hit = 0;
   ch->pcdata->comax_mana = 0;
   ch->pcdata->comax_move = 0;
@@ -1596,6 +1604,9 @@ void fread_char(CHAR_DATA *ch, FILE * fp, bool preload, bool copyover)
   bool co_max_hit_seen = false;
   bool co_max_mana_seen = false;
   bool co_max_move_seen = false;
+  int co_level = -1;
+  int co_trust = -1;
+  int co_blood = -1;
   const int co_top = UMIN(top_sn, MAX_SKILL);
 
   for(;;)
@@ -2075,6 +2086,25 @@ void fread_char(CHAR_DATA *ch, FILE * fp, bool preload, bool copyover)
               }
             }
           }
+          fMatch = TRUE;
+          break;
+        }
+
+        /* Use Companion-only records; the legacy tmp* fields have other users. */
+        if(!strcmp(word, "CoLevel") || !strcmp(word, "CoTrust") || !strcmp(word, "CoMaxBlood"))
+        {
+          const bool is_blood = !strcmp(word, "CoMaxBlood");
+          int &stored = is_blood ? co_blood : !strcmp(word, "CoLevel") ? co_level : co_trust;
+          char *field = buf;
+          const int value = fread_companion_line(fp, buf, sizeof(buf)) && whole_key
+            ? companion_record_value(field, is_blood ? INT_MAX : MAX_LEVEL) : -1;
+          if(value < 0 || field[strspn(field, " \t")] != '\0' || stored >= 0)
+          {
+            bug("%s: invalid or duplicate %s.", __FUNCTION__, word);
+            co_invalid = true;
+          }
+          else
+            stored = value;
           fMatch = TRUE;
           break;
         }
@@ -3231,22 +3261,28 @@ void fread_char(CHAR_DATA *ch, FILE * fp, bool preload, bool copyover)
           if(ch->weight == 180)
             ch->weight = number_range((int)(race_table[ch->race]->weight * .9), (int)(race_table[ch->race]->weight * 1.1));
 
-          /* Only the real player End may certify a complete Companion backup.
-           * A valid backup requires exactly one valid record for each resource backup. */
-          if(!preload && clean_end && !co_invalid && co_version_seen
+          /* Only the real player End can certify a complete Companion snapshot. */
+          if(!preload && clean_end && xIS_SET(ch->act, PLR_LIFE) && !co_invalid && co_version_seen
              && co_count >= 0 && co_loaded == co_count
+             && valid_companion_original_status(co_level, co_trust) && co_level >= ch->level
+             && (!companion_uses_blood_backup(ch) || co_blood >= 0)
              && co_max_hit_seen && co_max_mana_seen && co_max_move_seen
              && fread_companion_line(fp, buf, sizeof(buf)) && buf[strspn(buf, " \t")] == '\0')
           {
             ch->pcdata->comax_hit = co_max_hit;
             ch->pcdata->comax_mana = co_max_mana;
             ch->pcdata->comax_move = co_max_move;
+            ch->pcdata->colevel = co_level;
+            ch->pcdata->cotrust = co_trust;
+            ch->pcdata->co_blood_present = co_blood >= 0;
+            ch->pcdata->comax_blood = UMAX(0, co_blood);
             ch->pcdata->cove_version = 1;
           }
           else
           {
             if(!preload && (co_invalid || co_version_seen || co_count >= 0 || co_loaded > 0
-                 || co_max_hit_seen || co_max_mana_seen || co_max_move_seen))
+                 || co_max_hit_seen || co_max_mana_seen || co_max_move_seen
+                 || co_level >= 0 || co_trust >= 0 || co_blood >= 0))
             {
               bug("%s: invalid Companion backup (expected %d CoSkill records, accepted %d).",
                   __FUNCTION__, co_count, co_loaded);

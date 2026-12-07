@@ -9,6 +9,62 @@ of their former, could be with crashes or copyovers, not
 sure yet. */
 void                    remove_all_equipment(CHAR_DATA *ch);
 
+bool has_pending_companion(const CHAR_DATA *ch)
+{
+  if(xIS_SET(ch->act, PLR_LIFE))
+    return true;
+
+  const PC_DATA *pc = ch->pcdata;
+  if(!pc)
+    return false;
+  if(pc->cove_version != 0 || pc->co_blood_present || pc->colevel || pc->cotrust || pc->comax_blood
+     || pc->comax_hit || pc->comax_mana || pc->comax_move)
+    return true;
+  for(int sn = 0; sn < MAX_SKILL; ++sn)
+    if(pc->colearned[sn] != 0)
+      return true;
+  return false;
+}
+
+bool companion_uses_blood_backup(const CHAR_DATA *ch)
+{
+  /* Companion cannot be entered or reverted in animal form. A save can
+   * still occur in that form, so use the class to which it will revert. */
+  if(!is_animal_form(ch))
+    return IS_BLOODCLASS(ch);
+  const int cl = ch->pcdata->tmpclass;
+  return cl == CLASS_VAMPIRE || cl == CLASS_HELLSPAWN || cl == CLASS_BALROG || cl == CLASS_BAT;
+}
+
+bool valid_companion_original_status(int level, int trust)
+{
+  /* Regression requires a buddy of at least level 2, no higher than the
+   * original player, and the original player must not be IS_IMMORTAL. */
+  return level >= 2 && level <= MAX_LEVEL && trust >= 0
+    && (trust ? trust : level) < LEVEL_IMMORTAL;
+}
+
+static bool valid_companion_proficiencies(const short *proficiencies, int first, int end)
+{
+  for(int sn = first; sn < end; ++sn)
+    if(proficiencies[sn] != 0
+       && (sn == 0 || sn >= top_sn || !IS_VALID_SN(sn)
+           || proficiencies[sn] < 0 || proficiencies[sn] > 100))
+      return false;
+  return true;
+}
+
+bool has_valid_companion_backup(const CHAR_DATA *ch)
+{
+  const PC_DATA *pc = ch->pcdata;
+  return pc && pc->cove_version == 1 && xIS_SET(ch->act, PLR_LIFE)
+    && valid_companion_original_status(pc->colevel, pc->cotrust) && pc->colevel >= ch->level
+    && pc->comax_hit >= 0 && pc->comax_hit <= 100000 && pc->comax_mana >= 0 && pc->comax_move >= 0
+    && (!pc->co_blood_present || pc->comax_blood >= 0)
+    && (!companion_uses_blood_backup(ch) || pc->co_blood_present)
+    && valid_companion_proficiencies(pc->colearned, 0, MAX_SKILL);
+}
+
 void do_companion(CHAR_DATA *ch, char *argument)
 {
   CHAR_DATA              *buddy;
@@ -44,7 +100,7 @@ void do_companion(CHAR_DATA *ch, char *argument)
     return;
   }
 
-  if(xIS_SET(ch->act, PLR_LIFE) && str_cmp(arg, "revert"))
+  if(has_pending_companion(ch) && str_cmp(arg, "revert"))
   {
     send_to_char("You are already in companion mode, use companion revert.\r\n", ch);
     return;
@@ -58,12 +114,8 @@ void do_companion(CHAR_DATA *ch, char *argument)
       return;
     }
 
-    /* Prevent destructive restoration from invalid or uninitialized Companion storage.
-     * cove_version != 1 means no valid independent Companion backup exists.
-     * Valid states: 1 = initialized and validated backup.
-     * Invalid states: -1 = invalidated during load, 0 = uninitialized/legacy, >1 = unsupported.
-     * Do NOT overwrite learned[] from invalid colearned[]. */
-    if(ch->pcdata->cove_version != 1)
+    /* Check the certificate and its values before mutating the character. */
+    if(!has_valid_companion_backup(ch))
     {
       send_to_char("&RThis character has invalid or unavailable Companion backup data.\r\n", ch);
       send_to_char("&RCompanion restoration cannot proceed automatically.\r\n", ch);
@@ -86,24 +138,25 @@ void do_companion(CHAR_DATA *ch, char *argument)
       ch->pcdata->colearned[sn] = 0;
     ch->pcdata->cove_version = 0;
 
-    ch->level = ch->pcdata->tmplevel;
-    ch->trust = ch->pcdata->tmptrust;
+    ch->level = ch->pcdata->colevel;
+    ch->trust = ch->pcdata->cotrust;
     ch->max_hit = ch->pcdata->comax_hit;
     ch->max_move = ch->pcdata->comax_move;
     if(IS_BLOODCLASS(ch))
     {
-      ch->max_blood = ch->pcdata->tmpmax_blood;
-      ch->pcdata->tmpmax_blood = 0;
+      ch->max_blood = ch->pcdata->comax_blood;
     }
     else
     {
       ch->max_mana = ch->pcdata->comax_mana;
     }
+    ch->pcdata->co_blood_present = false;
+    ch->pcdata->comax_blood = 0;
     ch->pcdata->comax_hit = 0;
     ch->pcdata->comax_mana = 0;
     ch->pcdata->comax_move = 0;
-    ch->pcdata->tmplevel = 0;
-    ch->pcdata->tmptrust = 0;
+    ch->pcdata->colevel = 0;
+    ch->pcdata->cotrust = 0;
     if(xIS_SET(ch->act, PLR_LIFE))
       xREMOVE_BIT(ch->act, PLR_LIFE);
     save_char_obj(ch);
@@ -154,7 +207,7 @@ void do_companion(CHAR_DATA *ch, char *argument)
       return;
 
     if(IS_NPC(ch) || IS_IMMORTAL(ch) || ch->changing_form || ch->race == RACE_ANIMAL
-       || xIS_SET(ch->act, ACT_BEASTMELD) || ch->Class == CLASS_DRAGONLORD || xIS_SET(ch->act, PLR_LIFE)
+       || xIS_SET(ch->act, ACT_BEASTMELD) || ch->Class == CLASS_DRAGONLORD || has_pending_companion(ch)
        || char_died(buddy) || (level = buddy->level) > ch->level || level < 2)
     {
       send_to_char("Companion regression failed after removing equipment. You may need to re-equip your items.\r\n", ch);
@@ -176,21 +229,25 @@ void do_companion(CHAR_DATA *ch, char *argument)
       return;
     }
 
-    ch->pcdata->cove_version = 0;
-    if(ch->pcdata->tmplevel == 0)
-      ch->pcdata->tmplevel = ch->level;
-    if(ch->pcdata->tmptrust == 0)
-      ch->pcdata->tmptrust = ch->trust;
+    if(!valid_companion_original_status(ch->level, ch->trust)
+       || (IS_BLOODCLASS(ch) && ch->max_blood < 0)
+       || !valid_companion_proficiencies(ch->pcdata->learned, 1, UMIN(top_sn, MAX_SKILL)))
+    {
+      send_to_char("Companion regression failed: the original character state cannot be backed up. You may need to re-equip your items.\r\n", ch);
+      return;
+    }
+
+    ch->pcdata->colevel = ch->level;
+    ch->pcdata->cotrust = ch->trust;
     for(sn = 1; sn < top_sn; sn++)
       ch->pcdata->colearned[sn] = ch->pcdata->learned[sn];
 
     ch->pcdata->comax_hit = ch->max_hit;
     ch->pcdata->comax_mana = ch->max_mana;
     ch->pcdata->comax_move = ch->max_move;
-    if(IS_BLOODCLASS(ch))
-    {
-      ch->pcdata->tmpmax_blood = ch->max_blood;
-    }
+    ch->pcdata->co_blood_present = IS_BLOODCLASS(ch);
+    if(ch->pcdata->co_blood_present)
+      ch->pcdata->comax_blood = ch->max_blood;
 
     ch->pcdata->cove_version = 1;
     ch->level = level;
