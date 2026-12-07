@@ -2,11 +2,8 @@
 /player/*/*
 !/player/*/.gitignore
 
-# Login accounts, instance key, initialization marker and all private artifacts
-/accounts/*
-!/accounts/[a-z]/
-/accounts/[a-z]/*
-!/accounts/[a-z]/.gitkeep
+# All private account state, including runtime directories
+/accounts/
 
 # Compiled server executable
 /6dragons
