@@ -360,6 +360,13 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
        */
     case CON_DELETE:
       write_to_buffer(d, "\r\n", 2);
+      if(ch->pcdata->login_ownership.state != LOGIN_UNASSOCIATED)
+      {
+        write_to_buffer(d, "Deletion is unavailable while login account ownership is set or unresolved.\r\n", 0);
+        write_to_buffer(d, (const char *)echo_on_str, 0);
+        d->connected = CON_PLAYING;
+        return;
+      }
       if(str_cmp(sha256_crypt(argument), ch->pcdata->pwd))
       {
         write_to_buffer(d, "Wrong password entered, deletion cancelled.\r\n", 0);
@@ -1860,6 +1867,12 @@ void do_delete(CHAR_DATA *ch, char *argument)
   if(IS_NPC(ch))
   {
     send_to_char("Yeah, right. Mobs can't delete themselves.\r\n", ch);
+    return;
+  }
+
+  if(ch->pcdata->login_ownership.state != LOGIN_UNASSOCIATED)
+  {
+    send_to_char("Deletion is unavailable while login account ownership is set or unresolved.\r\n", ch);
     return;
   }
 

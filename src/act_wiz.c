@@ -5699,6 +5699,11 @@ void do_destroy(CHAR_DATA *ch, char *argument)
   {
     int                     x, y;
 
+    if(victim->pcdata->login_ownership.state != LOGIN_UNASSOCIATED)
+    {
+      send_to_char("Destroy is unavailable while login account ownership is set or unresolved.\r\n", ch);
+      return;
+    }
     quitting_char = victim;
     save_char_obj(victim);
     saving_char = NULL;
@@ -8196,6 +8201,11 @@ void do_pcrename(CHAR_DATA *ch, char *argument)
     send_to_char("&RNever try to use a command against a higher Staff member...\r\n", ch);
     send_to_char("&RYou have been warned....\r\n", ch);
     act(AT_RED, "$n tried to pcrename you against your wishes.", ch, NULL, victim, TO_VICT);
+    return;
+  }
+  if(victim->pcdata->login_ownership.state != LOGIN_UNASSOCIATED)
+  {
+    send_to_char("Rename is unavailable while login account ownership is set or unresolved.\r\n", ch);
     return;
   }
   snprintf(newname, MSL, "%s%c/%s", PLAYER_DIR, tolower(arg2[0]), capitalize(arg2));

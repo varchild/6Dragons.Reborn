@@ -4283,8 +4283,8 @@ int first_learn_skill_level(CHAR_DATA *ch, int sn)
   if(skill_table[sn]->skill_level[ch->Class] < firstlearn)
     firstlearn = skill_table[sn]->skill_level[ch->Class];
 
-  if(ch->race >= 0 && ch->race < MAX_RACE && skill_table[sn]->race_level[ch->race] < firstlearn)
-    firstlearn = skill_table[sn]->race_level[ch->race];
+  if(ch->race >= 0 && ch->race < MAX_RACE && skill_assignment(skill_table[sn], ASSIGN_RACE, ch->race).level < firstlearn)
+    firstlearn = skill_assignment(skill_table[sn], ASSIGN_RACE, ch->race).level;
 
   return firstlearn;
 }
@@ -4547,7 +4547,7 @@ void do_practice(CHAR_DATA *ch, char *argument)
       }
     }
 
-    if(ch->pcdata->learned[sn] > (skill_table[sn]->skill_adept[ch->Class] - 6)  /* Anyone 
+    if(ch->pcdata->learned[sn] > (skill_assignment(skill_table[sn], ASSIGN_CLASS, ch->Class).adept - 6)  /* Anyone
                                                                                  * can 
                                                                                  * train 
                                                                                  * to 
@@ -4611,7 +4611,7 @@ void do_practice(CHAR_DATA *ch, char *argument)
       if(ch->pcdata->learned[sn] > 50)
         ch->pcdata->learned[sn] = 50;
 
-      if(ch->pcdata->learned[sn] > (skill_table[sn]->skill_adept[ch->Class] - 6) || ch->pcdata->learned[sn] >= 50)
+      if(ch->pcdata->learned[sn] > (skill_assignment(skill_table[sn], ASSIGN_CLASS, ch->Class).adept - 6) || ch->pcdata->learned[sn] >= 50)
         act(AT_TELL, "$n tells you, 'You'll have to practice it on your own now...'", mob, NULL, ch, TO_VICT);
 
     }
@@ -5514,7 +5514,7 @@ void do_slist(CHAR_DATA *ch, char *argument)
           pager_printf(ch, "Level %d\r\n", i);
         }
 
-        pager_printf(ch, "&D%7s: %20.20s \t                  Current/Max: %3d/%-3d&D\r\n", skn, skill_table[sn]->name, ch->pcdata->learned[sn], skill_table[sn]->skill_adept[cl]);
+        pager_printf(ch, "&D%7s: %20.20s \t                  Current/Max: %3d/%-3d&D\r\n", skn, skill_table[sn]->name, ch->pcdata->learned[sn], skill_assignment(skill_table[sn], ASSIGN_CLASS, cl).adept);
       }
 
     }

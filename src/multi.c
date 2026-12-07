@@ -33,9 +33,9 @@ bool IS_UNDERTWENTY(CHAR_DATA *ch, int sn)
   if(!ch || sn >= top_sn || !IS_VALID_SN(sn))
     return FALSE;
 
-  return (valid_proficiency_class(ch->Class) && skill_table[sn]->skill_level[ch->Class] < 21)
-      || (valid_proficiency_class(ch->secondclass) && skill_table[sn]->skill_level[ch->secondclass] < 21)
-      || (valid_proficiency_class(ch->thirdclass) && skill_table[sn]->skill_level[ch->thirdclass] < 21);
+  return (valid_proficiency_class(ch->Class) && skill_assignment(skill_table[sn], ASSIGN_CLASS, ch->Class).level < 21)
+      || (valid_proficiency_class(ch->secondclass) && skill_assignment(skill_table[sn], ASSIGN_CLASS, ch->secondclass).level < 21)
+      || (valid_proficiency_class(ch->thirdclass) && skill_assignment(skill_table[sn], ASSIGN_CLASS, ch->thirdclass).level < 21);
 }
 
 /*
@@ -86,36 +86,38 @@ bool meets_skill_learning_requirements(CHAR_DATA *ch, int sn, bool canlearnnow)
 
   if(valid_proficiency_class(ch->thirdclass) && ch->race != RACE_ANIMAL)
   {
-    if(ch->thirdlevel >= skill_table[sn]->skill_level[ch->thirdclass])
+    const int required = skill_assignment(skill_table[sn], ASSIGN_CLASS, ch->thirdclass).level;
+    if(ch->thirdlevel >= required)
       return TRUE;
 
-    if(!canlearnnow && skill_table[sn]->skill_level[ch->thirdclass] < 101 && skill_table[sn]->skill_level[ch->thirdclass] > 0)
+    if(!canlearnnow && required < 101 && required > 0)
+      return TRUE;
+  }
+
+  const bool use_second = valid_proficiency_class(ch->secondclass) && ch->race != RACE_ANIMAL;
+  if(use_second)
+  {
+    const int required = skill_assignment(skill_table[sn], ASSIGN_CLASS, ch->secondclass).level;
+    if(ch->secondlevel >= required)
+      return TRUE;
+
+    if(!canlearnnow && required < 101 && required > 0)
+      return TRUE;
+  }
+  if(valid_proficiency_class(ch->Class))
+  {
+    const int required = skill_assignment(skill_table[sn], ASSIGN_CLASS, ch->Class).level;
+    if((use_second ? ch->firstlevel : ch->level) >= required)
+      return TRUE;
+
+    if(!canlearnnow && required < 101 && required > 0)
       return TRUE;
   }
 
-  if(valid_proficiency_class(ch->secondclass) && ch->race != RACE_ANIMAL)
+  if(valid_proficiency_race(ch->race))
   {
-    if(ch->secondlevel >= skill_table[sn]->skill_level[ch->secondclass])
-      return TRUE;
-
-    if(!canlearnnow && skill_table[sn]->skill_level[ch->secondclass] < 101 && skill_table[sn]->skill_level[ch->secondclass] > 0)
-      return TRUE;
-
-    if(valid_proficiency_class(ch->Class) && ch->firstlevel >= skill_table[sn]->skill_level[ch->Class])
-      return TRUE;
-  }
-  else if(valid_proficiency_class(ch->Class) && ch->level >= skill_table[sn]->skill_level[ch->Class])
-    return TRUE;
-
-  if(!canlearnnow && valid_proficiency_class(ch->Class) && skill_table[sn]->skill_level[ch->Class] < 101 && skill_table[sn]->skill_level[ch->Class] > 0)
-    return TRUE;
-
-  if(valid_proficiency_race(ch->race) && skill_table[sn]->race_level[ch->race] < LEVEL_IMMORTAL)
-  {
-    if(ch->level >= skill_table[sn]->race_level[ch->race])
-      return TRUE;
-
-    if(!canlearnnow)
+    const int required = skill_assignment(skill_table[sn], ASSIGN_RACE, ch->race).level;
+    if(required < LEVEL_IMMORTAL && (ch->level >= required || !canlearnnow))
       return TRUE;
   }
 
@@ -227,51 +229,46 @@ int get_maxadept(CHAR_DATA *ch, int sn, bool availabletochar)
   }
   if(valid_proficiency_class(ch->thirdclass) && ch->race != RACE_ANIMAL)
   {
-    if(skill_table[sn]->skill_level[ch->thirdclass] < 101)
+    const SkillAssignment tertiary = skill_assignment(skill_table[sn], ASSIGN_CLASS, ch->thirdclass);
+    if(tertiary.level < 101)
     {
-      class3 = skill_table[sn]->skill_adept[ch->thirdclass];
+      class3 = tertiary.adept;
       if(availabletochar)
-        if(skill_table[sn]->skill_level[ch->thirdclass] > ch->thirdlevel)
+        if(tertiary.level > ch->thirdlevel)
           class3 = 0; /* Means they can't use it yet, so 0% adept there. */
     }
   }
 
   if(valid_proficiency_class(ch->secondclass) && ch->race != RACE_ANIMAL)
   {
-    if(skill_table[sn]->skill_level[ch->secondclass] < 101)
+    const SkillAssignment secondary = skill_assignment(skill_table[sn], ASSIGN_CLASS, ch->secondclass);
+    if(secondary.level < 101)
     {
-      class2 = skill_table[sn]->skill_adept[ch->secondclass];
+      class2 = secondary.adept;
       if(availabletochar)
-        if(skill_table[sn]->skill_level[ch->secondclass] > ch->secondlevel)
+        if(secondary.level > ch->secondlevel)
           class2 = 0; /* Can't use it yet. */
     }
   }
 
-  if(valid_proficiency_class(ch->Class) && skill_table[sn]->skill_level[ch->Class] < 101)
-    class1 = skill_table[sn]->skill_adept[ch->Class];
-
-  if(availabletochar && valid_proficiency_class(ch->Class))
+  if(valid_proficiency_class(ch->Class))
   {
-    if(valid_proficiency_class(ch->secondclass))
-    {
-      if(skill_table[sn]->skill_level[ch->Class] > ch->firstlevel)
-        class1 = 0;
-    }
-    else
-    {
-      if(skill_table[sn]->skill_level[ch->Class] > ch->level)
-        class1 = 0;
-    }
+    const SkillAssignment primary = skill_assignment(skill_table[sn], ASSIGN_CLASS, ch->Class);
+    if(primary.level < 101)
+      class1 = primary.adept;
+    if(availabletochar && primary.level > (valid_proficiency_class(ch->secondclass) ? ch->firstlevel : ch->level))
+      class1 = 0;
   }
 
   class3 = URANGE(0, class3, sysdata.class3maxadept);
   class2 = URANGE(0, class2, sysdata.class2maxadept);
   class1 = URANGE(0, class1, sysdata.class1maxadept);
 
-  if(valid_proficiency_race(ch->race) && skill_table[sn]->race_level[ch->race] < LEVEL_IMMORTAL)
+  if(valid_proficiency_race(ch->race))
   {
-    if(!availabletochar || skill_table[sn]->race_level[ch->race] <= ch->level)
-      racial = URANGE(0, skill_table[sn]->race_adept[ch->race], 100);
+    const SkillAssignment race = skill_assignment(skill_table[sn], ASSIGN_RACE, ch->race);
+    if(race.level < LEVEL_IMMORTAL && (!availabletochar || race.level <= ch->level))
+      racial = URANGE(0, race.adept, 100);
   }
 
   result = class1;
@@ -303,9 +300,9 @@ int get_maxskill(CHAR_DATA *ch, int sn, bool availabletochar)
   const bool primary = valid_proficiency_class(ch->Class);
   const bool secondary = valid_proficiency_class(ch->secondclass);
   const bool tertiary = valid_proficiency_class(ch->thirdclass);
-  int                     sklvl1 = primary ? skill_table[sn]->skill_level[ch->Class] : 0;
-  int                     sklvl2 = secondary ? skill_table[sn]->skill_level[ch->secondclass] : 0;
-  int                     sklvl3 = tertiary ? skill_table[sn]->skill_level[ch->thirdclass] : 0;
+  int                     sklvl1 = primary ? skill_assignment(skill_table[sn], ASSIGN_CLASS, ch->Class).level : 0;
+  int                     sklvl2 = secondary ? skill_assignment(skill_table[sn], ASSIGN_CLASS, ch->secondclass).level : 0;
+  int                     sklvl3 = tertiary ? skill_assignment(skill_table[sn], ASSIGN_CLASS, ch->thirdclass).level : 0;
   int                     result = 0;
   bool                    one = FALSE, two = FALSE, three = FALSE;
 
@@ -366,11 +363,11 @@ int get_maxskill(CHAR_DATA *ch, int sn, bool availabletochar)
   if(three && !two && !one && !primary)
     result = sklvl3;
 
-  if(valid_proficiency_race(ch->race) && skill_table[sn]->race_level[ch->race] < LEVEL_IMMORTAL)
+  if(valid_proficiency_race(ch->race))
   {
-    int racelvl = skill_table[sn]->race_level[ch->race];
+    int racelvl = skill_assignment(skill_table[sn], ASSIGN_RACE, ch->race).level;
 
-    if(!availabletochar || racelvl <= ch->level)
+    if(racelvl < LEVEL_IMMORTAL && (!availabletochar || racelvl <= ch->level))
     {
       if(result == 0 || result >= LEVEL_IMMORTAL)
         result = racelvl;

@@ -1,5 +1,6 @@
 //
 
+#include <vector>
 #include "h/mud.h"
 #include "h/files.h"
 #include "h/languages.h"
@@ -574,12 +575,15 @@ void do_showclass(CHAR_DATA *ch, char *argument)
     {
       cnt = 0;
       for(y = gsn_first_spell; y < gsn_top_sn; y++)
-        if(skill_table[y]->skill_level[cl] == x)
+      {
+        const SkillAssignment assignment = skill_assignment(skill_table[y], ASSIGN_CLASS, cl);
+        if(assignment.level == x)
         {
-          pager_printf(ch, "  &[skill]%-7s %-19s%3d     ", skill_tname[skill_table[y]->type], skill_table[y]->name, skill_table[y]->skill_adept[cl]);
+          pager_printf(ch, "  &[skill]%-7s %-19s%3d     ", skill_tname[skill_table[y]->type], skill_table[y]->name, assignment.adept);
           if(++cnt % 2 == 0)
             send_to_pager("\r\n", ch);
         }
+      }
       if(cnt % 2 != 0)
         send_to_pager("\r\n", ch);
       send_to_pager("\r\n", ch);
@@ -618,7 +622,7 @@ void do_classes(CHAR_DATA *ch, char *argument)
   return;
 }
 
-bool load_class_file(const char *fname)
+static bool load_class_file(const char *fname)
 {
   char                    buf[MSL];
   const char             *word;
@@ -643,10 +647,17 @@ bool load_class_file(const char *fname)
   xCLEAR_BITS(Class->affected);
   Class->resist = 0;
   Class->suscept = 0;
+  std::vector<SkillAssignment> pending(static_cast<unsigned>(top_sn));
+  bool invalid = false;
 
   for(;;)
   {
-    word = feof(fp) ? "End" : fread_word(fp);
+    word = fread_word(fp);
+    if(!*word || feof(fp) || ferror(fp))
+    {
+      invalid = true;
+      word = "End";
+    }
     fMatch = FALSE;
     switch (UPPER(word[0]))
     {
@@ -661,7 +672,16 @@ bool load_class_file(const char *fname)
         KEY("AttrDeficient", Class->attr_deficient, fread_number(fp));
         break;
       case 'C':
-        KEY("Class", cl, fread_number(fp));
+        if(!str_cmp(word, "Class"))
+        {
+          int owner;
+          if(!read_assignment_owner(fp, ASSIGN_CLASS, owner) || (cl >= 0 && owner != cl))
+            invalid = true;
+          else
+            cl = owner;
+          fMatch = TRUE;
+          break;
+        }
         KEY("Craftbase", Class->craft_base, fread_number(fp));
         break;
       case 'E':
@@ -669,7 +689,7 @@ bool load_class_file(const char *fname)
           if(!str_cmp(word, "End"))
           {
             FileClose(fp);
-            if(cl < 0 || cl >= MAX_CLASS)
+            if(invalid || cl < 0 || cl >= MAX_CLASS || !VLD_STR(Class->who_name))
             {
               bug("Load_class_file: Class (%s) bad/not found (%d)", Class->who_name ? Class->who_name : "name not found", cl);
               if(VLD_STR(Class->who_name))
@@ -692,6 +712,9 @@ bool load_class_file(const char *fname)
               DISPOSE(Class);
               return FALSE;
             }
+            for(int sn = 0; sn < top_sn; ++sn)
+              if(pending[sn].present)
+                set_skill_assignment(skill_table[sn], ASSIGN_CLASS, cl, pending[sn].level, pending[sn].adept);
             class_table[cl] = Class;
             return TRUE;
           }
@@ -730,20 +753,17 @@ bool load_class_file(const char *fname)
         KEY("Starting", Class->starting, fread_number(fp));
         if(!str_cmp(word, "Skill"))
         {
-          int                     sn, lev, adp;
-
-          word = fread_word(fp);
-          lev = fread_number(fp);
-          adp = fread_number(fp);
-          sn = skill_lookup(word);
-          if(cl < 0 || cl >= MAX_CLASS)
-            bug("load_class_file: Skill %s -- class bad/not found (%d)", word, cl);
-          else if(!IS_VALID_SN(sn))
-            bug("load_class_file: Skill %s unknown", word);
+          char name[MIL];
+          short level, adept;
+          if(!read_definition_assignment(fp, name, sizeof(name), level, adept) || cl < 0)
+            invalid = true;
           else
           {
-            skill_table[sn]->skill_level[cl] = lev;
-            skill_table[sn]->skill_adept[cl] = adp;
+            int sn = skill_lookup(name);
+            if(!IS_VALID_SN(sn))
+              bug("load_class_file: Skill %s unknown", name);
+            else
+              pending[sn] = {level, adept, true};
           }
           fMatch = TRUE;
           break;
@@ -773,6 +793,14 @@ void load_classes()
   char                    classlist[256];
   int                     i;
 
+  // Boot only: a live reload must stage registry and assignment replacements together.
+  static bool started = false;
+  if(started)
+  {
+    bug("%s: live class registry reload is unsupported", __FUNCTION__);
+    return;
+  }
+  started = true;
   MAX_PC_CLASS = 0;
 
   /*
@@ -820,7 +848,7 @@ void write_class_file(int cl)
   FILE                   *fpout;
   char                    filename[MIL];
   struct class_type      *Class;
-  int                     x, y;
+  int                     x;
 
   if(cl < 0 || cl >= MAX_CLASS || !class_table[cl] || !VLD_STR(class_table[cl]->filename))
   {
@@ -862,12 +890,10 @@ void write_class_file(int cl)
     fprintf(fpout, "Affected       %s\n", print_bitvector(&Class->affected));
   fprintf(fpout, "Resist         %d\n", Class->resist);
   fprintf(fpout, "Suscept        %d\n", Class->suscept);
-  for(x = 0; x < top_sn; x++)
+  for(x = next_skill_assignment(ASSIGN_CLASS, cl, -1); x >= 0; x = next_skill_assignment(ASSIGN_CLASS, cl, x))
   {
-    if(!skill_table[x]->name || skill_table[x]->name[0] == '\0')
-      break;
-    if((y = skill_table[x]->skill_level[cl]) < LEVEL_IMMORTAL)
-      fprintf(fpout, "Skill '%s' %d %d\n", skill_table[x]->name, y, skill_table[x]->skill_adept[cl]);
+    const SkillAssignment assignment = skill_assignment(skill_table[x], ASSIGN_CLASS, cl);
+    fprintf(fpout, "Skill '%s' %d %d\n", skill_table[x]->name, assignment.level, assignment.adept);
   }
   fprintf(fpout, "End\n");
   FileClose(fpout);

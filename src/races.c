@@ -1,3 +1,4 @@
+#include <vector>
 #include "h/mud.h"
 #include "h/files.h"
 #include "h/languages.h"
@@ -12,7 +13,7 @@ int                     get_langnum(char *flag);
 int                     get_defenseflag(char *flag);
 int                     get_attackflag(char *flag);
 
-extern bool             load_race_file(const char *fname);
+static bool load_race_file(const char *fname);
 void                    write_race_file(int ra);
 int                     MAX_PC_RACE;
 
@@ -114,6 +115,14 @@ void load_races()
   char                    racelist[256];
   int                     i;
 
+  // Boot only: a live reload must stage registry and assignment replacements together.
+  static bool started = false;
+  if(started)
+  {
+    bug("%s: live race registry reload is unsupported", __FUNCTION__);
+    return;
+  }
+  started = true;
   MAX_PC_RACE = 0;
   /*
    * Pre-init the race_table with blank races
@@ -160,7 +169,7 @@ void write_race_file(int ra)
   char                    filename[MIL];
   struct race_type       *race;
   int                     i;
-  int                     x, y;
+  int                     x;
 
   if(ra < 0 || ra >= MAX_RACE || race_table[ra] == NULL)
   {
@@ -219,18 +228,16 @@ void write_race_file(int ra)
   for(i = 0; i < MAX_WHERE_NAME; i++)
     fprintf(fpout, "WhereName  %s~\n", race->where_name[i]);
 
-  for(x = 0; x < top_sn; x++)
+  for(x = next_skill_assignment(ASSIGN_RACE, ra, -1); x >= 0; x = next_skill_assignment(ASSIGN_RACE, ra, x))
   {
-    if(!skill_table[x]->name || skill_table[x]->name[0] == '\0')
-      break;
-    if((y = skill_table[x]->race_level[ra]) < LEVEL_IMMORTAL)
-      fprintf(fpout, "Skill '%s' %d %d\n", skill_table[x]->name, y, skill_table[x]->race_adept[ra]);
+    const SkillAssignment assignment = skill_assignment(skill_table[x], ASSIGN_RACE, ra);
+    fprintf(fpout, "Skill '%s' %d %d\n", skill_table[x]->name, assignment.level, assignment.adept);
   }
   fprintf(fpout, "End\n");
   FileClose(fpout);
 }
 
-bool load_race_file(const char *fname)
+static bool load_race_file(const char *fname)
 {
   char                    buf[MSL];
   const char             *word;
@@ -252,10 +259,17 @@ bool load_race_file(const char *fname)
   CREATE(race, struct race_type, 1);
   for(i = 0; i < MAX_WHERE_NAME; i++)
     race->where_name[i] = STRALLOC(where_name[i]);
+  std::vector<SkillAssignment> pending(static_cast<unsigned>(top_sn));
+  bool invalid = false;
 
   for(;;)
   {
-    word = feof(fp) ? "End" : fread_word(fp);
+    word = fread_word(fp);
+    if(!*word || feof(fp) || ferror(fp))
+    {
+      invalid = true;
+      word = "End";
+    }
     fMatch = FALSE;
 
     switch (UPPER(word[0]))
@@ -290,13 +304,31 @@ bool load_race_file(const char *fname)
         if(!str_cmp(word, "End"))
         {
           FileClose(fp);
-          if(ra < 0 || ra >= MAX_RACE)
+          if(invalid || ra < 0 || ra >= MAX_RACE || !VLD_STR(race_name))
           {
-            bug("Load_race_file: Race (%s) bad/not found (%d)", race->race_name ? race->race_name : race_name ? race_name : "name not found", ra);
+            bug("Load_race_file: invalid definition %s (%d)", fname, ra);
             if(race_name)
               STRFREE(race_name);
+            for(i = 0; i < MAX_WHERE_NAME; ++i)
+              if(race->where_name[i])
+                STRFREE(race->where_name[i]);
             DISPOSE(race);
             return FALSE;
+          }
+          RACE_TYPE *previous = race_table[ra];
+          for(int sn = 0; sn < top_sn; ++sn)
+          {
+            if(pending[sn].present)
+              set_skill_assignment(skill_table[sn], ASSIGN_RACE, ra, pending[sn].level, pending[sn].adept);
+            else if(previous)
+              remove_skill_assignment(skill_table[sn], ASSIGN_RACE, ra);
+          }
+          if(previous)
+          {
+            for(i = 0; i < MAX_WHERE_NAME; ++i)
+              if(previous->where_name[i])
+                STRFREE(previous->where_name[i]);
+            DISPOSE(previous);
           }
           race_table[ra] = race;
           if(race_name)
@@ -333,7 +365,16 @@ bool load_race_file(const char *fname)
         break;
 
       case 'R':
-        KEY("Race", ra, fread_number(fp));
+        if(!str_cmp(word, "Race"))
+        {
+          int owner;
+          if(!read_assignment_owner(fp, ASSIGN_RACE, owner) || (ra >= 0 && owner != ra))
+            invalid = true;
+          else
+            ra = owner;
+          fMatch = TRUE;
+          break;
+        }
         KEY("Race_Recall", race->race_recall, fread_number(fp));
         KEY("Resist", race->resist, fread_number(fp));
         break;
@@ -343,20 +384,17 @@ bool load_race_file(const char *fname)
         KEY("Suscept", race->suscept, fread_number(fp));
         if(!str_cmp(word, "Skill"))
         {
-          int                     sn, lev, adp;
-
-          word = fread_word(fp);
-          lev = fread_number(fp);
-          adp = fread_number(fp);
-          sn = skill_lookup(word);
-          if(ra < 0 || ra >= MAX_RACE)
-            bug("load_race_file: Skill %s -- race bad/not found (%d)", word, ra);
-          else if(!IS_VALID_SN(sn))
-            bug("load_race_file: Skill %s unknown", word);
+          char name[MIL];
+          short level, adept;
+          if(!read_definition_assignment(fp, name, sizeof(name), level, adept) || ra < 0)
+            invalid = true;
           else
           {
-            skill_table[sn]->race_level[ra] = lev;
-            skill_table[sn]->race_adept[ra] = adp;
+            int sn = skill_lookup(name);
+            if(!IS_VALID_SN(sn))
+              bug("load_race_file: Skill %s unknown", name);
+            else
+              pending[sn] = {level, adept, true};
           }
           fMatch = TRUE;
           break;

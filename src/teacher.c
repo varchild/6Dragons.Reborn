@@ -64,47 +64,15 @@ bool can_teach(CHAR_DATA *ch, CHAR_DATA *teacher, int sn)
       isteacher = TRUE;
   }
 
-  if(IS_THIRDCLASS(ch))
-  {
-    if(!newpract || skill_table[sn]->skill_level[ch->thirdclass] <= 20 || isteacher)
-    {
-      if(ch->thirdlevel >= skill_table[sn]->skill_level[ch->thirdclass])
-        return TRUE;
-    }
-    if(!newpract || skill_table[sn]->skill_level[ch->secondclass] <= 20 || isteacher)
-    {
-      if(ch->secondlevel >= skill_table[sn]->skill_level[ch->secondclass])
-        return TRUE;
-    }
-
-    if(!newpract || skill_table[sn]->skill_level[ch->Class] <= 20 || isteacher)
-    {
-      if(ch->firstlevel >= skill_table[sn]->skill_level[ch->Class])
-        return TRUE;
-    }
-  }
-  else if(IS_SECONDCLASS(ch))
-  {
-    if(!newpract || skill_table[sn]->skill_level[ch->secondclass] <= 20 || isteacher)
-    {
-      if(ch->secondlevel >= skill_table[sn]->skill_level[ch->secondclass])
-        return TRUE;
-    }
-
-    if(!newpract || skill_table[sn]->skill_level[ch->Class] <= 20 || isteacher)
-    {
-      if(ch->firstlevel >= skill_table[sn]->skill_level[ch->Class])
-        return TRUE;
-    }
-  }
-
-  else if(!newpract || skill_table[sn]->skill_level[ch->Class] <= 20 || isteacher)
-  {
-    if(ch->level >= skill_table[sn]->skill_level[ch->Class])
-      return TRUE;
-  }
-
-  return FALSE;
+  const auto meets_teacher_level = [&](int cl, int level) {
+    const int required = skill_assignment(skill_table[sn], ASSIGN_CLASS, cl).level;
+    return (!newpract || required <= 20 || isteacher) && level >= required;
+  };
+  const bool third = IS_THIRDCLASS(ch);
+  const bool multi = third || IS_SECONDCLASS(ch);
+  return (third && meets_teacher_level(ch->thirdclass, ch->thirdlevel))
+      || (multi && meets_teacher_level(ch->secondclass, ch->secondlevel))
+      || meets_teacher_level(ch->Class, multi ? ch->firstlevel : ch->level);
 }
 
 bool can_learn_elsewhere(CHAR_DATA *ch, CHAR_DATA *teacher, int sn)
@@ -183,26 +151,13 @@ bool can_show_teach(CHAR_DATA *ch, CHAR_DATA *teacher, int sn)
       return TRUE;  /* If they are a teacher of it, show it */
   }
 
-  if(IS_THIRDCLASS(ch))
-  {
-    if(!newpract || skill_table[sn]->skill_level[ch->thirdclass] <= 20)
-      return TRUE;
-    if(!newpract || skill_table[sn]->skill_level[ch->secondclass] <= 20)
-      return TRUE;
-    if(!newpract || skill_table[sn]->skill_level[ch->Class] <= 20)
-      return TRUE;
-  }
-  else if(IS_SECONDCLASS(ch))
-  {
-    if(!newpract || skill_table[sn]->skill_level[ch->secondclass] <= 20)
-      return TRUE;
-    if(!newpract || skill_table[sn]->skill_level[ch->Class] <= 20)
-      return TRUE;
-  }
-  else if(!newpract || skill_table[sn]->skill_level[ch->Class] <= 20)
+  if(!newpract)
     return TRUE;
-
-  return FALSE;
+  const bool third = IS_THIRDCLASS(ch);
+  const bool multi = third || IS_SECONDCLASS(ch);
+  return (third && skill_assignment(skill_table[sn], ASSIGN_CLASS, ch->thirdclass).level <= 20)
+      || (multi && skill_assignment(skill_table[sn], ASSIGN_CLASS, ch->secondclass).level <= 20)
+      || skill_assignment(skill_table[sn], ASSIGN_CLASS, ch->Class).level <= 20;
 }
 
 void do_teacher(CHAR_DATA *ch, char *argument)

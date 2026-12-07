@@ -294,8 +294,8 @@ void fwrite_skill(FILE * fpout, SKILLTYPE * skill, bool is_herb)
     int                     min = 1000;
 
     for(y = 0; y < MAX_CLASS; y++)
-      if(skill->skill_level[y] < min)
-        min = skill->skill_level[y];
+      if(skill_assignment(skill, ASSIGN_CLASS, y).level < min)
+        min = skill_assignment(skill, ASSIGN_CLASS, y).level;
     fprintf(fpout, "Minlevel     %d\n", min);
   }
   else
@@ -478,16 +478,6 @@ SKILLTYPE              *fread_skill(FILE * fp, bool is_herb)
   }
   skill->slot = 0;
   skill->min_mana = 0;
-  for(x = 0; x < MAX_CLASS; x++)
-  {
-    skill->skill_level[x] = LEVEL_IMMORTAL;
-    skill->skill_adept[x] = 95;
-  }
-  for(x = 0; x < MAX_RACE; x++)
-  {
-    skill->race_level[x] = LEVEL_IMMORTAL;
-    skill->race_adept[x] = 95;
-  }
   skill->target = 0;
   skill->skill_fun = NULL;
   skill->spell_fun = NULL;
@@ -570,29 +560,23 @@ SKILLTYPE              *fread_skill(FILE * fp, bool is_herb)
       case 'C':
         if(!str_cmp(word, "Class"))
         {
-          int                     Class = fread_number(fp);
-
-          skill->skill_level[Class] = fread_number(fp);
-          skill->skill_adept[Class] = fread_number(fp);
+          if(!read_inline_skill_assignment(fp, skill, ASSIGN_CLASS))
+            bug("%s: invalid Class assignment", __FUNCTION__);
           fMatch = TRUE;
           break;
         }
         // Added in support for second and third classes here. -Taon
         if(!str_cmp(word, "Secondclass"))
         {
-          int                     secondclass = fread_number(fp);
-
-          skill->skill_level[secondclass] = fread_number(fp);
-          skill->skill_adept[secondclass] = fread_number(fp);
+          if(!read_inline_skill_assignment(fp, skill, ASSIGN_CLASS))
+            bug("%s: invalid Secondclass assignment", __FUNCTION__);
           fMatch = TRUE;
           break;
         }
         if(!str_cmp(word, "Thirdclass"))
         {
-          int                     thirdclass = fread_number(fp);
-
-          skill->skill_level[thirdclass] = fread_number(fp);
-          skill->skill_adept[thirdclass] = fread_number(fp);
+          if(!read_inline_skill_assignment(fp, skill, ASSIGN_CLASS))
+            bug("%s: invalid Thirdclass assignment", __FUNCTION__);
           fMatch = TRUE;
           break;
         }
@@ -753,10 +737,8 @@ SKILLTYPE              *fread_skill(FILE * fp, bool is_herb)
         KEY("Rounds", skill->beats, fread_number(fp));
         if(!str_cmp(word, "Race"))
         {
-          int                     race = fread_number(fp);
-
-          skill->race_level[race] = fread_number(fp);
-          skill->race_adept[race] = fread_number(fp);
+          if(!read_inline_skill_assignment(fp, skill, ASSIGN_RACE))
+            bug("%s: invalid Race assignment", __FUNCTION__);
           fMatch = TRUE;
           break;
         }

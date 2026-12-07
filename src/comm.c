@@ -597,6 +597,7 @@ void cleanup_memory(void)
         STRFREE(skill->teachers);
       skill->spell_fun = NULL;
       skill->skill_fun = NULL;
+      clear_skill_assignments(skill);
       DISPOSE(skill);
     }
   }
@@ -1494,6 +1495,8 @@ void new_descriptor( void )
 
 void free_desc(DESCRIPTOR_DATA *d)
 {
+  free_login_account_session(d->login_account_session);
+  d->login_account_session = NULL;
   closesocket(d->descriptor);
   if(d->host)
     STRFREE(d->host);

@@ -889,8 +889,9 @@ void do_slookup(CHAR_DATA *ch, char *argument)
     for(iClass = 0; iClass < MAX_PC_CLASS; iClass++)
     {
       count++;
+      const SkillAssignment assignment = skill_assignment(skill, ASSIGN_CLASS, iClass);
       ch_printf(ch, "&Y%2d&W %3.3s) lvl: %3d max: %3d%%", iClass,
-                VLD_STR(class_table[iClass]->who_name) ? class_table[iClass]->who_name : "???", skill->skill_level[iClass], skill->skill_adept[iClass]);
+                VLD_STR(class_table[iClass]->who_name) ? class_table[iClass]->who_name : "???", assignment.level, assignment.adept);
       if(count == 2)
       {
         send_to_char("\r\n", ch);
@@ -911,7 +912,7 @@ void do_sset(CHAR_DATA *ch, char *argument)
 {
   char                    arg1[MIL], arg2[MIL];
   CHAR_DATA              *victim;
-  int                     value, sn, i;
+  int                     value, sn;
   bool                    fAll;
 
   argument = one_argument(argument, arg1);
@@ -1028,16 +1029,6 @@ void do_sset(CHAR_DATA *ch, char *argument)
 
     if(!str_cmp(arg2, "ability"))
       skill->type = SKILL_ABILITY;
-    for(i = 0; i < MAX_PC_CLASS; i++)
-    {
-      skill->skill_level[i] = LEVEL_IMMORTAL;
-      skill->skill_adept[i] = 95;
-    }
-    for(i = 0; i < MAX_PC_RACE; i++)
-    {
-      skill->race_level[i] = LEVEL_IMMORTAL;
-      skill->race_adept[i] = 95;
-    }
     send_to_char("Done.\r\n", ch);
     return;
   }
@@ -1458,10 +1449,7 @@ void do_sset(CHAR_DATA *ch, char *argument)
       if(!str_cmp(arg3, "reset"))
       {
         for(Class = 0; Class < MAX_PC_CLASS; Class++)
-        {
-          skill->skill_adept[Class] = URANGE(0, 95, 100);
-          skill->skill_level[Class] = URANGE(0, LEVEL_IMMORTAL, MAX_LEVEL);
-        }
+          remove_skill_assignment(skill, ASSIGN_CLASS, Class);
         send_to_char("Done, that skill has been cleared.\r\n", ch);
         return;
       }
@@ -1472,8 +1460,7 @@ void do_sset(CHAR_DATA *ch, char *argument)
         {
           if(ch->Class == CLASS_PRIEST)
           {
-            skill->skill_adept[Class] = URANGE(0, 95, 100);
-            skill->skill_level[Class] = URANGE(0, atoi(argument), MAX_LEVEL);
+            set_skill_assignment(skill, ASSIGN_CLASS, Class, URANGE(0, atoi(argument), MAX_LEVEL), 95);
             ch_printf(ch, "%s ", class_table[Class]->who_name);
           }
         }
@@ -1487,8 +1474,7 @@ void do_sset(CHAR_DATA *ch, char *argument)
         {
           if(ch->Class == CLASS_MAGE)
           {
-            skill->skill_adept[Class] = URANGE(0, 95, 100);
-            skill->skill_level[Class] = URANGE(0, atoi(argument), MAX_LEVEL);
+            set_skill_assignment(skill, ASSIGN_CLASS, Class, URANGE(0, atoi(argument), MAX_LEVEL), 95);
             ch_printf(ch, "%s ", class_table[Class]->who_name);
           }
         }
@@ -1502,8 +1488,7 @@ void do_sset(CHAR_DATA *ch, char *argument)
         {
           if(ch->Class == CLASS_THIEF)
           {
-            skill->skill_adept[Class] = URANGE(0, 95, 100);
-            skill->skill_level[Class] = URANGE(0, atoi(argument), MAX_LEVEL);
+            set_skill_assignment(skill, ASSIGN_CLASS, Class, URANGE(0, atoi(argument), MAX_LEVEL), 95);
             ch_printf(ch, "%s ", class_table[Class]->who_name);
           }
         }
@@ -1517,8 +1502,7 @@ void do_sset(CHAR_DATA *ch, char *argument)
         {
           if(ch->Class == CLASS_WARRIOR)
           {
-            skill->skill_adept[Class] = URANGE(0, 95, 100);
-            skill->skill_level[Class] = URANGE(0, atoi(argument), MAX_LEVEL);
+            set_skill_assignment(skill, ASSIGN_CLASS, Class, URANGE(0, atoi(argument), MAX_LEVEL), 95);
             ch_printf(ch, "%s ", class_table[Class]->who_name);
           }
         }
@@ -1526,11 +1510,10 @@ void do_sset(CHAR_DATA *ch, char *argument)
         return;
       }
 
-      Class = atoi(arg3);
-      if(Class >= MAX_PC_CLASS || Class < 0)
+      if(!parse_assignment_owner(arg3, ASSIGN_CLASS, Class) || Class >= MAX_PC_CLASS)
         send_to_char("Not a valid class.\r\n", ch);
       else
-        skill->skill_level[Class] = URANGE(0, atoi(argument), MAX_LEVEL);
+        set_skill_assignment(skill, ASSIGN_CLASS, Class, URANGE(0, atoi(argument), MAX_LEVEL), skill_assignment(skill, ASSIGN_CLASS, Class).adept);
       return;
     }
     if(!str_cmp(arg2, "racelevel"))
@@ -1539,11 +1522,10 @@ void do_sset(CHAR_DATA *ch, char *argument)
       int                     race;
 
       argument = one_argument(argument, arg3);
-      race = atoi(arg3);
-      if(race >= MAX_PC_RACE || race < 0)
+      if(!parse_assignment_owner(arg3, ASSIGN_RACE, race) || race >= MAX_PC_RACE)
         send_to_char("Not a valid race.\r\n", ch);
       else
-        skill->race_level[race] = URANGE(0, atoi(argument), MAX_LEVEL);
+        set_skill_assignment(skill, ASSIGN_RACE, race, URANGE(0, atoi(argument), MAX_LEVEL), skill_assignment(skill, ASSIGN_RACE, race).adept);
       return;
     }
     if(!str_cmp(arg2, "adept"))
@@ -1552,11 +1534,10 @@ void do_sset(CHAR_DATA *ch, char *argument)
       int                     Class;
 
       argument = one_argument(argument, arg3);
-      Class = atoi(arg3);
-      if(Class >= MAX_PC_CLASS || Class < 0)
+      if(!parse_assignment_owner(arg3, ASSIGN_CLASS, Class) || Class >= MAX_PC_CLASS)
         send_to_char("Not a valid class.\r\n", ch);
       else
-        skill->skill_adept[Class] = URANGE(0, atoi(argument), 100);
+        set_skill_assignment(skill, ASSIGN_CLASS, Class, skill_assignment(skill, ASSIGN_CLASS, Class).level, URANGE(0, atoi(argument), 100));
       return;
     }
     if(!str_cmp(arg2, "raceadept"))
@@ -1565,11 +1546,10 @@ void do_sset(CHAR_DATA *ch, char *argument)
       int                     race;
 
       argument = one_argument(argument, arg3);
-      race = atoi(arg3);
-      if(race >= MAX_PC_RACE || race < 0)
+      if(!parse_assignment_owner(arg3, ASSIGN_RACE, race) || race >= MAX_PC_RACE)
         send_to_char("Not a valid race.\r\n", ch);
       else
-        skill->race_adept[race] = URANGE(0, atoi(argument), 100);
+        set_skill_assignment(skill, ASSIGN_RACE, race, skill_assignment(skill, ASSIGN_RACE, race).level, URANGE(0, atoi(argument), 100));
       return;
     }
     if(!str_cmp(arg2, "name"))

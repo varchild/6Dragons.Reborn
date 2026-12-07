@@ -27,6 +27,8 @@
 #include <stdio.h>
 
 #include "classes.h"
+#include "assignments.h"
+#include "account.h"
 
 #ifdef WIN32
 #ifdef _CONSOLE /* this is a trick so mingw32 builds do not have a warning - MSVC defines 
@@ -748,6 +750,7 @@ struct descriptor_data
   DESCRIPTOR_DATA        *snoop_by;
   CHAR_DATA              *character;
   CHAR_DATA              *original;
+  LOGIN_ACCOUNT_SESSION  *login_account_session; /* Owned by this descriptor, never by a character. */
   char                   *host;
   int                     port;
 #if defined(WIN32)
@@ -2415,6 +2418,7 @@ struct pc_data
   char                   *htown_name;
   char                   *city_name;
   char                   *pwd;
+  LoginOwnership          login_ownership;
   char                   *bamfin;
   char                   *bamfout;
   char                   *filename; /* For the safe mset name -Shaddai */
@@ -3165,10 +3169,8 @@ struct timerset
 struct skill_type
 {
   char                   *name; /* Name of skill */
-  short                   skill_level[MAX_CLASS]; /* Level needed by class */
-  short                   skill_adept[MAX_CLASS]; /* Max attainable % in this skill */
-  short                   race_level[MAX_RACE]; /* Racial abilities: level */
-  short                   race_adept[MAX_RACE]; /* Racial abilities: adept */
+  AssignmentList          skill_level; /* Class assignments; [] is a read-only compatibility accessor. */
+  AssignmentList          race_level;  /* Race assignments; same compatibility accessor. */
   SPELL_FUN              *spell_fun;  /* Spell pointer (for spells) */
   DO_FUN                 *skill_fun;  /* Skill pointer (for skills) */
   short                   target; /* Legal targets */

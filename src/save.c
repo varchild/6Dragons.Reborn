@@ -201,6 +201,15 @@ void save_char_obj(CHAR_DATA *ch)
   if(ch->level < 2 && (!ch->desc || ch->desc->connected != CON_PLAYING))
     return;
 
+  CHAR_DATA *owner = ch->desc && ch->desc->original ? ch->desc->original : ch;
+  if(owner->pcdata && owner->pcdata->login_ownership.state != LOGIN_UNASSOCIATED
+      && owner->pcdata->login_ownership.state != LOGIN_OWNERSHIP_COMPLETE)
+  {
+    bug("%s: refusing to overwrite player file with unresolved login ownership", __FUNCTION__);
+    send_to_char("Your character could not be saved. Please contact staff.\r\n", owner);
+    return;
+  }
+
   if(ch)
     update_roster(ch);
 
@@ -432,6 +441,7 @@ void fwrite_char(CHAR_DATA *ch, FILE * fp)
   if(ch->pcdata->cove_version != 0)
     fprintf(fp, "CoVersion     %d\n", has_valid_companion_backup(ch) ? 1 : -1);
   fprintf(fp, "Name         %s~\n", ch->name);
+  write_login_ownership(fp, ch->pcdata->login_ownership);
   if(VLD_STR(ch->description))
     fprintf(fp, "Description  %s~\n", strip_cr(ch->description));
   fprintf(fp, "Sex          %d\n", ch->sex);
@@ -1402,9 +1412,12 @@ if ( ch->race != RACE_ANIMAL && ch->Class != CLASS_DRAGONLORD )
     return found;
   }
 
+  ch->pcdata->login_ownership.state = LOGIN_OWNERSHIP_UNCHECKED;
   if((fp = FileOpen(strsave, "r")) != NULL)
   {
     int                     iNest;
+    bool player_seen = false;
+    bool file_end = false;
 
     for(iNest = 0; iNest < MAX_NEST; iNest++)
       rgObjNest[iNest] = NULL;
@@ -1433,6 +1446,9 @@ if ( ch->race != RACE_ANIMAL && ch->Class != CLASS_DRAGONLORD )
       word = fread_word(fp);
       if(!strcmp(word, "PLAYER"))
       {
+        if(player_seen)
+          ch->pcdata->login_ownership.state = LOGIN_OWNERSHIP_INVALID;
+        player_seen = true;
         fread_char(ch, fp, preload, copyover);
         if(preload)
           break;
@@ -1458,13 +1474,21 @@ if ( ch->race != RACE_ANIMAL && ch->Class != CLASS_DRAGONLORD )
         fread_variable(ch, fp);
 
       else if(!strcmp(word, "END")) /* Done */
+      {
+        file_end = !feof(fp) && !ferror(fp);
         break;
+      }
       else
       {
         bug("%s: bad section in %s.", __FUNCTION__, name);
         break;
       }
     }
+    if(ch->pcdata->login_ownership.state == LOGIN_OWNERSHIP_COMPLETE
+        && (!ch->name || str_cmp(ch->name, name)))
+      ch->pcdata->login_ownership.state = LOGIN_OWNERSHIP_INVALID;
+    if(!player_seen || !file_end || preload)
+      finish_login_ownership(ch->pcdata->login_ownership, false);
     FileClose(fp);
     fpArea = NULL;
     mudstrlcpy(strArea, "$", MIL);
@@ -1612,18 +1636,23 @@ void fread_char(CHAR_DATA *ch, FILE * fp, bool preload, bool copyover)
 
   for(;;)
   {
-    /* Keep the ordinary word reader, but check the raw key for Companion records and End. */
+    /* Keep the ordinary word reader, but check raw ownership/Companion keys and End. */
     int first;
     do
       first = getc(fp);
     while(first != EOF && isspace(first));
     if(first != EOF)
       ungetc(first, fp);
-    long key_start = first == 'C' || first == 'E' ? ftell(fp) : -1;
+    long key_start = first == 'C' || first == 'E' || first == 'A' || first == 'a' || first == 'L' || first == 'l' ? ftell(fp) : -1;
     word = first == EOF ? "End" : fread_word(fp);
     bool whole_key = key_start >= 0 && !feof(fp) && !ferror(fp)
                      && ftell(fp) - key_start == (long)strlen(word);
     bool clean_end = whole_key && !strcmp(word, "End");
+    if(!str_cmp(word, "LoginAccount") || !str_cmp(word, "AccountLink"))
+    {
+      read_login_ownership_record(fp, ch->pcdata->login_ownership, !str_cmp(word, "LoginAccount"), whole_key);
+      continue;
+    }
     if(word[0] == '\0')
     {
       bug("%s: EOF encountered reading file!", __FUNCTION__);
@@ -3264,6 +3293,7 @@ void fread_char(CHAR_DATA *ch, FILE * fp, bool preload, bool copyover)
           if(ch->weight == 180)
             ch->weight = number_range((int)(race_table[ch->race]->weight * .9), (int)(race_table[ch->race]->weight * 1.1));
 
+          finish_login_ownership(ch->pcdata->login_ownership, !preload && clean_end);
           /* Only the real player End can certify a complete Companion snapshot. */
           if(!preload && clean_end && xIS_SET(ch->act, PLR_LIFE) && !co_invalid && co_version_seen
              && co_count >= 0 && co_loaded == co_count
