@@ -910,6 +910,45 @@ void violence_update(void)
 /*
  * Do one group of attacks.
  */
+struct automatic_round
+{
+  ROOM_INDEX_DATA *room;
+  CHAR_DATA *target;
+  CHAR_DATA *opponent;
+  int attacker_arena_losses;
+  int victim_arena_losses;
+
+  automatic_round(CHAR_DATA *ch, CHAR_DATA *victim)
+    : room(ch->in_room), target(who_fighting(ch)), opponent(who_fighting(victim)),
+      attacker_arena_losses(ch->arena_loss), victim_arena_losses(victim->arena_loss) {}
+
+  bool ended(CHAR_DATA *ch, CHAR_DATA *victim, ch_ret &result) const
+  {
+    if(result == rCHAR_QUIT || result == rVICT_QUIT || result == rBOTH_QUIT)
+      return true;
+
+    const bool attacker_extracted = char_died(ch);
+    const bool victim_extracted = char_died(victim);
+    const bool attacker_dead = attacker_extracted || result == rCHAR_DIED || result == rBOTH_DIED
+      || ch->position == POS_DEAD;
+    const bool victim_dead = victim_extracted || result == rVICT_DIED || result == rBOTH_DIED
+      || victim->position == POS_DEAD;
+    if(attacker_dead || victim_dead)
+    {
+      result = attacker_dead ? (victim_dead ? rBOTH_DIED : rCHAR_DIED) : rVICT_DIED;
+      return true;
+    }
+    /* Arena defeat can return rNONE and send a living participant to the same room. */
+    if(result != rNONE || !room || ch->in_room != room || victim->in_room != room
+       || ch->arena_loss != attacker_arena_losses || victim->arena_loss != victim_arena_losses)
+      return true;
+
+    CHAR_DATA *current_opponent = who_fighting(victim);
+    return who_fighting(ch) != target
+      || (current_opponent != opponent && (opponent || current_opponent != ch));
+  }
+};
+
 ch_ret multi_hit(CHAR_DATA *ch, CHAR_DATA *victim, int dt)
 {
   int                     chance;
@@ -1084,10 +1123,16 @@ ch_ret multi_hit(CHAR_DATA *ch, CHAR_DATA *victim, int dt)
     chance = IS_NPC(ch) ? ch->level : LEARNED(ch, gsn_bite);
     if(number_percent() < chance)
     {
+      const automatic_round round(ch, victim);
+      if(round.target && round.target != victim)
+        return rNONE;
+      retcode = rNONE;
       if(number_percent() > 80 && LEARNED(ch, gsn_feed) > 0)
         do_feed(ch, (char *)"");
       else
-        do_bite(ch, (char *)"");
+        retcode = execute_bite(ch, (char *)"");
+      if(round.ended(ch, victim, retcode))
+        return retcode;
     }
   }
 
@@ -1095,23 +1140,24 @@ ch_ret multi_hit(CHAR_DATA *ch, CHAR_DATA *victim, int dt)
    * Keep the bite branch dragon-only and prefer trained, available Claw. */
   if(!IS_NPC(ch) && (IS_DRAGON(ch) || can_attempt_claw_attack(ch, gsn_talons)) && number_percent() >= 95)
   {
+    const automatic_round round(ch, victim);
+    if(round.target && round.target != victim)
+      return rNONE;
+    retcode = rNONE;
     if(number_range(1, 10) > 4)
     {
       if(IS_DRAGON(ch) && LEARNED(ch, gsn_bite) > 0)
-        do_bite(ch, (char *)"");
+        retcode = execute_bite(ch, (char *)"");
     }
     else
     {
       if(can_attempt_claw_attack(ch, gsn_claw) && LEARNED(ch, gsn_claw) > 0)
-        do_claw(ch, (char *)"");
+        retcode = execute_claw_attack(ch, (char *)"", gsn_claw);
       else if(can_attempt_claw_attack(ch, gsn_talons))
-        do_talons(ch, (char *)"");
-
-      if(char_died(ch))
-        return rCHAR_DIED;
-      if(char_died(victim))
-        return rVICT_DIED;
+        retcode = execute_claw_attack(ch, (char *)"", gsn_talons);
     }
+    if(round.ended(ch, victim, retcode))
+      return retcode;
   }
 
   /*
@@ -1550,14 +1596,17 @@ ch_ret one_hit(CHAR_DATA *ch, CHAR_DATA *victim, int dt)
         break;
 
       case ATCK_BITE:
-        do_bite(ch, (char *)"");
-        retcode = global_retcode;
-        break;
-
       case ATCK_CLAWS:
-        do_claw(ch, (char *)"");
-        retcode = global_retcode;
+      {
+        const automatic_round round(ch, victim);
+        if(round.target != victim)
+          return rNONE;
+        retcode = attacktype == ATCK_BITE ? execute_bite(ch, (char *)"")
+          : execute_claw_attack(ch, (char *)"", gsn_claw);
+        if(round.ended(ch, victim, retcode))
+          return retcode;
         break;
+      }
 
       case ATCK_TAIL_SWIPE:
         do_tail_swipe(ch, (char *)"");

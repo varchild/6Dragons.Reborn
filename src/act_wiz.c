@@ -2639,6 +2639,7 @@ void do_switch(CHAR_DATA *ch, char *argument)
     send_to_char("You shouldn't switch into a player that is frozen!\r\n", ch);
     return;
   }
+  invalidate_invocation_body(ch->desc);
   ch->desc->character = victim;
   ch->desc->original = ch;
   victim->desc = ch->desc;
@@ -2674,6 +2675,7 @@ void do_return(CHAR_DATA *ch, char *argument)
     xREMOVE_BIT(ch->affected_by, AFF_POSSESS);
   }
 
+  invalidate_invocation_body(ch->desc);
   ch->desc->character = ch->desc->original;
   ch->desc->original = NULL;
   ch->desc->character->desc = ch->desc;
@@ -8983,7 +8985,8 @@ void do_boost(CHAR_DATA *ch, char *argument)
   char                    arg[MIL];
 
   argument = one_argument(argument, arg);
-  if(!ch || IS_NPC(ch))
+  CHAR_DATA *owner = invoking_player(ch);
+  if(!owner || !owner->pcdata || !has_skill_admin_access(ch, sn))
     return;
   if(!VLD_STR(arg))
   {
@@ -9003,14 +9006,12 @@ void do_boost(CHAR_DATA *ch, char *argument)
       minute = (int)((time_passed - (hour * 3600)) / 60);
       ch_printf(ch, "The last boosting was %d hours and %d minutes ago.\r\n", hour, minute);
     }
-    if(!ch->pcdata)
-      return;
-    if(!ch->pcdata->heaven_time)
+    if(!owner->pcdata->heaven_time)
     {
       send_to_char("You have never done a boosting.\r\n", ch);
       return;
     }
-    time_passed = current_time - ch->pcdata->heaven_time;
+    time_passed = current_time - owner->pcdata->heaven_time;
     hour = (int)(time_passed / 3600);
     minute = (int)((time_passed - (hour * 3600)) / 60);
     ch_printf(ch, "Your boosting was %d hours and %d minutes ago.\r\n", hour, minute);
@@ -9019,25 +9020,22 @@ void do_boost(CHAR_DATA *ch, char *argument)
   if(!str_cmp(arg, "all"))
   {
     set_char_color(AT_IMMORT, ch);
-    if(!ch->pcdata)
-      return;
-    /*
-     * Check if the player did a restore all within the last 18 hours. 
-     */
-    if(ch->level < (MAX_LEVEL - 1) && ((current_time - last_heaven_all_time) < RESTORE_INTERVAL || (current_time - ch->pcdata->heaven_time) < RESTORE_INTERVAL))
+    /* Apply the existing global, personal and senior-level rules to the controller. */
+    if(owner->level < (MAX_LEVEL - 1) && ((current_time - last_heaven_all_time) < RESTORE_INTERVAL || (current_time - owner->pcdata->heaven_time) < RESTORE_INTERVAL))
     {
       send_to_char("Sorry, you can't do a boosting this soon again.\r\n", ch);
       return;
     }
-    if(doubleexp && ch->level < (MAX_LEVEL - 1))
+    if(doubleexp && owner->level < (MAX_LEVEL - 1))
     {
       send_to_char("Sorry, you can't do a boosting while double exp hour is going on.\r\n", ch);
       return;
     }
     act(AT_YELLOW, "You have boosted all players throughout the realms!", ch, NULL, NULL, TO_CHAR);
     last_heaven_all_time = current_time;
-    ch->pcdata->heaven_time = current_time;
-    save_char_obj(ch);
+    owner->pcdata->heaven_time = current_time;
+    const int boost_level = owner->level;
+    save_char_obj(owner);
     for(vch = first_char; vch; vch = vch_next)
     {
 
@@ -9059,22 +9057,14 @@ void do_boost(CHAR_DATA *ch, char *argument)
 
           restore_char(vch);
           af.type = sn;
-          af.level = ch->level;
-          af.duration = ch->level * 10;
+          af.level = boost_level;
+          af.duration = boost_level * 10;
           af.location = APPLY_DAMROLL;
           af.modifier = 20;
           af.bitvector = meb(AFF_BOOST);
           affect_to_char(vch, &af);
-          af.level = ch->level;
-          af.type = sn;
-          af.duration = ch->level * 10;
           af.location = APPLY_HITROLL;
-          af.modifier = 20;
-          af.bitvector = meb(AFF_BOOST);
           affect_to_char(vch, &af);
-          af.level = ch->level;
-          af.type = sn;
-          af.duration = ch->level * 10;
           af.location = APPLY_AC;
           af.modifier = -100;
           af.bitvector = meb(AFF_BOOST);

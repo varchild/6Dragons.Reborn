@@ -1396,17 +1396,25 @@ void                   *locate_targets(CHAR_DATA *ch, char *arg, int sn, CHAR_DA
 char                   *target_name;
 char                   *ranged_target_name = NULL;
 
-/* A controlled body's pending administrative cast must not become an
- * autonomous NPC cast if the controlling player leaves before completion. */
+/* A pending administrative cast requires continuity of the executing body
+ * and current authorization of the selecting player, when there was one. */
 static bool has_pending_cast_access(const CHAR_DATA *ch, int sn, const TIMER *timer)
 {
   if(sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
     return FALSE;
   if(!skill_table[sn]->admin_only)
     return TRUE;
-  if(!timer || timer->cast_body_session != invocation_body_session(ch))
+  if(!timer || timer->do_fun != do_cast || timer->cast_body_session != invocation_body_session(ch))
     return FALSE;
   return timer->cast_origin ? invocation_session_is_admin(timer->cast_origin) : IS_NPC(ch);
+}
+
+static void clear_pending_cast(CHAR_DATA *ch)
+{
+  if(ch->alloc_ptr)
+    DISPOSE(ch->alloc_ptr);
+  ch->tempnum = -1;
+  ch->substate = SUB_NONE;
 }
 
 /*
@@ -1437,10 +1445,7 @@ static void cast_spell_command(CHAR_DATA *ch, char *argument, int selected_sn)
     pending = get_timerptr(ch, TIMER_DO_FUN);
     if(!has_pending_cast_access(ch, ch->tempnum, pending))
     {
-      if(ch->alloc_ptr)
-        DISPOSE(ch->alloc_ptr);
-      ch->tempnum = -1;
-      ch->substate = SUB_NONE;
+      clear_pending_cast(ch);
       send_to_char("You stop chanting...\r\n", ch);
       return;
     }
@@ -1449,10 +1454,16 @@ static void cast_spell_command(CHAR_DATA *ch, char *argument, int selected_sn)
   invocation_scope scope(pending ? pending->cast_origin : invocation_origin(ch),
                          pending ? pending->cast_forwarded : invocation_is_forwarded());
 
-  if(check_casting_distance(ch) == TRUE)
+  const bool admin_pending = pending && skill_table[ch->tempnum]->admin_only;
+  const bool admin_abort = admin_pending && ch->substate == SUB_TIMER_DO_ABORT;
+  if(!admin_abort && check_casting_distance(ch) == TRUE)
+  {
+    if(admin_pending)
+      clear_pending_cast(ch);
     return;
+  }
 
-  if(IS_AFFECTED(ch, AFF_INSANE))
+  if(!admin_abort && IS_AFFECTED(ch, AFF_INSANE))
   {
     short                   jibberish = number_range(1, 100);
 
@@ -1460,6 +1471,8 @@ static void cast_spell_command(CHAR_DATA *ch, char *argument, int selected_sn)
     if(jibberish < 50)
     {
       send_to_char("As you begin to recite the magic, the insanity grips you and you speak in jibberish!\r\n", ch);
+      if(admin_pending)
+        clear_pending_cast(ch);
       return;
     }
 
@@ -1802,6 +1815,8 @@ static void cast_spell_command(CHAR_DATA *ch, char *argument, int selected_sn)
         else if(ch->level < LEVEL_IMMORTAL) /* so imms dont lose mana */
           ch->mana -= mana / 3;
       }
+      if(admin_pending)
+        clear_pending_cast(ch);
       set_char_color(AT_MAGIC, ch);
       send_to_char("You stop chanting...\r\n", ch);
       /*
@@ -6719,6 +6734,7 @@ ch_ret spell_possess(int sn, int level, CHAR_DATA *ch, void *vo)
 
   ch_printf(ch, "You have possessed %s!\r\n", victim->short_descr);
 
+  invalidate_invocation_body(ch->desc);
   ch->desc->character = victim;
   ch->desc->original = ch;
   victim->desc = ch->desc;

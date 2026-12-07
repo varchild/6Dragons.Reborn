@@ -396,7 +396,8 @@ static bool execute_selected_skill(CHAR_DATA *ch, int sn, const char *command, c
      */
     if(ch->desc && ch->desc->original)
     {
-      if(str_cmp(command, "beast") && str_cmp(command, "claw") && str_cmp(command, "find") && str_cmp(command, "stalk")
+      /* Claw and Talons are allowed by skill identity, including the slash alias. */
+      if(sn != gsn_claw && sn != gsn_talons && str_cmp(command, "beast") && str_cmp(command, "find") && str_cmp(command, "stalk")
          && str_cmp(command, "hone") && str_cmp(command, "keen") && str_cmp(command, "shroud") && str_cmp(command, "smell")
          && str_cmp(command, "bite") && str_cmp(command, "share") && str_cmp(command, "join") && str_cmp(command, "infectious")
          && str_cmp(command, "wolf") && str_cmp(command, "bear") && str_cmp(command, "bull") && str_cmp(command, "scan") 
@@ -3969,7 +3970,7 @@ void do_punch(CHAR_DATA *ch, char *argument)
   global_retcode = damage(ch, victim, 0, gsn_punch);
 }
 
-void do_bite(CHAR_DATA *ch, char *argument)
+ch_ret execute_bite(CHAR_DATA *ch, char *argument)
 {
   CHAR_DATA              *victim;
   int                     chance;
@@ -3977,14 +3978,14 @@ void do_bite(CHAR_DATA *ch, char *argument)
   if(IS_AFFECTED(ch, AFF_DRAGONLORD))
   {
     send_to_char("Your new form prevents the use of this skill.\r\n", ch);
-    return;
+    return rNONE;
   }
 
   /* Bite eligibility comes from ability grants. */
   /* Direct use is gated by check_skill; combat also calls this handler. */
   if(!meets_ability_use_requirements(ch, gsn_bite)) {
     error(ch);
-    return;
+    return rNONE;
   }
 
   char                    arg[MIL];
@@ -3993,18 +3994,16 @@ void do_bite(CHAR_DATA *ch, char *argument)
 
   if(arg[0] == '\0')
   {
-    if(ch->fighting)
-      victim = who_fighting(ch);
-    else
+    if((victim = who_fighting(ch)) == NULL)
     {
       send_to_char("Bite whom?\r\n", ch);
-      return;
+      return rNONE;
     }
   }
   else if((victim = get_char_room(ch, arg)) == NULL)
   {
     send_to_char("They aren't here.\r\n", ch);
-    return;
+    return rNONE;
   }
 
   chance = number_range(1, 100);
@@ -4018,24 +4017,24 @@ void do_bite(CHAR_DATA *ch, char *argument)
 
       if(xIS_SET(ch->act, ACT_PET))
       {
-        global_retcode = damage_with_proficiency(ch, victim, extrahigh, gsn_crushing_jaw, gsn_bite);
-        if(global_retcode != rCHAR_DIED && !char_died(ch))
+        const ch_ret result = damage_with_proficiency(ch, victim, extrahigh, gsn_crushing_jaw, gsn_bite);
+        if(result != rCHAR_DIED && result != rBOTH_DIED && !char_died(ch))
           WAIT_STATE(ch, 12);
-        return;
+        return result;
       }
       if(!xIS_SET(ch->act, ACT_PET) && !IS_NPC(ch))
       {
-        global_retcode = damage_with_proficiency(ch, victim, medium, gsn_crushing_jaw, gsn_bite);
-        if(global_retcode != rCHAR_DIED && !char_died(ch))
+        const ch_ret result = damage_with_proficiency(ch, victim, medium, gsn_crushing_jaw, gsn_bite);
+        if(result != rCHAR_DIED && result != rBOTH_DIED && !char_died(ch))
           WAIT_STATE(ch, 12);
-        return;
+        return result;
       }
       if(!xIS_SET(ch->act, ACT_PET) && IS_NPC(ch))
       {
-        global_retcode = damage_with_proficiency(ch, victim, low, gsn_crushing_jaw, gsn_bite);
-        if(global_retcode != rCHAR_DIED && !char_died(ch))
+        const ch_ret result = damage_with_proficiency(ch, victim, low, gsn_crushing_jaw, gsn_bite);
+        if(result != rCHAR_DIED && result != rBOTH_DIED && !char_died(ch))
           WAIT_STATE(ch, 12);
-        return;
+        return result;
       }
     }
 
@@ -4084,8 +4083,7 @@ void do_bite(CHAR_DATA *ch, char *argument)
         act(AT_PLAIN, "$n's massive jaws wrap around $N's chest!", ch, NULL, victim, TO_NOTVICT);
       }
 
-      global_retcode = damage_with_proficiency(ch, victim, nominal, gsn_bite, gsn_bite);
-      return;
+      return damage_with_proficiency(ch, victim, nominal, gsn_bite, gsn_bite);
     }
 
     if(chance <= 10)
@@ -4131,19 +4129,16 @@ void do_bite(CHAR_DATA *ch, char *argument)
       act(AT_PLAIN, "$n steps in close to $N and bites $S right arm!", ch, NULL, victim, TO_NOTVICT);
     }
 
-    global_retcode = damage_with_proficiency(ch, victim, nominal, gsn_bite, gsn_bite);
-    return;
+    return damage_with_proficiency(ch, victim, nominal, gsn_bite, gsn_bite);
   }
 
-  /* Failed attempts do not improve proficiency per design */
-  if(ch->race == RACE_ANIMAL)
-  {
-    global_retcode = damage(ch, victim, 0, gsn_crushing_jaw);
-  }
-  else
-  {
-    global_retcode = damage(ch, victim, 0, gsn_bite);
-  }
+  /* Failed attempts do not improve proficiency per design. */
+  return damage(ch, victim, 0, ch->race == RACE_ANIMAL ? gsn_crushing_jaw : gsn_bite);
+}
+
+void do_bite(CHAR_DATA *ch, char *argument)
+{
+  global_retcode = execute_bite(ch, argument);
 }
 
 /* Preflight without a probability roll; also used to choose the automatic attack. */
@@ -4161,7 +4156,7 @@ bool can_attempt_claw_attack(CHAR_DATA *ch, int sn)
   return can_use_skill(ch, 0, sn);
 }
 
-static void do_claw_attack(CHAR_DATA *ch, char *argument, int sn, const char *target_prompt)
+ch_ret execute_claw_attack(CHAR_DATA *ch, char *argument, int sn)
 {
   CHAR_DATA              *victim;
   char                    arg[MIL];
@@ -4169,16 +4164,16 @@ static void do_claw_attack(CHAR_DATA *ch, char *argument, int sn, const char *ta
   if(IS_AFFECTED(ch, AFF_DRAGONLORD))
   {
     send_to_char("Your new form prevents the use of this skill.\r\n", ch);
-    return;
+    return rNONE;
   }
 
   if(!can_attempt_claw_attack(ch, sn))
   {
     ch_printf(ch, "You can't use %s.\r\n", sn == gsn_claw ? "Claw" : "Talons");
-    return;
+    return rNONE;
   }
   if(!check_pos(ch, skill_table[sn]->minimum_position))
-    return;
+    return rNONE;
 
   one_argument(argument, arg);
 
@@ -4186,31 +4181,30 @@ static void do_claw_attack(CHAR_DATA *ch, char *argument, int sn, const char *ta
   {
     if((victim = who_fighting(ch)) == NULL)
     {
-      send_to_char(target_prompt, ch);
-      return;
+      send_to_char(sn == gsn_claw ? "Claw whom?\r\n" : "Talons whom?\r\n", ch);
+      return rNONE;
     }
   }
   else if((victim = get_char_room(ch, arg)) == NULL)
   {
     send_to_char("They aren't here.\r\n", ch);
-    return;
+    return rNONE;
   }
 
   WAIT_STATE(ch, skill_table[sn]->beats);
   if(can_use_skill(ch, number_percent(), sn))
-    global_retcode = damage_with_proficiency(ch, victim, xIS_SET(ch->act, ACT_PET) ? extrahigh : nominal, sn, sn);
-  else
-    global_retcode = damage(ch, victim, 0, sn);
+    return damage_with_proficiency(ch, victim, xIS_SET(ch->act, ACT_PET) ? extrahigh : nominal, sn, sn);
+  return damage(ch, victim, 0, sn);
 }
 
 void do_claw(CHAR_DATA *ch, char *argument)
 {
-  do_claw_attack(ch, argument, gsn_claw, "Claw whom?\r\n");
+  global_retcode = execute_claw_attack(ch, argument, gsn_claw);
 }
 
 void do_talons(CHAR_DATA *ch, char *argument)
 {
-  do_claw_attack(ch, argument, gsn_talons, "Talons whom?\r\n");
+  global_retcode = execute_claw_attack(ch, argument, gsn_talons);
 }
 
 void do_sting(CHAR_DATA *ch, char *argument)
@@ -12963,6 +12957,7 @@ void do_takeover(CHAR_DATA *ch, char *argument)
   affect_to_char(victim, &af);
 
 // The takeover
+  invalidate_invocation_body(ch->desc);
   ch->desc->character = victim;
   ch->desc->original = ch;
   victim->desc = ch->desc;

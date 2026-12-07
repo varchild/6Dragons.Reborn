@@ -170,9 +170,10 @@ invocation_scope::~invocation_scope()
   active_forwarded = previous_forwarded;
 }
 
-uint64_t invocation_body_session(const CHAR_DATA *ch)
+static uint64_t next_session;
+
+static uint64_t invocation_connection_session(const CHAR_DATA *ch)
 {
-  static uint64_t next_session;
   if(!ch || !ch->desc || ch->desc->character != ch)
     return 0;
   DESCRIPTOR_DATA *d = ch->desc;
@@ -183,13 +184,28 @@ uint64_t invocation_body_session(const CHAR_DATA *ch)
   {
     d->invocation_player = player->invocation_identity;
     d->invocation_session = ++next_session;
+    invalidate_invocation_body(d);
   }
   return d->invocation_session;
 }
 
+void invalidate_invocation_body(DESCRIPTOR_DATA *d)
+{
+  d->invocation_body = 0;
+}
+
+uint64_t invocation_body_session(const CHAR_DATA *ch)
+{
+  if(!invocation_connection_session(ch))
+    return 0;
+  if(!ch->desc->invocation_body)
+    ch->desc->invocation_body = ++next_session;
+  return ch->desc->invocation_body;
+}
+
 uint64_t invocation_origin(const CHAR_DATA *ch)
 {
-  return active_origin ? active_origin : invocation_body_session(ch);
+  return active_origin ? active_origin : invocation_connection_session(ch);
 }
 
 bool invocation_is_forwarded()
@@ -197,17 +213,33 @@ bool invocation_is_forwarded()
   return active_forwarded;
 }
 
-bool invocation_session_is_admin(uint64_t session)
+static CHAR_DATA *session_player(uint64_t session)
 {
   if(!session || session == UINT64_MAX)
-    return FALSE;
+    return NULL;
   for(const DESCRIPTOR_DATA *d = first_descriptor; d; d = d->next)
     if(d->invocation_session == session && d->character)
     {
-      const CHAR_DATA *player = d->original ? d->original : d->character;
-      return player->invocation_identity == d->invocation_player && !IS_NPC(player) && player->level > 100;
+      CHAR_DATA *player = d->original ? d->original : d->character;
+      if(player->invocation_identity == d->invocation_player && !IS_NPC(player))
+        return player;
     }
-  return FALSE;
+  return NULL;
+}
+
+bool invocation_session_is_admin(uint64_t session)
+{
+  const CHAR_DATA *player = session_player(session);
+  return player && player->level > 100;
+}
+
+CHAR_DATA *invoking_player(CHAR_DATA *ch)
+{
+  if(active_origin)
+    return session_player(active_origin);
+  if(ch && ch->desc && ch->desc->character == ch && ch->desc->original)
+    ch = ch->desc->original;
+  return ch && !IS_NPC(ch) ? ch : NULL;
 }
 
 bool has_admin_invoker(const CHAR_DATA *ch)

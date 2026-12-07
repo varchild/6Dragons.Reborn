@@ -526,7 +526,7 @@ End
 Name        boost~
 Code        do_boost
 Position    100
-Level       101
+Level       0
 CShow       1
 Log         1
 End

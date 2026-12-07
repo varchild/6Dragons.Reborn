@@ -1852,13 +1852,14 @@ void unequip_char(CHAR_DATA *ch, OBJ_DATA *obj)
     ch->carry_weight += obj->weight;
 
   ch->armor += apply_ac(obj, obj->wear_loc);
+  /* affect_modify can recheck wield weight after removing Strength.
+   * Do not let that check unequip this same object a second time. */
+  obj->wear_loc = WEAR_NONE;
   for(paf = obj->pIndexData->first_affect; paf; paf = paf->next)
     affect_modify(ch, paf, FALSE);
   if(obj->carried_by)
     for(paf = obj->first_affect; paf; paf = paf->next)
       affect_modify(ch, paf, FALSE);
-
-  obj->wear_loc = -1;
 
   update_aris(ch);
 

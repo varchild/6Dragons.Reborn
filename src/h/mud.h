@@ -741,6 +741,7 @@ struct descriptor_data
 {
   uint64_t                invocation_session;
   uint64_t                invocation_player;
+  uint64_t                invocation_body;
   DESCRIPTOR_DATA        *next;
   DESCRIPTOR_DATA        *prev;
   DESCRIPTOR_DATA        *snoop_by;
@@ -5835,10 +5836,12 @@ public:
   ~invocation_scope();
 };
 uint64_t invocation_body_session(const CHAR_DATA *ch);
+void invalidate_invocation_body(DESCRIPTOR_DATA *d);
 uint64_t invocation_origin(const CHAR_DATA *ch);
 bool invocation_is_forwarded();
 bool invocation_session_is_admin(uint64_t session);
 bool has_admin_invoker(const CHAR_DATA *ch);
+CHAR_DATA *invoking_player(CHAR_DATA *ch);
 bool has_player_invoker(const CHAR_DATA *ch);
 bool registered_skill_number(DO_FUN *handler, int *sn);
 bool supports_admin_skill_dispatch(int sn);
@@ -5853,6 +5856,8 @@ bool has_skill_admin_access args((const CHAR_DATA *ch, int sn));
 bool can_use_skill      args((CHAR_DATA *ch, int percent, int gsn));
 bool check_skill        args((CHAR_DATA *ch, char *command, char *argument));
 bool can_attempt_claw_attack args((CHAR_DATA *ch, int sn));
+ch_ret execute_bite(CHAR_DATA *ch, char *argument);
+ch_ret execute_claw_attack(CHAR_DATA *ch, char *argument, int sn);
 void learn_from_success args((CHAR_DATA *ch, int sn));
 void learn_from_failure args((CHAR_DATA *ch, int sn));
 bool check_phase        args((CHAR_DATA *ch, CHAR_DATA *victim));
