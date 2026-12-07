@@ -241,6 +241,15 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
     case CON_GET_OLD_PASSWORD:
       write_to_buffer(d, "\r\n", 2);
 
+      if(!ch || !ch->pcdata || ch->pcdata->login_ownership.name_seen
+          || ch->pcdata->login_ownership.link_seen || ch->pcdata->login_ownership.state == LOGIN_OWNERSHIP_INVALID)
+      {
+        write_to_buffer(d, (const char *)echo_on_str, 0);
+        write_to_buffer(d, "Account-linked characters cannot use character passwords.\r\n", 0);
+        close_socket(d, FALSE);
+        return;
+      }
+
       if(str_cmp(sha256_crypt(argument), ch->pcdata->pwd))
       {
         write_to_buffer(d, "Wrong password, disconnecting.\r\n", 0);
@@ -254,11 +263,15 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
 
       write_to_buffer(d, (const char *)echo_on_str, 0);
 
-      if(check_playing(d, ch->pcdata->filename, true))
+      chk = check_playing(d, ch->pcdata->filename, true);
+      if(!chk)
+        chk = check_reconnect(d, ch->pcdata->filename, true);
+      if(chk)
+      {
+        if(chk == BERR && d->connected == CON_GET_OLD_PASSWORD)
+          close_socket(d, FALSE);
         return;
-
-      if((chk = check_reconnect(d, ch->pcdata->filename, true)))
-        return;
+      }
 
       mudstrlcpy(buf, ch->pcdata->filename, sizeof(buf));
       d->character->desc = NULL;
@@ -266,6 +279,12 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
       d->character = NULL;
       fOld = load_char_obj(d, buf, FALSE, FALSE, FALSE);
       ch = d->character;
+      if(!fOld || !ch || !ch->pcdata || ch->pcdata->login_ownership.state != LOGIN_UNASSOCIATED)
+      {
+        write_to_buffer(d, "This character is unavailable through character-password login.\r\n", 0);
+        close_socket(d, FALSE);
+        return;
+      }
       if(ch->fighting)
         ch->position = POS_STANDING;
       if(!str_cmp(ch->name, "Vladaar"))
@@ -1989,6 +2008,13 @@ void nanny_get_name( DESCRIPTOR_DATA * d, char *argument )
       return;
    }
    ch = d->character;
+   if(fOld && (ch->pcdata->login_ownership.name_seen || ch->pcdata->login_ownership.link_seen
+       || ch->pcdata->login_ownership.state == LOGIN_OWNERSHIP_INVALID))
+   {
+      write_to_buffer(d, "This character is unavailable through character-password login.\r\n", 0);
+      close_socket(d, FALSE);
+      return;
+   }
    if( check_bans( ch, BAN_SITE ) )
    {
       write_to_buffer( d, "Your site has been banned from this Mud.\r\n", 0 );
@@ -2033,7 +2059,10 @@ void nanny_get_name( DESCRIPTOR_DATA * d, char *argument )
 
    chk = check_reconnect( d, argument, FALSE );
    if( chk == BERR )
+   {
+      close_socket(d, FALSE);
       return;
+   }
 
    if( chk )
    {

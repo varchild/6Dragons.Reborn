@@ -36,8 +36,8 @@ I3 = 1
 #MEMWATCH - Comment out to disable Memwatch check for memory leaks
 #MEMWATCH = 1
 
-#Uncomment the line below if you are getting undefined crypt errors
-#NEED_CRYPT = -lcrypt
+# Login-account password hashing requires Linux libcrypt (crypt_r).
+ACCOUNT_CRYPT_LIB = -lcrypt
 
 #Uncomment the line below if you are getting undefined references to dlsym, dlopen, and dlclose.
 #Comment it out if you get errors about ldl not being found.
@@ -65,7 +65,7 @@ CMP_FLG = -g -O $(WRN_FLG)
 endif
 C_FLAGS = $(OPT_FLAG) $(CMP_FLG) $(PROF) $(NOCRYPT) $(SOLARIS_FLAG) $(TIME) $(LINUX)
 ZLIB_FLAG = $(if $(wildcard /usr/include/zlib.h),-lz,)
-L_FLAGS = $(PROF) $(SOLARIS_LINK) $(ZLIB_FLAG) -lstdc++ $(MATH_LIB) 
+L_FLAGS = $(PROF) $(SOLARIS_LINK) $(ZLIB_FLAG) -lstdc++ $(MATH_LIB) $(ACCOUNT_CRYPT_LIB)
 #If there are any problems linking with -lz you may need sudo apt-get install zlib1g-dev 
 
 #Listing of all '.c' files DO NOT GET OUT OF ALPHABETICAL ORDER

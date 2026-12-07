@@ -5682,36 +5682,26 @@ void do_destroy(CHAR_DATA *ch, char *argument)
     if(!IS_NPC(victim) && !str_cmp(victim->name, arg))
       break;
 
-  if(!victim)
+  // Do not load an offline body through the gameplay loader just to check
+  // ownership. It can mutate the world before the file is proven safe.
+  if(!victim || !victim->pcdata || victim->pcdata->login_ownership.state != LOGIN_UNASSOCIATED)
   {
-    DESCRIPTOR_DATA        *d;
-
-    /*
-     * Make sure they aren't halfway logged in. 
-     */
-    for(d = first_descriptor; d; d = d->next)
-      if((victim = d->character) && !IS_NPC(victim) && !str_cmp(victim->name, arg))
-        break;
-    if(d)
-      close_socket(d, TRUE);
+    send_to_char("Destroy requires a loaded character with confirmed unassociated ownership.\r\n", ch);
+    return;
   }
-  else
+  if(!victim->pcdata->filename || str_cmp(victim->pcdata->filename, name))
   {
-    int                     x, y;
-
-    if(victim->pcdata->login_ownership.state != LOGIN_UNASSOCIATED)
-    {
-      send_to_char("Destroy is unavailable while login account ownership is set or unresolved.\r\n", ch);
-      return;
-    }
-    quitting_char = victim;
-    save_char_obj(victim);
-    saving_char = NULL;
-    extract_char(victim, TRUE);
-    for(x = 0; x < MAX_WEAR; x++)
-      for(y = 0; y < MAX_LAYERS; y++)
-        save_equipment[x][y] = NULL;
+    send_to_char("Destroy refused: the loaded filename does not match the requested character.\r\n", ch);
+    return;
   }
+
+  quitting_char = victim;
+  save_char_obj(victim);
+  saving_char = NULL;
+  extract_char(victim, TRUE);
+  for(int x = 0; x < MAX_WEAR; x++)
+    for(int y = 0; y < MAX_LAYERS; y++)
+      save_equipment[x][y] = NULL;
 
   if(!remove(buf))
   {

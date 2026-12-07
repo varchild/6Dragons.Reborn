@@ -1,7 +1,9 @@
 #include "h/account.h"
 
 #include <cerrno>
+#include <crypt.h>
 #include <cstring>
+#include <new>
 #include <inttypes.h>
 #include <set>
 #include <string>
@@ -30,6 +32,11 @@ namespace
 constexpr char instance_file[] = ".instance.key";
 constexpr char instance_marker[] = ".initialized";
 constexpr unsigned account_file_limit = 1024 * 1024; // Parser resource bound, not a slot policy.
+constexpr uint32_t password_min_rounds = 5000;
+constexpr uint32_t password_rounds = 10000;
+constexpr uint32_t password_max_rounds = 20000;
+constexpr size_t password_min_size = 8;
+constexpr size_t password_max_size = 128;
 
 struct Fd
 {
@@ -137,7 +144,7 @@ bool valid_encoded_hash(const char *s)
     char count[10] = {};
     memcpy(count, s, static_cast<size_t>(end - s));
     uint32_t rounds;
-    if(!decimal(count, 999999999u, rounds) || rounds < 1000)
+    if(!decimal(count, password_max_rounds, rounds) || rounds < password_min_rounds)
       return false;
     s = end + 1;
   }
@@ -199,13 +206,13 @@ AccountResult open_private_file(int dir, const char *name, FILE *&fp, off_t limi
   return ACCOUNT_IO_ERROR;
 }
 
-bool random_word(uint32_t &value)
+bool random_bytes(void *storage, size_t size)
 {
-  unsigned char *out = reinterpret_cast<unsigned char *>(&value);
+  unsigned char *out = static_cast<unsigned char *>(storage);
   size_t done = 0;
-  while(done < sizeof(value))
+  while(done < size)
   {
-    ssize_t n = getrandom(out + done, sizeof(value) - done, 0);
+    ssize_t n = getrandom(out + done, size - done, 0);
     if(n < 0 && errno == EINTR)
       continue;
     if(n <= 0)
@@ -213,6 +220,90 @@ bool random_word(uint32_t &value)
     done += static_cast<size_t>(n);
   }
   return true;
+}
+
+bool random_word(uint32_t &value)
+{
+  return random_bytes(&value, sizeof(value));
+}
+
+bool valid_password(const char *password)
+{
+  if(!password)
+    return false;
+  size_t size = 0;
+  while(password[size])
+  {
+    const unsigned char c = static_cast<unsigned char>(password[size]);
+    if(size == password_max_size || c < 0x20 || c > 0x7e)
+      return false;
+    ++size;
+  }
+  return size >= password_min_size;
+}
+
+bool equal_secret(const char *a, const char *b)
+{
+  const size_t size = strlen(a);
+  if(size != strlen(b))
+    return false;
+  unsigned difference = 0;
+  for(size_t i = 0; i < size; ++i)
+    difference |= static_cast<unsigned char>(a[i]) ^ static_cast<unsigned char>(b[i]);
+  return difference == 0;
+}
+
+struct CryptState
+{
+  crypt_data *data = new(std::nothrow) crypt_data{};
+  ~CryptState()
+  {
+    if(data)
+    {
+      clear_login_secret(data, sizeof(*data));
+      delete data;
+    }
+  }
+};
+
+AccountResult hash_new_password(const char *password, const char *confirmation, std::string &hash)
+{
+  if(!valid_password(password) || !valid_password(confirmation))
+    return ACCOUNT_BAD_PASSWORD;
+  if(!equal_secret(password, confirmation))
+    return ACCOUNT_PASSWORD_MISMATCH;
+
+  // Six uniform bits per character, with 96 total salt bits. Neither linkage key is involved.
+  constexpr char alphabet[] = "./0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+  unsigned char random_salt[16];
+  if(!random_bytes(random_salt, sizeof(random_salt)))
+    return ACCOUNT_RANDOM_ERROR;
+  char salt[17];
+  for(size_t i = 0; i < sizeof(random_salt); ++i)
+    salt[i] = alphabet[random_salt[i] & 63u];
+  salt[sizeof(salt) - 1] = '\0';
+  char setting[48];
+  snprintf(setting, sizeof(setting), "$6$rounds=%" PRIu32 "$%s$", password_rounds, salt);
+
+  CryptState state;
+  const char *encoded = state.data ? crypt_r(password, setting, state.data) : nullptr;
+  if(!valid_encoded_hash(encoded) || strncmp(encoded, setting, strlen(setting)))
+    return ACCOUNT_CRYPTO_ERROR;
+  hash = encoded;
+  return ACCOUNT_OK;
+}
+
+AccountResult verify_password(const LOGIN_ACCOUNT_DATA &account, const char *password)
+{
+  if(!valid_password(password))
+    return ACCOUNT_BAD_PASSWORD;
+  if(!valid_encoded_hash(account.password_hash.c_str()))
+    return ACCOUNT_INVALID;
+  CryptState state;
+  const char *encoded = state.data ? crypt_r(password, account.password_hash.c_str(), state.data) : nullptr;
+  if(!valid_encoded_hash(encoded))
+    return ACCOUNT_CRYPTO_ERROR;
+  return equal_secret(encoded, account.password_hash.c_str()) ? ACCOUNT_OK : ACCOUNT_AUTH_REJECTED;
 }
 
 AccountResult read_instance(int dir, uint32_t &key)
@@ -494,7 +585,38 @@ AccountResult initialize_login_account_instance()
   return write_private(root.fd, instance_file, true, [key](FILE *fp) { fprintf(fp, "%" PRIu32 "\n", key); });
 }
 
-AccountResult load_login_account(const char *name, LOGIN_ACCOUNT_DATA *&account)
+AccountResult prepare_login_account_storage()
+{
+  uint32_t key;
+  AccountResult result = load_login_account_instance(key);
+  if(result == ACCOUNT_OK)
+    return initialize_login_account_directories();
+  if(result == ACCOUNT_UNINITIALIZED)
+    return initialize_login_account_instance();
+  return result;
+}
+
+const char *login_account_result_message(AccountResult result)
+{
+  switch(result)
+  {
+    case ACCOUNT_OK: return "Account operation completed.";
+    case ACCOUNT_NOT_FOUND: return "Account record not found.";
+    case ACCOUNT_INVALID: return "Account data or instance metadata is invalid.";
+    case ACCOUNT_IO_ERROR: return "Account storage I/O or permissions failure.";
+    case ACCOUNT_EXISTS: return "The account record or instance key already exists.";
+    case ACCOUNT_UNINITIALIZED: return "Account storage has not been initialized.";
+    case ACCOUNT_INSTANCE_MISSING: return "An established instance key is missing; restore it from backup.";
+    case ACCOUNT_RANDOM_ERROR: return "Operating-system randomness is unavailable.";
+    case ACCOUNT_AUTH_REJECTED: return "Authentication rejected.";
+    case ACCOUNT_BAD_PASSWORD: return "Use 8 to 128 printable ASCII characters.";
+    case ACCOUNT_PASSWORD_MISMATCH: return "Passwords do not match.";
+    case ACCOUNT_CRYPTO_ERROR: return "The password backend failed.";
+  }
+  return "Account operation failed.";
+}
+
+static AccountResult load_login_account(const char *name, LOGIN_ACCOUNT_DATA *&account)
 {
   account = nullptr;
   char canonical[LOGIN_ACCOUNT_NAME_MAX + 1];
@@ -513,12 +635,7 @@ AccountResult load_login_account(const char *name, LOGIN_ACCOUNT_DATA *&account)
   return result;
 }
 
-void free_login_account(LOGIN_ACCOUNT_DATA *account)
-{
-  delete account;
-}
-
-AccountResult create_login_account_record(const char *name, const char *encoded_hash)
+static AccountResult create_login_account_record(const char *name, const char *encoded_hash)
 {
   char canonical[LOGIN_ACCOUNT_NAME_MAX + 1];
   if(!canonical_name(name, canonical, LOGIN_ACCOUNT_NAME_MAX, false) || !valid_encoded_hash(encoded_hash))
@@ -544,7 +661,7 @@ AccountResult create_login_account_record(const char *name, const char *encoded_
   return write_account(dir.fd, data, encoded_hash, true);
 }
 
-AccountResult update_login_account_password_record(const LOGIN_ACCOUNT_DATA &account, const char *encoded_hash)
+static AccountResult update_login_account_password_record(const LOGIN_ACCOUNT_DATA &account, const char *encoded_hash)
 {
   if(!valid_encoded_hash(encoded_hash))
     return ACCOUNT_INVALID;
@@ -563,10 +680,153 @@ AccountResult update_login_account_password_record(const LOGIN_ACCOUNT_DATA &acc
   return write_account(dir.fd, current, encoded_hash, false);
 }
 
-bool calculate_account_link(uint32_t instance_key, uint32_t account_key, const char *character, uint32_t &link)
+void clear_login_secret(void *storage, size_t size)
+{
+  volatile unsigned char *bytes = static_cast<volatile unsigned char *>(storage);
+  while(size--)
+    *bytes++ = 0;
+}
+
+AccountResult authenticate_login_account(const char *name, const char *password, LOGIN_ACCOUNT_SESSION *&session)
+{
+  if(session)
+    return ACCOUNT_INVALID;
+  uint32_t instance;
+  AccountResult result = load_login_account_instance(instance);
+  if(result != ACCOUNT_OK)
+    return result;
+  if(!valid_password(password))
+    return ACCOUNT_BAD_PASSWORD;
+  LOGIN_ACCOUNT_DATA *raw = nullptr;
+  result = load_login_account(name, raw);
+  if(result != ACCOUNT_OK)
+    return result;
+  std::unique_ptr<LOGIN_ACCOUNT_DATA> account(raw);
+  result = verify_password(*account, password);
+  if(result == ACCOUNT_OK)
+  {
+    // Successfully parsing an account is not sufficient to reach this point.
+    std::unique_ptr<LOGIN_ACCOUNT_SESSION> authenticated(new LOGIN_ACCOUNT_SESSION{});
+    authenticated->account.swap(account);
+    session = authenticated.release();
+  }
+  return result;
+}
+
+AccountResult register_login_account(const char *name, const char *password, const char *confirmation,
+                                     LOGIN_ACCOUNT_SESSION *&session)
+{
+  char canonical[LOGIN_ACCOUNT_NAME_MAX + 1];
+  if(session || !canonical_name(name, canonical, LOGIN_ACCOUNT_NAME_MAX, false) || !strcmp(canonical, "New"))
+    return ACCOUNT_INVALID;
+  uint32_t instance;
+  AccountResult result = load_login_account_instance(instance);
+  if(result != ACCOUNT_OK)
+    return result;
+
+  LOGIN_ACCOUNT_DATA *raw = nullptr;
+  result = load_login_account(canonical, raw);
+  std::unique_ptr<LOGIN_ACCOUNT_DATA> existing(raw);
+  if(result != ACCOUNT_NOT_FOUND)
+    return result == ACCOUNT_OK ? ACCOUNT_EXISTS : result;
+
+  std::string encoded;
+  result = hash_new_password(password, confirmation, encoded);
+  if(result != ACCOUNT_OK)
+    return result;
+  result = create_login_account_record(canonical, encoded.c_str());
+  if(result != ACCOUNT_OK)
+    return result;
+
+  // Re-read the durable record; do not trust a provisionally hashed password
+  // as an authenticated session if publication or subsequent loading failed.
+  result = load_login_account(canonical, raw);
+  std::unique_ptr<LOGIN_ACCOUNT_DATA> created(raw);
+  if(result != ACCOUNT_OK)
+    return result;
+  if(!equal_secret(created->password_hash.c_str(), encoded.c_str()))
+    return ACCOUNT_INVALID;
+  std::unique_ptr<LOGIN_ACCOUNT_SESSION> authenticated(new LOGIN_ACCOUNT_SESSION{});
+  authenticated->account.swap(created);
+  session = authenticated.release();
+  return ACCOUNT_OK;
+}
+
+AccountResult refresh_login_account_session(LOGIN_ACCOUNT_SESSION *session)
+{
+  if(!session || !session->account)
+    return ACCOUNT_AUTH_REJECTED;
+  LOGIN_ACCOUNT_DATA *raw = nullptr;
+  AccountResult result = load_login_account(session->account->name.c_str(), raw);
+  std::unique_ptr<LOGIN_ACCOUNT_DATA> current(raw);
+  if(result == ACCOUNT_OK)
+  {
+    if(current->key == session->account->key && equal_secret(current->password_hash.c_str(), session->account->password_hash.c_str()))
+    {
+      session->account.swap(current);
+      return ACCOUNT_OK;
+    }
+    result = ACCOUNT_AUTH_REJECTED;
+  }
+  session->account.reset();
+  return result;
+}
+
+AccountResult verify_login_account_password(LOGIN_ACCOUNT_SESSION *session, const char *password)
+{
+  uint32_t instance;
+  AccountResult result = load_login_account_instance(instance);
+  if(result == ACCOUNT_OK)
+    result = refresh_login_account_session(session);
+  return result == ACCOUNT_OK ? verify_password(*session->account, password) : result;
+}
+
+AccountResult change_login_account_password(LOGIN_ACCOUNT_SESSION *session, const char *current,
+                                            const char *replacement, const char *confirmation)
+{
+  AccountResult result = verify_login_account_password(session, current);
+  if(result != ACCOUNT_OK)
+    return result;
+  std::string encoded;
+  result = hash_new_password(replacement, confirmation, encoded);
+  if(result != ACCOUNT_OK)
+    return result;
+  result = update_login_account_password_record(*session->account, encoded.c_str());
+  if(result == ACCOUNT_OK)
+    session->account->password_hash.swap(encoded);
+  else
+    session->account.reset(); // A failed directory sync may follow successful publication.
+  return result;
+}
+
+const char *login_account_name(const LOGIN_ACCOUNT_SESSION *session)
+{
+  return session && session->account ? session->account->name.c_str() : nullptr;
+}
+
+void visit_login_account_members(const LOGIN_ACCOUNT_SESSION *session, LoginMemberVisitor visit, void *context)
+{
+  if(session && session->account && visit)
+    for(const auto &character : session->account->characters)
+      visit(context, character.c_str());
+}
+
+unsigned char login_account_has_member(const LOGIN_ACCOUNT_SESSION *session, const char *character)
 {
   char canonical[13];
-  if(instance_key > ACCOUNT_KEY_MASK || account_key > ACCOUNT_KEY_MASK || !canonical_name(character, canonical, 12, true))
+  return session && session->account && canonical_login_character(character, canonical)
+      && session->account->characters.find(canonical) != session->account->characters.end();
+}
+
+unsigned char canonical_login_character(const char *name, char (&canonical)[13])
+{
+  return canonical_name(name, canonical, 12, true);
+}
+
+unsigned char calculate_account_link(uint32_t instance_key, uint32_t account_key, const char *character, uint32_t &link)
+{
+  char canonical[13];
+  if(instance_key > ACCOUNT_KEY_MASK || account_key > ACCOUNT_KEY_MASK || !canonical_login_character(character, canonical))
     return false;
   uint32_t key = (instance_key ^ account_key) & ACCOUNT_KEY_MASK;
   for(const char *p = canonical; *p; ++p)
@@ -575,23 +835,52 @@ bool calculate_account_link(uint32_t instance_key, uint32_t account_key, const c
   return true;
 }
 
-bool login_account_ownership_matches(const LOGIN_ACCOUNT_DATA &account, uint32_t instance_key,
+static bool login_account_ownership_matches(const LOGIN_ACCOUNT_DATA &account, uint32_t instance_key,
                                      const char *character, const LoginOwnership &ownership)
 {
   char canonical[13];
   uint32_t link;
   return ownership.state == LOGIN_OWNERSHIP_COMPLETE && ownership.name_seen && ownership.link_seen
-      && account.name == ownership.name && canonical_name(character, canonical, 12, true)
+      && account.name == ownership.name && canonical_login_character(character, canonical)
       && calculate_account_link(instance_key, account.key, canonical, link) && link == ownership.link
       && account.characters.find(canonical) != account.characters.end();
 }
 
-bool login_account_character_access(const LOGIN_ACCOUNT_SESSION *session, const char *character,
-                                    const LoginOwnership &ownership)
+unsigned char login_account_character_access(LOGIN_ACCOUNT_SESSION *session, const char *character,
+                                            const LoginOwnership &ownership)
 {
+  char canonical[13];
   uint32_t instance;
-  return session && session->account && load_login_account_instance(instance) == ACCOUNT_OK
-      && login_account_ownership_matches(*session->account, instance, character, ownership);
+  // Copy the identity before refresh, which invalidates borrowed member names.
+  return session && session->account && canonical_login_character(character, canonical)
+      && load_login_account_instance(instance) == ACCOUNT_OK && refresh_login_account_session(session) == ACCOUNT_OK
+      && login_account_ownership_matches(*session->account, instance, canonical, ownership);
+}
+
+AccountResult prepare_new_character_ownership(LOGIN_ACCOUNT_SESSION *session, const char *character,
+                                              LoginOwnership &ownership)
+{
+  char canonical[13];
+  if(ownership.state != LOGIN_UNASSOCIATED || ownership.name_seen || ownership.link_seen
+      || !canonical_login_character(character, canonical))
+    return ACCOUNT_INVALID;
+  uint32_t instance;
+  AccountResult result = load_login_account_instance(instance);
+  if(result == ACCOUNT_OK)
+    result = refresh_login_account_session(session);
+  if(result != ACCOUNT_OK)
+    return result;
+  if(login_account_has_member(session, canonical))
+    return ACCOUNT_EXISTS;
+
+  LoginOwnership staged{};
+  if(!calculate_account_link(instance, session->account->key, canonical, staged.link))
+    return ACCOUNT_INVALID;
+  strcpy(staged.name, session->account->name.c_str()); // Parsed with LOGIN_ACCOUNT_NAME_MAX.
+  staged.name_seen = staged.link_seen = 1;
+  staged.state = LOGIN_OWNERSHIP_COMPLETE;
+  ownership = staged;
+  return ACCOUNT_OK;
 }
 
 void free_login_account_session(LOGIN_ACCOUNT_SESSION *session)
@@ -599,11 +888,11 @@ void free_login_account_session(LOGIN_ACCOUNT_SESSION *session)
   delete session;
 }
 
-void read_login_ownership_record(FILE *fp, LoginOwnership &ownership, bool is_name, bool whole_key)
+void read_login_ownership_record(FILE *fp, LoginOwnership &ownership, unsigned char is_name, unsigned char whole_key)
 {
   char line[128];
   LineResult status = read_line(fp, line, sizeof(line));
-  bool &seen = is_name ? ownership.name_seen : ownership.link_seen;
+  unsigned char &seen = is_name ? ownership.name_seen : ownership.link_seen;
   char *value = status == LINE_OK ? line + strspn(line, " \t") : line;
   if(seen || !whole_key || status != LINE_OK || (is_name
        ? !tilde_record(value) || !canonical_name(value, ownership.name, LOGIN_ACCOUNT_NAME_MAX, false)
@@ -612,7 +901,7 @@ void read_login_ownership_record(FILE *fp, LoginOwnership &ownership, bool is_na
   seen = true;
 }
 
-void finish_login_ownership(LoginOwnership &ownership, bool complete_player_record)
+void finish_login_ownership(LoginOwnership &ownership, unsigned char complete_player_record)
 {
   if(ownership.state == LOGIN_OWNERSHIP_INVALID)
     return;

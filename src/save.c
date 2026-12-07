@@ -11,6 +11,8 @@
 
 #include <ctype.h>
 #include <limits.h>
+#include <errno.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -183,7 +185,78 @@ short find_old_age(CHAR_DATA *ch)
  * Would be cool to save NPC's too for quest purposes,
  *   some of the infrastructure is provided.
  */
+static PlayerSaveResult publish_player_file(CHAR_DATA *ch, const char *name, bool create_only)
+{
+  char directory[MIL], temporary[MIL];
+  snprintf(directory, sizeof(directory), "%s%c", PLAYER_DIR, tolower(name[0]));
+  snprintf(temporary, sizeof(temporary), "%s%c/.player.XXXXXX", PLAYER_DIR, tolower(name[0]));
+  const int dir = open(directory, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+  if(dir < 0)
+    return PLAYER_SAVE_FAILED;
+  const int fd = mkostemp(temporary, O_CLOEXEC);
+  if(fd < 0)
+  {
+    close(dir);
+    return PLAYER_SAVE_FAILED;
+  }
+  const char *temp_name = strrchr(temporary, '/') + 1;
+  // FileClose implicitly publishes its own temporary file and discards close
+  // status. Keep publication for the primary player file here instead.
+  FILE *fp = fdopen(fd, "w");
+  if(!fp)
+  {
+    close(fd);
+    unlinkat(dir, temp_name, 0);
+    close(dir);
+    return PLAYER_SAVE_FAILED;
+  }
+
+  fwrite_char(ch, fp);
+  if(ch->morph)
+    fwrite_morph_data(ch, fp);
+  if(ch->first_carrying)
+    fwrite_obj(ch, ch->last_carrying, fp, 0, OS_CARRY, ch->pcdata->copyover);
+  if(sysdata.save_pets && ch->pcdata->pet)
+    fwrite_mobile(fp, ch->pcdata->pet);
+  if(ch->variables)
+    fwrite_variables(ch, fp);
+  fputs("#END\n", fp);
+
+  bool good = !ferror(fp);
+  if(fflush(fp) != 0 || fsync(fd) != 0)
+    good = false;
+  if(fclose(fp) != 0)
+    good = false;
+
+  PlayerSaveResult result = PLAYER_SAVE_FAILED;
+  if(good)
+  {
+    const int status = create_only ? linkat(dir, temp_name, dir, name, 0) : renameat(dir, temp_name, dir, name);
+    if(status == 0)
+      result = PLAYER_SAVE_OK;
+    else if(create_only && errno == EEXIST)
+      result = PLAYER_SAVE_EXISTS;
+  }
+  if((create_only || result != PLAYER_SAVE_OK) && unlinkat(dir, temp_name, 0) != 0)
+  {
+    if(result == PLAYER_SAVE_OK)
+      result = PLAYER_SAVE_UNCERTAIN;
+    else
+      bug("%s: could not remove player temporary file", __FUNCTION__);
+  }
+  if((result == PLAYER_SAVE_OK || result == PLAYER_SAVE_UNCERTAIN) && fsync(dir) != 0)
+    result = PLAYER_SAVE_UNCERTAIN;
+  if(close(dir) != 0 && result == PLAYER_SAVE_OK)
+    result = PLAYER_SAVE_UNCERTAIN;
+  return result;
+}
+
 void save_char_obj(CHAR_DATA *ch)
+{
+  save_char_obj_checked(ch, FALSE);
+}
+
+PlayerSaveResult save_char_obj_checked(CHAR_DATA *ch, bool create_only)
 {
   char                    strsave[MIL];
   char                    strback[MIL];
@@ -192,14 +265,14 @@ void save_char_obj(CHAR_DATA *ch)
   if(!ch)
   {
     bug("%s: null ch!", __FUNCTION__);
-    return;
+    return PLAYER_SAVE_SKIPPED;
   }
 
   if(IS_NPC(ch) || ch->level < 1)
-    return;
+    return PLAYER_SAVE_SKIPPED;
 
-  if(ch->level < 2 && (!ch->desc || ch->desc->connected != CON_PLAYING))
-    return;
+  if(!create_only && ch->level < 2 && (!ch->desc || ch->desc->connected != CON_PLAYING))
+    return PLAYER_SAVE_SKIPPED;
 
   CHAR_DATA *owner = ch->desc && ch->desc->original ? ch->desc->original : ch;
   if(owner->pcdata && owner->pcdata->login_ownership.state != LOGIN_UNASSOCIATED
@@ -207,24 +280,30 @@ void save_char_obj(CHAR_DATA *ch)
   {
     bug("%s: refusing to overwrite player file with unresolved login ownership", __FUNCTION__);
     send_to_char("Your character could not be saved. Please contact staff.\r\n", owner);
-    return;
+    return PLAYER_SAVE_FAILED;
   }
 
-  if(ch)
-    update_roster(ch);
+  char canonical[13];
+  if(!owner->pcdata || !owner->in_room || !canonical_login_character(owner->pcdata->filename, canonical))
+    return PLAYER_SAVE_FAILED;
+  const LoginOwnership &ownership = owner->pcdata->login_ownership;
+  if(create_only && (ch != owner || owner->level != 1 || !owner->name || str_cmp(owner->name, canonical)
+      || ownership.state != LOGIN_OWNERSHIP_COMPLETE || !ownership.name_seen || !ownership.link_seen
+      || ownership.link > ACCOUNT_KEY_MASK))
+    return PLAYER_SAVE_FAILED;
 
-  if(ch)
+  if(!create_only)
+  {
+    update_roster(ch);
     update_rollcall(ch);
+  }
 
   saving_char = ch;
-
-  if(ch->desc && ch->desc->original)
-    ch = ch->desc->original;
-
+  ch = owner;
   de_equip_char(ch);
 
   ch->save_time = current_time;
-  snprintf(strsave, MIL, "%s%c/%s", PLAYER_DIR, tolower(ch->pcdata->filename[0]), capitalize(ch->pcdata->filename));
+  snprintf(strsave, MIL, "%s%c/%s", PLAYER_DIR, tolower(canonical[0]), canonical);
 
   /*
    * Save immortal stats, level & vnums for wizlist  -Thoric
@@ -233,9 +312,9 @@ void save_char_obj(CHAR_DATA *ch)
    * Also save the player flags so we the wizlist builder can see
    * who is a guest and who is retired.
    */
-  if(ch->level >= LEVEL_IMMORTAL)
+  if(!create_only && ch->level >= LEVEL_IMMORTAL)
   {
-    snprintf(strback, MIL, "%s%s", STAFF_DIR, capitalize(ch->pcdata->filename));
+    snprintf(strback, MIL, "%s%s", STAFF_DIR, canonical);
 
     if((fp = FileOpen(strback, "w")) == NULL)
     {
@@ -387,44 +466,16 @@ void save_char_obj(CHAR_DATA *ch)
     }
   }
 
-  if((fp = FileOpen(TEMP_FILE, "w")) == NULL)
-  {
-    perror(strsave);
-    bug("%s: cant open %s", __FUNCTION__, strsave);
-  }
-  else
-  {
-    bool                    ferr;
-
-    fwrite_char(ch, fp);
-    if(ch->morph)
-      fwrite_morph_data(ch, fp);
-    if(ch->first_carrying)
-      fwrite_obj(ch, ch->last_carrying, fp, 0, OS_CARRY, ch->pcdata->copyover);
-
-    if(sysdata.save_pets && ch->pcdata->pet)
-      fwrite_mobile(fp, ch->pcdata->pet);
-    if(ch->variables)
-      fwrite_variables(ch, fp);
-    fprintf(fp, "#END\n");
-    ferr = ferror(fp);
-    FileClose(fp);
-    if(ferr)
-    {
-      perror(strsave);
-      bug("%s Error writing temp file for %s -- not copying", __FUNCTION__, strsave);
-    }
-    else
-    {
-      remove(strsave);
-      rename(TEMP_FILE, strsave);
-    }
-  }
+  PlayerSaveResult result = publish_player_file(ch, canonical, create_only);
+  if(result == PLAYER_SAVE_FAILED || result == PLAYER_SAVE_UNCERTAIN)
+    bug("%s: player file publication for %s %s", __FUNCTION__, canonical,
+        result == PLAYER_SAVE_FAILED ? "failed before publication" : "was published but durability is uncertain");
 
   re_equip_char(ch);
 
   quitting_char = NULL;
   saving_char = NULL;
+  return result;
 }
 
 /* Write the char. */

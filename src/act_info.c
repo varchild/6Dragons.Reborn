@@ -4683,6 +4683,12 @@ void do_password(CHAR_DATA *ch, char *argument)
   if(IS_NPC(ch))
     return;
 
+  if(ch->pcdata->login_ownership.state != LOGIN_UNASSOCIATED)
+  {
+    send_to_char("Account-linked characters do not have a character login password.\r\n", ch);
+    return;
+  }
+
   /*
    * Can't use one_argument here because it smashes case.
    * So we just steal all its code.  Bleagh.

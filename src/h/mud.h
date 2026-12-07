@@ -5601,6 +5601,8 @@ extern bool             mud_down;
 char                   *sha256_crypt(const char *pwd);
 void save_auth_list     args((void));
 void close_socket       args((DESCRIPTOR_DATA *dclose, bool force));
+// On success the descriptor takes ownership and candidate becomes null.
+bool admit_login_account_session(DESCRIPTOR_DATA *d, LOGIN_ACCOUNT_SESSION *&candidate);
 void write_to_buffer    args((DESCRIPTOR_DATA *d, const char *txt, unsigned int length));
 void                    write_to_pager(DESCRIPTOR_DATA *d, const char *txt, unsigned int length);
 
@@ -6084,7 +6086,13 @@ ch_ret chain_spells     args((int sn, int level, CHAR_DATA *ch, void *vo, short 
 #define OS_CORPSE  1
 #define OS_AUCTION 3
 
+enum PlayerSaveResult
+{
+  PLAYER_SAVE_OK, PLAYER_SAVE_SKIPPED, PLAYER_SAVE_FAILED, PLAYER_SAVE_EXISTS,
+  PLAYER_SAVE_UNCERTAIN // File was published, but cleanup or directory sync failed.
+};
 void save_char_obj      args((CHAR_DATA *ch));
+PlayerSaveResult save_char_obj_checked(CHAR_DATA *ch, bool create_only);
 bool load_char_obj      args((DESCRIPTOR_DATA *d, char *name, bool preload, bool copyover, bool quiet));
 void set_alarm          args((long seconds));
 void requip_char        args((CHAR_DATA *ch));

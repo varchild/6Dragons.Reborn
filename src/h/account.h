@@ -14,7 +14,8 @@ struct LOGIN_ACCOUNT_SESSION;
 enum AccountResult
 {
   ACCOUNT_OK, ACCOUNT_NOT_FOUND, ACCOUNT_INVALID, ACCOUNT_IO_ERROR, ACCOUNT_EXISTS,
-  ACCOUNT_UNINITIALIZED, ACCOUNT_INSTANCE_MISSING, ACCOUNT_RANDOM_ERROR
+  ACCOUNT_UNINITIALIZED, ACCOUNT_INSTANCE_MISSING, ACCOUNT_RANDOM_ERROR,
+  ACCOUNT_AUTH_REJECTED, ACCOUNT_BAD_PASSWORD, ACCOUNT_PASSWORD_MISMATCH, ACCOUNT_CRYPTO_ERROR
 };
 
 enum LoginOwnershipState
@@ -29,36 +30,50 @@ struct LoginOwnership
   char name[LOGIN_ACCOUNT_NAME_MAX + 1];
   uint32_t link;
   LoginOwnershipState state;
-  bool name_seen;
-  bool link_seen;
+  unsigned char name_seen;
+  unsigned char link_seen;
 };
 
-// Explicit setup only; no startup or gameplay caller. Back up .instance.key.
+// Explicit local setup only. Back up .instance.key with the account directory.
 AccountResult initialize_login_account_directories();
 AccountResult initialize_login_account_instance();
 AccountResult load_login_account_instance(uint32_t &key);
 
-// On success load returns caller-owned data; release it with free_login_account.
-AccountResult load_login_account(const char *name, LOGIN_ACCOUNT_DATA *&account);
-void free_login_account(LOGIN_ACCOUNT_DATA *account);
-// These are persistence interfaces, not login/creation workflows. Accept only a
-// trusted password backend's encoded output, never password input from a client.
-AccountResult create_login_account_record(const char *name, const char *encoded_hash);
-AccountResult update_login_account_password_record(const LOGIN_ACCOUNT_DATA &account, const char *encoded_hash);
+// For use by a local launcher or, after lifecycle integration, account-first boot.
+AccountResult prepare_login_account_storage();
+const char *login_account_result_message(AccountResult result);
 
-// No session can be created yet. A future password verifier in account.c must
-// create one only after authenticating the account. The descriptor owns it.
+// Pass an initialized null session to authentication/creation; the caller owns
+// the returned session. Password arguments are borrowed, not retained. The
+// input owner must wipe its buffers even on rejection or disconnection.
+AccountResult authenticate_login_account(const char *name, const char *password, LOGIN_ACCOUNT_SESSION *&session);
+AccountResult register_login_account(const char *name, const char *password, const char *confirmation,
+                                     LOGIN_ACCOUNT_SESSION *&session);
+AccountResult refresh_login_account_session(LOGIN_ACCOUNT_SESSION *session);
+AccountResult verify_login_account_password(LOGIN_ACCOUNT_SESSION *session, const char *password);
+AccountResult change_login_account_password(LOGIN_ACCOUNT_SESSION *session, const char *current,
+                                            const char *replacement, const char *confirmation);
 void free_login_account_session(LOGIN_ACCOUNT_SESSION *session);
-bool login_account_character_access(const LOGIN_ACCOUNT_SESSION *session, const char *character,
-                                    const LoginOwnership &ownership);
-// Consistency only; never use this function alone to authorize character access.
-bool login_account_ownership_matches(const LOGIN_ACCOUNT_DATA &account, uint32_t instance_key,
-                                     const char *character, const LoginOwnership &ownership);
-bool calculate_account_link(uint32_t instance_key, uint32_t account_key, const char *character, uint32_t &link);
+void clear_login_secret(void *storage, size_t size);
+
+// Identity and membership names are borrowed until refresh/change/release.
+// A visitor must not mutate or release the session while being called.
+using LoginMemberVisitor = void (*)(void *, const char *);
+const char *login_account_name(const LOGIN_ACCOUNT_SESSION *session);
+void visit_login_account_members(const LOGIN_ACCOUNT_SESSION *session, LoginMemberVisitor visit, void *context);
+unsigned char login_account_has_member(const LOGIN_ACCOUNT_SESSION *session, const char *character);
+unsigned char login_account_character_access(LOGIN_ACCOUNT_SESSION *session, const char *character,
+                                             const LoginOwnership &ownership);
+// Stage only in memory for a new character; grants neither membership nor entry.
+AccountResult prepare_new_character_ownership(LOGIN_ACCOUNT_SESSION *session, const char *character,
+                                              LoginOwnership &ownership);
+unsigned char calculate_account_link(uint32_t instance_key, uint32_t account_key, const char *character, uint32_t &link);
+unsigned char canonical_login_character(const char *name, char (&canonical)[13]);
 
 // Read a recognized ownership field after the save reader consumes its keyword.
-void read_login_ownership_record(FILE *fp, LoginOwnership &ownership, bool is_name, bool whole_key);
-void finish_login_ownership(LoginOwnership &ownership, bool complete_player_record);
+// Use explicit unsigned-char flags across the engine's inherited bool macro.
+void read_login_ownership_record(FILE *fp, LoginOwnership &ownership, unsigned char is_name, unsigned char whole_key);
+void finish_login_ownership(LoginOwnership &ownership, unsigned char complete_player_record);
 void write_login_ownership(FILE *fp, const LoginOwnership &ownership);
 
 #endif

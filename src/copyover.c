@@ -70,6 +70,31 @@ void do_copyover(CHAR_DATA *ch, char *argument)
   if(ch && IS_NPC(ch))
     return;
 
+  // The legacy recovery file is not an authenticated account-session handoff.
+  // Refuse before writing it, saving players, or disconnecting anyone.
+  for(d = first_descriptor; d; d = d->next)
+  {
+    const CHAR_DATA *body = d->original ? d->original : d->character;
+    if(body && d->connected >= CON_PLAYING && (d->login_account_session
+        || (body->pcdata && body->pcdata->login_ownership.state != LOGIN_UNASSOCIATED)))
+    {
+      if(ch)
+        send_to_char("Copyover cannot preserve an account-linked character; use a normal restart.\r\n", ch);
+      else
+        log_string("Copyover cancelled: account-linked character requires a normal restart.");
+      return;
+    }
+  }
+  for(vch = first_char; vch; vch = vch->next)
+    if(!IS_NPC(vch) && vch->pcdata && IS_PUPPET(vch) && vch->pcdata->login_ownership.state != LOGIN_UNASSOCIATED)
+    {
+      if(ch)
+        send_to_char("Copyover cannot preserve an account-linked puppet; use a normal restart.\r\n", ch);
+      else
+        log_string("Copyover cancelled: account-linked puppet requires a normal restart.");
+      return;
+    }
+
   do_fclear(ch, (char *)"sys_bugs");
   end_tag();
 
@@ -239,7 +264,7 @@ void copyover_recover()
   CHAR_DATA              *puppetmaster;
   DESCRIPTOR_DATA        *d = NULL;
   FILE                   *fp;
-  char                    name[100], host[MSL];
+  char                    name[100], host[256];
   int                     desc, dcompress, room, lastroom, dport, fscanned, idle, maxp = 0;
   bool                    fOld;
   ROOM_INDEX_DATA        *location;
@@ -255,13 +280,25 @@ void copyover_recover()
   for(;;)
   {
     d = NULL;
-    fscanned = fscanf(fp, "%d %d %d %d %d %d %s %s\n", &desc, &dcompress, &room, &lastroom, &dport, &idle, name, host);
-    if(desc == -1 || feof(fp))
+    fscanned = fscanf(fp, "%d %d %d %d %d %d %99s %255s\n", &desc, &dcompress, &room, &lastroom, &dport, &idle, name, host);
+    if(fscanned == EOF || (fscanned == 1 && desc == -1))
       break;
+    if(fscanned != 8 || desc < 0)
+    {
+      bug("%s: invalid legacy recovery record", __FUNCTION__);
+      break;
+    }
     if(!str_cmp(name, "maxp") || !str_cmp(host, "maxp"))
     {
       maxp = idle;
       continue;
+    }
+
+    char canonical[13];
+    if(!canonical_login_character(name, canonical))
+    {
+      bug("%s: invalid character identity in a legacy recovery record", __FUNCTION__);
+      break;
     }
 
     if(dcompress == 1)
@@ -274,9 +311,16 @@ void copyover_recover()
       }
       CREATE(d, DESCRIPTOR_DATA, 1);
 
-      if(!load_char_obj(d, name, FALSE, TRUE, FALSE))
+      if(!load_char_obj(d, canonical, FALSE, TRUE, FALSE) || !d->character || !d->character->pcdata
+          || d->character->pcdata->login_ownership.state != LOGIN_UNASSOCIATED)
       {
-        ch_printf(get_char_world(NULL, host), "PUPPET: %s failed to load.\r\n", name);
+        ch_printf(puppetmaster, "PUPPET: %s was not recovered.\r\n", name);
+        if(d->character)
+        {
+          d->character->desc = NULL;
+          free_char(d->character);
+        }
+        DISPOSE(d);
         continue;
       }
       CHAR_DATA              *puppet = CH(d);
@@ -330,10 +374,10 @@ void copyover_recover()
     /*
      * Now, find the pfile 
      */
-    fOld = load_char_obj(d, name, FALSE, TRUE, FALSE);
-    if(!fOld)
-    { /* Player file not found?! */
-      write_to_descriptor(d, "\r\nSomehow, your character was lost during copyover. Contact the immortals ASAP.\r\n", 0);
+    fOld = load_char_obj(d, canonical, FALSE, TRUE, FALSE);
+    if(!fOld || !d->character || !d->character->pcdata || d->character->pcdata->login_ownership.state != LOGIN_UNASSOCIATED)
+    {
+      write_to_descriptor(d, "\r\nThis connection cannot resume through legacy copyover. Please reconnect.\r\n", 0);
       close_socket(d, FALSE);
     }
     else

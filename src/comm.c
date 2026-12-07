@@ -183,6 +183,7 @@ int                     main(int argc, char **argv);
 void                    genesis(DESCRIPTOR_DATA *d, char *argument);
 bool                    flush_buffer(DESCRIPTOR_DATA *d, bool fPrompt);
 void                    read_from_buffer(DESCRIPTOR_DATA *d);
+static bool is_secret_input_state(int state);
 void                    stop_idling(CHAR_DATA *ch);
 void                    free_desc(DESCRIPTOR_DATA *d);
 void                    display_prompt(DESCRIPTOR_DATA *d);
@@ -681,6 +682,15 @@ int main(int argc, char **argv)
   struct timeval          now_time;
   char                    hostn[128];
   bool                    fCopyOver = FALSE;
+
+  // Local maintenance only: no database boot, listeners, or legacy login fallback.
+  if(argc == 2 && !strcmp(argv[1], "--initialize-accounts"))
+  {
+    AccountResult result = prepare_login_account_storage();
+    fprintf(result == ACCOUNT_OK ? stdout : stderr, "%s\n", login_account_result_message(result));
+    return result == ACCOUNT_OK ? EXIT_SUCCESS : EXIT_FAILURE;
+  }
+
    mccpusers = 0;
 #ifdef I3
   int                     i3socket = -1;
@@ -716,7 +726,7 @@ int main(int argc, char **argv)
   {
     if(!is_number(argv[1]))
     {
-      fprintf(stderr, "Usage: %s [port #]\n", argv[0]);
+      fprintf(stderr, "Usage: %s [port # | --initialize-accounts]\n", argv[0]);
       exit(1);
     }
     else if((port = atoi(argv[1])) <= 1024)
@@ -1240,13 +1250,17 @@ void game_loop( void )
                d->fcommand = true;
                stop_idling( d->character );
 
+               const bool secret_input = is_secret_input_state(d->connected);
                mudstrlcpy( cmdline, d->incomm, sizeof( cmdline ) );
-               d->incomm[0] = '\0';
+               if(secret_input)
+                  clear_login_secret(d->incomm, sizeof(d->incomm));
+               else
+                  d->incomm[0] = '\0';
 
                if( d->character )
                   set_cur_char( d->character );
 
-               if( d->pagepoint )
+               if( d->pagepoint && !secret_input )
                   set_pager_input( d, cmdline );
                else
                {
@@ -1265,6 +1279,8 @@ void game_loop( void )
                         break;
                   }
                }
+               if(secret_input)
+                  clear_login_secret(cmdline, sizeof(cmdline));
             }
             /*
              * later should add in a config for getting the message and time in mins to display it 
@@ -1493,10 +1509,31 @@ void new_descriptor( void )
    set_alarm( 0 );
 }
 
+bool admit_login_account_session(DESCRIPTOR_DATA *d, LOGIN_ACCOUNT_SESSION *&candidate)
+{
+  if(!d || d->connected >= CON_PLAYING || d->character || d->original || d->login_account_session)
+    return FALSE;
+  const char *identity = login_account_name(candidate);
+  if(!identity)
+    return FALSE;
+  for(DESCRIPTOR_DATA *other = first_descriptor; other; other = other->next)
+  {
+    const char *active = login_account_name(other->login_account_session);
+    if(active && !strcmp(identity, active))
+      return FALSE; // No eviction, even after a successful second authentication.
+  }
+  d->login_account_session = candidate;
+  candidate = NULL;
+  return TRUE;
+}
+
 void free_desc(DESCRIPTOR_DATA *d)
 {
   free_login_account_session(d->login_account_session);
   d->login_account_session = NULL;
+  clear_login_secret(d->inbuf, sizeof(d->inbuf));
+  clear_login_secret(d->incomm, sizeof(d->incomm));
+  clear_login_secret(d->inlast, sizeof(d->inlast));
   closesocket(d->descriptor);
   if(d->host)
     STRFREE(d->host);
@@ -1702,6 +1739,12 @@ void close_socket(DESCRIPTOR_DATA *dclose, bool force)
   return;
 }
 
+static bool is_secret_input_state(int state)
+{
+  return state == CON_GET_OLD_PASSWORD || state == CON_GET_NEW_PASSWORD
+      || state == CON_CONFIRM_NEW_PASSWORD || state == CON_DELETE;
+}
+
 bool read_from_descriptor(DESCRIPTOR_DATA *d)
 {
   unsigned int            iStart;
@@ -1736,6 +1779,19 @@ bool read_from_descriptor(DESCRIPTOR_DATA *d)
 #endif
     if(nRead > 0)
     {
+      if(is_secret_input_state(d->connected))
+      {
+        // Telnet CR-NUL is a line ending, but an embedded NUL must not turn
+        // a credential into a shorter one when later handled as a C string.
+        const unsigned int end = iStart + static_cast<unsigned int>(nRead);
+        for(unsigned int pos = iStart; pos < end; ++pos)
+          if(d->inbuf[pos] == '\0')
+          {
+            if(pos == 0 || d->inbuf[pos - 1] != '\r')
+              return FALSE;
+            d->inbuf[pos] = '\n';
+          }
+      }
       iStart += nRead;
 
       if(d->inbuf[iStart - 1] == '\r' || d->inbuf[iStart - 1] == '\n')
@@ -1786,7 +1842,8 @@ void read_from_buffer( DESCRIPTOR_DATA * d )
       return;
 
 // Input by Volk - command clearer
-  if(str_has_command(d->inbuf, "clear"))
+  const bool secret_input = is_secret_input_state(d->connected);
+  if(!secret_input && str_has_command(d->inbuf, "clear"))
   {
     d->inbuf[0] = '\0';
     send_to_char("You've cleared all your pending commands.\r\n", d->character);
@@ -1796,10 +1853,67 @@ void read_from_buffer( DESCRIPTOR_DATA * d )
    /*
     * Look for at least one new line.
     */
-   for( i = 0; d->inbuf[i] != '\n' && d->inbuf[i] != '\r' && i < MAX_INBUF_SIZE; i++ )
+   for( i = 0; i < MAX_INBUF_SIZE && d->inbuf[i] != '\n' && d->inbuf[i] != '\r'; i++ )
    {
       if( d->inbuf[i] == '\0' )
          return;
+   }
+
+   if(i == MAX_INBUF_SIZE)
+      return;
+
+   if(secret_input)
+   {
+      const int end = i;
+      bool invalid = FALSE;
+      for(i = 0, k = 0; i < end; ++i)
+      {
+         const unsigned char c = static_cast<unsigned char>(d->inbuf[i]);
+         if(c == IAC && end - i >= 3)
+         {
+            const unsigned char operation = static_cast<unsigned char>(d->inbuf[i + 1]);
+            if(operation == DO || operation == DONT || operation == WILL || operation == WONT)
+            {
+               if(static_cast<unsigned char>(d->inbuf[i + 2]) == TELOPT_COMPRESS2)
+               {
+                  if(operation == DO)
+                     compressStart(d);
+                  else if(operation == DONT)
+                     compressEnd(d);
+               }
+               i += 2;
+               continue;
+            }
+         }
+         if(c == '\b' || c == 127)
+         {
+            if(k > 0)
+               --k;
+         }
+         else if(c < 0x20 || c > 0x7e || k >= 254)
+         {
+            invalid = TRUE;
+            break;
+         }
+         else
+            d->incomm[k++] = static_cast<char>(c);
+      }
+      clear_login_secret(d->incomm + k, sizeof(d->incomm) - static_cast<size_t>(k));
+      if(invalid)
+      {
+         clear_login_secret(d->incomm, sizeof(d->incomm));
+         write_to_buffer(d, "Invalid password input. Please try again: ", 0);
+      }
+      else if(k == 0)
+         d->incomm[0] = ' '; // Preserve the dispatcher convention for empty lines.
+
+      i = end;
+      while(d->inbuf[i] == '\n' || d->inbuf[i] == '\r')
+         ++i;
+      const size_t remaining = strlen(d->inbuf + i);
+      memmove(d->inbuf, d->inbuf + i, remaining);
+      clear_login_secret(d->inbuf + remaining, sizeof(d->inbuf) - remaining);
+      return; // Never store credentials in inlast or apply command substitution.
    }
 
    /*
@@ -2478,8 +2592,28 @@ bool check_reconnect(DESCRIPTOR_DATA *d, char *name, bool fConn)
 
   for(ch = first_char; ch; ch = ch->next)
   {
-    if(!IS_NPC(ch) && (!fConn || !ch->desc) && ch->pcdata->filename && !str_cmp(name, ch->pcdata->filename))
+    if(!IS_NPC(ch) && (!fConn || !ch->desc) && ch->pcdata && ch->pcdata->filename && !str_cmp(name, ch->pcdata->filename))
     {
+      if(d->login_account_session)
+      {
+        CHAR_DATA *incoming = d->character;
+        char canonical[13];
+        if(!fConn || d->original || ch->switched || !incoming || incoming == ch || incoming->desc != d
+            || !incoming->pcdata || !incoming->pcdata->filename || !incoming->name || !ch->name
+            || !canonical_login_character(name, canonical) || str_cmp(incoming->pcdata->filename, canonical)
+            || str_cmp(incoming->name, canonical) || str_cmp(ch->name, canonical)
+            || !login_account_character_access(d->login_account_session, canonical, incoming->pcdata->login_ownership)
+            || !login_account_character_access(d->login_account_session, canonical, ch->pcdata->login_ownership))
+        {
+          write_to_buffer(d, "This character cannot be reconnected safely.\r\n", 0);
+          return BERR;
+        }
+      }
+      else if(ch->pcdata->login_ownership.state != LOGIN_UNASSOCIATED)
+      {
+        write_to_buffer(d, "This character cannot reconnect through character-password login.\r\n", 0);
+        return BERR;
+      }
       if(fConn && ch->switched)
       {
         write_to_buffer(d, "Already playing.\r\nName: ", 0);
@@ -2597,10 +2731,15 @@ bool check_playing(DESCRIPTOR_DATA *d, char *name, bool kick)
 
   for(dold = first_descriptor; dold; dold = dold->next)
   {
-    if(dold != d && (dold->character || dold->original) && !str_cmp(name, dold->original ? dold->original->pcdata->filename : dold->character->pcdata->filename))
+    ch = dold->original ? dold->original : dold->character;
+    if(dold != d && ch && ch->pcdata && ch->pcdata->filename && !str_cmp(name, ch->pcdata->filename))
     {
+      if(d->login_account_session || dold->login_account_session || ch->pcdata->login_ownership.state != LOGIN_UNASSOCIATED)
+      {
+        write_to_buffer(d, "That character already has a connection.\r\n", 0);
+        return BERR;
+      }
       cstate = dold->connected;
-      ch = dold->original ? dold->original : dold->character;
       if(!ch->name || (cstate != CON_PLAYING && cstate != CON_EDITING && cstate != CON_DELETE && cstate != CON_ROLL_STATS))
       {
         write_to_buffer(d, "Already connected - try again.\r\n", 0);
