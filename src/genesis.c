@@ -15,6 +15,7 @@
 #endif
 
 #include "h/mud.h"
+#include "h/account_menu.h"
 #include "h/channels.h"
 #include "h/auction.h"
 #include "h/ban.h"
@@ -203,19 +204,117 @@ bool can_use_class_multi(CHAR_DATA *ch, int iClass, bool silent)
   return TRUE;
 }
 
+bool account_entry_allowed(CHAR_DATA *ch)
+{
+  if(!ch || !ch->pcdata || !ch->name || xIS_SET(ch->act, PLR_DENY) || (sysdata.wiz_lock && !IS_IMMORTAL(ch)))
+    return FALSE;
+  AUTH_LIST *auth = get_auth_name(ch->name);
+  return (!auth || auth->state != AUTH_DENIED) && !check_bans(ch, BAN_SITE)
+      && !check_bans(ch, BAN_CLASS) && !check_bans(ch, BAN_RACE);
+}
+
+static void equip_creation_item(CHAR_DATA *ch, OBJ_DATA *obj, int slot)
+{
+  // A detached character has nowhere to drop an alignment-restricted item.
+  if((IS_OBJ_STAT(obj, ITEM_ANTI_EVIL) && IS_EVIL(ch)) || (IS_OBJ_STAT(obj, ITEM_ANTI_GOOD) && IS_GOOD(ch))
+      || (IS_OBJ_STAT(obj, ITEM_ANTI_NEUTRAL) && IS_NEUTRAL(ch)))
+    return;
+  equip_char(ch, obj, slot);
+}
+
+static ROOM_INDEX_DATA *choose_tutorial_room(CHAR_DATA *ch, bool *&slot, int &priest)
+{
+  const bool evil = ch->race == RACE_OGRE || ch->race == RACE_ORC || ch->race == RACE_TROLL || ch->race == RACE_GOBLIN
+      || ch->race == RACE_DEMON || ch->race == RACE_SHADE || ch->race == RACE_DROW || ch->race == RACE_VAMPIRE || ch->race == RACE_MINDFLAYER;
+  bool *good_slots[] = {&first_tutorial_room, &second_tutorial_room, &third_tutorial_room};
+  bool *evil_slots[] = {&first_etutorial_room, &second_etutorial_room, &third_etutorial_room};
+  bool *dragon_slots[] = {&first_dtutorial_room, &second_dtutorial_room, &third_dtutorial_room};
+  const int good_rooms[] = {ROOM_AUTH_START, ROOM_AUTH_START2, ROOM_AUTH_START3};
+  const int evil_rooms[] = {ROOM_AUTH_START4, ROOM_AUTH_START5, ROOM_AUTH_START6};
+  const int dragon_rooms[] = {ROOM_AUTH_START7, ROOM_AUTH_START8, ROOM_AUTH_START9};
+  bool **slots = evil ? evil_slots : ch->race == RACE_DRAGON ? dragon_slots : good_slots;
+  const int *rooms = evil ? evil_rooms : ch->race == RACE_DRAGON ? dragon_rooms : good_rooms;
+  priest = 0;
+  if(evil)
+    priest = 33200;
+  else if(ch->race == RACE_DRAGON)
+    priest = 19007;
+  else if(ch->race == RACE_HUMAN || ch->race == RACE_ELF || ch->race == RACE_DWARF || ch->race == RACE_HALFLING
+          || ch->race == RACE_PIXIE || ch->race == RACE_GNOME || ch->race == RACE_CENTAUR || ch->race == RACE_CELESTIAL)
+    priest = 5101;
+
+  for(int i = 0; i < 3; ++i)
+    if(!*slots[i])
+    {
+      slot = slots[i];
+      return get_room_index(rooms[i]);
+    }
+  slot = NULL;
+  return get_room_index(rooms[0]);
+}
+
+static bool commit_new_account_character(DESCRIPTOR_DATA *d, ROOM_INDEX_DATA *room)
+{
+  CHAR_DATA *ch = d->character;
+  LoginOwnership &ownership = ch->pcdata->login_ownership;
+  AccountResult result = begin_login_character_creation(d->login_account_session, ch->name, ownership);
+  if(result != ACCOUNT_OK)
+  {
+    write_to_buffer(d, "Could not reserve this name for account creation.\r\n", 0);
+    return FALSE;
+  }
+  switch(save_char_obj_checked(ch, TRUE, room))
+  {
+    case PLAYER_SAVE_OK:
+      break;
+    case PLAYER_SAVE_SKIPPED:
+    case PLAYER_SAVE_FAILED:
+    case PLAYER_SAVE_EXISTS:
+      if(cancel_login_character_creation(ch->name, ownership) != ACCOUNT_OK)
+        write_to_buffer(d, "The creation reservation needs staff review.\r\n", 0);
+      return FALSE;
+    case PLAYER_SAVE_UNCERTAIN:
+      write_to_buffer(d, "The player file publication is uncertain; staff must review the creation record.\r\n", 0);
+      return FALSE;
+  }
+  result = finish_login_character_creation(d->login_account_session, ch->name, ownership);
+  if(result != ACCOUNT_OK)
+  {
+    write_to_buffer(d, "Account membership publication could not be confirmed; staff must review the creation record.\r\n", 0);
+    return FALSE;
+  }
+  return login_account_character_access(d->login_account_session, ch->name, ownership);
+}
+
 void genesis(DESCRIPTOR_DATA *d, char *argument)
 {
   char                    buf[MSL], arg[MSL];
   CHAR_DATA              *ch;
-  char                   *pwdnew, *p;
   int                     iClass, iRace;
-  bool                    fOld, chk;
   int                     bi;
 
-  while(isspace(*argument))
+  if(handle_account_input(d, argument))
+    return;
+  if(!login_account_name(d->login_account_session))
+  {
+    close_socket(d, FALSE);
+    return;
+  }
+  while(isspace(static_cast<unsigned char>(*argument)))
     argument++;
 
   ch = d->character;
+  if(d->connected != CON_GET_NAME && !ch)
+  {
+    show_account_menu(d);
+    return;
+  }
+  if(!str_cmp(argument, "cancel") && (!ch || ch->level == 0 || d->connected == CON_ENTER_GAME))
+  {
+    discard_unentered_character(d);
+    show_account_menu(d);
+    return;
+  }
 
 
   switch (d->connected)
@@ -238,169 +337,20 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
          nanny_get_name( d, argument );
          break;
 
-    case CON_GET_OLD_PASSWORD:
-      write_to_buffer(d, "\r\n", 2);
-
-      if(!ch || !ch->pcdata || ch->pcdata->login_ownership.name_seen
-          || ch->pcdata->login_ownership.link_seen || ch->pcdata->login_ownership.state == LOGIN_OWNERSHIP_INVALID)
-      {
-        write_to_buffer(d, (const char *)echo_on_str, 0);
-        write_to_buffer(d, "Account-linked characters cannot use character passwords.\r\n", 0);
-        close_socket(d, FALSE);
-        return;
-      }
-
-      if(str_cmp(sha256_crypt(argument), ch->pcdata->pwd))
-      {
-        write_to_buffer(d, "Wrong password, disconnecting.\r\n", 0);
-        /*
-         * clear descriptor pointer to get rid of bug message in log 
-         */
-        d->character->desc = NULL;
-        close_socket(d, false);
-        return;
-      }
-
-      write_to_buffer(d, (const char *)echo_on_str, 0);
-
-      chk = check_playing(d, ch->pcdata->filename, true);
-      if(!chk)
-        chk = check_reconnect(d, ch->pcdata->filename, true);
-      if(chk)
-      {
-        if(chk == BERR && d->connected == CON_GET_OLD_PASSWORD)
-          close_socket(d, FALSE);
-        return;
-      }
-
-      mudstrlcpy(buf, ch->pcdata->filename, sizeof(buf));
-      d->character->desc = NULL;
-      free_char(d->character);
-      d->character = NULL;
-      fOld = load_char_obj(d, buf, FALSE, FALSE, FALSE);
-      ch = d->character;
-      if(!fOld || !ch || !ch->pcdata || ch->pcdata->login_ownership.state != LOGIN_UNASSOCIATED)
-      {
-        write_to_buffer(d, "This character is unavailable through character-password login.\r\n", 0);
-        close_socket(d, FALSE);
-        return;
-      }
-      if(ch->fighting)
-        ch->position = POS_STANDING;
-      if(!str_cmp(ch->name, "Vladaar"))
-      {
-        log_printf_plus(LOG_COMM, get_trust(ch), "%s (127.0.0.1) has connected.", ch->name);
-      }
-      else
-      {
-        log_printf_plus(LOG_COMM, get_trust(ch), "%s (%s) has connected.", ch->name, d->host);
-      }
-      struct tm              *tme;
-      time_t                  now;
-      char                    day[50];
-
-      now = time(0);
-      tme = localtime(&now);
-      strftime(day, 50, "%a %b %d %H:%M:%S %Y", tme);
-      if(xIS_SET(ch->act, PLR_COMMUNICATION))
-        send_to_char("!!SOUND(sound/player.wav)\r\n", ch);
-
-      snprintf(buf, MSL, "%20s %24s has logged on.", ch->name, day);
-      append_to_file(LAST_FILE, buf);
-      auth_update();
-
-      write_to_buffer(d, "\r\nPlease press [ENTER]", 0);
-      d->connected = CON_ENTER_GAME;
-      break;
-
     case CON_CONFIRM_NEW_NAME:
-      switch (*argument)
+      if(!str_cmp(argument, "y") || !str_cmp(argument, "yes"))
       {
-        case 'y':
-        case 'Y':
-          snprintf(buf, MSL, "\r\nMake sure to use a password that won't be easily guessed by someone else.\r\nPick a good password for %s: %s", ch->name, (const char *)echo_off_str);
-          write_to_buffer(d, buf, 0);
-          d->connected = CON_GET_NEW_PASSWORD;
-          break;
-        case 'n':
-        case 'N':
-          write_to_buffer(d, "Ok, what IS it, then? ", 0);
-          /*
-           * clear descriptor pointer to get rid of bug message in log 
-           */
-          d->character->desc = NULL;
-          free_char(d->character);
-          d->character = NULL;
-          d->connected = CON_GET_NAME;
-          break;
-        default:
-          write_to_buffer(d, "Please type Yes or No. ", 0);
-          break;
+        write_to_buffer(d, "\r\nWhat is your sex (M/F/N)? ", 0);
+        d->connected = CON_GET_NEW_SEX;
       }
-      break;
-    case CON_GET_NEW_PASSWORD:
-      write_to_buffer(d, "\r\n", 2);
-
-      if(strlen(argument) < 5)
+      else if(!str_cmp(argument, "n") || !str_cmp(argument, "no"))
       {
-        write_to_buffer(d, "Password must be at least five characters long.\r\nPassword: ", 0);
-        return;
-      }
-
-      if(argument[0] == '!')
-      {
-        send_to_char("New password can't begin with the '!' character.\r\n", ch);
-        return;
-      }
-      pwdnew = sha256_crypt(argument);  /* SHA-256 Encryption */
-      STRSET(ch->pcdata->pwd, pwdnew);
-      write_to_buffer(d, "\r\nPlease retype the password to confirm: ", 0);
-      d->connected = CON_CONFIRM_NEW_PASSWORD;
-      break;
-
-    case CON_CONFIRM_NEW_PASSWORD:
-      write_to_buffer(d, "\r\n", 2);
-
-      if(str_cmp(sha256_crypt(argument), ch->pcdata->pwd))
-      {
-        write_to_buffer(d, "Passwords don't match.\r\nRetype password: ", 0);
-        d->connected = CON_GET_NEW_PASSWORD;
-        return;
-      }
-
-      write_to_buffer(d, (const char *)echo_on_str, 0);
-      write_to_buffer(d, "\r\nWhat is your sex (M/F/N)? ", 0);
-      d->connected = CON_GET_NEW_SEX;
-      break;
-
-      /*
-       * Con state for self delete code, added by Samson 1-18-98
-       * * Code courtesy of Waldemar Thiel (Swiv) 
-       */
-    case CON_DELETE:
-      write_to_buffer(d, "\r\n", 2);
-      if(ch->pcdata->login_ownership.state != LOGIN_UNASSOCIATED)
-      {
-        write_to_buffer(d, "Deletion is unavailable while login account ownership is set or unresolved.\r\n", 0);
-        write_to_buffer(d, (const char *)echo_on_str, 0);
-        d->connected = CON_PLAYING;
-        return;
-      }
-      if(str_cmp(sha256_crypt(argument), ch->pcdata->pwd))
-      {
-        write_to_buffer(d, "Wrong password entered, deletion cancelled.\r\n", 0);
-        write_to_buffer(d, (const char *)echo_on_str, 0);
-        d->connected = CON_PLAYING;
-        update_cities();
-        return;
+        discard_unentered_character(d);
+        d->connected = CON_GET_NAME;
+        write_to_buffer(d, "New character name (or CANCEL): ", 0);
       }
       else
-      {
-        write_to_buffer(d, "\r\nYou've deleted your character!!!\r\n", 0);
-        log_printf("Player: %s has deleted.", capitalize(ch->name));
-        do_destroy(ch, ch->name);
-        return;
-      }
+        write_to_buffer(d, "Please type Yes or No. ", 0);
       break;
 
     case CON_GET_NEW_SEX:
@@ -1005,14 +955,27 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
       d->connected = CON_ENTER_GAME;
       break;
     case CON_ENTER_GAME:
-      genesis_menu(d);
-      add_char(ch);
-      if(ch->pcdata->clan)
-        update_roster(ch);
-      if(ch->pcdata->city)
-        update_rollcall(ch);
-      d->connected = CON_PLAYING;
-      if(ch->level == 0)
+    {
+      const bool creating = ch->level == 0;
+      if(!account_entry_allowed(ch) || (creating && sysdata.DENY_NEW_PLAYERS)
+          || (!creating && !login_account_character_access(d->login_account_session, ch->name, ch->pcdata->login_ownership)))
+      {
+        write_to_buffer(d, "Character entry is unavailable.\r\n", 0);
+        discard_unentered_character(d);
+        show_account_menu(d);
+        return;
+      }
+      if(!creating)
+      {
+        genesis_menu(d);
+        add_char(ch);
+        d->connected = CON_PLAYING;
+        if(ch->pcdata->clan)
+          update_roster(ch);
+        if(ch->pcdata->city)
+          update_rollcall(ch);
+      }
+      if(creating)
       {
         OBJ_DATA               *obj;
         int                     iLang;
@@ -1166,7 +1129,7 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
              */
             obj = create_object(obj_ind, 0);
             obj_to_char(obj, ch);
-            equip_char(ch, obj, WEAR_LIGHT);
+            equip_creation_item(ch, obj, WEAR_LIGHT);
           }
           if((obj_ind = get_obj_index(16038)) != NULL)
           {
@@ -1191,7 +1154,7 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
              */
             obj = create_object(obj_ind, 0);
             obj_to_char(obj, ch);
-            equip_char(ch, obj, WEAR_BACK);
+            equip_creation_item(ch, obj, WEAR_BACK);
           }
         }
 
@@ -1206,7 +1169,7 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
              */
             obj = create_object(obj_ind, 0);
             obj_to_char(obj, ch);
-            equip_char(ch, obj, WEAR_LIGHT);
+            equip_creation_item(ch, obj, WEAR_LIGHT);
           }
 
           if((obj_ind = get_obj_index(16038)) != NULL)
@@ -1234,7 +1197,7 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
              */
             obj = create_object(obj_ind, 0);
             obj_to_char(obj, ch);
-            equip_char(ch, obj, WEAR_BODY);
+            equip_creation_item(ch, obj, WEAR_BODY);
           }
           if((obj_ind = get_obj_index(5)) != NULL)
           {
@@ -1243,7 +1206,7 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
              */
             obj = create_object(obj_ind, 0);
             obj_to_char(obj, ch);
-            equip_char(ch, obj, WEAR_LEGS);
+            equip_creation_item(ch, obj, WEAR_LEGS);
           }
           if((obj_ind = get_obj_index(6)) != NULL)
           {
@@ -1252,7 +1215,7 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
              */
             obj = create_object(obj_ind, 0);
             obj_to_char(obj, ch);
-            equip_char(ch, obj, WEAR_ABOUT);
+            equip_creation_item(ch, obj, WEAR_ABOUT);
           }
           if((obj_ind = get_obj_index(27)) != NULL)
           {
@@ -1261,7 +1224,7 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
              */
             obj = create_object(obj_ind, 0);
             obj_to_char(obj, ch);
-            equip_char(ch, obj, WEAR_BODY);
+            equip_creation_item(ch, obj, WEAR_BODY);
           }
           if((obj_ind = get_obj_index(28)) != NULL)
           {
@@ -1270,7 +1233,7 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
              */
             obj = create_object(obj_ind, 0);
             obj_to_char(obj, ch);
-            equip_char(ch, obj, WEAR_FEET);
+            equip_creation_item(ch, obj, WEAR_FEET);
           }
           if((obj_ind = get_obj_index(29)) != NULL)
           {
@@ -1279,7 +1242,7 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
              */
             obj = create_object(obj_ind, 0);
             obj_to_char(obj, ch);
-            equip_char(ch, obj, WEAR_WAIST);
+            equip_creation_item(ch, obj, WEAR_WAIST);
           }
           if((obj_ind = get_obj_index(40)) != NULL)
           {
@@ -1288,7 +1251,7 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
              */
             obj = create_object(obj_ind, 0);
             obj_to_char(obj, ch);
-            equip_char(ch, obj, WEAR_WRIST_L);
+            equip_creation_item(ch, obj, WEAR_WRIST_L);
           }
           if((obj_ind = get_obj_index(40)) != NULL)
           {
@@ -1297,7 +1260,7 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
              */
             obj = create_object(obj_ind, 0);
             obj_to_char(obj, ch);
-            equip_char(ch, obj, WEAR_WRIST_R);
+            equip_creation_item(ch, obj, WEAR_WRIST_R);
           }
           if((obj_ind = get_obj_index(68)) != NULL)
           {
@@ -1306,7 +1269,7 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
              */
             obj = create_object(obj_ind, 0);
             obj_to_char(obj, ch);
-            equip_char(ch, obj, WEAR_BACK);
+            equip_creation_item(ch, obj, WEAR_BACK);
           }
         }
         {
@@ -1327,135 +1290,44 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
           ch->pcdata->learned[gsn_devour] = 95;
         grant_abilities(ch, TRUE);
 
-        SET_BIT(d->character->pcdata->flags, PCFLAG_HINTS);
-        if(!sysdata.WAIT_FOR_AUTH)
-          char_to_room(ch, get_room_index(ch->pcdata->htown->startroom));
+        SET_BIT(ch->pcdata->flags, PCFLAG_HINTS);
+        ch->pcdata->auth_state = 0;
+        SET_BIT(ch->pcdata->flags, PCFLAG_UNAUTHED);
+
+        bool *tutorial_slot = NULL;
+        int priest_vnum;
+        ROOM_INDEX_DATA *room = choose_tutorial_room(ch, tutorial_slot, priest_vnum);
+        if(!room || !commit_new_account_character(d, room))
         {
-
-          // Following code will check through tutorial rooms, placing the 
-          // character in the next empty room "up to 3". Also makes checks
-          // to make sure the priest is in mentioned rooms, if not it will
-          // handle loading them. Bools are reset to false via mpcommand
-          // mpclear. -Taon
-
-          if((ch)->race != RACE_OGRE && (ch)->race != RACE_ORC
-             && (ch)->race != RACE_TROLL && (ch)->race != RACE_GOBLIN
-             && (ch)->race != RACE_DEMON && (ch)->race != RACE_SHADE && (ch)->race != RACE_DROW && (ch)->race != RACE_VAMPIRE && (ch)->race != RACE_MINDFLAYER && (ch)->race != RACE_DRAGON)
-          {
-            if(!first_tutorial_room)
-            {
-              char_to_room(ch, get_room_index(ROOM_AUTH_START));
-              first_tutorial_room = TRUE;
-            }
-            else if(!second_tutorial_room)
-            {
-              char_to_room(ch, get_room_index(ROOM_AUTH_START2));
-              second_tutorial_room = TRUE;
-            }
-            else if(!third_tutorial_room)
-            {
-              char_to_room(ch, get_room_index(ROOM_AUTH_START3));
-              third_tutorial_room = TRUE;
-            }
-            else
-            {
-              log_string("Error: All starting tutorial rooms are currently in use.");
-              log_printf("Error: Bad tutorial placement reached on %s. ", ch->name);
-              char_to_room(ch, get_room_index(ROOM_AUTH_START));
-            }
-          }
-          // EVIL RACE TUTORIAL PLACEMENT
-          else if(ch->race != RACE_DRAGON)
-          {
-            if(!first_etutorial_room)
-            {
-              char_to_room(ch, get_room_index(ROOM_AUTH_START4));
-              first_etutorial_room = TRUE;
-            }
-            else if(!second_etutorial_room)
-            {
-              char_to_room(ch, get_room_index(ROOM_AUTH_START5));
-              second_etutorial_room = TRUE;
-            }
-            else if(!third_etutorial_room)
-            {
-              char_to_room(ch, get_room_index(ROOM_AUTH_START6));
-              third_etutorial_room = TRUE;
-            }
-            else
-            {
-              log_string("Error: All starting etutorial rooms are currently in use.");
-              log_printf("Error: Bad etutorial placement reached on %s. ", ch->name);
-              char_to_room(ch, get_room_index(ROOM_AUTH_START4));
-            }
-          }
-
-          // dragon race tutorial placement
-          else
-          {
-            if(!first_dtutorial_room)
-            {
-              char_to_room(ch, get_room_index(ROOM_AUTH_START7));
-              first_dtutorial_room = TRUE;
-            }
-            else if(!second_dtutorial_room)
-            {
-              char_to_room(ch, get_room_index(ROOM_AUTH_START8));
-              second_dtutorial_room = TRUE;
-            }
-            else if(!third_dtutorial_room)
-            {
-              char_to_room(ch, get_room_index(ROOM_AUTH_START9));
-              third_dtutorial_room = TRUE;
-            }
-            else
-            {
-              log_string("Error: All starting tutorial rooms are currently in use.");
-              log_printf("Error: Bad tutorial placement reached on %s. ", ch->name);
-              char_to_room(ch, get_room_index(ROOM_AUTH_START7));
-            }
-          }
-
-          short                   mob_count = 0;
-          CHAR_DATA              *vch;
-          CHAR_DATA              *vch_next;
-          CHAR_DATA              *priest;
-
-          for(vch = ch->in_room->first_person; vch; vch = vch_next)
-          {
-            vch_next = vch->next_in_room;
-
-            if(!vch)
-              break;
-            if(IS_NPC(vch))
-              mob_count++;
-          }
-          if(mob_count == 0)
-          {
-            if((ch)->race == RACE_OGRE || (ch)->race == RACE_ORC
-               || (ch)->race == RACE_TROLL || (ch)->race == RACE_GOBLIN
-               || (ch)->race == RACE_DEMON || (ch)->race == RACE_SHADE || (ch)->race == RACE_DROW || (ch)->race == RACE_VAMPIRE || (ch)->race == RACE_MINDFLAYER)
-            {
-              priest = create_mobile(get_mob_index(33200));
-              char_to_room(priest, ch->in_room);
-            }
-            else if((ch)->race == RACE_DRAGON)
-            {
-              priest = create_mobile(get_mob_index(19007));
-              char_to_room(priest, ch->in_room);
-            }
-            else if((ch)->race == RACE_HUMAN || (ch)->race == RACE_ELF
-                    || (ch)->race == RACE_DWARF || (ch)->race == RACE_HALFLING || (ch)->race == RACE_PIXIE || (ch)->race == RACE_GNOME || (ch)->race == RACE_CENTAUR || (ch)->race == RACE_CELESTIAL)
-            {
-              priest = create_mobile(get_mob_index(5101));
-              char_to_room(priest, ch->in_room);
-            }
-          }
-                    ch->pcdata->auth_state = 0;
-                    SET_BIT( ch->pcdata->flags, PCFLAG_UNAUTHED );
-                    add_to_auth( ch );                 /* new auth */
-
+          write_to_buffer(d, "Character creation did not complete; no gameplay entry was granted.\r\n", 0);
+          discard_unentered_character(d);
+          show_account_menu(d);
+          return;
         }
+
+        // Only a durable player file and membership can reach world placement.
+        genesis_menu(d);
+        add_char(ch);
+        d->connected = CON_PLAYING;
+        char_to_room(ch, room);
+        if(tutorial_slot)
+          *tutorial_slot = TRUE;
+        else
+          log_printf("All starting tutorial rooms for %s are occupied.", ch->name);
+        bool has_mobile = FALSE;
+        for(CHAR_DATA *person = room->first_person; person; person = person->next_in_room)
+          if(IS_NPC(person))
+          {
+            has_mobile = TRUE;
+            break;
+          }
+        if(!has_mobile && priest_vnum)
+        {
+          MOB_INDEX_DATA *priest = get_mob_index(priest_vnum);
+          if(priest)
+            char_to_room(create_mobile(priest), room);
+        }
+        add_to_auth(ch);
       }
       else if(!IS_IMMORTAL(ch) && ch->pcdata->release_date > 0 && ch->pcdata->release_date > current_time)
       {
@@ -1855,6 +1727,10 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
         ch->position = POS_STANDING;
 
       do_look(ch, (char *)"auto");
+      // A crash after durable creation, or quitting at level one, can leave the
+      // new character's authorization queue entry absent. Recreate only pending entries.
+      if(NEW_AUTH(ch) && IS_SET(ch->pcdata->flags, PCFLAG_UNAUTHED) && !get_auth_name(ch->name))
+        add_to_auth(ch);
       check_auth_state(ch); /* new auth */
       if(ch->pcdata->htown)
       {
@@ -1875,238 +1751,56 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
           ch->was_in_room = ch->in_room;
       }
       break;
-
+    }
   }
   return;
 }
 
 void do_delete(CHAR_DATA *ch, char *argument)
 {
-
-  if(IS_NPC(ch))
-  {
-    send_to_char("Yeah, right. Mobs can't delete themselves.\r\n", ch);
-    return;
-  }
-
-  if(ch->pcdata->login_ownership.state != LOGIN_UNASSOCIATED)
-  {
-    send_to_char("Deletion is unavailable while login account ownership is set or unresolved.\r\n", ch);
-    return;
-  }
-
-  if ( ch->level < 2 )
-  {
-   send_to_char("You have to be at least level 2 to delete.\r\n", ch );
-   return;
-  }
-
-  if(ch->fighting != NULL)
-  {
-    send_to_char("Wait until the fight is over before deleting yourself.\r\n", ch);
-    return;
-  }
-
-  /*
-   *    * Reimbursement warning added to code by Samson 1-18-98
-   *       */
-  set_char_color(AT_YELLOW, ch);
-  send_to_char("Remember, this decision is IRREVERSABLE. There are no reimbursements!\r\n", ch);
-
-  /*
-   *    * Immortals warning added to code by Samson 1-18-98
-   *       */
-  if(IS_IMMORTAL(ch))
-  {
-    ch_printf(ch, "Consider this carefully %s, if you delete, you will not\r\nbe reinstated as an STAFF member!\r\n", ch->name);
-    send_to_char("Any area data you have will also be lost if you proceed.\r\n", ch);
-  }
-  set_char_color(AT_RED, ch);
-  send_to_char("\r\nType your password if you wish to delete your character.\r\n", ch);
-  send_to_char("[DELETE] Password: ", ch);
-  write_to_buffer(ch->desc, (const char *)echo_off_str, 0);
-  ch->desc->connected = CON_DELETE;
+  send_to_char("Character deletion is unavailable until it can update account ownership safely.\r\n", ch);
 }
 
-void nanny_get_name( DESCRIPTOR_DATA * d, char *argument )
+void nanny_get_name(DESCRIPTOR_DATA *d, char *argument)
 {
-   CHAR_DATA *ch;
-   bool fOld, chk;
-   char buf[MAX_STRING_LENGTH];
-   int i;
-
-   ch = d->character;
-
-   if( argument[0] == '\0' )
-   {
-      close_socket( d, FALSE );
-      return;
-   }
-
-   argument[0] = UPPER( argument[0] );
-  if( !str_cmp( argument, "MSSP-REQUEST" ) )
-   {
-      send_mssp_data( d );
-      //Uncomment below if you want to know when an MSSP request occurs
-      //log_printf( "IP: %s requested MSSP data!", d->host );
-      close_socket( d, FALSE );
-      return;
-   }
-
-   /*
-    * Old players can keep their characters. -- Alty
-    */
-   if( !check_parse_name( argument, ( d->newstate != 0 ) ) )
-   {
-      write_to_buffer( d, "Illegal name, try another.\r\nName: ", 0 );
-      return;
-   }
-   if( !str_cmp( argument, "New" ) )
-   {
-      if( d->newstate == 0 )
-      {
-         /*
-          * New player
-          */
-         /*
-          * Don't allow new players if DENY_NEW_PLAYERS is true
-          */
-         if( sysdata.DENY_NEW_PLAYERS == TRUE )
-         {
-            write_to_buffer( d, "The mud is currently preparing for a reboot.\r\n", 0 );
-            write_to_buffer( d, "New players are not accepted during this time.\r\n", 0 );
-            write_to_buffer( d, "Please try again in a few minutes.\r\n", 0 );
-            close_socket( d, FALSE );
-         }
-         write_to_buffer( d, "\r\nChoosing a name is one of the most important parts of this game...\r\n"
-                          "Make sure to pick a name appropriate to the character you are going\r\n"
-                          "to role play, and be sure that it suits a medieval theme.\r\n"
-                          "If the name you select is not acceptable, you will be asked to choose\r\n"
-                          "another one.\r\n\r\nPlease choose a name for your character: ", 0 );
-         d->newstate++;
-         d->connected = CON_GET_NAME;
-         return;
-      }
-      else
-      {
-         write_to_buffer( d, "Illegal name, try another.\r\nName: ", 0 );
-         return;
-      }
-   }
-
-   if( check_playing( d, argument, FALSE ) == BERR )
-   {
-      write_to_buffer( d, "Name: ", 0 );
-      return;
-   }
-  fOld = load_char_obj( d, argument, TRUE, FALSE, FALSE );
-   if( !d->character )
-   {
-      log_printf( "Bad player file %s@%s.", argument, d->host );
-      write_to_buffer( d, "Your playerfile is corrupt...Please notify Thoric@mud.compulink.com.\r\n", 0 );
-      close_socket( d, FALSE );
-      return;
-   }
-   ch = d->character;
-   if(fOld && (ch->pcdata->login_ownership.name_seen || ch->pcdata->login_ownership.link_seen
-       || ch->pcdata->login_ownership.state == LOGIN_OWNERSHIP_INVALID))
-   {
-      write_to_buffer(d, "This character is unavailable through character-password login.\r\n", 0);
-      close_socket(d, FALSE);
-      return;
-   }
-   if( check_bans( ch, BAN_SITE ) )
-   {
-      write_to_buffer( d, "Your site has been banned from this Mud.\r\n", 0 );
-      close_socket( d, FALSE );
-      return;
-   }
-  if( fOld )
-   {
-      if( check_bans( ch, BAN_CLASS ) )
-      {
-         write_to_buffer( d, "Your class has been banned from this Mud.\r\n", 0 );
-         close_socket( d, FALSE );
-         return;
-      }
-      if( check_bans( ch, BAN_RACE ) )
-      {
-         write_to_buffer( d, "Your race has been banned from this Mud.\r\n", 0 );
-         close_socket( d, FALSE );
-         return;
-      }
-   }
-   if( xIS_SET( ch->act, PLR_DENY ) )
-   {
-      log_printf_plus( LOG_COMM, sysdata.log_level, "Denying access to %s@%s.", argument, d->host );
-      if( d->newstate != 0 )
-      {
-         write_to_buffer( d, "That name is already taken.  Please choose another: ", 0 );
-         d->connected = CON_GET_NAME;
-         d->character->desc = NULL;
-         free_char( d->character ); /* Big Memory Leak before --Shaddai */
-         d->character = NULL;
-         return;
-      }
-      write_to_buffer( d, "You are denied access.\r\n", 0 );
-      close_socket( d, FALSE );
-      return;
-   }
-   /*
-    *  Make sure the immortal host is from the correct place.
-    *  Shaddai
-    */
-
-   chk = check_reconnect( d, argument, FALSE );
-   if( chk == BERR )
-   {
-      close_socket(d, FALSE);
-      return;
-   }
-
-   if( chk )
-   {
-      fOld = TRUE;
-   }
-  if( fOld )
-   {
-      if( d->newstate != 0 )
-      {
-         write_to_buffer( d, "That name is already taken.  Please choose another: ", 0 );
-         d->connected = CON_GET_NAME;
-         d->character->desc = NULL;
-         free_char( d->character ); /* Big Memory Leak before --Shaddai */
-         d->character = NULL;
-         return;
-      }
-      /*
-       * Old player
-       */
-      write_to_buffer( d, "Password: ", 0 );
-      write_to_buffer( d, (const char *)echo_off_str, 0 );
-      d->connected = CON_GET_OLD_PASSWORD;
-      return;
-   }
-   else
-   {
-      if( d->newstate == 0 )
-      {
-         write_to_buffer( d,
-                          "\r\nNo such player exists.\r\nPlease check your spelling, or type new to start a new player.\r\n\r\nName: ",
-                          0 );
-         d->connected = CON_GET_NAME;
-         d->character->desc = NULL;
-         free_char( d->character ); /* Big Memory Leak before --Shaddai */
-         d->character = NULL;
-         return;
-      }
-
-      snprintf( buf, MAX_STRING_LENGTH, "Did I get that right, %s (Y/N)? ", argument );
-      write_to_buffer( d, buf, 0 );
-      d->connected = CON_CONFIRM_NEW_NAME;
-      return;
-   }
+  char canonical[13];
+  if(sysdata.DENY_NEW_PLAYERS || sysdata.wiz_lock)
+  {
+    write_to_buffer(d, "New characters are currently unavailable.\r\n", 0);
+    show_account_menu(d);
+    return;
+  }
+  if(!canonical_login_character(argument, canonical) || !str_cmp(canonical, "new") || !check_parse_name(canonical, TRUE))
+  {
+    write_to_buffer(d, "Illegal name. New character name (or CANCEL): ", 0);
+    return;
+  }
+  bool in_world = FALSE;
+  for(CHAR_DATA *body = first_char; body; body = body->next)
+    if(!IS_NPC(body) && body->name && !str_cmp(body->name, canonical))
+    {
+      in_world = TRUE;
+      break;
+    }
+  if(in_world || !login_character_creation_clear(canonical) || login_account_has_member(d->login_account_session, canonical)
+      || check_playing(d, canonical, FALSE))
+  {
+    write_to_buffer(d, "That name is not available. New character name: ", 0);
+    return;
+  }
+  load_char_obj(d, canonical, FALSE, FALSE, TRUE, PLAYER_LOAD_NEW);
+  if(!d->character)
+  {
+    write_to_buffer(d, "That name is not available. New character name: ", 0);
+    return;
+  }
+  if(check_bans(d->character, BAN_SITE))
+  {
+    close_socket(d, FALSE);
+    return;
+  }
+  char prompt[80];
+  snprintf(prompt, sizeof(prompt), "Did I get that right, %s (Y/N)? ", canonical);
+  write_to_buffer(d, prompt, 0);
+  d->connected = CON_CONFIRM_NEW_NAME;
 }
-
-
-

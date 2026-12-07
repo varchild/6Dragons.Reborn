@@ -28,15 +28,19 @@ work-factor range is 5,000–20,000; measure password verification on the Pi Zer
 2 W before a production rollout. Password hashing protects stored credentials,
 not the connection: ordinary Telnet is plaintext.
 
-**Account-first networking is not active in this revision.** Do not create real
-account ownership or archive player data as part of testing this revision. To
-prepare only the account storage on a disposable installation, stop the server
-and, from the installation root, run `./6dragons --initialize-accounts` as the
-server's filesystem owner. This local mode creates private account directories
-and one instance key when the installation is uninitialized, then exits without
-starting the game. Repeating it does not replace a valid instance key. If it
-reports a missing established or malformed key, restore the original from a
-consistent backup; do not generate a new one to recover existing characters.
+Normal startup prepares private account storage before accepting connections.
+Create an account with `NEW` at the Account prompt, then use `C` to create a
+character with the existing creation sequence. Select owned characters by the
+number displayed or by an exact name. An ordinary permitted `quit` saves the
+character and returns to the account menu. Use `P` to change the account
+password and `Q` to disconnect. Legacy character passwords cannot log in.
+
+To prepare storage without launching the server, run
+`./6dragons --initialize-accounts` from the installation root as the server's
+filesystem owner. Repeating either startup mode does not replace a valid
+instance key. If a missing established or malformed key is reported, restore
+the original from a consistent backup; do not generate a replacement to recover
+existing characters.
 
 Back up `accounts/` (including `.instance.key` and `.initialized`) together with
 its corresponding player files while the server is stopped. Keep that backup
@@ -45,8 +49,7 @@ data or these backups in Git. No placeholders are needed in a fresh checkout.
 
 ## Fresh-install administrator provisioning
 
-This is the supported procedure once account-first login and character creation
-are enabled. It needs no existing administrator, special account, bootstrap
+This procedure needs no existing administrator, special account, bootstrap
 command, or default password.
 
 1. Build and launch the MUD. Create an ordinary account through the normal login flow.
@@ -64,5 +67,58 @@ The link uses only the instance key, account key, and character name, so this
 level edit does not affect ownership. Other characters on the same account do
 not gain any permissions.
 
-Account-first login is not active in this revision. Do not use legacy character
-passwords or copyover to try to enter an account-linked character.
+## Interrupted creation and deferred operations
+
+Creation writes a private `accounts/.create.<Name>` intent before publishing the
+player file. It then publishes account membership and clears the intent before
+world entry. A known pre-publication failure cancels the intent. If publication
+or durability is uncertain, the intent is left for owner review and that name
+cannot be created or selected while it remains. The server never adopts or
+removes an existing player file on restart. A name or matching 22-bit link is
+not proof of provenance. Review the trusted backups and operation history
+before clearing any intent, with the server stopped. If provenance is unclear,
+leave it reserved and use another name rather than guessing.
+
+Account character deletion and renaming are unavailable. Staff can still
+approve names normally or use non-destructive `deny` for a loaded character;
+legacy authorization options that delete a file or require an unsafe rename
+are disabled. Copyover is unavailable: use a normal saving shutdown and restart.
+
+## Optional archive before reusing old test names
+
+Unassociated player saves cannot log in. They can stay in place if you will
+use different names. To reuse particular test names, stop the server and
+archive the matching primary player files. The following fish example moves
+only explicitly named test-character files. Replace the example list with the
+names you intend to abandon. Do not use it on account-linked characters.
+
+```fish
+umask 077
+set -l archive (mktemp -d "$HOME/6dragons-old-players.XXXXXXXX")
+if test -n "$archive"; and test -d "$archive"
+    for name in Example Another
+        if not string match -rq '^[A-Z][a-z]{2,11}$' -- "$name"
+            echo "Skipping invalid character name: $name" >&2
+            continue
+        end
+        set -l initial (string lower -- (string sub -s 1 -l 1 -- "$name"))
+        for entry in "player/$initial/$name" "player/$initial/$name.bak" "staff/$name" "corpses/$name"
+            if test -f "$entry"; or test -L "$entry"
+                mkdir -p -- "$archive/"(dirname -- "$entry"); and mv -n -- "$entry" "$archive/$entry"
+            end
+        end
+    end
+    printf 'Private archive: %s\n' "$archive"
+end
+```
+
+Only the primary player file blocks name creation. `staff/` entries affect staff
+list generation; corpses and any old backup copies are optional cleanup for the
+selected names. The current saver does not create per-character `.bak` files.
+Keep `system/auth.dat`: boot requires it and prunes authorization entries whose
+players are missing. Keep `system/reserved.lst`, shared bank/clan/city data,
+building areas, and logs unless you separately decide to archive specific old
+material. Reserved names remain reserved. The player alphabet directories and
+Git placeholders are not moved. The generated staff list is rebuilt at boot.
+Do not move `accounts/`, its instance key, or shared world definitions as part
+of this procedure.

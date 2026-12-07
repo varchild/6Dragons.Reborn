@@ -13,6 +13,7 @@
 #include <string.h>
 #include <time.h>
 #include "h/mud.h"
+#include "h/account_menu.h"
 #include "h/files.h"
 #include "h/clans.h"
 #include "h/new_auth.h"
@@ -884,7 +885,7 @@ void do_qui(CHAR_DATA *ch, char *argument)
   return;
 }
 
-void do_quit(CHAR_DATA *ch, char *argument)
+static void quit_character(CHAR_DATA *ch, bool voluntary)
 {
   AUTH_LIST              *old_auth;
   int                     x, y;
@@ -895,6 +896,16 @@ void do_quit(CHAR_DATA *ch, char *argument)
 
   if(IS_NPC(ch))
     return;
+
+  DESCRIPTOR_DATA *menu = voluntary ? ch->desc : NULL;
+  if(voluntary && (!menu || menu->connected != CON_PLAYING || !login_account_name(menu->login_account_session)
+      || menu->character != ch || menu->original || ch->switched || IS_AFFECTED(ch, AFF_POSSESS)
+      || IS_PUPPET(ch) || ch->redirect || !ch->in_room || char_died(ch)
+      || ch->fighting || ch->substate != SUB_NONE || get_timerptr(ch, TIMER_DO_FUN)))
+  {
+    send_to_char("You cannot return to your account menu right now.\r\n", ch);
+    return;
+  }
 
   if(in_arena(ch) && (str_cmp(ch->in_room->area->filename, "allifort.are")) && (str_cmp(ch->in_room->area->filename, "throngfort.are")))
   {
@@ -1001,6 +1012,24 @@ void do_quit(CHAR_DATA *ch, char *argument)
     do_wimpy(ch, (char *)"max");
   }
 
+  if(menu)
+  {
+    if(ch->position == POS_MOUNTED)
+    {
+      do_dismount(ch, (char *)"");
+      if(char_died(ch) || ch->desc != menu || ch->position == POS_MOUNTED || ch->position < POS_STUNNED)
+        return;
+    }
+    const PlayerSaveResult saved = save_char_obj_checked(ch, FALSE);
+    if(char_died(ch) || ch->desc != menu || !ch->in_room)
+      return;
+    if(saved != PLAYER_SAVE_OK)
+    {
+      send_to_char("Your save could not be confirmed. You are still in the game. Please contact staff if this continues.\r\n", ch);
+      return;
+    }
+  }
+
   if(IS_CLANNED(ch))
   {
     clan = ch->pcdata->clan;
@@ -1024,13 +1053,17 @@ void do_quit(CHAR_DATA *ch, char *argument)
   /*
    * new auth 
    */
-  if(NEW_AUTH(ch))
+  if(NEW_AUTH(ch) && ch->pcdata->login_ownership.state == LOGIN_UNASSOCIATED)
     remove_from_auth(ch->name);
   else
   {
     old_auth = get_auth_name(ch->name);
     if(old_auth != NULL && (old_auth->state == AUTH_ONLINE || old_auth->state == AUTH_LINK_DEAD))
+    {
       old_auth->state = AUTH_OFFLINE; /* Logging off */
+      if(ch->pcdata->login_ownership.state == LOGIN_OWNERSHIP_COMPLETE)
+        save_auth_list();
+    }
   }
   /*
    * Get 'em dismounted until we finish mount saving -- Blodkai, 4/97 
@@ -1043,8 +1076,11 @@ void do_quit(CHAR_DATA *ch, char *argument)
   set_char_color(AT_GREY, ch);
   send_to_char("\r\n&rYou leave the world to Tanzean'al and his minions.&D\r\n", ch);
   quotes(ch);
-  quitting_char = ch;
-  save_char_obj(ch);
+  if(!menu)
+  {
+    quitting_char = ch;
+    save_char_obj(ch);
+  }
   if(sysdata.save_pets && ch->pcdata->pet)
   {
     act(AT_BYE, "$N follows $S master into the Void.", ch, NULL, ch->pcdata->pet, TO_ROOM);
@@ -1078,12 +1114,38 @@ void do_quit(CHAR_DATA *ch, char *argument)
   }
   if(IS_PUPPET(ch))
     REMOVE_BIT(ch->pcdata->flags, PCFLAG_PUPPET);
+  if(menu)
+  {
+    invalidate_invocation_body(menu, ch);
+    menu->invocation_session = menu->invocation_player = 0;
+    menu->character = NULL;
+    ch->desc = NULL;
+    menu->snoop_by = NULL;
+    for(DESCRIPTOR_DATA *other = first_descriptor; other; other = other->next)
+      if(other->snoop_by == menu)
+        other->snoop_by = NULL;
+    if(menu->pagebuf)
+      DISPOSE(menu->pagebuf);
+    menu->pagepoint = NULL;
+    clear_login_secret(menu->inbuf, sizeof(menu->inbuf));
+  }
   extract_char(ch, TRUE);
   for(x = 0; x < MAX_WEAR; x++)
     for(y = 0; y < MAX_LAYERS; y++)
       save_equipment[x][y] = NULL;
   log_string_plus(logbuf, LOG_COMM, level);
-  return;
+  if(menu)
+    show_account_menu(menu);
+}
+
+void do_quit(CHAR_DATA *ch, char *argument)
+{
+  quit_character(ch, FALSE);
+}
+
+void quit_character_to_account(CHAR_DATA *ch)
+{
+  quit_character(ch, TRUE);
 }
 
 void send_rip_screen(CHAR_DATA *ch)

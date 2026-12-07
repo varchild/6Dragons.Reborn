@@ -71,7 +71,7 @@ static OBJ_DATA        *rgObjNest[MAX_NEST];
 /*
  * Local functions.
  */
-void fwrite_char        args((CHAR_DATA *ch, FILE * fp));
+static void fwrite_char(CHAR_DATA *ch, FILE *fp, ROOM_INDEX_DATA *room);
 void fread_char         args((CHAR_DATA *ch, FILE * fp, bool preload, bool copyover));
 void write_corpses      args((CHAR_DATA *ch, char *name, OBJ_DATA *objrem));
 void                    removename(char **list, const char *name);
@@ -185,7 +185,7 @@ short find_old_age(CHAR_DATA *ch)
  * Would be cool to save NPC's too for quest purposes,
  *   some of the infrastructure is provided.
  */
-static PlayerSaveResult publish_player_file(CHAR_DATA *ch, const char *name, bool create_only)
+static PlayerSaveResult publish_player_file(CHAR_DATA *ch, const char *name, bool create_only, ROOM_INDEX_DATA *room)
 {
   char directory[MIL], temporary[MIL];
   snprintf(directory, sizeof(directory), "%s%c", PLAYER_DIR, tolower(name[0]));
@@ -211,7 +211,7 @@ static PlayerSaveResult publish_player_file(CHAR_DATA *ch, const char *name, boo
     return PLAYER_SAVE_FAILED;
   }
 
-  fwrite_char(ch, fp);
+  fwrite_char(ch, fp, room);
   if(ch->morph)
     fwrite_morph_data(ch, fp);
   if(ch->first_carrying)
@@ -227,6 +227,7 @@ static PlayerSaveResult publish_player_file(CHAR_DATA *ch, const char *name, boo
     good = false;
   if((fclose)(fp) != 0)
     good = false;
+  fp = NULL;
 
   PlayerSaveResult result = PLAYER_SAVE_FAILED;
   if(good)
@@ -256,7 +257,7 @@ void save_char_obj(CHAR_DATA *ch)
   save_char_obj_checked(ch, FALSE);
 }
 
-PlayerSaveResult save_char_obj_checked(CHAR_DATA *ch, bool create_only)
+PlayerSaveResult save_char_obj_checked(CHAR_DATA *ch, bool create_only, ROOM_INDEX_DATA *creation_room)
 {
   char                    strsave[MIL];
   char                    strback[MIL];
@@ -271,7 +272,8 @@ PlayerSaveResult save_char_obj_checked(CHAR_DATA *ch, bool create_only)
   if(IS_NPC(ch) || ch->level < 1)
     return PLAYER_SAVE_SKIPPED;
 
-  if(!create_only && ch->level < 2 && (!ch->desc || ch->desc->connected != CON_PLAYING))
+  if(!create_only && ch->level < 2 && (!ch->desc || ch->desc->connected != CON_PLAYING)
+      && (!ch->pcdata || ch->pcdata->login_ownership.state != LOGIN_OWNERSHIP_COMPLETE))
     return PLAYER_SAVE_SKIPPED;
 
   CHAR_DATA *owner = ch->desc && ch->desc->original ? ch->desc->original : ch;
@@ -284,7 +286,8 @@ PlayerSaveResult save_char_obj_checked(CHAR_DATA *ch, bool create_only)
   }
 
   char canonical[13];
-  if(!owner->pcdata || !owner->in_room || !canonical_login_character(owner->pcdata->filename, canonical))
+  ROOM_INDEX_DATA *room = create_only && creation_room ? creation_room : owner->in_room;
+  if(!owner->pcdata || !room || !canonical_login_character(owner->pcdata->filename, canonical))
     return PLAYER_SAVE_FAILED;
   const LoginOwnership &ownership = owner->pcdata->login_ownership;
   if(create_only && (ch != owner || owner->level != 1 || !owner->name || str_cmp(owner->name, canonical)
@@ -466,7 +469,7 @@ PlayerSaveResult save_char_obj_checked(CHAR_DATA *ch, bool create_only)
     }
   }
 
-  PlayerSaveResult result = publish_player_file(ch, canonical, create_only);
+  PlayerSaveResult result = publish_player_file(ch, canonical, create_only, room);
   if(result == PLAYER_SAVE_FAILED || result == PLAYER_SAVE_UNCERTAIN)
     bug("%s: player file publication for %s %s", __FUNCTION__, canonical,
         result == PLAYER_SAVE_FAILED ? "failed before publication" : "was published but durability is uncertain");
@@ -479,7 +482,7 @@ PlayerSaveResult save_char_obj_checked(CHAR_DATA *ch, bool create_only)
 }
 
 /* Write the char. */
-void fwrite_char(CHAR_DATA *ch, FILE * fp)
+static void fwrite_char(CHAR_DATA *ch, FILE *fp, ROOM_INDEX_DATA *room)
 {
   AFFECT_DATA            *paf;
   SKILLTYPE              *skill = NULL;
@@ -507,7 +510,7 @@ void fwrite_char(CHAR_DATA *ch, FILE * fp)
   fprintf(fp, "Secondlevel  %d\n", ch->secondlevel);
   fprintf(fp, "Thirdlevel   %d\n", ch->thirdlevel);
   fprintf(fp, "Played       %d\n", ch->played + (int)(current_time - ch->logon));
-  fprintf(fp, "Room         %d\n", (ch->in_room == get_room_index(ROOM_VNUM_LIMBO) && ch->was_in_room) ? ch->was_in_room->vnum : ch->in_room->vnum);
+  fprintf(fp, "Room         %d\n", (room == get_room_index(ROOM_VNUM_LIMBO) && ch->was_in_room) ? ch->was_in_room->vnum : room->vnum);
   fprintf(fp, "HpManaMove   %d %d %d %d %d %d\n", ch->hit, ch->max_hit, ch->mana, ch->max_mana, ch->move, ch->max_move);
   fprintf(fp, "BaseHp       %d \n", ch->temp_base_hit);
   fprintf(fp, "Blood        %d %d\n", ch->blood, ch->max_blood);
@@ -1249,7 +1252,7 @@ void fwrite_obj(CHAR_DATA *ch, OBJ_DATA *obj, FILE * fp, int iNest, short os_typ
 }
 
 /* Load a char and inventory into a new ch structure. */
-bool load_char_obj(DESCRIPTOR_DATA *d, char *name, bool preload, bool copyover, bool quiet)
+bool load_char_obj(DESCRIPTOR_DATA *d, char *name, bool preload, bool copyover, bool quiet, PlayerLoadMode mode)
 {
   char                    strsave[MIL];
   CHAR_DATA              *ch;
@@ -1258,6 +1261,24 @@ bool load_char_obj(DESCRIPTOR_DATA *d, char *name, bool preload, bool copyover, 
   struct stat             fst;
   int                     i, x;
   char                    buf[MIL];
+
+  if(mode != PLAYER_LOAD_NORMAL)
+  {
+    char canonical[13];
+    if(!d->login_account_session || d->character || !canonical_login_character(name, canonical) || strcmp(name, canonical))
+      return FALSE;
+    snprintf(strsave, MIL, "%s%c/%s", PLAYER_DIR, tolower(canonical[0]), canonical);
+    if(mode == PLAYER_LOAD_NEW)
+    {
+      if(lstat(strsave, &fst) != -1 || errno != ENOENT)
+        return FALSE;
+    }
+    else if(preload || copyover || !login_character_creation_clear(canonical)
+        || refresh_login_account_session(d->login_account_session) != ACCOUNT_OK
+        || !login_account_has_member(d->login_account_session, canonical)
+        || lstat(strsave, &fst) != 0 || !S_ISREG(fst.st_mode))
+      return FALSE;
+  }
 
   CREATE(ch, CHAR_DATA, 1);
 
@@ -1416,7 +1437,7 @@ if ( ch->race != RACE_ANIMAL && ch->Class != CLASS_DRAGONLORD )
 
   found = FALSE;
   snprintf(strsave, MIL, "%s%c/%s", PLAYER_DIR, tolower(name[0]), capitalize(name));
-  if(stat(strsave, &fst) != -1)
+  if(mode != PLAYER_LOAD_NEW && stat(strsave, &fst) != -1)
   {
     if(d->connected != CON_PLOADED && !quiet)
     {
@@ -1495,13 +1516,20 @@ if ( ch->race != RACE_ANIMAL && ch->Class != CLASS_DRAGONLORD )
         break;
       }
       word = fread_word(fp);
+      if(mode == PLAYER_LOAD_ACCOUNT && !player_seen && strcmp(word, "PLAYER"))
+        break;
       if(!strcmp(word, "PLAYER"))
       {
         if(player_seen)
+        {
           ch->pcdata->login_ownership.state = LOGIN_OWNERSHIP_INVALID;
+          if(mode == PLAYER_LOAD_ACCOUNT)
+            break;
+        }
         player_seen = true;
         fread_char(ch, fp, preload, copyover);
-        if(preload)
+        if(preload || (mode == PLAYER_LOAD_ACCOUNT && (!ch->name || str_cmp(ch->name, name)
+            || !login_account_character_access(d->login_account_session, name, ch->pcdata->login_ownership))))
           break;
       }
       else if(!str_cmp(word, "OBJECT")) /* Objects */
@@ -1543,6 +1571,15 @@ if ( ch->race != RACE_ANIMAL && ch->Class != CLASS_DRAGONLORD )
     FileClose(fp);
     fpArea = NULL;
     mudstrlcpy(strArea, "$", MIL);
+  }
+
+  if(mode == PLAYER_LOAD_ACCOUNT && (!found || ch->pcdata->login_ownership.state != LOGIN_OWNERSHIP_COMPLETE))
+  {
+    for(x = 0; x < MAX_WEAR; ++x)
+      for(i = 0; i < MAX_LAYERS; ++i)
+        save_equipment[x][i] = NULL;
+    loading_char = NULL;
+    return FALSE;
   }
 
   if(!ch->name)

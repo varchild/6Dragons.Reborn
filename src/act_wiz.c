@@ -4240,6 +4240,18 @@ void do_users(CHAR_DATA *ch, char *argument)
       case CON_GET_NAME:
         st = "Get name";
         break;
+      case CON_LOGIN_ACCOUNT_NAME:
+      case CON_REGISTER_ACCOUNT_NAME:
+        st = "Account Name";
+        break;
+      case CON_LOGIN_ACCOUNT_PASSWORD:
+      case CON_REGISTER_ACCOUNT_PASSWORD:
+      case CON_REGISTER_ACCOUNT_CONFIRM:
+      case CON_ACCOUNT_CURRENT_PASSWORD:
+      case CON_ACCOUNT_NEW_PASSWORD:
+      case CON_ACCOUNT_CONFIRM_PASSWORD:
+        st = "Account Password";
+        break;
       case CON_ACCOUNT_MENU:
         st = "Account Menu";
         break;

@@ -717,7 +717,11 @@ typedef enum
   CON_PLOADED, CON_DELETE, CON_NOTE_TO,
   CON_NOTE_SUBJECT, CON_NOTE_EXPIRE, CON_MENU,
   CON_ENTER_MENU, CON_ENTER_GAME,
-  CON_REDIT, CON_OEDIT, CON_MEDIT, CON_GET_BLIND
+  CON_REDIT, CON_OEDIT, CON_MEDIT, CON_GET_BLIND,
+  CON_LOGIN_ACCOUNT_NAME = -120, CON_LOGIN_ACCOUNT_PASSWORD = -121,
+  CON_REGISTER_ACCOUNT_NAME = -122, CON_REGISTER_ACCOUNT_PASSWORD = -123,
+  CON_REGISTER_ACCOUNT_CONFIRM = -124, CON_ACCOUNT_CURRENT_PASSWORD = -125,
+  CON_ACCOUNT_NEW_PASSWORD = -126, CON_ACCOUNT_CONFIRM_PASSWORD = -127
 } connection_types;
 
 /* Character substates */
@@ -738,6 +742,8 @@ typedef enum
   SUB_TIMER_DO_ABORT = 128, SUB_TIMER_CANT_ABORT
 } char_substates;
 
+struct AccountPrompt;
+
 /* Descriptor (channel) structure. */
 struct descriptor_data
 {
@@ -751,6 +757,9 @@ struct descriptor_data
   CHAR_DATA              *character;
   CHAR_DATA              *original;
   LOGIN_ACCOUNT_SESSION  *login_account_session; /* Owned by this descriptor, never by a character. */
+  AccountPrompt          *account_prompt;
+  unsigned char           account_attempts;
+  unsigned                account_menu_page;
   char                   *host;
   int                     port;
 #if defined(WIN32)
@@ -764,6 +773,7 @@ struct descriptor_data
   short                   scrlen;
   short                   mxp;
   bool                    fcommand;
+  bool                    input_after_cr; /* Skip a split Telnet CRLF or CR-NUL suffix. */
   char                    inbuf[MAX_INBUF_SIZE];
   char                    incomm[MIL];
   char                    inlast[MIL];
@@ -6036,6 +6046,8 @@ int max_weight          args((OBJ_DATA *obj));
 /* interp.c */
 bool check_pos          args((CHAR_DATA *ch, short position));
 void                    interpret(CHAR_DATA *ch, char *argument);
+void                    interpret_player_input(CHAR_DATA *ch, char *argument);
+void                    quit_character_to_account(CHAR_DATA *ch);
 bool is_number          args((const char *arg));
 
 // bool is_number          args( ( char *arg ) );
@@ -6092,8 +6104,10 @@ enum PlayerSaveResult
   PLAYER_SAVE_UNCERTAIN // File was published, but cleanup or directory sync failed.
 };
 void save_char_obj      args((CHAR_DATA *ch));
-PlayerSaveResult save_char_obj_checked(CHAR_DATA *ch, bool create_only);
-bool load_char_obj      args((DESCRIPTOR_DATA *d, char *name, bool preload, bool copyover, bool quiet));
+PlayerSaveResult save_char_obj_checked(CHAR_DATA *ch, bool create_only, ROOM_INDEX_DATA *creation_room = NULL);
+enum PlayerLoadMode { PLAYER_LOAD_NORMAL, PLAYER_LOAD_ACCOUNT, PLAYER_LOAD_NEW };
+bool load_char_obj(DESCRIPTOR_DATA *d, char *name, bool preload, bool copyover, bool quiet,
+                   PlayerLoadMode mode = PLAYER_LOAD_NORMAL);
 void set_alarm          args((long seconds));
 void requip_char        args((CHAR_DATA *ch));
 void fwrite_obj         args((CHAR_DATA *ch, OBJ_DATA *obj, FILE * fp, int iNest, short os_type, bool copyover));

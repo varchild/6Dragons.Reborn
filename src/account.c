@@ -713,6 +713,23 @@ AccountResult authenticate_login_account(const char *name, const char *password,
   return result;
 }
 
+AccountResult validate_login_account_name(const char *name, char (&canonical)[LOGIN_ACCOUNT_NAME_MAX + 1])
+{
+  return canonical_name(name, canonical, LOGIN_ACCOUNT_NAME_MAX, false) && strcmp(canonical, "New")
+      ? ACCOUNT_OK : ACCOUNT_INVALID;
+}
+
+AccountResult check_login_account_availability(const char *name)
+{
+  char canonical[LOGIN_ACCOUNT_NAME_MAX + 1];
+  if(validate_login_account_name(name, canonical) != ACCOUNT_OK)
+    return ACCOUNT_INVALID;
+  LOGIN_ACCOUNT_DATA *raw = nullptr;
+  AccountResult result = load_login_account(canonical, raw);
+  delete raw;
+  return result == ACCOUNT_NOT_FOUND ? ACCOUNT_OK : (result == ACCOUNT_OK ? ACCOUNT_EXISTS : result);
+}
+
 AccountResult register_login_account(const char *name, const char *password, const char *confirmation,
                                      LOGIN_ACCOUNT_SESSION *&session)
 {
@@ -853,6 +870,7 @@ unsigned char login_account_character_access(LOGIN_ACCOUNT_SESSION *session, con
   uint32_t instance;
   // Copy the identity before refresh, which invalidates borrowed member names.
   return session && session->account && canonical_login_character(character, canonical)
+      && login_character_creation_clear(canonical)
       && load_login_account_instance(instance) == ACCOUNT_OK && refresh_login_account_session(session) == ACCOUNT_OK
       && login_account_ownership_matches(*session->account, instance, canonical, ownership);
 }
@@ -881,6 +899,124 @@ AccountResult prepare_new_character_ownership(LOGIN_ACCOUNT_SESSION *session, co
   staged.state = LOGIN_OWNERSHIP_COMPLETE;
   ownership = staged;
   return ACCOUNT_OK;
+}
+
+namespace
+{
+bool creation_marker(const char *character, char (&file)[32])
+{
+  char canonical[13];
+  if(!canonical_login_character(character, canonical))
+    return false;
+  snprintf(file, sizeof(file), ".create.%s", canonical);
+  return true;
+}
+
+bool creation_payload(const LoginOwnership &ownership, char (&line)[80])
+{
+  char account[LOGIN_ACCOUNT_NAME_MAX + 1];
+  if(ownership.state != LOGIN_OWNERSHIP_COMPLETE || !ownership.name_seen || !ownership.link_seen
+     || ownership.link > ACCOUNT_KEY_MASK || !canonical_name(ownership.name, account, LOGIN_ACCOUNT_NAME_MAX, false)
+     || strcmp(ownership.name, account))
+    return false;
+  snprintf(line, sizeof(line), "Create %s %" PRIu32, account, ownership.link);
+  return true;
+}
+
+AccountResult check_creation_marker(int root, const char *file, const char *expected)
+{
+  FILE *fp = nullptr;
+  AccountResult result = open_private_file(root, file, fp, 80);
+  if(result != ACCOUNT_OK)
+    return result;
+  char line[80];
+  const bool valid = read_line(fp, line, sizeof(line)) == LINE_OK && !strcmp(line, expected) && getc(fp) == EOF;
+  const bool io = ferror(fp);
+  if(fclose(fp) != 0 || io)
+    return ACCOUNT_IO_ERROR;
+  return valid ? ACCOUNT_OK : ACCOUNT_INVALID;
+}
+
+AccountResult remove_creation_marker(int root, const char *file)
+{
+  return unlinkat(root, file, 0) == 0 && fsync(root) == 0 ? ACCOUNT_OK : ACCOUNT_IO_ERROR;
+}
+}
+
+unsigned char login_character_creation_clear(const char *character)
+{
+  char file[32];
+  if(!creation_marker(character, file))
+    return false;
+  Fd root(open_directory(AT_FDCWD, LOGIN_ACCOUNT_DIR));
+  struct stat st;
+  return root.fd >= 0 && fstatat(root.fd, file, &st, AT_SYMLINK_NOFOLLOW) != 0 && errno == ENOENT;
+}
+
+AccountResult begin_login_character_creation(LOGIN_ACCOUNT_SESSION *session, const char *character, LoginOwnership &ownership)
+{
+  char file[32];
+  if(!creation_marker(character, file))
+    return ACCOUNT_INVALID;
+  LoginOwnership staged{};
+  AccountResult result = prepare_new_character_ownership(session, character, staged);
+  if(result != ACCOUNT_OK)
+    return result;
+  char payload[80];
+  if(!creation_payload(staged, payload))
+    return ACCOUNT_INVALID;
+  Fd root(open_directory(AT_FDCWD, LOGIN_ACCOUNT_DIR));
+  if(root.fd < 0)
+    return ACCOUNT_IO_ERROR;
+  result = write_private(root.fd, file, true, [&](FILE *fp) { fprintf(fp, "%s\n", payload); });
+  if(result == ACCOUNT_OK)
+    ownership = staged;
+  return result;
+}
+
+AccountResult finish_login_character_creation(LOGIN_ACCOUNT_SESSION *session, const char *character, const LoginOwnership &ownership)
+{
+  char file[32], canonical[13], payload[80];
+  if(!creation_marker(character, file) || !canonical_login_character(character, canonical)
+     || !creation_payload(ownership, payload))
+    return ACCOUNT_INVALID;
+  Fd root(open_directory(AT_FDCWD, LOGIN_ACCOUNT_DIR));
+  if(root.fd < 0)
+    return ACCOUNT_IO_ERROR;
+  uint32_t instance;
+  AccountResult result = read_instance(root.fd, instance);
+  if(result == ACCOUNT_OK)
+    result = check_creation_marker(root.fd, file, payload);
+  if(result == ACCOUNT_OK)
+    result = refresh_login_account_session(session);
+  if(result != ACCOUNT_OK)
+    return result;
+  LOGIN_ACCOUNT_DATA &account = *session->account;
+  uint32_t link;
+  if(account.name != ownership.name || !calculate_account_link(instance, account.key, canonical, link) || link != ownership.link)
+    return ACCOUNT_INVALID;
+  if(!account.characters.insert(canonical).second)
+    return ACCOUNT_EXISTS;
+  Fd dir(account_subdir(root.fd, account.name.c_str()));
+  result = dir.fd >= 0 ? write_account(dir.fd, account, account.password_hash.c_str(), false) : ACCOUNT_IO_ERROR;
+  if(result != ACCOUNT_OK)
+  {
+    account.characters.erase(canonical);
+    return result; // Leave the intent for explicit review; never roll back a player file here.
+  }
+  return remove_creation_marker(root.fd, file);
+}
+
+AccountResult cancel_login_character_creation(const char *character, const LoginOwnership &ownership)
+{
+  char file[32], payload[80];
+  if(!creation_marker(character, file) || !creation_payload(ownership, payload))
+    return ACCOUNT_INVALID;
+  Fd root(open_directory(AT_FDCWD, LOGIN_ACCOUNT_DIR));
+  if(root.fd < 0)
+    return ACCOUNT_IO_ERROR;
+  const AccountResult result = check_creation_marker(root.fd, file, payload);
+  return result == ACCOUNT_OK ? remove_creation_marker(root.fd, file) : result;
 }
 
 void free_login_account_session(LOGIN_ACCOUNT_SESSION *session)

@@ -24,6 +24,7 @@
 #include <zlib.h>
 #endif
 #include "h/mud.h"
+#include "h/account_menu.h"
 #include "h/channels.h"
 #include "h/auction.h"
 #include "h/ban.h"
@@ -774,6 +775,18 @@ int main(int argc, char **argv)
   }
 #endif /* WIN32 */
 
+  if(fCopyOver)
+  {
+    fprintf(stderr, "Legacy copyover cannot resume authenticated account sessions. Use a normal restart.\n");
+    return EXIT_FAILURE;
+  }
+  const AccountResult account_storage = prepare_login_account_storage();
+  if(account_storage != ACCOUNT_OK)
+  {
+    fprintf(stderr, "Account startup refused: %s\n", login_account_result_message(account_storage));
+    return EXIT_FAILURE;
+  }
+
   log_string("Booting Database");
   boot_db(fCopyOver);
 
@@ -1271,7 +1284,7 @@ void game_loop( void )
                         break;
 
                      case CON_PLAYING:
-                        interpret( d->character, cmdline );
+                        interpret_player_input( d->character, cmdline );
                         break;
 
                      case CON_EDITING:
@@ -1446,7 +1459,7 @@ void new_descriptor( void )
    CREATE( dnew, DESCRIPTOR_DATA, 1 );
    dnew->next = NULL;
    dnew->descriptor = desc;
-   dnew->connected = CON_GET_NAME;
+   dnew->connected = CON_LOGIN_ACCOUNT_NAME;
    dnew->outsize = 2000;
    dnew->idle = 0;
    dnew->tempidle = 0;
@@ -1490,7 +1503,7 @@ void new_descriptor( void )
       send_to_desc( help_greeting + 1, dnew );
    else
       send_to_desc( help_greeting, dnew );
-
+   write_to_buffer(dnew, "\r\nWelcome to 6Dragons.Reborn!\r\nEnter your account name, or type NEW to create an account.\r\nAccount: ", 0);
 
    if( ++num_descriptors > sysdata.maxplayers )
    {
@@ -1529,6 +1542,7 @@ bool admit_login_account_session(DESCRIPTOR_DATA *d, LOGIN_ACCOUNT_SESSION *&can
 
 void free_desc(DESCRIPTOR_DATA *d)
 {
+  clear_account_prompt(d);
   free_login_account_session(d->login_account_session);
   d->login_account_session = NULL;
   clear_login_secret(d->inbuf, sizeof(d->inbuf));
@@ -1653,7 +1667,8 @@ void close_socket(DESCRIPTOR_DATA *dclose, bool force)
       save_auth_list(  );
     }
 
-    if(dclose->connected == CON_PLAYING || dclose->connected == CON_EDITING || dclose->connected == CON_DELETE || dclose->connected == CON_ROLL_STATS)
+    if(dclose->connected == CON_PLAYING || dclose->connected == CON_EDITING
+        || (ch->level > 0 && (dclose->connected == CON_DELETE || dclose->connected == CON_ROLL_STATS)))
     {
       snprintf(buf, MSL, "Closing link to %s. (link-dead) ", ch->pcdata->filename);
       log_string_plus(buf, LOG_COMM, (short)UMAX((int)sysdata.log_level, (int)ch->level));
@@ -1718,8 +1733,7 @@ void close_socket(DESCRIPTOR_DATA *dclose, bool force)
       /*
        * clear descriptor pointer to get rid of bug message in log 
        */
-      dclose->character->desc = NULL;
-      free_char(dclose->character);
+      discard_unentered_character(dclose);
     }
   }
   if(!DoNotUnlink)
@@ -1741,8 +1755,7 @@ void close_socket(DESCRIPTOR_DATA *dclose, bool force)
 
 static bool is_secret_input_state(int state)
 {
-  return state == CON_GET_OLD_PASSWORD || state == CON_GET_NEW_PASSWORD
-      || state == CON_CONFIRM_NEW_PASSWORD || state == CON_DELETE;
+  return account_password_state(state);
 }
 
 bool read_from_descriptor(DESCRIPTOR_DATA *d)
@@ -1779,6 +1792,15 @@ bool read_from_descriptor(DESCRIPTOR_DATA *d)
 #endif
     if(nRead > 0)
     {
+      const bool after_cr = d->input_after_cr;
+      d->input_after_cr = d->inbuf[iStart + nRead - 1] == '\r';
+      if(after_cr && (d->inbuf[iStart] == '\n' || d->inbuf[iStart] == '\0'))
+      {
+        --nRead;
+        memmove(d->inbuf + iStart, d->inbuf + iStart + 1, static_cast<size_t>(nRead));
+        if(!nRead)
+          break;
+      }
       if(is_secret_input_state(d->connected))
       {
         // Telnet CR-NUL is a line ending, but an embedded NUL must not turn
@@ -1843,7 +1865,7 @@ void read_from_buffer( DESCRIPTOR_DATA * d )
 
 // Input by Volk - command clearer
   const bool secret_input = is_secret_input_state(d->connected);
-  if(!secret_input && str_has_command(d->inbuf, "clear"))
+  if(d->connected == CON_PLAYING && str_has_command(d->inbuf, "clear"))
   {
     d->inbuf[0] = '\0';
     send_to_char("You've cleared all your pending commands.\r\n", d->character);
@@ -2598,10 +2620,12 @@ bool check_reconnect(DESCRIPTOR_DATA *d, char *name, bool fConn)
       {
         CHAR_DATA *incoming = d->character;
         char canonical[13];
-        if(!fConn || d->original || ch->switched || !incoming || incoming == ch || incoming->desc != d
+        if(!fConn || d->original || ch->switched || ch->redirect || IS_PUPPET(ch) || !incoming || incoming == ch || incoming->desc != d
             || !incoming->pcdata || !incoming->pcdata->filename || !incoming->name || !ch->name
             || !canonical_login_character(name, canonical) || str_cmp(incoming->pcdata->filename, canonical)
             || str_cmp(incoming->name, canonical) || str_cmp(ch->name, canonical)
+            || ch->race != incoming->race || ch->Class != incoming->Class || ch->level != incoming->level
+            || ch->trust != incoming->trust || xIS_SET(ch->act, PLR_DENY) || !account_entry_allowed(incoming)
             || !login_account_character_access(d->login_account_session, canonical, incoming->pcdata->login_ownership)
             || !login_account_character_access(d->login_account_session, canonical, ch->pcdata->login_ownership))
         {

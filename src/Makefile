@@ -69,7 +69,7 @@ L_FLAGS = $(PROF) $(SOLARIS_LINK) $(ZLIB_FLAG) -lstdc++ $(MATH_LIB) $(ACCOUNT_CR
 #If there are any problems linking with -lz you may need sudo apt-get install zlib1g-dev 
 
 #Listing of all '.c' files DO NOT GET OUT OF ALPHABETICAL ORDER
-C_FILES = account.c       act_comm.c      act_info.c       act_move.c     act_obj.c    act_wiz.c    alias.c     archery.c   location.c \
+C_FILES = account.c       account_menu.c   act_comm.c      act_info.c       act_move.c     act_obj.c    act_wiz.c    alias.c     archery.c   location.c \
           arena.c         assignments.c    automap.c        ban.c          bank.c       boards.c     build.c     buitdy.c    calendar.c  city.c \
           channels.c      clans.c          classes.c      color.c      comm.c       companion.c const.c     copyover.c  coalesce.c \
           combo.c         currency.c      custom.c         crafts.c       db.c         dragon.c    editor.c    events.c  \

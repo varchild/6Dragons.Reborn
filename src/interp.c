@@ -302,7 +302,19 @@ bool registered_skill_number(DO_FUN *handler, int *sn)
  * The main entry point for executing commands.
  * Can be recursively called from 'at', 'order', 'force'.
  */
+static void interpret_command(CHAR_DATA *ch, char *argument, bool player_input);
+
 void interpret(CHAR_DATA *ch, char *argument)
+{
+  interpret_command(ch, argument, FALSE);
+}
+
+void interpret_player_input(CHAR_DATA *ch, char *argument)
+{
+  interpret_command(ch, argument, TRUE);
+}
+
+static void interpret_command(CHAR_DATA *ch, char *argument, bool player_input)
 {
   char                    command[MIL];
   char                    logline[MIL];
@@ -643,7 +655,21 @@ void interpret(CHAR_DATA *ch, char *argument)
 
   ch->last_cmd = cmd->do_fun;
   start_timer(&time_used);
-  (*cmd->do_fun) (ch, argument);
+  if(cmd->do_fun == do_name && !IS_NPC(ch) && ch->pcdata->login_ownership.state != LOGIN_UNASSOCIATED)
+    send_to_char("Account-linked characters cannot be renamed yet. Please contact staff.\r\n", ch);
+  else if(cmd->do_fun == do_authorize)
+  {
+    char target[MIL], action[MIL];
+    one_argument(one_argument(argument, target), action);
+    if(!str_cmp(action, "no") || !str_cmp(action, "deny") || !str_cmp(action, "name") || !str_cmp(action, "n"))
+      send_to_char("Authorization deletion and name changes are disabled for account ownership. Use the non-destructive deny command to block access.\r\n", ch);
+    else
+      (*cmd->do_fun)(ch, argument);
+  }
+  else if(cmd->do_fun == do_quit && player_input && !invocation_is_forwarded())
+    quit_character_to_account(ch);
+  else
+    (*cmd->do_fun)(ch, argument);
   end_timer(&time_used);
   /*
    * Update the record of how many times this command has been used (haus)

@@ -47,6 +47,8 @@ const char *login_account_result_message(AccountResult result);
 // the returned session. Password arguments are borrowed, not retained. The
 // input owner must wipe its buffers even on rejection or disconnection.
 AccountResult authenticate_login_account(const char *name, const char *password, LOGIN_ACCOUNT_SESSION *&session);
+AccountResult validate_login_account_name(const char *name, char (&canonical)[LOGIN_ACCOUNT_NAME_MAX + 1]);
+AccountResult check_login_account_availability(const char *name);
 AccountResult register_login_account(const char *name, const char *password, const char *confirmation,
                                      LOGIN_ACCOUNT_SESSION *&session);
 AccountResult refresh_login_account_session(LOGIN_ACCOUNT_SESSION *session);
@@ -67,6 +69,12 @@ unsigned char login_account_character_access(LOGIN_ACCOUNT_SESSION *session, con
 // Stage only in memory for a new character; grants neither membership nor entry.
 AccountResult prepare_new_character_ownership(LOGIN_ACCOUNT_SESSION *session, const char *character,
                                               LoginOwnership &ownership);
+// One exclusive intent per canonical player name. Only finish after PLAYER_SAVE_OK;
+// only cancel after a known pre-publication failure. Recovery never adopts a file.
+AccountResult begin_login_character_creation(LOGIN_ACCOUNT_SESSION *session, const char *character, LoginOwnership &ownership);
+AccountResult finish_login_character_creation(LOGIN_ACCOUNT_SESSION *session, const char *character, const LoginOwnership &ownership);
+AccountResult cancel_login_character_creation(const char *character, const LoginOwnership &ownership);
+unsigned char login_character_creation_clear(const char *character);
 unsigned char calculate_account_link(uint32_t instance_key, uint32_t account_key, const char *character, uint32_t &link);
 unsigned char canonical_login_character(const char *name, char (&canonical)[13]);
 

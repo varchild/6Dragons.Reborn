@@ -70,6 +70,18 @@ void do_copyover(CHAR_DATA *ch, char *argument)
   if(ch && IS_NPC(ch))
     return;
 
+  // Normal startup refuses legacy session recovery even when no player is online.
+  // Keep the legacy implementation below until the authenticated handoff replaces it.
+  constexpr bool account_copyover_ready = false;
+  if(!account_copyover_ready)
+  {
+    if(ch)
+      send_to_char("Copyover is unavailable with account login. Use a normal shutdown and restart.\r\n", ch);
+    else
+      log_string("Copyover unavailable with account login; a normal restart is required.");
+    return;
+  }
+
   // The legacy recovery file is not an authenticated account-session handoff.
   // Refuse before writing it, saving players, or disconnecting anyone.
   for(d = first_descriptor; d; d = d->next)
