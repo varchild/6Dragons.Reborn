@@ -225,7 +225,7 @@ static PlayerSaveResult publish_player_file(CHAR_DATA *ch, const char *name, boo
   bool good = !ferror(fp);
   if(fflush(fp) != 0 || fsync(fd) != 0)
     good = false;
-  if(fclose(fp) != 0)
+  if((fclose)(fp) != 0)
     good = false;
 
   PlayerSaveResult result = PLAYER_SAVE_FAILED;
