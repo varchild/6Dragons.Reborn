@@ -578,6 +578,40 @@ bool remove_deleted_character_auth(char *name)
   return good;
 }
 
+static bool rename_character_auth_checked(const char *old_name, const char *new_name, bool submit)
+{
+  AUTH_LIST *auth = get_auth_name(const_cast<char *>(old_name));
+  if(!auth) return TRUE;
+  char *saved_name = auth->name;
+  const short saved_state = auth->state;
+  auth->name = STRALLOC(new_name);
+  auth->state = submit ? AUTH_ONLINE : auth->state;
+  char temp[] = AUTH_FILE ".XXXXXX";
+  int fd = mkostemp(temp, O_CLOEXEC);
+  FILE *fp = fd >= 0 ? fdopen(fd, "w") : NULL;
+  bool good = fp != NULL;
+  if(good)
+  {
+    for(AUTH_LIST *entry = first_auth_name; entry; entry = entry->next)
+    { fprintf(fp, "#AUTH\n"); write_auth_file(fp, entry); }
+    fprintf(fp, "#END\n");
+    good = !ferror(fp) && fflush(fp) == 0 && fsync(fd) == 0;
+    if((fclose)(fp) != 0) good = FALSE;
+  }
+  else if(fd >= 0) close(fd);
+  if(good) good = rename(temp, AUTH_FILE) == 0;
+  if(!good)
+  {
+    unlink(temp); STRFREE(auth->name); auth->name = saved_name; auth->state = saved_state; return FALSE;
+  }
+  STRFREE(saved_name);
+  const int dir = open(SYSTEM_DIR, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+  if(dir < 0) return FALSE;
+  good = fsync(dir) == 0;
+  if(close(dir) != 0) good = FALSE;
+  return good;
+}
+
 void check_auth_state(CHAR_DATA *ch)
 {
   AUTH_LIST              *old_auth;
@@ -957,19 +991,13 @@ unsigned char account_rename_live_character(CHAR_DATA *ch, const char *new_name,
   }
   if(finish_account_character_rename(ch->desc->login_account_session, old_copy, canonical) != ACCOUNT_OK)
     return FALSE;
+  if(!rename_character_auth_checked(old_copy, canonical, submit_auth != FALSE))
+    return FALSE;
   char old_path[MSL];
   snprintf(old_path, sizeof(old_path), "%s%c/%s", PLAYER_DIR, tolower(old_copy[0]), old_copy);
   if(remove(old_path) != 0)
     return FALSE;
   cancel_account_character_rename(old_copy, canonical);
-  AUTH_LIST *auth = get_auth_name(old_copy);
-  if(auth && submit_auth)
-  {
-    STRFREE(auth->name); auth->name = STRALLOC(canonical); auth->state = AUTH_ONLINE;
-    save_auth_list();
-  }
-  else if(auth)
-    remove_from_auth(old_copy);
   return TRUE;
 }
 

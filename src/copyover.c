@@ -5,7 +5,7 @@
  * - Merc  2.1  Copyright 1992, 1993 by Michael Chastain, Michael Quan,    *
  *   and Mitchell Tse.                                                     *
  * - DikuMud    Copyright 1990, 1991 by Sebastian Hammer, Michael Seifert, *
- *   Hans-Henrik Stærfeldt, Tom Madsen, and Katja Nyboe.                   *
+ *   Hans-Henrik Stï¿½rfeldt, Tom Madsen, and Katja Nyboe.                   *
  ***************************************************************************
  * - Copyover module                                                       *
  ***************************************************************************/
@@ -19,6 +19,11 @@
 #include <dirent.h>
 #endif
 #include <string.h>
+#include <fcntl.h>
+#include <sys/socket.h>
+#include <set>
+#include <string>
+#include <vector>
 #include "h/mud.h"
 #include "h/copyover.h"
 #include "h/auction.h"
@@ -26,6 +31,7 @@
 #include "h/city.h"
 #include "h/hometowns.h"
 #include "h/mccp.h"
+#include "h/account_menu.h"
 
 void                    get_curr_players(void);
 
@@ -53,405 +59,200 @@ void save_areas(void)
   }
 }
 
-/*  Warm reboot stuff, gotta make sure to thank Erwin for this :) */
-void do_copyover(CHAR_DATA *ch, char *argument)
+/* Account-aware copyover. The pipe read descriptor is the authentication
+ * capability: it is created by this process, inherited across exec, and has no
+ * filesystem pathname that a stale cold start can replay. */
+static bool copyover_socket(int fd)
 {
-  FILE                   *fp;
-  DESCRIPTOR_DATA        *d, *de_next;
-  CHAR_DATA              *victim = NULL;
-  char                    buf[100], buf2[100], buf3[100];
-  int                     fighting_count = 0;
-  int                     editing_count = 0;
-  int                     deleting_count = 0;
-  int                     newbie_count = 0;
-  CHAR_DATA              *vch;
-  CHAR_DATA              *vch_next;
-
-  if(ch && IS_NPC(ch))
-    return;
-
-  // Normal startup refuses legacy session recovery even when no player is online.
-  // Keep the legacy implementation below until the authenticated handoff replaces it.
-  constexpr bool account_copyover_ready = false;
-  if(!account_copyover_ready)
-  {
-    if(ch)
-      send_to_char("Copyover is unavailable with account login. Use a normal shutdown and restart.\r\n", ch);
-    else
-      log_string("Copyover unavailable with account login; a normal restart is required.");
-    return;
-  }
-
-  // The legacy recovery file is not an authenticated account-session handoff.
-  // Refuse before writing it, saving players, or disconnecting anyone.
-  for(d = first_descriptor; d; d = d->next)
-  {
-    const CHAR_DATA *body = d->original ? d->original : d->character;
-    if(body && d->connected >= CON_PLAYING && (d->login_account_session
-        || (body->pcdata && body->pcdata->login_ownership.state != LOGIN_UNASSOCIATED)))
-    {
-      if(ch)
-        send_to_char("Copyover cannot preserve an account-linked character; use a normal restart.\r\n", ch);
-      else
-        log_string("Copyover cancelled: account-linked character requires a normal restart.");
-      return;
-    }
-  }
-  for(vch = first_char; vch; vch = vch->next)
-    if(!IS_NPC(vch) && vch->pcdata && IS_PUPPET(vch) && vch->pcdata->login_ownership.state != LOGIN_UNASSOCIATED)
-    {
-      if(ch)
-        send_to_char("Copyover cannot preserve an account-linked puppet; use a normal restart.\r\n", ch);
-      else
-        log_string("Copyover cancelled: account-linked puppet requires a normal restart.");
-      return;
-    }
-
-  do_fclear(ch, (char *)"sys_bugs");
-  end_tag();
-
-  for(d = first_descriptor; d; d = d->next)
-  {
-    /*
-     * Volk - this needs to go here 
-     */
-    if(d->character && IS_IMMORTAL(d->character) && d->character->pcdata)
-      d->character->pcdata->tmproom = d->character->in_room->vnum;
-
-    if(d->connected == CON_EDITING || d->connected == CON_NOTE_TO || d->connected == CON_NOTE_SUBJECT || d->connected == CON_NOTE_EXPIRE || d->connected == CON_EDITING)
-      editing_count++;
-
-    if(d->connected == CON_DELETE)
-      deleting_count++;
-
-    if(d->character && d->character->level < 2)
-      newbie_count++;
-
-    if((d->connected == CON_PLAYING) && (victim = d->character) != NULL && !IS_NPC(victim) && victim->fighting)
-      fighting_count++;
-  }
-
-
-
-  if(ch)
-  {
-    if(fighting_count || editing_count || deleting_count)
-    {
-      ch_printf(ch, "%s", "Can't hotboot at this time.\r\n");
-      if(fighting_count)
-        ch_printf(ch, "There are %d combats in progress.\r\n", fighting_count);
-      if(editing_count)
-        ch_printf(ch, "There are %d players editing things.\r\n", editing_count);
-      if(deleting_count)
-        ch_printf(ch, "There are %d players deleting.\r\n", deleting_count);
-      if(auction->item != NULL)
-        send_to_char("There is an auction currently in progress.\r\n", ch);
-      return;
-    }
-  }
-
-  if(first_siege)
-  {
-    send_to_char("You can't copyover now because their is a siege in progress.\r\n", ch);
-    return;
-  }
-
-  open_mud_log();
-  log_string("Copyover: Spawning new log file");
-
-  log_string("Saving player files and connection states....");
-
-  if(ch && ch->desc)
-    write_to_descriptor(ch->desc, "\033[0m", 0);
-  snprintf(buf, 100, "\r\nThe flow of time is halted momentarily as the world is reshaped!\r\n");
-
-  fp = FileOpen(COPYOVER_FILE, "w");
-  if(!fp)
-  {
-    send_to_char("Copyover file not writeable, aborted.\r\n", ch);
-    log_printf("Could not write to copyover file: %s. Copyover aborted.", COPYOVER_FILE);
-    perror("do_copyover: FileOpen");
-    return;
-  }
-
-  /*
-   * For each playing descriptor, save its state 
-   */
-  for(d = first_descriptor; d; d = de_next)
-  {
-    CHAR_DATA              *och = CH(d);
-
-    de_next = d->next;  /* We delete from the list , so need to save this */
-    if(!d->character || d->connected < CON_PLAYING)
-    {
-      write_to_descriptor(d, "\r\nSorry, we are rebooting. Come back in a few minutes.\r\n", 0);
-      close_socket(d, FALSE); /* throw'em out */
-    }
-    else
-    {
-      fprintf(fp, "%d %d %d %d %d %d %s %s\n", d->descriptor, 0, och->in_room->vnum, och->was_in_room ? och->was_in_room->vnum : och->in_room->vnum, d->port, d->idle, och->name, d->host);
-      /*
-       * One of two places this gets changed 
-       */
-      och->pcdata->copyover = TRUE;
-      save_char_obj(och);
-      write_to_descriptor(d, buf, 0);
-    }
-  }
-
-  /*
-   * let's also save puppets now! - Volk 
-   */
-  CHAR_DATA              *puppet, *next_pup;
-
-  for(puppet = first_char; puppet; puppet = next_pup)
-  {
-    next_pup = puppet->next;
-
-    if(!IS_PUPPET(puppet))
-      continue;
-
-    fprintf(fp, "%d %d %d %d %d %d %s %s\n ", 0, 1, puppet->in_room->vnum, puppet->was_in_room ? puppet->was_in_room->vnum : puppet->in_room->vnum, 0, 0, puppet->name, puppet->redirect->name);
-    puppet->pcdata->copyover = TRUE;
-    save_char_obj(puppet);
-
-  }
-
-  fprintf(fp, "0 0 0 0 0 %d maxp maxp\n", sysdata.maxplayers);
-  fprintf(fp, "-1\n");
-  FileClose(fp);
-
-  /*
-   * Consider changing all loaded prototype areas here, if you use OLC 
-   */
-  log_string("Saving modified area files...");
-  save_areas();
-
-  log_string("Executing copyover....");
-
-  /*
-   * added this in case there's a need to debug the contents of the various files 
-   */
-  if(argument && !str_cmp(argument, "debug"))
-  {
-    log_string("Copyover debug - Aborting before execl");
-    return;
-  }
-
-#ifdef I3
-  if(i3_is_connected())
-  {
-    i3_save_chanlist();
-    i3_save_mudlist();
-    i3_save_history();
-  }
-#endif
-
-  /*
-   * Close reserve and other always-open files and release other resources 
-   */
-  /*
-   * exec - descriptors are inherited 
-   */
-  snprintf(buf, 100, "%d", port);
-  snprintf(buf2, 100, "%d", control);
-#ifdef I3
-      snprintf( buf3, sizeof( buf3 ), "%d", I3_socket );
-#else
-   strncpy( buf3, "-1", sizeof( buf3 ) );
-#endif
-
-  execl(EXE_FILE, "6dragons", buf, "copyover", buf2, buf3, (char *)NULL);
-  /*
-   * Failed - sucessful exec will not return 
-   */
-  perror("do_copyover: execl");
-  log_string("Copyover execution failed!!");
-  send_to_char("Copyover FAILED!\r\n", ch);
+  int type = 0; socklen_t length = sizeof(type);
+  return fd >= 0 && fcntl(fd, F_GETFD) != -1
+      && getsockopt(fd, SOL_SOCKET, SO_TYPE, &type, &length) == 0
+      && (type == SOCK_STREAM || type == SOCK_SEQPACKET);
 }
 
-/* Recover from a copyover - load players */
-void copyover_recover()
+void do_copyover(CHAR_DATA *ch, char *)
 {
-  CHAR_DATA              *puppetmaster;
-  DESCRIPTOR_DATA        *d = NULL;
-  FILE                   *fp;
-  char                    name[100], host[256];
-  int                     desc, dcompress, room, lastroom, dport, fscanned, idle, maxp = 0;
-  bool                    fOld;
-  ROOM_INDEX_DATA        *location;
-
-  fp = FileOpen(COPYOVER_FILE, "r");
-  if(!fp)
-  { /* there are some descriptors open which will hang forever then ? */
-    perror("copyover_recover: FileOpen");
-    log_string("Copyover file not found. Exitting.\r\n");
-    exit(1);
-  }
-  unlink(COPYOVER_FILE);  /* In case something crashes - doesn't prevent reading */
-  for(;;)
+  CMDTYPE *command = find_command("copyover");
+  if(!ch || IS_NPC(ch) || !ch->desc || ch->desc->character != ch || ch->desc->original
+     || ch->switched || IS_PUPPET(ch) || IS_AFFECTED(ch, AFF_POSSESS)
+     || invocation_is_forwarded() || !has_admin_invoker(ch) || !command || get_trust(ch) < command->level)
+    return;
+  if(first_siege || auction->item)
   {
-    d = NULL;
-    fscanned = fscanf(fp, "%d %d %d %d %d %d %99s %255s\n", &desc, &dcompress, &room, &lastroom, &dport, &idle, name, host);
-    if(fscanned == EOF || (fscanned == 1 && desc == -1))
-      break;
-    if(fscanned != 8 || desc < 0)
-    {
-      bug("%s: invalid legacy recovery record", __FUNCTION__);
-      break;
-    }
-    if(!str_cmp(name, "maxp") || !str_cmp(host, "maxp"))
-    {
-      maxp = idle;
-      continue;
-    }
-
-    char canonical[13];
-    if(!canonical_login_character(name, canonical))
-    {
-      bug("%s: invalid character identity in a legacy recovery record", __FUNCTION__);
-      break;
-    }
-
-    if(dcompress == 1)
-    { /* puppet! all chars loaded at this stage */
-
-      if(!(puppetmaster = get_char_world(NULL, host)))
-      {
-        bug("%s: puppet couldn't be loaded because %s isn't online", __FUNCTION__, host);
-        continue;
-      }
-      CREATE(d, DESCRIPTOR_DATA, 1);
-
-      if(!load_char_obj(d, canonical, FALSE, TRUE, FALSE) || !d->character || !d->character->pcdata
-          || d->character->pcdata->login_ownership.state != LOGIN_UNASSOCIATED)
-      {
-        ch_printf(puppetmaster, "PUPPET: %s was not recovered.\r\n", name);
-        if(d->character)
-        {
-          d->character->desc = NULL;
-          free_char(d->character);
-        }
-        DISPOSE(d);
-        continue;
-      }
-      CHAR_DATA              *puppet = CH(d);
-
-      add_char(puppet);
-      char_to_room(puppet, get_room_index(room));
-//      act(AT_MAGIC, "$n appears in a puff of ethereal smoke!", puppet, NULL, NULL, TO_ROOM);   TOO SPAMMY!!
-
-      if(++num_descriptors > sysdata.maxplayers)
-        sysdata.maxplayers = num_descriptors;
-
-      puppet->desc = NULL;
-      puppet->redirect = puppetmaster;
-      SET_BIT(puppet->pcdata->flags, PCFLAG_PUPPET);
-      continue;
-    }
-
-    /*
-     * Write something, and check if it goes error-free 
-     */
-    if(!write_to_descriptor_old(desc, "\r\nThe ether swirls in chaos.\r\n", 0))
-    {
-      closesocket(desc);  /* nope */
-      continue;
-    }
-
-      CREATE( d, DESCRIPTOR_DATA, 1 );
-
-      d->next = NULL;
-      d->descriptor = desc;
-      d->connected = CON_GET_NAME;
-      d->outsize = 2000;
-      d->tempidle = 0;
-      d->idle = 0;
-      d->lines = 0;
-      d->scrlen = 24;
-      d->newstate = 0;
-      d->prevcolor = 0x08;
-
-      CREATE( d->outbuf, char, d->outsize );
-
-      d->host = STRALLOC( host );
-      d->port = dport;
-      d->idle = idle;
-      CREATE( d->mccp, MCCP, 1 );
-      d->can_compress = false;
-      LINK( d, first_descriptor, last_descriptor, next, prev );
-      d->connected = CON_COPYOVER_RECOVER;   /* negative so close_socket will cut them off */
-
-
-    /*
-     * Now, find the pfile 
-     */
-    fOld = load_char_obj(d, canonical, FALSE, TRUE, FALSE);
-    if(!fOld || !d->character || !d->character->pcdata || d->character->pcdata->login_ownership.state != LOGIN_UNASSOCIATED)
-    {
-      write_to_descriptor(d, "\r\nThis connection cannot resume through legacy copyover. Please reconnect.\r\n", 0);
-      close_socket(d, FALSE);
-    }
-    else
-    { /* ok! */
-
-      write_to_descriptor(d, "\r\nTime resumes its normal flow.\r\n", 0);
-
-      if(IS_IMMORTAL(d->character))
-      {
-        add_char(d->character);
-        if(d->character->pcdata)
-        {
-          if(d->character->pcdata->tmproom)
-            location = get_room_index(d->character->pcdata->tmproom);
-        }
-        if(!location)
-          location = get_room_index(1200);
-//    char_from_room( d->character );
-        char_to_room(d->character, location);
-
-      }
-      else
-      {
-        d->character->in_room = get_room_index(room);
-        d->character->was_in_room = get_room_index(lastroom);
-
-        if(!d->character->in_room && !d->character->was_in_room)
-        {
-          d->character->in_room = get_room_index(d->character->pcdata->htown->recall);
-          d->character->was_in_room = get_room_index(d->character->pcdata->htown->recall);
-        }
-
-        add_char(d->character);
-        if(d->character->in_room)
-          char_to_room(d->character, d->character->in_room);
-        else
-          char_to_room(d->character, d->character->was_in_room);
-      }
-
-      if(d->character->position == POS_MOUNTED)
-        d->character->position = POS_STANDING;
-      act(AT_MAGIC, "A puff of ethereal smoke dissipates around you!", d->character, NULL, NULL, TO_CHAR);
-      act(AT_MAGIC, "$n appears in a puff of ethereal smoke!", d->character, NULL, NULL, TO_ROOM);
-      d->connected = CON_PLAYING;
-
-      if(++num_descriptors > sysdata.maxplayers)
-        sysdata.maxplayers = num_descriptors;
-    }
+    send_to_char("Copyover refused while a siege or auction is active.\r\n", ch);
+    return;
   }
-  FileClose(fp);
-  if(maxp > sysdata.maxplayers)
-    sysdata.maxplayers = maxp;
-  log_string("Copyover recovery complete.");
 
-  get_curr_players();
-  update_cities();
+  std::set<std::string> accounts, characters;
+  size_t bytes = 32;
+  for(DESCRIPTOR_DATA *d = first_descriptor; d; d = d->next)
+  {
+    const char *account = login_account_name(d->login_account_session);
+    if(!account || !d->host || strpbrk(d->host, " \t\r\n") || !copyover_socket(d->descriptor)
+       || (d->connected != CON_PLAYING && d->connected != CON_ACCOUNT_MENU)
+       || d->original || d->staff_switch || d->invocation_session || d->invocation_body || d->invocation_player)
+    {
+      send_to_char("Copyover refused: every connection must be at the account menu or in ordinary supported gameplay.\r\n", ch);
+      return;
+    }
+    if(!accounts.insert(account).second)
+    {
+      send_to_char("Copyover refused: duplicate authenticated account session.\r\n", ch);
+      return;
+    }
+    if(d->connected == CON_PLAYING)
+    {
+      CHAR_DATA *body = d->character;
+      if(!body || IS_NPC(body) || body->fighting || body->substate != SUB_NONE || body->redirect
+         || IS_PUPPET(body) || IS_AFFECTED(body, AFF_POSSESS) || !body->in_room
+         || !characters.insert(body->name).second
+         || !login_account_character_access(d->login_account_session, body->name, body->pcdata->login_ownership))
+      {
+        send_to_char("Copyover refused: a character is in an unsupported or unresolved state.\r\n", ch);
+        return;
+      }
+      body->pcdata->copyover = TRUE;
+      const PlayerSaveResult saved = save_char_obj_checked(body, FALSE);
+      body->pcdata->copyover = FALSE;
+      if(saved != PLAYER_SAVE_OK)
+      {
+        send_to_char("Copyover refused: a required character save could not be confirmed.\r\n", ch);
+        return;
+      }
+    }
+    bytes += strlen(account) + (d->character ? strlen(d->character->name) : 1) + strlen(d->host ? d->host : "unknown") + 96;
+  }
+  if(bytes > 32768)
+  {
+    send_to_char("Copyover refused: handoff exceeds its bounded size.\r\n", ch);
+    return;
+  }
+
+  int pipefd[2];
+  if(pipe(pipefd) != 0)
+  {
+    send_to_char("Copyover handoff creation failed.\r\n", ch);
+    return;
+  }
+  int flags = fcntl(pipefd[0], F_GETFD);
+  const int write_flags = fcntl(pipefd[1], F_GETFD);
+  if(flags < 0 || write_flags < 0 || fcntl(pipefd[1], F_SETFD, write_flags | FD_CLOEXEC) != 0
+     || fcntl(pipefd[0], F_SETFD, flags & ~FD_CLOEXEC) != 0)
+  {
+    close(pipefd[0]); close(pipefd[1]);
+    send_to_char("Copyover handoff setup failed.\r\n", ch);
+    return;
+  }
+  FILE *handoff = fdopen(pipefd[1], "w");
+  if(!handoff)
+  {
+    close(pipefd[0]); close(pipefd[1]);
+    send_to_char("Copyover handoff setup failed.\r\n", ch);
+    return;
+  }
+  fputs("6DRAGONS-COPYOVER 1\n", handoff);
+  for(DESCRIPTOR_DATA *d = first_descriptor; d; d = d->next)
+  {
+    CHAR_DATA *body = d->connected == CON_PLAYING ? d->character : NULL;
+    fprintf(handoff, "S %d %d %d %d %d %s %s %s\n", d->descriptor, d->connected,
+            body && body->in_room ? body->in_room->vnum : 0,
+            body && body->was_in_room ? body->was_in_room->vnum : 0, d->idle,
+            login_account_name(d->login_account_session), body ? body->name : "-", d->host ? d->host : "unknown");
+  }
+  fputs("END\n", handoff);
+  bool written = !ferror(handoff) && fflush(handoff) == 0;
+  if((fclose)(handoff) != 0) written = false;
+  if(!written)
+  {
+    close(pipefd[0]);
+    send_to_char("Copyover handoff publication failed.\r\n", ch);
+    return;
+  }
+  for(DESCRIPTOR_DATA *d = first_descriptor; d; d = d->next)
+    write_to_descriptor(d, "\r\nThe flow of time pauses for a secure hotboot.\r\n", 0);
+
+  char portbuf[32], controlbuf[32], i3buf[32], handoffbuf[32];
+  snprintf(portbuf, sizeof(portbuf), "%d", port);
+  snprintf(controlbuf, sizeof(controlbuf), "%d", control);
+  snprintf(handoffbuf, sizeof(handoffbuf), "%d", pipefd[0]);
 #ifdef I3
-  /*
-   * Initialize and connect to I3
-   */
-//  i3_startup(FALSE, port, 0);
-
+  snprintf(i3buf, sizeof(i3buf), "%d", I3_socket);
+#else
+  mudstrlcpy(i3buf, "-1", sizeof(i3buf));
 #endif
-  return;
+  execl(EXE_FILE, "6dragons", portbuf, "copyover", controlbuf, i3buf, handoffbuf, (char *)NULL);
+  close(pipefd[0]);
+  perror("do_copyover: execl");
+  send_to_char("Copyover failed; the existing server and sessions remain active.\r\n", ch);
+}
+
+static void init_copyover_descriptor(DESCRIPTOR_DATA *d, int desc, const char *host, int idle)
+{
+  d->descriptor = desc; d->connected = CON_COPYOVER_RECOVER; d->outsize = 2000;
+  d->idle = idle; d->scrlen = 24; d->prevcolor = 0x08;
+  CREATE(d->outbuf, char, d->outsize); d->host = STRALLOC(host); CREATE(d->mccp, MCCP, 1);
+  LINK(d, first_descriptor, last_descriptor, next, prev);
+}
+
+void copyover_recover(int handoff_fd)
+{
+  if(handoff_fd < 0 || fcntl(handoff_fd, F_GETFD) == -1)
+  { log_string("Copyover recovery refused: inherited handoff capability is absent."); exit(EXIT_FAILURE); }
+  FILE *fp = fdopen(handoff_fd, "r");
+  char line[1024];
+  if(!fp || !fgets(line, sizeof(line), fp) || strcmp(line, "6DRAGONS-COPYOVER 1\n"))
+  {
+    if(fp) (fclose)(fp); else close(handoff_fd);
+    log_string("Copyover recovery refused: invalid handoff header."); exit(EXIT_FAILURE);
+  }
+  struct Record { int desc, state, room, lastroom, idle; std::string account, character, host; };
+  std::vector<Record> records;
+  std::set<int> descriptors; std::set<std::string> accounts, characters;
+  bool valid = false;
+  while(records.size() < 512 && fgets(line, sizeof(line), fp))
+  {
+    if(!strcmp(line, "END\n")) { valid = true; break; }
+    Record r{}; char account[33], character[13], host[256], extra[2];
+    if(sscanf(line, "S %d %d %d %d %d %32s %12s %255s %1s", &r.desc, &r.state, &r.room, &r.lastroom,
+              &r.idle, account, character, host, extra) != 8 || !copyover_socket(r.desc)
+       || (r.state != CON_PLAYING && r.state != CON_ACCOUNT_MENU) || !descriptors.insert(r.desc).second
+       || !accounts.insert(account).second || (strcmp(character, "-") && !characters.insert(character).second))
+    { valid = false; break; }
+    r.account = account; r.character = character; r.host = host; records.push_back(r);
+  }
+  (fclose)(fp);
+  if(!valid)
+  {
+    log_string("Copyover recovery refused: malformed, duplicate, or incomplete handoff.");
+    for(const Record &r : records) closesocket(r.desc);
+    exit(EXIT_FAILURE);
+  }
+  for(const Record &r : records)
+  {
+    LOGIN_ACCOUNT_SESSION *session = NULL;
+    if(restore_login_account_session(r.account.c_str(), session) != ACCOUNT_OK)
+    { closesocket(r.desc); continue; }
+    DESCRIPTOR_DATA *d; CREATE(d, DESCRIPTOR_DATA, 1);
+    init_copyover_descriptor(d, r.desc, r.host.c_str(), r.idle); d->login_account_session = session;
+    if(r.state == CON_ACCOUNT_MENU)
+    { show_account_menu(d); ++num_descriptors; continue; }
+    char canonical[13];
+    if(!canonical_login_character(r.character.c_str(), canonical) || !login_account_has_member(session, canonical)
+       || !login_character_creation_clear(canonical)
+       || !load_char_obj(d, canonical, FALSE, TRUE, FALSE, PLAYER_LOAD_ACCOUNT)
+       || !d->character || !d->character->pcdata
+       || !login_account_character_access(session, canonical, d->character->pcdata->login_ownership))
+    {
+      write_to_descriptor(d, "\r\nHotboot recovery refused; reconnect normally.\r\n", 0);
+      close_socket(d, FALSE); continue;
+    }
+    ROOM_INDEX_DATA *location = get_room_index(r.room);
+    if(!location) location = get_room_index(r.lastroom);
+    if(!location && d->character->pcdata->htown) location = get_room_index(d->character->pcdata->htown->recall);
+    if(!location) { close_socket(d, FALSE); continue; }
+    add_char(d->character); char_to_room(d->character, location);
+    d->connected = CON_PLAYING; d->invocation_session = d->invocation_body = d->invocation_player = 0;
+    write_to_descriptor(d, "\r\nTime resumes after the secure hotboot.\r\n", 0); ++num_descriptors;
+  }
+  get_curr_players(); update_cities(); log_string("Account-aware copyover recovery complete.");
 }

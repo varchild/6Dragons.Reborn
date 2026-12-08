@@ -24,5 +24,5 @@
 #define MOB_FILE  "mobs.dat"  /* For storing mobs across copyovers */
 
 /* warmboot code */
-void                    copyover_recover(void);
+void                    copyover_recover(int handoff_fd);
 void                    load_world(CHAR_DATA *ch);

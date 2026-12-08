@@ -13,6 +13,36 @@ int                     get_risflag(char *flag);
 
 struct class_type      *class_table[MAX_CLASS];
 
+bool valid_class_id(int id)
+{
+  return id >= 0 && id < MAX_CLASS && class_table[id]
+      && VLD_STR(class_table[id]->who_name) && str_cmp(class_table[id]->who_name, "unused");
+}
+
+bool valid_race_id(int id)
+{
+  return id >= 0 && id < MAX_RACE && race_table[id]
+      && VLD_STR(race_table[id]->race_name) && str_cmp(race_table[id]->race_name, "unused");
+}
+
+bool class_restricts_race(int class_id, int race_id)
+{
+  if(!valid_class_id(class_id) || race_id < 0 || race_id >= MAX_RACE)
+    return TRUE;
+  if(race_id < 64 && IS_SET(class_table[class_id]->race_restriction, BIT64(race_id)))
+    return TRUE;
+  return xIS_SET(class_table[class_id]->race_restrictions, race_id);
+}
+
+bool class_restricts_combo(int class_id, int other_class_id)
+{
+  if(!valid_class_id(class_id) || other_class_id < 0 || other_class_id >= MAX_CLASS)
+    return TRUE;
+  if(other_class_id < 64 && IS_SET(class_table[class_id]->combo_restriction, BIT64(other_class_id)))
+    return TRUE;
+  return xIS_SET(class_table[class_id]->combo_restrictions, other_class_id);
+}
+
 const char             *const npc_class[MAX_NPC_CLASS] = {
   "shaman", "druid", "mage", "bat", "warrior", "crusader",
   "thief", "dragon lord", "black", "gold", "silver", "red", "blue", "hellspawn",
@@ -60,6 +90,8 @@ bool create_new_class(int Class, char *argument)
   class_table[Class]->attr_deficient = 0;
   class_table[Class]->race_restriction = 0;
   class_table[Class]->combo_restriction = 0;
+  xCLEAR_BITS(class_table[Class]->race_restrictions);
+  xCLEAR_BITS(class_table[Class]->combo_restrictions);
   class_table[Class]->resist = 0;
   class_table[Class]->suscept = 0;
   class_table[Class]->skill_adept = 0;
@@ -235,7 +267,8 @@ void do_setclass(CHAR_DATA *ch, char *argument)
       {
         if(!str_cmp(argument, class_table[i]->who_name))
         {
-          TOGGLE_BIT(Class->combo_restriction, BIT64(i));
+          xTOGGLE_BIT(Class->combo_restrictions, i);
+          if(i < 64) TOGGLE_BIT(Class->combo_restriction, BIT64(i));
           send_to_char("Done!\r\n", ch);
           send_to_char("Note this still isnt complete, as far as the nanny function is concerned!\r\n", ch);
           return;
@@ -248,9 +281,10 @@ void do_setclass(CHAR_DATA *ch, char *argument)
   {
     for(i = 0; i < MAX_RACE; i++)
     {
-      if(!str_cmp(argument, race_table[i]->race_name))
+      if(race_table[i] && VLD_STR(race_table[i]->race_name) && !str_cmp(argument, race_table[i]->race_name))
       {
-        TOGGLE_BIT(Class->race_restriction, BIT64(i));  /* k, that's boggling */
+        xTOGGLE_BIT(Class->race_restrictions, i);
+        if(i < 64) TOGGLE_BIT(Class->race_restriction, BIT64(i));
         send_to_char("Done.\r\n", ch);
         return;
       }
@@ -523,7 +557,7 @@ void do_showclass(CHAR_DATA *ch, char *argument)
   send_to_pager("&wDisallowed Races:&W\r\n", ch);
   for(i = 0; i < MAX_RACE; i++)
   {
-    if(IS_SET(Class->race_restriction, BIT64(i)))
+    if(valid_race_id(i) && class_restricts_race(cl, i))
     {
       ct++;
       pager_printf(ch, "%10s ", race_table[i]->race_name);
@@ -537,7 +571,7 @@ void do_showclass(CHAR_DATA *ch, char *argument)
   send_to_pager("&wAllowed Races:&W\r\n", ch);
   for(i = 0; i < MAX_RACE; i++)
   {
-    if(!IS_SET(Class->race_restriction, BIT64(i)))
+    if(valid_race_id(i) && !class_restricts_race(cl, i))
     {
       ct++;
       pager_printf(ch, "%10s ", race_table[i]->race_name);
@@ -672,6 +706,12 @@ static bool load_class_file(const char *fname)
         KEY("AttrDeficient", Class->attr_deficient, fread_number(fp));
         break;
       case 'C':
+        if(!str_cmp(word, "ComboRestrictions"))
+        {
+          Class->combo_restrictions = fread_bitvector(fp);
+          fMatch = TRUE;
+          break;
+        }
         if(!str_cmp(word, "Class"))
         {
           int owner;
@@ -701,6 +741,16 @@ static bool load_class_file(const char *fname)
             }
             if(!Class->filename)
               Class->filename = STRALLOC(Class->who_name);
+            for(int existing = 0; existing < MAX_CLASS; ++existing)
+              if(class_table[existing] && VLD_STR(class_table[existing]->who_name)
+                 && !str_cmp(class_table[existing]->who_name, Class->who_name))
+              {
+                bug("Load_class_file: duplicate class name %s", Class->who_name);
+                if(VLD_STR(Class->who_name)) STRFREE(Class->who_name);
+                if(VLD_STR(Class->filename)) STRFREE(Class->filename);
+                DISPOSE(Class);
+                return FALSE;
+              }
             if(class_table[cl] != NULL)
             {
               bug("Load_class_file: duplicate class ID %d for %s; rejecting %s", cl,
@@ -715,7 +765,13 @@ static bool load_class_file(const char *fname)
             for(int sn = 0; sn < top_sn; ++sn)
               if(pending[sn].present)
                 set_skill_assignment(skill_table[sn], ASSIGN_CLASS, cl, pending[sn].level, pending[sn].adept);
+            for(int id = 0; id < 64; ++id)
+            {
+              if(IS_SET(Class->race_restriction, BIT64(id))) xSET_BIT(Class->race_restrictions, id);
+              if(IS_SET(Class->combo_restriction, BIT64(id))) xSET_BIT(Class->combo_restrictions, id);
+            }
             class_table[cl] = Class;
+            MAX_PC_CLASS = UMAX(MAX_PC_CLASS, cl + 1);
             return TRUE;
           }
         KEY("ExpBase", Class->exp_base, fread_number(fp));
@@ -738,6 +794,12 @@ static bool load_class_file(const char *fname)
         KEY("Name", Class->who_name, fread_string(fp));
         break;
       case 'R':
+        if(!str_cmp(word, "RaceRestrictions"))
+        {
+          Class->race_restrictions = fread_bitvector(fp);
+          fMatch = TRUE;
+          break;
+        }
         KEY("Races", Class->race_restriction, fread_uint64(fp));
         if(!str_cmp(word, "Reclass"))
         {
@@ -828,7 +890,7 @@ void load_classes()
       bug("%s Cannot load class file: %s", __FUNCTION__, filename);
     }
     else
-      ++MAX_PC_CLASS;
+      ; /* load_class_file tracks highest loaded stable identifier plus one. */
   }
   FileClose(fpList);
   for(i = 0; i < MAX_CLASS; ++i)
@@ -873,6 +935,8 @@ void write_class_file(int cl)
   fprintf(fpout, "AttrDeficient  %d\n", Class->attr_deficient);
   fprintf(fpout, "Races          %" PRIu64 "\n", Class->race_restriction);
   fprintf(fpout, "Nocombo        %" PRIu64 "\n", Class->combo_restriction);
+  fprintf(fpout, "RaceRestrictions %s\n", print_bitvector(&Class->race_restrictions));
+  fprintf(fpout, "ComboRestrictions %s\n", print_bitvector(&Class->combo_restrictions));
   fprintf(fpout, "Reclass        %d %d %d\n", Class->reclass1, Class->reclass2, Class->reclass3);
   fprintf(fpout, "Skilladept     %d\n", Class->skill_adept);
   fprintf(fpout, "Thac0          %d\n", Class->thac0_00);

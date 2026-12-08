@@ -273,7 +273,8 @@ typedef ch_ret SPELL_FUN (int sn, int level, CHAR_DATA *ch, void *vo);
 #define MAX_VNUM      100000  /* Maximum room, object, and mobile vnum */
 #define MAX_REXITS    20  /* Maximum exits allowed in 1 room */
 #define MAX_SKILL     1000
-#define MAX_CLASS     64
+// EXT_BV-backed practical persistent registry identifier range: 0..159.
+#define MAX_CLASS     MAX_BITS
 #define MAX_NPC_CLASS 32
 #define STATED        200
 /* MULTICLASS LEVEL DIFFERENCE */
@@ -568,7 +569,7 @@ typedef enum
 
 typedef struct race_type RACE_TYPE;
 
-#define MAX_RACE      32
+#define MAX_RACE      MAX_BITS
 #define MAX_NPC_RACE  92
 #define GET_RACE(ch) (race_table[ch->race]->race_name)
 #define GET_CLASS(ch) (class_table[ch->class]->who_name)
@@ -942,8 +943,10 @@ struct class_type
   short                   attr_prime; /* Prime attribute */
   short                   attr_second;  /* Second attribute */
   short                   attr_deficient; /* Deficient attribute */
-  uint64_t                race_restriction; /* Flags for illegal races -Lews */
-  uint64_t                combo_restriction;  // Taon
+  uint64_t                race_restriction; /* Legacy low 64 forbidden race IDs. */
+  uint64_t                combo_restriction; /* Legacy low 64 forbidden class IDs. */
+  EXT_BV                  race_restrictions; /* Expandable forbidden race IDs. */
+  EXT_BV                  combo_restrictions; /* Expandable forbidden class IDs. */
   int                     reclass1; /* What can this class reclass to */
   int                     reclass2;
   int                     reclass3;
@@ -4224,6 +4227,10 @@ extern int              top_herb;
 extern CMDTYPE         *command_hash[126];
 
 extern struct class_type *class_table[MAX_CLASS];
+bool valid_class_id(int id);
+bool valid_race_id(int id);
+bool class_restricts_race(int class_id, int race_id);
+bool class_restricts_combo(int class_id, int other_class_id);
 extern char            *title_table[MAX_CLASS][MAX_LEVEL + 1][2];
 
 extern SKILLTYPE       *skill_table[MAX_SKILL];

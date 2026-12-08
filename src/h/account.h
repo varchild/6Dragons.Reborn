@@ -41,12 +41,15 @@ AccountResult load_login_account_instance(uint32_t &key);
 
 // For use by a local launcher or, after lifecycle integration, account-first boot.
 AccountResult prepare_login_account_storage();
+void describe_login_account_storage_failure(FILE *out);
 const char *login_account_result_message(AccountResult result);
 
 // Pass an initialized null session to authentication/creation; the caller owns
 // the returned session. Password arguments are borrowed, not retained. The
 // input owner must wipe its buffers even on rejection or disconnection.
 AccountResult authenticate_login_account(const char *name, const char *password, LOGIN_ACCOUNT_SESSION *&session);
+// Copyover-only restoration: callers must possess the inherited private handoff.
+AccountResult restore_login_account_session(const char *name, LOGIN_ACCOUNT_SESSION *&session);
 AccountResult validate_login_account_name(const char *name, char (&canonical)[LOGIN_ACCOUNT_NAME_MAX + 1]);
 AccountResult check_login_account_availability(const char *name);
 AccountResult register_login_account(const char *name, const char *password, const char *confirmation,
@@ -105,6 +108,7 @@ void write_login_ownership(FILE *fp, const LoginOwnership &ownership);
 // Password proof is single-use, specific to a character and this session.
 AccountResult authorize_character_deletion(LOGIN_ACCOUNT_SESSION *session, const char *name, const char *password);
 AccountResult inspect_login_deletion(const char *character, FILE *out);
+AccountResult inspect_login_rename(const char *character, FILE *out);
 void cancel_character_deletion(LOGIN_ACCOUNT_SESSION *session);
 AccountResult delete_account_character(LOGIN_ACCOUNT_SESSION *session, const char *name, unsigned char (*cleanup)(char *));
 

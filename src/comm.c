@@ -683,8 +683,15 @@ int main(int argc, char **argv)
   struct timeval          now_time;
   char                    hostn[128];
   bool                    fCopyOver = FALSE;
+  int                     copyover_handoff = -1;
 
   // Local maintenance only: no database boot, listeners, or legacy login fallback.
+  if(argc == 3 && !strcmp(argv[1], "--inspect-account-rename"))
+  {
+    const AccountResult result = inspect_login_rename(argv[2], stdout);
+    if(result != ACCOUNT_OK) fprintf(stderr, "%s\n", login_account_result_message(result));
+    return result == ACCOUNT_OK ? EXIT_SUCCESS : EXIT_FAILURE;
+  }
   if(argc == 3 && !strcmp(argv[1], "--inspect-account-deletion"))
   {
     const AccountResult result = inspect_login_deletion(argv[2], stdout);
@@ -752,7 +759,13 @@ int main(int argc, char **argv)
     if(argv[2] && argv[2][0])
     {
       fCopyOver = TRUE;
+      if(argc < 6 || strcmp(argv[2], "copyover") || !is_number(argv[3]) || !is_number(argv[5]))
+      {
+        fprintf(stderr, "Invalid copyover invocation.\n");
+        return EXIT_FAILURE;
+      }
       control = atoi(argv[3]);
+      copyover_handoff = atoi(argv[5]);
 #ifdef I3
       i3socket = atoi(argv[4]);
 #endif
@@ -789,15 +802,11 @@ int main(int argc, char **argv)
   }
 #endif /* WIN32 */
 
-  if(fCopyOver)
-  {
-    fprintf(stderr, "Legacy copyover cannot resume authenticated account sessions. Use a normal restart.\n");
-    return EXIT_FAILURE;
-  }
   const AccountResult account_storage = prepare_login_account_storage();
   if(account_storage != ACCOUNT_OK)
   {
     fprintf(stderr, "Account startup refused: %s\n", login_account_result_message(account_storage));
+    describe_login_account_storage_failure(stderr);
     return EXIT_FAILURE;
   }
 
@@ -865,7 +874,7 @@ int main(int argc, char **argv)
   if(fCopyOver)
   {
     log_string("Initiating copyover recovery.");
-    copyover_recover();
+    copyover_recover(copyover_handoff);
   }
 
   web_bridge_init(3000, port);

@@ -1,3 +1,4 @@
+#include <limits.h>
 #include "h/account.h"
 #include "h/files.h"
 
@@ -598,6 +599,22 @@ AccountResult prepare_login_account_storage()
   return result;
 }
 
+void describe_login_account_storage_failure(FILE *out)
+{
+  struct stat st;
+  if(lstat(LOGIN_ACCOUNT_DIR, &st) != 0)
+  {
+    fprintf(out, errno == ENOENT ? "Account directory is missing. Run --initialize-accounts from the installation root.\n"
+                                  : "Account directory cannot be inspected: %s.\n", strerror(errno));
+    return;
+  }
+  if(S_ISLNK(st.st_mode)) { fputs("Account directory is a symbolic link; symbolic links are refused.\n", out); return; }
+  if(!S_ISDIR(st.st_mode)) { fputs("Account path is not a directory.\n", out); return; }
+  if(st.st_uid != geteuid()) { fputs("Account directory is not owned by the server user.\n", out); return; }
+  if(st.st_mode & 0022) { fprintf(out, "Account directory permissions are insecure (%03o); group/other write access is refused.\n", st.st_mode & 0777); return; }
+  fputs("Account directories passed the top-level ownership check; inspect letter-directory permissions, instance metadata, free space, and filesystem sync errors.\n", out);
+}
+
 const char *login_account_result_message(AccountResult result)
 {
   switch(result)
@@ -688,6 +705,20 @@ void clear_login_secret(void *storage, size_t size)
   volatile unsigned char *bytes = static_cast<volatile unsigned char *>(storage);
   while(size--)
     *bytes++ = 0;
+}
+
+AccountResult restore_login_account_session(const char *name, LOGIN_ACCOUNT_SESSION *&session)
+{
+  if(session)
+    return ACCOUNT_INVALID;
+  LOGIN_ACCOUNT_DATA *raw = nullptr;
+  AccountResult result = load_login_account(name, raw);
+  if(result != ACCOUNT_OK)
+    return result;
+  std::unique_ptr<LOGIN_ACCOUNT_SESSION> restored(new LOGIN_ACCOUNT_SESSION{});
+  restored->account.reset(raw);
+  session = restored.release();
+  return ACCOUNT_OK;
 }
 
 AccountResult authenticate_login_account(const char *name, const char *password, LOGIN_ACCOUNT_SESSION *&session)
@@ -1480,6 +1511,47 @@ AccountResult destroy_validated_offline_account_character(const char_data *actor
   if(!canonical_login_character(character, name) || !authorized_offline_destruction(actor, name))
     return ACCOUNT_AUTH_REJECTED;
   return delete_character_record(name, nullptr, cleanup);
+}
+
+AccountResult inspect_login_rename(const char *character, FILE *out)
+{
+  char old_name[13], marker[64], line[160];
+  if(!canonical_login_character(character, old_name)) return ACCOUNT_INVALID;
+  Fd root(open_directory(AT_FDCWD, LOGIN_ACCOUNT_DIR));
+  if(root.fd < 0) return ACCOUNT_IO_ERROR;
+  snprintf(marker, sizeof(marker), ".rename.%s", old_name);
+  FILE *fp = nullptr;
+  AccountResult result = open_private_file(root.fd, marker, fp, sizeof(line));
+  if(result != ACCOUNT_OK) return result;
+  const bool complete = read_line(fp, line, sizeof(line)) == LINE_OK && getc(fp) == EOF;
+  const bool io = ferror(fp);
+  if((fclose)(fp) != 0 || io) return ACCOUNT_IO_ERROR;
+  char account[33], recorded_old[13], new_name[13], extra[2];
+  if(!complete || sscanf(line, "Rename 1 %32s %12s %12s %1s", account, recorded_old, new_name, extra) != 3
+     || strcmp(recorded_old, old_name)) return ACCOUNT_INVALID;
+  snprintf(marker, sizeof(marker), ".rename-to.%s", new_name);
+  struct stat st;
+  const bool destination_reserved = fstatat(root.fd, marker, &st, AT_SYMLINK_NOFOLLOW) == 0;
+  LOGIN_ACCOUNT_DATA *raw = nullptr;
+  result = load_login_account(account, raw);
+  std::unique_ptr<LOGIN_ACCOUNT_DATA> record(raw);
+  if(result != ACCOUNT_OK) return result;
+  fprintf(out, "Rename intent: %s -> %s. Destination reservation: %s.\n", old_name, new_name,
+          destination_reserved ? "present" : "missing");
+  fprintf(out, "Membership: old=%s new=%s.\n", record->characters.count(old_name) ? "present" : "absent",
+          record->characters.count(new_name) ? "present" : "absent");
+  const char *names[] = {old_name, new_name};
+  for(const char *name : names)
+  {
+    char path[PATH_MAX]; snprintf(path, sizeof(path), "%s%c/%s", PLAYER_DIR, lowercase(name[0]), name);
+    if(lstat(path, &st) == 0)
+      fprintf(out, "%s player path: regular=%s. Path existence alone is not transaction provenance.\n", name,
+              S_ISREG(st.st_mode) ? "yes" : "no");
+    else if(errno == ENOENT) fprintf(out, "%s player path: absent.\n", name);
+    else return ACCOUNT_IO_ERROR;
+  }
+  fputs("No changes made. Missing reservations or conflicting membership require stopped-server owner review.\n", out);
+  return destination_reserved ? ACCOUNT_OK : ACCOUNT_INVALID;
 }
 
 AccountResult inspect_login_deletion(const char *character, FILE *out)

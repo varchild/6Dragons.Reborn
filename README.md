@@ -211,3 +211,77 @@ name Newname
 Only a character currently in `AUTH_CHANGE_NAME` may use `name`. Successful
 renames submit the replacement through the existing authorization list. Name
 changes are not available as arbitrary self-renaming.
+
+## Secure account-aware hotboot
+
+`copyover` now preserves ordinary authenticated playing sessions and authenticated
+account-menu sessions through a private inherited pipe. The pipe descriptor is
+the one-use authentication capability; the handoff contains no password or
+password hash and has no replayable filesystem pathname. Every restored account
+is reloaded from authoritative account storage, and character membership,
+ownership, AccountLink, socket type, descriptor uniqueness, account uniqueness,
+and lifecycle reservations are revalidated.
+
+Hotboot is refused while an auction or siege is active, when a required checked
+save is not confirmed, or when any connection is in login, registration,
+password entry, deletion confirmation, creation, editing, combat, switch,
+possession, puppet, redirection, or unresolved lifecycle state. On `execl()`
+failure the inherited handoff is closed and the original process and sessions
+remain active. Cold startup never consumes stale handoff data.
+
+## Account lifecycle diagnostics
+
+Run maintenance commands from the installation root with the server stopped:
+
+```fish
+cd /home/kosh/Development/6Dragons.Reborn
+./6dragons --inspect-account-creation CharacterName
+./6dragons --inspect-account-deletion CharacterName
+./6dragons --inspect-account-rename Oldname
+```
+
+They are read-only and do not establish provenance from a filename or
+AccountLink alone. No general modifying recovery command is provided: ambiguous
+historical transactions retain their reservations for owner review.
+
+## Registry capacity
+
+Class and race identifiers use stable numeric slots in the practical range
+`0..159`, matching the engine's five-word extended bitvector. Existing numeric
+identities and save records remain unchanged. Class race/combo restrictions keep
+reading legacy 64-bit `Races` and `Nocombo` fields and may additionally use
+`RaceRestrictions` and `ComboRestrictions` extended bitvectors. Identifiers
+above 63 therefore do not require unsafe fixed-width shifts. Class ID 32 is
+within the supported architecture; no Necromancer definition is activated by
+this change.
+
+## Installation and generated files
+
+Use an owner-controlled Linux filesystem with normal Unix ownership, hard links,
+and directory `fsync` support; ext4 is recommended. Account storage deliberately
+refuses symbolic links, foreign ownership, and group/other-writable directories
+(including mode `0777`). Run account initialization and all maintenance commands
+from the repository root.
+
+The existing Makefile builds `.c` files as C++ and regenerates `src/symref.c`
+using `src/mktables`. `src/o/.gitkeep` preserves the object directory while
+objects remain ignored. After committing the `.gitignore` change, the owner
+should remove the already tracked generated source from the index once:
+
+```fish
+git rm --cached src/symref.c
+git commit -m "Stop tracking generated symref source"
+```
+
+Do not delete the working copy before a build; `make` regenerates it. The same
+index-only procedure may be used for currently tracked runtime files after
+confirming they are not required distribution data:
+
+```fish
+git rm --cached i3/i3.channels i3/i3.password nohup.out corpses/Aniella \
+  system/i3/i3.channels system/i3/i3.password system/bugs.dat \
+  system/last.lst system/log.dat system/log.txt system/scores.dat \
+  system/shutdown.txt system/time.dat
+```
+
+Keep `system/auth.dat` distributed. Do not broadly untrack `system/*.dat`.

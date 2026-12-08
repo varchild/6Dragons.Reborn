@@ -148,7 +148,7 @@ void load_races()
       bug("Cannot load race file: %s", filename);
     }
     else
-      MAX_PC_RACE++;
+      ; /* load_race_file tracks highest loaded stable identifier plus one. */
   }
   for(i = 0; i < MAX_RACE; i++)
   {
@@ -315,22 +315,31 @@ static bool load_race_file(const char *fname)
             DISPOSE(race);
             return FALSE;
           }
-          RACE_TYPE *previous = race_table[ra];
-          for(int sn = 0; sn < top_sn; ++sn)
+          for(int existing = 0; existing < MAX_RACE; ++existing)
+            if(race_table[existing] && VLD_STR(race_table[existing]->race_name)
+               && !str_cmp(race_table[existing]->race_name, race_name))
+            {
+              bug("Load_race_file: duplicate race name %s", race_name);
+              if(race_name) STRFREE(race_name);
+              for(i = 0; i < MAX_WHERE_NAME; ++i)
+                if(race->where_name[i]) STRFREE(race->where_name[i]);
+              DISPOSE(race);
+              return FALSE;
+            }
+          if(race_table[ra])
           {
+            bug("Load_race_file: duplicate race ID %d in %s", ra, fname);
+            if(race_name) STRFREE(race_name);
+            for(i = 0; i < MAX_WHERE_NAME; ++i)
+              if(race->where_name[i]) STRFREE(race->where_name[i]);
+            DISPOSE(race);
+            return FALSE;
+          }
+          for(int sn = 0; sn < top_sn; ++sn)
             if(pending[sn].present)
               set_skill_assignment(skill_table[sn], ASSIGN_RACE, ra, pending[sn].level, pending[sn].adept);
-            else if(previous)
-              remove_skill_assignment(skill_table[sn], ASSIGN_RACE, ra);
-          }
-          if(previous)
-          {
-            for(i = 0; i < MAX_WHERE_NAME; ++i)
-              if(previous->where_name[i])
-                STRFREE(previous->where_name[i]);
-            DISPOSE(previous);
-          }
           race_table[ra] = race;
+          MAX_PC_RACE = UMAX(MAX_PC_RACE, ra + 1);
           if(race_name)
             STRFREE(race_name);
           return TRUE;
