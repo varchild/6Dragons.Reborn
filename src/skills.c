@@ -14255,15 +14255,16 @@ void do_extract_skeleton(CHAR_DATA *ch, char *argument)
     return;
   }
   if((corpse = get_obj_here(ch, argument)) == NULL || !corpse->in_room || corpse->item_type != ITEM_CORPSE_NPC
-     || corpse->cost >= 0 || corpse->value[5] != 0)
+     || corpse->cost >= 0 || corpse->cost == INT_MIN || corpse->cost == -5 || corpse->value[5] != 0
+     || !get_mob_index(-corpse->cost))
   {
     send_to_char("You can only extract a fresh eligible NPC corpse.\r\n", ch);
     return;
   }
   OBJ_INDEX_DATA *index = get_obj_index(OBJ_VNUM_SKELETON);
-  if(!index)
+  if(!index || index->item_type != ITEM_SKELETON)
   {
-    bug("%s: missing skeleton object prototype", __FUNCTION__);
+    bug("%s: missing or invalid skeleton object prototype", __FUNCTION__);
     return;
   }
   WAIT_STATE(ch, skill_table[sn]->beats);
@@ -14280,6 +14281,7 @@ void do_extract_skeleton(CHAR_DATA *ch, char *argument)
     send_to_char("The corpse cannot be made into a skeleton now.\r\n", ch);
     return;
   }
+  separate_obj(corpse);
   skeleton->cost = -corpse->cost;
   skeleton->value[3] = corpse->value[3];
   skeleton->timer = corpse->timer;
@@ -14291,9 +14293,10 @@ void do_extract_skeleton(CHAR_DATA *ch, char *argument)
   }
   obj_to_room(skeleton, corpse->in_room);
   act(AT_BLOOD, "You extract a usable skeleton from $p.", ch, corpse, NULL, TO_CHAR);
-  act(AT_BLOOD, "$n extracts a skeleton from $p.", ch, corpse, NULL, TO_ROOM);
   extract_obj(corpse);
   learn_from_success(ch, sn);
+  /* Room act programs may mutate objects; do not retain the consumed corpse. */
+  act(AT_BLOOD, "$n extracts a usable skeleton from a corpse.", ch, NULL, NULL, TO_ROOM);
 }
 
 void do_lesser_skeleton(CHAR_DATA *ch, char *argument)
@@ -14356,6 +14359,7 @@ void do_lesser_skeleton(CHAR_DATA *ch, char *argument)
     WAIT_STATE(ch, skill_table[gsn_lesser_skeleton]->beats);
     if(!IS_NPC(ch))
     {
+      separate_obj(skellie);
       extract_obj(skellie);
     }
     mob = create_mobile(temp);

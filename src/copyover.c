@@ -43,6 +43,7 @@ void                    get_curr_players(void);
 static OBJ_DATA        *rgObjNest[MAX_NEST];
 ROOM_INDEX_DATA        *room_index_hash[MAX_KEY_HASH];
 extern int              control;
+extern int              installation_lock_fd;
 void                    end_tag(void);
 void                    open_mud_log(void);
 bool write_to_descriptor args((DESCRIPTOR_DATA *d, const char *txt, int length));
@@ -171,8 +172,14 @@ void do_copyover(CHAR_DATA *ch, char *)
   }
 
   std::string payload("6DRAGONS-COPYOVER 1\n");
+  size_t record_count = 0;
   for(DESCRIPTOR_DATA *d = first_descriptor; d; d = d->next)
   {
+    if(++record_count > 512)
+    {
+      send_to_char("Copyover refused: too many handoff records.\r\n", ch);
+      return;
+    }
     CHAR_DATA *body = d->connected == CON_PLAYING ? d->character : NULL;
     char record[512];
     const int length = snprintf(record, sizeof(record), "S %d %d %d %d %d %s %s %s\n", d->descriptor, d->connected,
@@ -224,16 +231,17 @@ void do_copyover(CHAR_DATA *ch, char *)
   for(DESCRIPTOR_DATA *d = first_descriptor; d; d = d->next)
     write_to_descriptor(d, "\r\nThe flow of time pauses for a secure hotboot.\r\n", 0);
 
-  char portbuf[32], controlbuf[32], i3buf[32], handoffbuf[32];
+  char portbuf[32], controlbuf[32], i3buf[32], handoffbuf[32], lockbuf[32];
   snprintf(portbuf, sizeof(portbuf), "%d", port);
   snprintf(controlbuf, sizeof(controlbuf), "%d", control);
   snprintf(handoffbuf, sizeof(handoffbuf), "%d", pipefd[0]);
+  snprintf(lockbuf, sizeof(lockbuf), "%d", installation_lock_fd);
 #ifdef I3
   snprintf(i3buf, sizeof(i3buf), "%d", I3_socket);
 #else
   mudstrlcpy(i3buf, "-1", sizeof(i3buf));
 #endif
-  execl(EXE_FILE, "6dragons", portbuf, "copyover", controlbuf, i3buf, handoffbuf, (char *)NULL);
+  execl(EXE_FILE, "6dragons", portbuf, "copyover", controlbuf, i3buf, handoffbuf, lockbuf, (char *)NULL);
   close(pipefd[0]);
   perror("do_copyover: execl");
   send_to_char("Copyover failed; the existing server and sessions remain active.\r\n", ch);
@@ -264,9 +272,10 @@ void copyover_recover(int handoff_fd)
   std::vector<Record> records;
   std::set<int> descriptors; std::set<std::string> characters, restored_accounts;
   bool valid = false;
-  while(records.size() < 512 && fgets(line, sizeof(line), fp))
+  while(fgets(line, sizeof(line), fp))
   {
-    if(!strcmp(line, "END\n")) { valid = true; break; }
+    if(!strcmp(line, "END\n")) { valid = fgetc(fp) == EOF && !ferror(fp); break; }
+    if(records.size() >= 512) break;
     Record r{}; char account[33], character[13], host[256], extra[2];
     if(sscanf(line, "S %d %d %d %d %d %32s %12s %255s %1s", &r.desc, &r.state, &r.room, &r.lastroom,
               &r.idle, account, character, host, extra) != 8 || !copyover_socket(r.desc)

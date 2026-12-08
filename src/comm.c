@@ -19,6 +19,9 @@
 #include <time.h>
 #ifndef WIN32
 #include <unistd.h>
+#include <fcntl.h>
+#include <sys/file.h>
+#include <sys/stat.h>
 #endif
 #if defined(__has_include) && __has_include(<zlib.h>)
 #include <zlib.h>
@@ -43,6 +46,35 @@
 #ifdef I3
 void                    free_i3_data(bool complete);
 #endif
+/* Held for the lifetime of the server, including across copyover exec. */
+int installation_lock_fd = -1;
+
+static bool acquire_installation_lock(int inherited)
+{
+  struct stat held, path;
+  int fd = inherited;
+  if(fd < 0)
+    fd = open(".6dragons.lock", O_RDWR | O_CREAT | O_NOFOLLOW, 0600);
+  if(fd < 0 || fstat(fd, &held) != 0 || !S_ISREG(held.st_mode) || held.st_nlink != 1
+     || lstat(".6dragons.lock", &path) != 0 || !S_ISREG(path.st_mode)
+     || held.st_dev != path.st_dev || held.st_ino != path.st_ino
+     || flock(fd, LOCK_EX | LOCK_NB) != 0)
+  {
+    if(fd >= 0) close(fd);
+    fprintf(stderr, "Installation lock unavailable; another writer may be running.\n");
+    return false;
+  }
+  int flags = fcntl(fd, F_GETFD);
+  if(flags < 0 || fcntl(fd, F_SETFD, flags & ~FD_CLOEXEC) != 0)
+  {
+    close(fd);
+    fprintf(stderr, "Cannot preserve installation lock across copyover.\n");
+    return false;
+  }
+  installation_lock_fd = fd;
+  return true;
+}
+
 void game_loop( void );
 extern const unsigned char echo_off_str[] = { IAC, WILL, TELOPT_ECHO, '\0' };
 extern const unsigned char echo_on_str[] = { IAC, WONT, TELOPT_ECHO, '\0' };
@@ -708,6 +740,7 @@ int main(int argc, char **argv)
   }
   if(argc == 2 && !strcmp(argv[1], "--initialize-accounts"))
   {
+    if(!acquire_installation_lock(-1)) return EXIT_FAILURE;
     AccountResult result = prepare_login_account_storage();
     fprintf(result == ACCOUNT_OK ? stdout : stderr, "%s\n", login_account_result_message(result));
     return result == ACCOUNT_OK ? EXIT_SUCCESS : EXIT_FAILURE;
@@ -801,6 +834,14 @@ int main(int argc, char **argv)
     signal(SIGTERM, (void (__cdecl *) (int))bailout);
   }
 #endif /* WIN32 */
+
+  if(fCopyOver && (argc < 7 || !is_number(argv[6])))
+  {
+    fprintf(stderr, "Invalid inherited installation lock.\n");
+    return EXIT_FAILURE;
+  }
+  if(!acquire_installation_lock(fCopyOver ? atoi(argv[6]) : -1))
+    return EXIT_FAILURE;
 
   const AccountResult account_storage = prepare_login_account_storage();
   if(account_storage != ACCOUNT_OK)

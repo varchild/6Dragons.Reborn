@@ -441,6 +441,24 @@ bool handle_account_input(DESCRIPTOR_DATA *d, const char *input)
       if(result == ACCOUNT_OK)
       {
         d->account_attempts = 0;
+        /* Close other authenticated connections through the normal link-dead
+         * path. Restart the scan because closing can run game callbacks. */
+        for(;;)
+        {
+          DESCRIPTOR_DATA *other;
+          const char *account = login_account_name(d->login_account_session);
+          for(other = first_descriptor; other; other = other->next)
+          {
+            const char *name = login_account_name(other->login_account_session);
+            if(other != d && account && name && !str_cmp(account, name))
+              break;
+          }
+          if(!other) break;
+          cancel_character_deletion(other->login_account_session);
+          clear_account_prompt(other);
+          write_to_buffer(other, "\r\nAccount password changed; reconnect and authenticate again.\r\n", 0);
+          close_socket(other, FALSE);
+        }
         write_to_buffer(d, "\r\nAccount password changed.\r\n", 0);
         show_account_menu(d);
       }

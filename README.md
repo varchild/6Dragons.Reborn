@@ -33,7 +33,15 @@ Create an account with `NEW` at the Account prompt, then use `C` to create a
 character with the existing creation sequence. Select owned characters by the
 number displayed or by an exact name. An ordinary permitted `quit` saves the
 character and returns to the account menu. Use `P` to change the account
-password and `Q` to disconnect. Legacy character passwords cannot log in.
+password and `Q` to disconnect. After a confirmed password change, other
+sessions on that account are disconnected through the normal link-dead path
+and must authenticate again. Legacy character passwords cannot log in.
+
+Server startup and `--initialize-accounts` take an exclusive advisory lock on
+`.6dragons.lock` in the installation root. A second writer is refused. The lock
+is retained across copyover and released when the process exits; do not remove
+or replace the lock file while the server is running. The read-only account
+inspection commands do not acquire the lock.
 
 To prepare storage without launching the server, run
 `./6dragons --initialize-accounts` from the installation root as the server's
@@ -65,7 +73,8 @@ command, or default password.
 Do not edit the account file, change either key, or regenerate `AccountLink`.
 The link uses only the instance key, account key, and character name, so this
 level edit does not affect ownership. Other characters on the same account do
-not gain any permissions.
+not gain any permissions. Administrators can enable Holylight when ordinary
+concealment prevents them from finding a target with administrative commands.
 
 ## Interrupted creation and deferred operations
 
@@ -90,10 +99,9 @@ rather than guessed. A consistent save does not prove that this operation
 created it. A missing account, invalid record, or I/O
 error is not permission to clear the intent. No files are modified by inspection.
 
-Account character deletion and renaming are unavailable. Staff can still
-approve names normally or use non-destructive `deny` for a loaded character;
-legacy authorization options that delete a file or require an unsafe rename
-are disabled. Copyover is unavailable: use a normal saving shutdown and restart.
+Staff can approve names normally or use non-destructive `deny` for a loaded
+character. For current deletion, rename and copyover limitations, see the
+lifecycle and hotboot sections below.
 
 If `system/auth.dat` is genuinely absent at startup, the server publishes an
 empty `#END` authorization list without overwriting an existing file. If an
