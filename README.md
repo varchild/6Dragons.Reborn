@@ -327,3 +327,27 @@ Changing an account password causes later authoritative session refreshes to
 reject other sessions authenticated with the old hash. The session that changes
 the password remains authenticated; other playing sessions are not forcibly
 extracted, but cannot perform further account-authorized lifecycle operations.
+
+## Necromancer technical records (inactive class)
+
+The inactive Necromancer assignments now resolve through three catalog records:
+`drain`, `wizard sight`, and `extract skeleton`. `drain` deliberately uses the
+existing `spell_energy_drain` implementation and its existing mechanics; its
+catalog values are provisional until class activation review. `wizard sight`
+uses the existing self-affect implementation (+1 intelligence; duration
+`level * 3 + 25`) with provisional self target, 15 mana, and 12 rounds.
+
+`extract skeleton` is a skill handler. It accepts only a fresh eligible NPC
+corpse, first creates the existing skeleton object, transfers corpse contents
+to the room exactly once, records the original NPC identity/quality needed by
+Animate Skeleton, then consumes the corpse. Player corpses are rejected.
+The handler is declared in `mud.h`; the owner-controlled build regenerates
+`src/symref.c` from that non-generated declaration. Do not edit generated
+`src/symref.c` manually.
+
+A provisional playable Necromancer review patch is **not active**: add
+`Necromancer.class` to `classes/class.lst` only after approving Starting,
+race restrictions, and statistics. A transparent Mage-derived starting-test
+proposal is: `Starting 1`, Mage prime/secondary attributes, Mage HP/Mana/Move
+and experience values, adept 90, and Mage's current forbidden-race mask.
+This is a test proposal, not a production balance recommendation.

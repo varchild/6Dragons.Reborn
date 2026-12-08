@@ -8580,4 +8580,52 @@ Somatic      1
 Minlevel     75
 End
 
+#SKILL
+Name         drain~
+AdminOnly    0
+Type         Spell
+Info         4
+Flags        0
+Target       1
+Minpos       109
+Slot         0
+Mana         35
+Rounds       20
+Code         spell_energy_drain
+Dammsg       drain~
+Wearoff      !Drain!~
+Difficulty   2
+Minlevel     6
+End
+
+#SKILL
+Name         wizard sight~
+AdminOnly    0
+Type         Spell
+Info         0
+Flags        0
+Target       3
+Minpos       108
+Slot         0
+Mana         15
+Rounds       12
+Code         spell_wizard_sight
+Wearoff      Your wizard sight fades away.~
+Difficulty   1
+Minlevel     20
+End
+
+#SKILL
+Name         extract skeleton~
+AdminOnly    0
+Type         Skill
+Info         0
+Flags        0
+Target       0
+Minpos       108
+Rounds       12
+Code         do_extract_skeleton
+Minlevel     5
+End
+
 #END

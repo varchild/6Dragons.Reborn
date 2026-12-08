@@ -69,9 +69,12 @@ void save_areas(void)
 static bool copyover_socket(int fd)
 {
   int type = 0; socklen_t length = sizeof(type);
+  struct sockaddr_storage peer;
+  socklen_t peer_length = sizeof(peer);
   return fd >= 0 && fcntl(fd, F_GETFD) != -1
       && getsockopt(fd, SOL_SOCKET, SO_TYPE, &type, &length) == 0
-      && (type == SOCK_STREAM || type == SOCK_SEQPACKET);
+      && (type == SOCK_STREAM || type == SOCK_SEQPACKET)
+      && getpeername(fd, reinterpret_cast<struct sockaddr *>(&peer), &peer_length) == 0;
 }
 
 static bool write_handoff_exact(int fd, const std::string &payload)
@@ -110,12 +113,27 @@ void do_copyover(CHAR_DATA *ch, char *)
   size_t bytes = 32;
   for(DESCRIPTOR_DATA *d = first_descriptor; d; d = d->next)
   {
-    const char *account = login_account_name(d->login_account_session);
-    if(!account || !d->host || strpbrk(d->host, " \t\r\n") || !copyover_socket(d->descriptor)
-       || (d->connected != CON_PLAYING && d->connected != CON_ACCOUNT_MENU)
-       || d->original || d->staff_switch || d->invocation_session || d->invocation_body || d->invocation_player)
+    const char *account_name = login_account_name(d->login_account_session);
+    const std::string account = account_name ? account_name : "";
+    if(account.empty() || refresh_login_account_session(d->login_account_session) != ACCOUNT_OK)
     {
-      send_to_char("Copyover refused: every connection must be at the account menu or in ordinary supported gameplay.\r\n", ch);
+      ch_printf(ch, "Copyover refused: descriptor %d has a stale account session.\r\n", d->descriptor);
+      return;
+    }
+    if(!d->host || strpbrk(d->host, " \t\r\n") || !copyover_socket(d->descriptor))
+    {
+      ch_printf(ch, "Copyover refused: descriptor %d is not a connected client socket.\r\n", d->descriptor);
+      return;
+    }
+    if(d->connected != CON_PLAYING && d->connected != CON_ACCOUNT_MENU)
+    {
+      ch_printf(ch, "Copyover refused: descriptor %d is still authenticating or editing.\r\n", d->descriptor);
+      return;
+    }
+    // Invocation identifiers are normal command/session identity, not pending work.
+    if(d->original || d->staff_switch)
+    {
+      ch_printf(ch, "Copyover refused: descriptor %d is switched.\r\n", d->descriptor);
       return;
     }
     if(!accounts.insert(account).second && !login_account_is_admin(d->login_account_session))
@@ -131,7 +149,8 @@ void do_copyover(CHAR_DATA *ch, char *)
          || !characters.insert(body->name).second
          || !login_account_character_access(d->login_account_session, body->name, body->pcdata->login_ownership))
       {
-        send_to_char("Copyover refused: a character is in an unsupported or unresolved state.\r\n", ch);
+        ch_printf(ch, "Copyover refused: %s has combat, delayed work, control, or ownership state that cannot resume.\r\n",
+                  body && body->name ? body->name : "a character");
         return;
       }
       body->pcdata->copyover = TRUE;
@@ -143,7 +162,7 @@ void do_copyover(CHAR_DATA *ch, char *)
         return;
       }
     }
-    bytes += strlen(account) + (d->character ? strlen(d->character->name) : 1) + strlen(d->host ? d->host : "unknown") + 96;
+    bytes += account.size() + (d->character ? strlen(d->character->name) : 1) + strlen(d->host ? d->host : "unknown") + 96;
   }
   if(bytes > 32768)
   {

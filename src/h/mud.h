@@ -4732,6 +4732,7 @@ DECLARE_DO_FUN(do_last);
 DECLARE_DO_FUN(do_leave);
 DECLARE_DO_FUN(do_leech);
 DECLARE_DO_FUN(do_lesser_skeleton);
+DECLARE_DO_FUN(do_extract_skeleton);
 DECLARE_DO_FUN(do_pet_companion);
 DECLARE_DO_FUN(do_conjure_elemental);
 DECLARE_DO_FUN(do_touch);

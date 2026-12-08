@@ -14245,6 +14245,57 @@ void do_pet_companion(CHAR_DATA *ch, char *argument)
   return;
 }
 
+void do_extract_skeleton(CHAR_DATA *ch, char *argument)
+{
+  const int sn = skill_lookup("extract skeleton");
+  OBJ_DATA *corpse, *skeleton, *content, *next;
+  if(IS_NPC(ch) || !IS_VALID_SN(sn) || !argument || !*argument)
+  {
+    send_to_char("Extract a skeleton from which NPC corpse?\r\n", ch);
+    return;
+  }
+  if((corpse = get_obj_here(ch, argument)) == NULL || !corpse->in_room || corpse->item_type != ITEM_CORPSE_NPC
+     || corpse->cost >= 0 || corpse->value[5] != 0)
+  {
+    send_to_char("You can only extract a fresh eligible NPC corpse.\r\n", ch);
+    return;
+  }
+  OBJ_INDEX_DATA *index = get_obj_index(OBJ_VNUM_SKELETON);
+  if(!index)
+  {
+    bug("%s: missing skeleton object prototype", __FUNCTION__);
+    return;
+  }
+  WAIT_STATE(ch, skill_table[sn]->beats);
+  if(!can_use_skill(ch, number_percent(), sn))
+  {
+    act(AT_BLOOD, "You fail to separate $p's bones cleanly.", ch, corpse, NULL, TO_CHAR);
+    learn_from_failure(ch, sn);
+    return;
+  }
+  // Create before consuming the corpse; its contents go to the same room once.
+  skeleton = create_object(index, 0);
+  if(!skeleton)
+  {
+    send_to_char("The corpse cannot be made into a skeleton now.\r\n", ch);
+    return;
+  }
+  skeleton->cost = -corpse->cost;
+  skeleton->value[3] = corpse->value[3];
+  skeleton->timer = corpse->timer;
+  for(content = corpse->first_content; content; content = next)
+  {
+    next = content->next_content;
+    obj_from_obj(content);
+    obj_to_room(content, corpse->in_room);
+  }
+  obj_to_room(skeleton, corpse->in_room);
+  act(AT_BLOOD, "You extract a usable skeleton from $p.", ch, corpse, NULL, TO_CHAR);
+  act(AT_BLOOD, "$n extracts a skeleton from $p.", ch, corpse, NULL, TO_ROOM);
+  extract_obj(corpse);
+  learn_from_success(ch, sn);
+}
+
 void do_lesser_skeleton(CHAR_DATA *ch, char *argument)
 {
   MOB_INDEX_DATA         *temp;

@@ -525,7 +525,9 @@ AccountResult load_at(int dir, const char *canonical, LOGIN_ACCOUNT_DATA &data)
 AccountResult write_account(int dir, const LOGIN_ACCOUNT_DATA &data, const char *encoded_hash, bool create)
 {
   // Check a conservative bound including the parser's CRLF allowance before publication.
-  size_t bytes = 128 + data.name.size() + strlen(encoded_hash);
+  if(data.admin > 1)
+    return ACCOUNT_INVALID;
+  size_t bytes = 145 + data.name.size() + strlen(encoded_hash);
   for(const auto &character : data.characters)
   {
     bytes += 17 + character.size();
@@ -533,8 +535,8 @@ AccountResult write_account(int dir, const LOGIN_ACCOUNT_DATA &data, const char 
       return ACCOUNT_INVALID;
   }
   return write_private(dir, data.name.c_str(), create, [&](FILE *fp) {
-    fprintf(fp, "#ACCOUNT\nName         %s~\nPassword     %s~\nAccountKey   %" PRIu32 "\n",
-            data.name.c_str(), encoded_hash, data.key);
+    fprintf(fp, "#ACCOUNT\nName         %s~\nPassword     %s~\nAccountKey   %" PRIu32 "\nAdmin        %u\n",
+            data.name.c_str(), encoded_hash, data.key, static_cast<unsigned>(data.admin));
     for(const auto &character : data.characters)
       fprintf(fp, "Character    %s~\n", character.c_str());
     fputs("End\n\n#END\n", fp);

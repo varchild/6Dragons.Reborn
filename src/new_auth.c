@@ -780,29 +780,29 @@ void do_authorize(CHAR_DATA *ch, char *argument)
 
   if(!str_cmp(arg1, "all"))
   {
+    // Do not reuse the list iterator for a live-character lookup.
     for(auth = first_auth_name; auth; auth = auth->next)
     {
-         CHAR_DATA *wch;
-
-          for(wch = first_char; wch; wch = wch->next)
-          {
-            if ( NOT_AUTHED(wch) || NEW_AUTH(wch) || IS_WAITING_FOR_AUTH(wch))
-              {
-                  auth = get_auth_name(wch->name);
-                  auth->state = AUTH_AUTHED;
-                  auth->authed_by = QUICKLINK(ch->name);
-                  save_auth_list();
-              }
-          }
-        auth->state = AUTH_AUTHED;
-        auth->authed_by = QUICKLINK(ch->name);
+      if(auth->state == AUTH_DENIED || auth->state == AUTH_CHANGE_NAME)
+        continue;
+      auth->state = AUTH_AUTHED;
+      if(auth->authed_by)
+        STRFREE(auth->authed_by);
+      auth->authed_by = QUICKLINK(ch->name);
     }
-
-
-
-        save_auth_list();
-        send_to_pager("All names authed.\r\n", ch );
-        return;
+    for(CHAR_DATA *wch = first_char; wch; wch = wch->next)
+    {
+      AUTH_LIST *entry;
+      if(IS_NPC(wch) || !(entry = get_auth_name(wch->name)) || entry->state != AUTH_AUTHED)
+        continue;
+      if(wch->pcdata->authed_by)
+        STRFREE(wch->pcdata->authed_by);
+      wch->pcdata->authed_by = QUICKLINK(ch->name);
+      REMOVE_BIT(wch->pcdata->flags, PCFLAG_UNAUTHED);
+    }
+    save_auth_list();
+    send_to_pager("All pending names authed.\r\n", ch );
+    return;
   }
 
   auth = get_auth_name(arg1);
