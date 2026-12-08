@@ -180,3 +180,34 @@ account or quarantine files concurrently from outside the server. The transactio
 uses checked filesystem identity and no-overwrite staging, not a lock against a
 privileged local process. The player tree must support hard links within the
 letter directory and directory synchronization.
+
+### Account-associated character rename
+
+Staff may use the existing exact-room command:
+
+```text
+pcrename Oldname Newname
+```
+
+For an associated character, the target must be a safe, connected, unswitched,
+noncombat character. The operation reserves both names, publishes a complete
+new save without overwriting, replaces account membership and recalculates the
+AccountLink. The old save is then removed. A failure leaves the rename
+reservations for owner review rather than silently clearing them.
+
+A staff authorization request remains:
+
+```text
+auth Oldname name
+```
+
+This records `AUTH_CHANGE_NAME`; it does not rename automatically. The affected
+player may then use:
+
+```text
+name Newname
+```
+
+Only a character currently in `AUTH_CHANGE_NAME` may use `name`. Successful
+renames submit the replacement through the existing authorization list. Name
+changes are not available as arbitrary self-renaming.

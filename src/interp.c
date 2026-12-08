@@ -4,7 +4,7 @@
  * - Merc  2.1  Copyright 1992, 1993 by Michael Chastain, Michael Quan,    *
  *   and Mitchell Tse.                                                     *
  * - DikuMud    Copyright 1990, 1991 by Sebastian Hammer, Michael Seifert, *
- *   Hans-Henrik Stærfeldt, Tom Madsen, and Katja Nyboe.                   *
+ *   Hans-Henrik Stï¿½rfeldt, Tom Madsen, and Katja Nyboe.                   *
  ***************************************************************************
  * - Command interpretation module                                         *
  ***************************************************************************/
@@ -657,17 +657,6 @@ static void interpret_command(CHAR_DATA *ch, char *argument, bool player_input)
   start_timer(&time_used);
   if(cmd->do_fun == do_delete && !IS_NPC(ch))
     send_to_char("Character deletion is managed through your account menu. Quit to your account menu and select D to delete a character.\r\n", ch);
-  else if(cmd->do_fun == do_name && !IS_NPC(ch) && ch->pcdata->login_ownership.state != LOGIN_UNASSOCIATED)
-    send_to_char("Account-linked characters cannot be renamed yet. Please contact staff.\r\n", ch);
-  else if(cmd->do_fun == do_authorize)
-  {
-    char target[MIL], action[MIL];
-    one_argument(one_argument(argument, target), action);
-    if(!str_cmp(action, "no") || !str_cmp(action, "deny") || !str_cmp(action, "name") || !str_cmp(action, "n"))
-      send_to_char("Authorization deletion and name changes are disabled for account ownership. Use the non-destructive deny command to block access.\r\n", ch);
-    else
-      (*cmd->do_fun)(ch, argument);
-  }
   else if(cmd->do_fun == do_quit && player_input && !invocation_is_forwarded())
     quit_character_to_account(ch);
   else

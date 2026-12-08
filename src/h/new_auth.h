@@ -40,6 +40,7 @@ void                    remove_from_auth(char *name);
 void                    check_auth_state(CHAR_DATA *ch);
 AUTH_LIST              *get_auth_name(char *name);
 void                    auth_update(void);
+unsigned char           account_rename_live_character(CHAR_DATA *ch, const char *new_name, unsigned char submit_auth);
 
 /* New auth stuff --Rantic */
 typedef enum

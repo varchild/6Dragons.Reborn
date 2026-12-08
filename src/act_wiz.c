@@ -4,7 +4,7 @@
  * - Merc  2.1  Copyright 1992, 1993 by Michael Chastain, Michael Quan,    *
  *   and Mitchell Tse.                                                     *
  * - DikuMud    Copyright 1990, 1991 by Sebastian Hammer, Michael Seifert, *
- *   Hans-Henrik Stærfeldt, Tom Madsen, and Katja Nyboe.                   *
+ *   Hans-Henrik Stï¿½rfeldt, Tom Madsen, and Katja Nyboe.                   *
  ***************************************************************************
  * - Wizard/God/Immortal command module                                    *
  ***************************************************************************/
@@ -23,6 +23,7 @@
 #include <stdlib.h>
 
 #include "h/mud.h"
+#include "h/new_auth.h"
 #include "h/files.h"
 #include "h/clans.h"
 #include "h/shops.h"
@@ -8214,7 +8215,10 @@ void do_pcrename(CHAR_DATA *ch, char *argument)
   }
   if(victim->pcdata->login_ownership.state != LOGIN_UNASSOCIATED)
   {
-    send_to_char("Rename is unavailable while login account ownership is set or unresolved.\r\n", ch);
+    if(!account_rename_live_character(victim, arg2, FALSE))
+      send_to_char("Account-associated rename refused: unavailable name, unsafe state, or persistence failure.\r\n", ch);
+    else
+      send_to_char("Character was renamed.\r\n", ch);
     return;
   }
   snprintf(newname, MSL, "%s%c/%s", PLAYER_DIR, tolower(arg2[0]), capitalize(arg2));

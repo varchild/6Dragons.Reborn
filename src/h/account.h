@@ -75,6 +75,11 @@ AccountResult begin_login_character_creation(LOGIN_ACCOUNT_SESSION *session, con
 AccountResult finish_login_character_creation(LOGIN_ACCOUNT_SESSION *session, const char *character, const LoginOwnership &ownership);
 AccountResult cancel_login_character_creation(const char *character, const LoginOwnership &ownership);
 unsigned char login_character_creation_clear(const char *character);
+unsigned char login_character_name_available(const char *character);
+AccountResult begin_account_character_rename(LOGIN_ACCOUNT_SESSION *session, const char *old_name, const char *new_name);
+AccountResult finish_account_character_rename(LOGIN_ACCOUNT_SESSION *session, const char *old_name, const char *new_name);
+AccountResult cancel_account_character_rename(const char *old_name, const char *new_name);
+unsigned char login_account_character_access(LOGIN_ACCOUNT_SESSION *session, const char *character, const LoginOwnership &ownership);
 // Local, read-only diagnostics: never load a player or disclose record secrets.
 AccountResult inspect_login_creation(const char *character, const char *player_dir, FILE *out);
 
@@ -88,6 +93,7 @@ enum CharacterInspection
 // Snapshot only: future mutators must revalidate the same file under their transaction.
 CharacterInspection inspect_offline_character(const char *character);
 unsigned char calculate_account_link(uint32_t instance_key, uint32_t account_key, const char *character, uint32_t &link);
+AccountResult calculate_login_account_character_link(LOGIN_ACCOUNT_SESSION *session, const char *character, uint32_t &link);
 unsigned char canonical_login_character(const char *name, char (&canonical)[13]);
 
 // Read a recognized ownership field after the save reader consumes its keyword.

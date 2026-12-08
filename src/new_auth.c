@@ -845,6 +845,15 @@ void do_authorize(CHAR_DATA *ch, char *argument)
       }
       else if(!str_cmp(arg2, "no") || !str_cmp(arg2, "deny"))
       {
+        if(victim->pcdata->login_ownership.state != LOGIN_UNASSOCIATED)
+        {
+          auth->state = AUTH_DENIED;
+          auth->denied_by = QUICKLINK(ch->name);
+          save_auth_list();
+          send_to_char("Account-associated denial is recorded, but destruction requires the account-aware staff destroy workflow.\r\n", ch);
+          send_to_char("Your name has been denied; staff must complete account-aware destruction separately.\r\n", victim);
+          return;
+        }
         send_to_char("&RYou have been denied access.\r\n", victim);
         snprintf(buf, MSL, "%s: denied authorization", victim->name);
         to_channel(buf, "Auth", level);
@@ -914,69 +923,82 @@ void do_authorize(CHAR_DATA *ch, char *argument)
   }
 }
 
+unsigned char account_rename_live_character(CHAR_DATA *ch, const char *new_name, unsigned char submit_auth)
+{
+  if(!ch || IS_NPC(ch) || !ch->pcdata || !ch->desc || ch->desc->original || ch->switched || ch->fighting
+     || ch->redirect || IS_PUPPET(ch) || IS_AFFECTED(ch, AFF_POSSESS)
+     || ch->desc->connected != CON_PLAYING || ch->desc->character != ch)
+    return FALSE;
+  char old_name[13], canonical[13];
+  if(!canonical_login_character(ch->name, old_name) || !canonical_login_character(new_name, canonical)
+     || !check_parse_name(canonical, TRUE) || !login_account_name(ch->desc->login_account_session)
+     || begin_account_character_rename(ch->desc->login_account_session, old_name, canonical) != ACCOUNT_OK)
+    return FALSE;
+  char old_copy[13]; strcpy(old_copy, old_name);
+  uint32_t link;
+  if(calculate_login_account_character_link(ch->desc->login_account_session, canonical, link) != ACCOUNT_OK)
+  {
+    cancel_account_character_rename(old_copy, canonical);
+    return FALSE;
+  }
+  STRFREE(ch->name); ch->name = STRALLOC(canonical);
+  STRFREE(ch->pcdata->filename); ch->pcdata->filename = STRALLOC(canonical);
+  mudstrlcpy(ch->pcdata->login_ownership.name, login_account_name(ch->desc->login_account_session), LOGIN_ACCOUNT_NAME_MAX + 1);
+  ch->pcdata->login_ownership.link = link;
+  ch->pcdata->login_ownership.name_seen = ch->pcdata->login_ownership.link_seen = 1;
+  ch->pcdata->login_ownership.state = LOGIN_OWNERSHIP_COMPLETE;
+  const PlayerSaveResult saved = save_char_obj_rename_checked(ch);
+  if(saved != PLAYER_SAVE_OK)
+  {
+    STRFREE(ch->name); ch->name = STRALLOC(old_copy);
+    STRFREE(ch->pcdata->filename); ch->pcdata->filename = STRALLOC(old_copy);
+    cancel_account_character_rename(old_copy, canonical);
+    return FALSE;
+  }
+  if(finish_account_character_rename(ch->desc->login_account_session, old_copy, canonical) != ACCOUNT_OK)
+    return FALSE;
+  char old_path[MSL];
+  snprintf(old_path, sizeof(old_path), "%s%c/%s", PLAYER_DIR, tolower(old_copy[0]), old_copy);
+  if(remove(old_path) != 0)
+    return FALSE;
+  cancel_account_character_rename(old_copy, canonical);
+  AUTH_LIST *auth = get_auth_name(old_copy);
+  if(auth && submit_auth)
+  {
+    STRFREE(auth->name); auth->name = STRALLOC(canonical); auth->state = AUTH_ONLINE;
+    save_auth_list();
+  }
+  else if(auth)
+    remove_from_auth(old_copy);
+  return TRUE;
+}
+
 /* new auth */
 void do_name(CHAR_DATA *ch, char *argument)
 {
-  char                    fname[1024];
-  struct stat             fst;
-  CHAR_DATA              *tmp;
-  AUTH_LIST              *auth_name;
-
-  auth_name = NULL;
-  auth_name = get_auth_name(ch->name);
-  if(auth_name == NULL)
+  if(!ch || !argument || !*argument)
   {
-    send_to_char("Huh?\r\n", ch);
+    send_to_char("Name whom?\r\n", ch);
     return;
   }
-
-  argument[0] = UPPER(argument[0]);
-
-  if(!check_parse_name(argument, TRUE))
+  AUTH_LIST *auth = get_auth_name(ch->name);
+  if(!auth || auth->state != AUTH_CHANGE_NAME)
+  {
+    send_to_char("Your name cannot be changed at this time.\r\n", ch);
+    return;
+  }
+  char canonical[13];
+  if(!canonical_login_character(argument, canonical) || !check_parse_name(canonical, TRUE))
   {
     send_to_char("Illegal name, try another.\r\n", ch);
     return;
   }
-
-  if(!str_cmp(ch->name, argument))
+  if(!account_rename_live_character(ch, canonical, TRUE))
   {
-    send_to_char("That's already your name!\r\n", ch);
+    send_to_char("That name is unavailable or your character is not in a safe state to rename.\r\n", ch);
     return;
   }
-
-  for(tmp = first_char; tmp; tmp = tmp->next)
-  {
-    if(!str_cmp(argument, tmp->name))
-      break;
-  }
-
-  if(tmp)
-  {
-    send_to_char("That name is already taken.  Please choose another.\r\n", ch);
-    return;
-  }
-
-  snprintf(fname, 1024, "%s%c/%s", PLAYER_DIR, tolower(argument[0]), capitalize(argument));
-  if(stat(fname, &fst) != -1)
-  {
-    send_to_char("That name is already taken.  Please choose another.\r\n", ch);
-    return;
-  }
-  snprintf(fname, 1024, "%s%c/%s", PLAYER_DIR, tolower(ch->name[0]), capitalize(ch->name));
-  unlink(fname);  /* cronel, for auth */
-
-  STRFREE(ch->name);
-  ch->name = STRALLOC(argument);
-  STRFREE(ch->pcdata->filename);
-  ch->pcdata->filename = STRALLOC(argument);
   send_to_char("Your name has been changed and is being submitted for approval.\r\n", ch);
-  log_printf("%s name has been changed to %s.", auth_name->name, ch->name);
-  auth_name->name = STRALLOC(argument);
-  auth_name->state = AUTH_ONLINE;
-  if(auth_name->change_by)
-    STRFREE(auth_name->change_by);
-  save_auth_list();
-  return;
 }
 
 /* changed for new auth */

@@ -252,6 +252,11 @@ static PlayerSaveResult publish_player_file(CHAR_DATA *ch, const char *name, boo
   return result;
 }
 
+PlayerSaveResult save_char_obj_rename_checked(CHAR_DATA *ch)
+{
+  return save_char_obj_checked(ch, TRUE, (ROOM_INDEX_DATA *)-1);
+}
+
 void save_char_obj(CHAR_DATA *ch)
 {
   save_char_obj_checked(ch, FALSE);
@@ -259,6 +264,7 @@ void save_char_obj(CHAR_DATA *ch)
 
 PlayerSaveResult save_char_obj_checked(CHAR_DATA *ch, bool create_only, ROOM_INDEX_DATA *creation_room)
 {
+  const bool rename_publication = creation_room == (ROOM_INDEX_DATA *)-1;
   char                    strsave[MIL];
   char                    strback[MIL];
   FILE                   *fp;
@@ -286,11 +292,11 @@ PlayerSaveResult save_char_obj_checked(CHAR_DATA *ch, bool create_only, ROOM_IND
   }
 
   char canonical[13];
-  ROOM_INDEX_DATA *room = create_only && creation_room ? creation_room : owner->in_room;
+  ROOM_INDEX_DATA *room = rename_publication ? owner->in_room : (create_only && creation_room ? creation_room : owner->in_room);
   if(!owner->pcdata || !room || !canonical_login_character(owner->pcdata->filename, canonical))
     return PLAYER_SAVE_FAILED;
   const LoginOwnership &ownership = owner->pcdata->login_ownership;
-  if(create_only && (ch != owner || owner->level != 1 || !owner->name || str_cmp(owner->name, canonical)
+  if(create_only && !rename_publication && (ch != owner || owner->level != 1 || !owner->name || str_cmp(owner->name, canonical)
       || ownership.state != LOGIN_OWNERSHIP_COMPLETE || !ownership.name_seen || !ownership.link_seen
       || ownership.link > ACCOUNT_KEY_MASK))
     return PLAYER_SAVE_FAILED;
@@ -469,7 +475,7 @@ PlayerSaveResult save_char_obj_checked(CHAR_DATA *ch, bool create_only, ROOM_IND
     }
   }
 
-  PlayerSaveResult result = publish_player_file(ch, canonical, create_only, room);
+  PlayerSaveResult result = publish_player_file(ch, canonical, create_only || rename_publication, room);
   if(result == PLAYER_SAVE_FAILED || result == PLAYER_SAVE_UNCERTAIN)
     bug("%s: player file publication for %s %s", __FUNCTION__, canonical,
         result == PLAYER_SAVE_FAILED ? "failed before publication" : "was published but durability is uncertain");

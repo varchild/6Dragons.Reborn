@@ -6106,6 +6106,7 @@ enum PlayerSaveResult
 };
 void save_char_obj      args((CHAR_DATA *ch));
 PlayerSaveResult save_char_obj_checked(CHAR_DATA *ch, bool create_only, ROOM_INDEX_DATA *creation_room = NULL);
+PlayerSaveResult save_char_obj_rename_checked(CHAR_DATA *ch);
 enum PlayerLoadMode { PLAYER_LOAD_NORMAL, PLAYER_LOAD_ACCOUNT, PLAYER_LOAD_NEW };
 bool load_char_obj(DESCRIPTOR_DATA *d, char *name, bool preload, bool copyover, bool quiet,
                    PlayerLoadMode mode = PLAYER_LOAD_NORMAL);

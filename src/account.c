@@ -843,6 +843,15 @@ unsigned char canonical_login_character(const char *name, char (&canonical)[13])
   return canonical_name(name, canonical, 12, true);
 }
 
+AccountResult calculate_login_account_character_link(LOGIN_ACCOUNT_SESSION *session, const char *character, uint32_t &link)
+{
+  uint32_t instance;
+  if(!session || !session->account || load_login_account_instance(instance) != ACCOUNT_OK
+     || !calculate_account_link(instance, session->account->key, character, link))
+    return ACCOUNT_INVALID;
+  return ACCOUNT_OK;
+}
+
 unsigned char calculate_account_link(uint32_t instance_key, uint32_t account_key, const char *character, uint32_t &link)
 {
   char canonical[13];
@@ -958,8 +967,113 @@ unsigned char login_character_creation_clear(const char *character)
   char name[13];
   if(!canonical_login_character(character, name))
     return false;
-  snprintf(file, sizeof(file), ".delete.%s", name);
-  return fstatat(root.fd, file, &st, AT_SYMLINK_NOFOLLOW) != 0 && errno == ENOENT;
+  const char *markers[] = {".delete.", ".rename.", ".rename-to."};
+  for(const char *prefix : markers)
+  {
+    snprintf(file, sizeof(file), "%s%s", prefix, name);
+    if(fstatat(root.fd, file, &st, AT_SYMLINK_NOFOLLOW) == 0 || errno != ENOENT)
+      return false;
+  }
+  return true;
+}
+
+
+unsigned char login_character_name_available(const char *character)
+{
+  char canonical[13], file[64];
+  if(!canonical_login_character(character, canonical))
+    return false;
+  Fd root(open_directory(AT_FDCWD, LOGIN_ACCOUNT_DIR));
+  if(root.fd < 0)
+    return false;
+  const char *markers[] = {".create.", ".delete."};
+  struct stat st;
+  for(const char *prefix : markers)
+  {
+    snprintf(file, sizeof(file), "%s%s", prefix, canonical);
+    if(fstatat(root.fd, file, &st, AT_SYMLINK_NOFOLLOW) == 0 || errno != ENOENT)
+      return false;
+  }
+  snprintf(file, sizeof(file), ".rename.%s", canonical);
+  if(fstatat(root.fd, file, &st, AT_SYMLINK_NOFOLLOW) == 0 || errno != ENOENT)
+    return false;
+  snprintf(file, sizeof(file), ".rename-to.%s", canonical);
+  if(fstatat(root.fd, file, &st, AT_SYMLINK_NOFOLLOW) == 0 || errno != ENOENT)
+    return false;
+  return true;
+}
+
+AccountResult begin_account_character_rename(LOGIN_ACCOUNT_SESSION *session, const char *old_name, const char *new_name)
+{
+  char old_canonical[13], new_canonical[13];
+  if(!session || !canonical_login_character(old_name, old_canonical) || !canonical_login_character(new_name, new_canonical)
+     || !strcmp(old_canonical, new_canonical) || !login_account_has_member(session, old_canonical)
+     || !login_character_name_available(new_canonical) || inspect_offline_character(old_canonical) != CHARACTER_ASSOCIATED)
+    return ACCOUNT_INVALID;
+  char player_root[] = PLAYER_DIR;
+  player_root[sizeof(player_root) - 2] = '\0';
+  char path[64];
+  snprintf(path, sizeof(path), "%s%c/%s", player_root, lowercase(new_canonical[0]), new_canonical);
+  struct stat st;
+  if(lstat(path, &st) == 0 || errno != ENOENT)
+    return ACCOUNT_EXISTS;
+  Fd root(open_directory(AT_FDCWD, LOGIN_ACCOUNT_DIR));
+  if(root.fd < 0)
+    return ACCOUNT_IO_ERROR;
+  char marker[64];
+  snprintf(marker, sizeof(marker), ".rename.%s", old_canonical);
+  AccountResult result = write_private(root.fd, marker, true, [&](FILE *fp) {
+    fprintf(fp, "Rename 1 %s %s %s\n", session->account->name.c_str(), old_canonical, new_canonical);
+  });
+  if(result != ACCOUNT_OK)
+    return result == ACCOUNT_EXISTS ? ACCOUNT_EXISTS : ACCOUNT_DELETE_PENDING;
+  snprintf(marker, sizeof(marker), ".rename-to.%s", new_canonical);
+  result = write_private(root.fd, marker, true, [&](FILE *fp) {
+    fprintf(fp, "Rename 1 %s %s %s\n", session->account->name.c_str(), old_canonical, new_canonical);
+  });
+  if(result != ACCOUNT_OK)
+    return ACCOUNT_DELETE_PENDING;
+  return ACCOUNT_OK;
+}
+
+AccountResult finish_account_character_rename(LOGIN_ACCOUNT_SESSION *session, const char *old_name, const char *new_name)
+{
+  char old_canonical[13], new_canonical[13];
+  if(!session || !canonical_login_character(old_name, old_canonical) || !canonical_login_character(new_name, new_canonical)
+     || !login_account_has_member(session, old_canonical))
+    return ACCOUNT_INVALID;
+  AccountResult result = refresh_login_account_session(session);
+  if(result != ACCOUNT_OK || !login_account_has_member(session, old_canonical) || login_account_has_member(session, new_canonical))
+    return ACCOUNT_DELETE_PENDING;
+  uint32_t instance, link;
+  if(load_login_account_instance(instance) != ACCOUNT_OK || !calculate_account_link(instance, session->account->key, new_canonical, link))
+    return ACCOUNT_INVALID;
+  LoginOwnership ownership{};
+  ownership.state = LOGIN_OWNERSHIP_COMPLETE; ownership.name_seen = ownership.link_seen = 1;
+  strcpy(ownership.name, session->account->name.c_str()); ownership.link = link;
+  // The new save was checked and published by the lifecycle caller.
+  session->account->characters.erase(old_canonical);
+  session->account->characters.insert(new_canonical);
+  Fd root(open_directory(AT_FDCWD, LOGIN_ACCOUNT_DIR));
+  Fd dir(root.fd >= 0 ? account_subdir(root.fd, session->account->name.c_str()) : -1);
+  if(root.fd < 0 || dir.fd < 0 || write_account(dir.fd, *session->account, session->account->password_hash.c_str(), false) != ACCOUNT_OK)
+    return ACCOUNT_DELETE_PENDING;
+  // Keep both reservations until the lifecycle caller has removed the old
+  // pathname and refreshed the live descriptor identity.
+  return ACCOUNT_OK;
+}
+
+AccountResult cancel_account_character_rename(const char *old_name, const char *new_name)
+{
+  char old_canonical[13], new_canonical[13];
+  if(!canonical_login_character(old_name, old_canonical) || !canonical_login_character(new_name, new_canonical))
+    return ACCOUNT_INVALID;
+  Fd root(open_directory(AT_FDCWD, LOGIN_ACCOUNT_DIR));
+  if(root.fd < 0) return ACCOUNT_IO_ERROR;
+  char marker[64];
+  snprintf(marker, sizeof(marker), ".rename.%s", old_canonical); remove_creation_marker(root.fd, marker);
+  snprintf(marker, sizeof(marker), ".rename-to.%s", new_canonical); remove_creation_marker(root.fd, marker);
+  return ACCOUNT_OK;
 }
 
 namespace
