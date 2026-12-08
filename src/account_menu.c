@@ -435,32 +435,37 @@ bool handle_account_input(DESCRIPTOR_DATA *d, const char *input)
       break;
     case CON_ACCOUNT_CONFIRM_PASSWORD:
     {
+      char account[LOGIN_ACCOUNT_NAME_MAX + 1];
+      const char *name = login_account_name(d->login_account_session);
+      mudstrlcpy(account, name ? name : "", sizeof(account));
       AccountResult result = change_login_account_password(d->login_account_session, pending.current, pending.proposed, input);
       write_to_buffer(d, (const char *)echo_on_str, 0);
       clear_account_prompt(d);
-      if(result == ACCOUNT_OK)
+      if(result == ACCOUNT_OK || result == ACCOUNT_IO_ERROR)
       {
-        d->account_attempts = 0;
-        /* Close other authenticated connections through the normal link-dead
-         * path. Restart the scan because closing can run game callbacks. */
-        for(;;)
+        /* Defer close_socket callbacks to the descriptor loop. No revoked
+         * descriptor may process another command in the meantime. */
+        for(DESCRIPTOR_DATA *other = first_descriptor; other; other = other->next)
         {
-          DESCRIPTOR_DATA *other;
-          const char *account = login_account_name(d->login_account_session);
-          for(other = first_descriptor; other; other = other->next)
+          const char *other_name = login_account_name(other->login_account_session);
+          if(other != d && account[0] && other_name && !str_cmp(account, other_name))
           {
-            const char *name = login_account_name(other->login_account_session);
-            if(other != d && account && name && !str_cmp(account, name))
-              break;
+            cancel_character_deletion(other->login_account_session);
+            clear_account_prompt(other);
+            other->account_revoked = true;
           }
-          if(!other) break;
-          cancel_character_deletion(other->login_account_session);
-          clear_account_prompt(other);
-          write_to_buffer(other, "\r\nAccount password changed; reconnect and authenticate again.\r\n", 0);
-          close_socket(other, FALSE);
         }
-        write_to_buffer(d, "\r\nAccount password changed.\r\n", 0);
-        show_account_menu(d);
+        if(result == ACCOUNT_OK)
+        {
+          d->account_attempts = 0;
+          write_to_buffer(d, "\r\nAccount password changed.\r\n", 0);
+          show_account_menu(d);
+        }
+        else
+        {
+          d->account_revoked = true;
+          write_to_buffer(d, "\r\nPassword publication uncertain; reconnect and authenticate again.\r\n", 0);
+        }
       }
       else
       {

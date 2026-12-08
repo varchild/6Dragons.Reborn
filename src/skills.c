@@ -14248,13 +14248,13 @@ void do_pet_companion(CHAR_DATA *ch, char *argument)
 void do_extract_skeleton(CHAR_DATA *ch, char *argument)
 {
   const int sn = skill_lookup("extract skeleton");
-  OBJ_DATA *corpse, *skeleton, *content, *next;
-  if(IS_NPC(ch) || !IS_VALID_SN(sn) || !argument || !*argument)
+  OBJ_DATA *corpse, *skeleton, *content;
+  if(IS_NPC(ch) || !ch->in_room || !IS_VALID_SN(sn) || !argument || !*argument)
   {
     send_to_char("Extract a skeleton from which NPC corpse?\r\n", ch);
     return;
   }
-  if((corpse = get_obj_here(ch, argument)) == NULL || !corpse->in_room || corpse->item_type != ITEM_CORPSE_NPC
+  if((corpse = get_obj_here(ch, argument)) == NULL || corpse->in_room != ch->in_room || corpse->item_type != ITEM_CORPSE_NPC
      || corpse->cost >= 0 || corpse->cost == INT_MIN || corpse->cost == -5 || corpse->value[5] != 0
      || !get_mob_index(-corpse->cost))
   {
@@ -14285,17 +14285,24 @@ void do_extract_skeleton(CHAR_DATA *ch, char *argument)
   skeleton->cost = -corpse->cost;
   skeleton->value[3] = corpse->value[3];
   skeleton->timer = corpse->timer;
-  for(content = corpse->first_content; content; content = next)
+  ROOM_INDEX_DATA *room = corpse->in_room;
+  while((content = corpse->first_content) != NULL)
   {
-    next = content->next_content;
     obj_from_obj(content);
-    obj_to_room(content, corpse->in_room);
+    obj_to_room(content, room);
+    /* Falling objects can run room programs that extract the corpse or user. */
+    if(obj_extracted(corpse) || char_died(ch) || corpse->in_room != room)
+    {
+      extract_obj(skeleton);
+      return;
+    }
   }
-  obj_to_room(skeleton, corpse->in_room);
   act(AT_BLOOD, "You extract a usable skeleton from $p.", ch, corpse, NULL, TO_CHAR);
   extract_obj(corpse);
   learn_from_success(ch, sn);
-  /* Room act programs may mutate objects; do not retain the consumed corpse. */
+  /* Publication may trigger falling and room programs; use neither object after it. */
+  obj_to_room(skeleton, room);
+  if(char_died(ch)) return;
   act(AT_BLOOD, "$n extracts a usable skeleton from a corpse.", ch, NULL, NULL, TO_ROOM);
 }
 
@@ -14370,13 +14377,8 @@ void do_lesser_skeleton(CHAR_DATA *ch, char *argument)
     mob->hit = mob->hit * 2;
     mob->max_hit = mob->max_hit * 2;
     mob->armor = set_armor_class(mob->level);
-    mob->hitroll = set_hitroll(mob->level);
-    mob->damroll = set_damroll(mob->level);
-    if(mob->hitroll || mob->damroll > 50)
-    {
-      mob->hitroll = 50;
-      mob->damroll = 50;
-    }
+    mob->hitroll = UMIN(set_hitroll(mob->level), 50);
+    mob->damroll = UMIN(set_damroll(mob->level), 50);
     mob->numattacks = set_num_attacks(mob->level);
     if(mob->numattacks > 4)
     {
@@ -14393,33 +14395,32 @@ void do_lesser_skeleton(CHAR_DATA *ch, char *argument)
     mob->short_descr = STRALLOC("a lesser skeleton");
 
     snprintf(buf, MSL, "A lesser skeleton stands here.\r\n");
-    if(VLD_STR(mob->description))
+    if(VLD_STR(mob->long_descr))
       STRFREE(mob->long_descr);
     mob->long_descr = STRALLOC(buf);
-    act(AT_CYAN, "You surround a skeleton with arcane symbols.\r\n", ch, NULL, NULL, TO_CHAR);
-    act(AT_CYAN, "$n surrounds a skeleton with arcane symbols.\r\n", ch, NULL, NULL, TO_ROOM);
-    act(AT_LBLUE, "You begin speaking in forgotten tongues.\r\n", ch, NULL, NULL, TO_CHAR);
-    act(AT_LBLUE, "$n speaks in forgotten tongues.\r\n", ch, NULL, NULL, TO_ROOM);
-    act(AT_MAGIC, "Your Lesser Skeleton glows as sinew, and exposed organs grow within it.", ch, NULL, NULL, TO_CHAR);
-    act(AT_MAGIC, "$n's Lesser Skeleton glows as sinew, and exposed organs grow within it!", ch, NULL, NULL, TO_ROOM);
-    act(AT_GREEN, "The Lesser Skeleton suddenly stands up.", ch, NULL, NULL, TO_CHAR);
-    act(AT_GREEN, "The Lesser Skeleton suddenly stands up!", ch, NULL, NULL, TO_ROOM);
     if(!IS_NPC(ch))
     {
-      add_follower(mob, ch);
       xSET_BIT(ch->act, PLR_BOUGHT_PET);
       xSET_BIT(mob->act, ACT_PET);
       xSET_BIT(mob->affected_by, AFF_CHARM);
+      xSET_BIT(mob->affected_by, AFF_TRUESIGHT);
       learn_from_success(ch, gsn_lesser_skeleton);
       ch->pcdata->charmies++;
       ch->pcdata->pet = mob;
+      add_follower(mob, ch);
+      if(char_died(ch) || char_died(mob)) return;
     }
-    if(IS_NPC(ch))
+    else
     {
       xSET_BIT(mob->act, ACT_AGGRESSIVE);
+      xSET_BIT(mob->affected_by, AFF_TRUESIGHT);
       ch->secondclass = 2;
     }
-    xSET_BIT(mob->affected_by, AFF_TRUESIGHT);
+    act(AT_CYAN, "You surround a skeleton with arcane symbols.\r\n", ch, NULL, NULL, TO_CHAR);
+    act(AT_LBLUE, "You begin speaking in forgotten tongues.\r\n", ch, NULL, NULL, TO_CHAR);
+    act(AT_MAGIC, "Your Lesser Skeleton glows as sinew, and exposed organs grow within it.", ch, NULL, NULL, TO_CHAR);
+    act(AT_GREEN, "The Lesser Skeleton suddenly stands up.", ch, NULL, NULL, TO_CHAR);
+    act(AT_GREEN, "$n's Lesser Skeleton suddenly stands up!", ch, NULL, NULL, TO_ROOM);
     return;
   }
   else

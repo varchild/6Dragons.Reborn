@@ -759,6 +759,7 @@ struct descriptor_data
   CHAR_DATA              *character;
   CHAR_DATA              *original;
   LOGIN_ACCOUNT_SESSION  *login_account_session; /* Owned by this descriptor, never by a character. */
+  bool                    account_revoked; /* Disconnect before processing further input. */
   AccountPrompt          *account_prompt;
   unsigned char           account_attempts;
   unsigned                account_menu_page;

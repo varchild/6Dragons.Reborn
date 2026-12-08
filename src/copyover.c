@@ -116,7 +116,7 @@ void do_copyover(CHAR_DATA *ch, char *)
   {
     const char *account_name = login_account_name(d->login_account_session);
     const std::string account = account_name ? account_name : "";
-    if(account.empty() || refresh_login_account_session(d->login_account_session) != ACCOUNT_OK)
+    if(d->account_revoked || account.empty() || refresh_login_account_session(d->login_account_session) != ACCOUNT_OK)
     {
       ch_printf(ch, "Copyover refused: descriptor %d has a stale account session.\r\n", d->descriptor);
       return;
@@ -145,21 +145,13 @@ void do_copyover(CHAR_DATA *ch, char *)
     if(d->connected == CON_PLAYING)
     {
       CHAR_DATA *body = d->character;
-      if(!body || IS_NPC(body) || body->fighting || body->substate != SUB_NONE || body->redirect
+      if(!body || IS_NPC(body) || !body->pcdata || body->fighting || body->substate != SUB_NONE || body->redirect
          || IS_PUPPET(body) || IS_AFFECTED(body, AFF_POSSESS) || !body->in_room
          || !characters.insert(body->name).second
          || !login_account_character_access(d->login_account_session, body->name, body->pcdata->login_ownership))
       {
         ch_printf(ch, "Copyover refused: %s has combat, delayed work, control, or ownership state that cannot resume.\r\n",
                   body && body->name ? body->name : "a character");
-        return;
-      }
-      body->pcdata->copyover = TRUE;
-      const PlayerSaveResult saved = save_char_obj_checked(body, FALSE);
-      body->pcdata->copyover = FALSE;
-      if(saved != PLAYER_SAVE_OK)
-      {
-        send_to_char("Copyover refused: a required character save could not be confirmed.\r\n", ch);
         return;
       }
     }
@@ -169,6 +161,20 @@ void do_copyover(CHAR_DATA *ch, char *)
   {
     send_to_char("Copyover refused: handoff exceeds its bounded size.\r\n", ch);
     return;
+  }
+
+  for(DESCRIPTOR_DATA *d = first_descriptor; d; d = d->next)
+  {
+    if(d->connected != CON_PLAYING) continue;
+    CHAR_DATA *body = d->character;
+    body->pcdata->copyover = TRUE;
+    const PlayerSaveResult saved = save_char_obj_checked(body, FALSE);
+    body->pcdata->copyover = FALSE;
+    if(saved != PLAYER_SAVE_OK)
+    {
+      send_to_char("Copyover refused: a required character save could not be confirmed.\r\n", ch);
+      return;
+    }
   }
 
   std::string payload("6DRAGONS-COPYOVER 1\n");
@@ -241,7 +247,16 @@ void do_copyover(CHAR_DATA *ch, char *)
 #else
   mudstrlcpy(i3buf, "-1", sizeof(i3buf));
 #endif
+  const int lock_flags = fcntl(installation_lock_fd, F_GETFD);
+  if(lock_flags < 0 || fcntl(installation_lock_fd, F_SETFD, lock_flags & ~FD_CLOEXEC) != 0)
+  {
+    close(pipefd[0]);
+    send_to_char("Copyover refused: cannot inherit the installation lock.\r\n", ch);
+    return;
+  }
   execl(EXE_FILE, "6dragons", portbuf, "copyover", controlbuf, i3buf, handoffbuf, lockbuf, (char *)NULL);
+  if(fcntl(installation_lock_fd, F_SETFD, lock_flags) != 0)
+    log_string("WARNING: could not restore close-on-exec on the installation lock.");
   close(pipefd[0]);
   perror("do_copyover: execl");
   send_to_char("Copyover failed; the existing server and sessions remain active.\r\n", ch);

@@ -11,6 +11,8 @@
 
 #include <ctype.h>
 #include <errno.h>
+#include <limits.h>
+#include <stdlib.h>
 #include <fcntl.h>
 #include <signal.h>
 #include <stdarg.h>
@@ -56,6 +58,7 @@ static bool acquire_installation_lock(int inherited)
   if(fd < 0)
     fd = open(".6dragons.lock", O_RDWR | O_CREAT | O_NOFOLLOW, 0600);
   if(fd < 0 || fstat(fd, &held) != 0 || !S_ISREG(held.st_mode) || held.st_nlink != 1
+     || held.st_uid != geteuid() || (held.st_mode & 077) != 0
      || lstat(".6dragons.lock", &path) != 0 || !S_ISREG(path.st_mode)
      || held.st_dev != path.st_dev || held.st_ino != path.st_ino
      || flock(fd, LOCK_EX | LOCK_NB) != 0)
@@ -65,7 +68,7 @@ static bool acquire_installation_lock(int inherited)
     return false;
   }
   int flags = fcntl(fd, F_GETFD);
-  if(flags < 0 || fcntl(fd, F_SETFD, flags & ~FD_CLOEXEC) != 0)
+  if(flags < 0 || fcntl(fd, F_SETFD, flags | FD_CLOEXEC) != 0)
   {
     close(fd);
     fprintf(stderr, "Cannot preserve installation lock across copyover.\n");
@@ -835,12 +838,20 @@ int main(int argc, char **argv)
   }
 #endif /* WIN32 */
 
-  if(fCopyOver && (argc < 7 || !is_number(argv[6])))
+  int inherited_lock = -1;
+  if(fCopyOver)
   {
-    fprintf(stderr, "Invalid inherited installation lock.\n");
-    return EXIT_FAILURE;
+    char *end = NULL;
+    errno = 0;
+    long value = argc >= 7 ? strtol(argv[6], &end, 10) : -1;
+    if(errno || argc < 7 || end == argv[6] || *end || value < 0 || value > INT_MAX)
+    {
+      fprintf(stderr, "Invalid inherited installation lock.\n");
+      return EXIT_FAILURE;
+    }
+    inherited_lock = static_cast<int>(value);
   }
-  if(!acquire_installation_lock(fCopyOver ? atoi(argv[6]) : -1))
+  if(!acquire_installation_lock(inherited_lock))
     return EXIT_FAILURE;
 
   const AccountResult account_storage = prepare_login_account_storage();
@@ -1263,6 +1274,13 @@ void game_loop( void )
       for( d = first_descriptor; d; d = d_next )
       {
          d_next = d->next;
+
+         if(d->account_revoked)
+         {
+            write_to_buffer(d, "\r\nAccount session revoked; reconnect and authenticate again.\r\n", 0);
+            close_socket(d, false);
+            continue;
+         }
 
          if( ++d->tempidle >= PULSE_PER_SECOND )
          {
