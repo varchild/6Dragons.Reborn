@@ -304,3 +304,26 @@ This is source-level protection; owner runtime testing remains required.
 The inactive `classes/Necromancer.class` definition now has stable class ID 32.
 It remains absent from `classes/class.lst`, `Starting 0`, and therefore inactive.
 No player class selection or balance is enabled by this identity correction.
+
+## Account multi-session flag
+
+Account files accept an optional strict field:
+
+```text
+Admin        0
+```
+
+`Admin 0` (and a missing field) permits one authenticated account session.
+`Admin 1` permits multiple independently password-authenticated sessions for
+different characters on that same account. It does **not** grant staff commands,
+level, trust, switching privileges, or access to other accounts.
+
+To enable it, stop the MUD cleanly, back up the relevant private account file,
+add exactly `Admin        1` inside its `#ACCOUNT` record, and restart. Do not
+change Name, Password, AccountKey, or Character records. The server rejects
+duplicate or malformed Admin records. New accounts always start at Admin 0.
+
+Changing an account password causes later authoritative session refreshes to
+reject other sessions authenticated with the old hash. The session that changes
+the password remains authenticated; other playing sessions are not forcibly
+extracted, but cannot perform further account-authorized lifecycle operations.

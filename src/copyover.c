@@ -105,7 +105,8 @@ void do_copyover(CHAR_DATA *ch, char *)
     return;
   }
 
-  std::set<std::string> accounts, characters;
+  std::set<std::string> characters;
+  std::set<std::string> accounts;
   size_t bytes = 32;
   for(DESCRIPTOR_DATA *d = first_descriptor; d; d = d->next)
   {
@@ -117,9 +118,9 @@ void do_copyover(CHAR_DATA *ch, char *)
       send_to_char("Copyover refused: every connection must be at the account menu or in ordinary supported gameplay.\r\n", ch);
       return;
     }
-    if(!accounts.insert(account).second)
+    if(!accounts.insert(account).second && !login_account_is_admin(d->login_account_session))
     {
-      send_to_char("Copyover refused: duplicate authenticated account session.\r\n", ch);
+      send_to_char("Copyover refused: duplicate ordinary account session.\r\n", ch);
       return;
     }
     if(d->connected == CON_PLAYING)
@@ -191,8 +192,11 @@ void do_copyover(CHAR_DATA *ch, char *)
     send_to_char("Copyover refused: inherited pipe capacity is insufficient.\r\n", ch);
     return;
   }
-  if(fcntl(pipefd[1], F_SETFL, handoff_flags | O_NONBLOCK) != 0
-     || !write_handoff_exact(pipefd[1], payload) || close(pipefd[1]) != 0)
+  bool handoff_written = fcntl(pipefd[1], F_SETFL, handoff_flags | O_NONBLOCK) == 0;
+  if(handoff_written)
+    handoff_written = write_handoff_exact(pipefd[1], payload);
+  const int write_close = close(pipefd[1]);
+  if(!handoff_written || write_close != 0)
   {
     close(pipefd[0]);
     send_to_char("Copyover handoff publication failed.\r\n", ch);
@@ -239,7 +243,7 @@ void copyover_recover(int handoff_fd)
   }
   struct Record { int desc, state, room, lastroom, idle; std::string account, character, host; };
   std::vector<Record> records;
-  std::set<int> descriptors; std::set<std::string> accounts, characters;
+  std::set<int> descriptors; std::set<std::string> characters, restored_accounts;
   bool valid = false;
   while(records.size() < 512 && fgets(line, sizeof(line), fp))
   {
@@ -248,7 +252,7 @@ void copyover_recover(int handoff_fd)
     if(sscanf(line, "S %d %d %d %d %d %32s %12s %255s %1s", &r.desc, &r.state, &r.room, &r.lastroom,
               &r.idle, account, character, host, extra) != 8 || !copyover_socket(r.desc)
        || (r.state != CON_PLAYING && r.state != CON_ACCOUNT_MENU) || !descriptors.insert(r.desc).second
-       || !accounts.insert(account).second || (strcmp(character, "-") && !characters.insert(character).second))
+       || (strcmp(character, "-") && !characters.insert(character).second))
     { valid = false; break; }
     r.account = account; r.character = character; r.host = host; records.push_back(r);
   }
@@ -264,6 +268,10 @@ void copyover_recover(int handoff_fd)
     LOGIN_ACCOUNT_SESSION *session = NULL;
     if(restore_login_account_session(r.account.c_str(), session) != ACCOUNT_OK)
     { closesocket(r.desc); continue; }
+    if(!restored_accounts.insert(r.account).second && !login_account_is_admin(session))
+    {
+      free_login_account_session(session); closesocket(r.desc); continue;
+    }
     DESCRIPTOR_DATA *d; CREATE(d, DESCRIPTOR_DATA, 1);
     init_copyover_descriptor(d, r.desc, r.host.c_str(), r.idle); d->login_account_session = session;
     if(r.state == CON_ACCOUNT_MENU)

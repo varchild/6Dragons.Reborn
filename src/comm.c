@@ -1555,8 +1555,8 @@ bool admit_login_account_session(DESCRIPTOR_DATA *d, LOGIN_ACCOUNT_SESSION *&can
   for(DESCRIPTOR_DATA *other = first_descriptor; other; other = other->next)
   {
     const char *active = login_account_name(other->login_account_session);
-    if(active && !strcmp(identity, active))
-      return FALSE; // No eviction, even after a successful second authentication.
+    if(active && !strcmp(identity, active) && !login_account_is_admin(candidate))
+      return FALSE; // Ordinary accounts retain single-session admission.
   }
   d->login_account_session = candidate;
   candidate = NULL;

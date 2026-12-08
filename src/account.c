@@ -21,6 +21,7 @@ struct LOGIN_ACCOUNT_DATA
   std::string name;
   std::string password_hash;
   uint32_t key;
+  unsigned char admin;
   std::set<std::string> characters;
 };
 
@@ -446,6 +447,7 @@ AccountResult read_account(FILE *fp, const char *expected, LOGIN_ACCOUNT_DATA &d
   if(read_line(fp, line, sizeof(line)) != LINE_OK || strcmp(line, "#ACCOUNT"))
     return ACCOUNT_INVALID;
   bool key_seen = false;
+  bool admin_seen = false;
   unsigned bytes = 9;
   for(;;)
   {
@@ -479,6 +481,13 @@ AccountResult read_account(FILE *fp, const char *expected, LOGIN_ACCOUNT_DATA &d
       if(key_seen || !decimal(value, ACCOUNT_KEY_MASK, data.key))
         return ACCOUNT_INVALID;
       key_seen = true;
+    }
+    else if(!strcmp(line, "Admin"))
+    {
+      if(admin_seen || (strcmp(value, "0") && strcmp(value, "1")))
+        return ACCOUNT_INVALID;
+      data.admin = static_cast<unsigned char>(value[0] - '0');
+      admin_seen = true;
     }
     else if(!strcmp(line, "Character"))
     {
@@ -695,7 +704,7 @@ static AccountResult update_login_account_password_record(const LOGIN_ACCOUNT_DA
   AccountResult result = load_at(dir.fd, account.name.c_str(), current);
   if(result != ACCOUNT_OK)
     return result;
-  if(current.key != account.key || current.characters != account.characters || current.password_hash != account.password_hash)
+  if(current.key != account.key || current.characters != account.characters || current.admin != account.admin || current.password_hash != account.password_hash)
     return ACCOUNT_INVALID;
   return write_account(dir.fd, current, encoded_hash, false);
 }
@@ -848,6 +857,11 @@ AccountResult change_login_account_password(LOGIN_ACCOUNT_SESSION *session, cons
   else
     session->account.reset(); // A failed directory sync may follow successful publication.
   return result;
+}
+
+unsigned char login_account_is_admin(const LOGIN_ACCOUNT_SESSION *session)
+{
+  return session && session->account && session->account->admin == 1;
 }
 
 const char *login_account_name(const LOGIN_ACCOUNT_SESSION *session)

@@ -65,6 +65,7 @@ void clear_login_secret(void *storage, size_t size);
 // A visitor must not mutate or release the session while being called.
 using LoginMemberVisitor = void (*)(void *, const char *);
 const char *login_account_name(const LOGIN_ACCOUNT_SESSION *session);
+unsigned char login_account_is_admin(const LOGIN_ACCOUNT_SESSION *session);
 void visit_login_account_members(const LOGIN_ACCOUNT_SESSION *session, LoginMemberVisitor visit, void *context);
 unsigned char login_account_has_member(const LOGIN_ACCOUNT_SESSION *session, const char *character);
 unsigned char login_account_character_access(LOGIN_ACCOUNT_SESSION *session, const char *character,

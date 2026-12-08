@@ -4973,15 +4973,27 @@ void I3_readhelp( I3_HELP_DATA * help, FILE * fp )
 
             case 'T':
                 if ( !strcasecmp( word, "Text" ) ) {
-                    int                     num = 0;
-
-                    while ( ( hbuf[num] = fgetc( fp ) ) != EOF && hbuf[num] != '�'
-                            && num < ( LGST - 2 ) )
-                        num++;
-                    hbuf[num] = '\0';
-                    help->text = I3STRALLOC( hbuf );
-                    fMatch = TRUE;
-                    break;
+                    /* Distributed help files are line based. Older writers used
+                     * a nonportable terminator byte; accept both forms without
+                     * letting the next prose word become a record keyword. */
+                    int num = 0;
+                    char textline[LGST];
+                    while ( fgets( textline, sizeof( textline ), fp ) != NULL ) {
+                        if ( !strcmp( textline, "End\n" ) || !strcmp( textline, "End\r\n" ) ) {
+                            hbuf[num] = '\0';
+                            help->text = I3STRALLOC( hbuf );
+                            return;
+                        }
+                        size_t length = strlen( textline );
+                        if ( num + length >= LGST - 1 ) {
+                            i3_bug( "%s", "i3_readhelp: help text exceeds limit." );
+                            return;
+                        }
+                        memcpy( hbuf + num, textline, length );
+                        num += length;
+                    }
+                    i3_bug( "%s", "i3_readhelp: unterminated help text." );
+                    return;
                 }
                 I3KEY( "Text", help->text, i3_fread_line( fp ) );
                 break;

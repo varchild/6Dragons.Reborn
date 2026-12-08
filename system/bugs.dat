@@ -7870,3 +7870,13 @@
 [*****] BUG: I3: i3_readhelp: no match: access. &D
 [*****] BUG: I3: i3_readhelp: no match: ¢ &D
 [*****] BUG: I3: i3_load_helps: # not found. &D
+[*****] BUG: fread_bank: Deleting bank alnar because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank anya because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank hrathon because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank ibrahim because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank isahn because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank neos because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank nero because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank pinewood because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank raaa because it hasn't been used in at least 366 days. &D
+[*****] BUG: fread_bank: Deleting bank sanibak because it hasn't been used in at least 366 days. &D

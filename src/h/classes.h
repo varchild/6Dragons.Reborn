@@ -33,6 +33,7 @@
 #define CLASS_GRYPHON      29
 #define CLASS_TREANT       30
 #define CLASS_BEAST        31
+#define CLASS_NECROMANCER  32 /* Inactive until added to classes/class.lst by owner approval. */
 #define IS_CLASS(ch, name) (ch->Class == name || ch->secondclass == name || ch->thirdclass == name)
 #define NOT_FWARRIOR(ch)         ((ch)->Class != 4 && (ch)->Class !=18 && (ch)->Class != 5 && (ch)->Class != 16 && (ch)->Class != 20 )
 #define NOT_SWARRIOR(ch)         ((ch)->secondclass != 4 && (ch)->secondclass !=18 && (ch)->secondclass != 5 && (ch)->secondclass != 16 )
