@@ -11,6 +11,7 @@
  ***************************************************************************/
 
 #include <ctype.h>
+#include <cerrno>
 #include <sys/stat.h>
 #include "h/key.h"
 #if defined(WIN32)
@@ -24,6 +25,9 @@
 #include <set>
 #include <string>
 #include <vector>
+#ifndef F_GETPIPE_SZ
+#define F_GETPIPE_SZ 1032 /* Linux fcntl ABI; project supports Linux only. */
+#endif
 #include "h/mud.h"
 #include "h/copyover.h"
 #include "h/auction.h"
@@ -68,6 +72,24 @@ static bool copyover_socket(int fd)
   return fd >= 0 && fcntl(fd, F_GETFD) != -1
       && getsockopt(fd, SOL_SOCKET, SO_TYPE, &type, &length) == 0
       && (type == SOCK_STREAM || type == SOCK_SEQPACKET);
+}
+
+static bool write_handoff_exact(int fd, const std::string &payload)
+{
+  size_t written = 0;
+  while(written < payload.size())
+  {
+    const ssize_t amount = write(fd, payload.data() + written, payload.size() - written);
+    if(amount > 0)
+    {
+      written += static_cast<size_t>(amount);
+      continue;
+    }
+    if(amount < 0 && errno == EINTR)
+      continue;
+    return false;
+  }
+  return true;
 }
 
 void do_copyover(CHAR_DATA *ch, char *)
@@ -128,6 +150,24 @@ void do_copyover(CHAR_DATA *ch, char *)
     return;
   }
 
+  std::string payload("6DRAGONS-COPYOVER 1\n");
+  for(DESCRIPTOR_DATA *d = first_descriptor; d; d = d->next)
+  {
+    CHAR_DATA *body = d->connected == CON_PLAYING ? d->character : NULL;
+    char record[512];
+    const int length = snprintf(record, sizeof(record), "S %d %d %d %d %d %s %s %s\n", d->descriptor, d->connected,
+      body && body->in_room ? body->in_room->vnum : 0,
+      body && body->was_in_room ? body->was_in_room->vnum : 0, d->idle,
+      login_account_name(d->login_account_session), body ? body->name : "-", d->host);
+    if(length < 0 || static_cast<size_t>(length) >= sizeof(record) || payload.size() + static_cast<size_t>(length) + 4 > 32768)
+    {
+      send_to_char("Copyover refused: handoff record is too large.\r\n", ch);
+      return;
+    }
+    payload.append(record, static_cast<size_t>(length));
+  }
+  payload += "END\n";
+
   int pipefd[2];
   if(pipe(pipefd) != 0)
   {
@@ -143,26 +183,16 @@ void do_copyover(CHAR_DATA *ch, char *)
     send_to_char("Copyover handoff setup failed.\r\n", ch);
     return;
   }
-  FILE *handoff = fdopen(pipefd[1], "w");
-  if(!handoff)
+  const int capacity = fcntl(pipefd[1], F_GETPIPE_SZ);
+  const int handoff_flags = fcntl(pipefd[1], F_GETFL);
+  if(capacity < 0 || handoff_flags < 0 || payload.size() > static_cast<size_t>(capacity))
   {
     close(pipefd[0]); close(pipefd[1]);
-    send_to_char("Copyover handoff setup failed.\r\n", ch);
+    send_to_char("Copyover refused: inherited pipe capacity is insufficient.\r\n", ch);
     return;
   }
-  fputs("6DRAGONS-COPYOVER 1\n", handoff);
-  for(DESCRIPTOR_DATA *d = first_descriptor; d; d = d->next)
-  {
-    CHAR_DATA *body = d->connected == CON_PLAYING ? d->character : NULL;
-    fprintf(handoff, "S %d %d %d %d %d %s %s %s\n", d->descriptor, d->connected,
-            body && body->in_room ? body->in_room->vnum : 0,
-            body && body->was_in_room ? body->was_in_room->vnum : 0, d->idle,
-            login_account_name(d->login_account_session), body ? body->name : "-", d->host ? d->host : "unknown");
-  }
-  fputs("END\n", handoff);
-  bool written = !ferror(handoff) && fflush(handoff) == 0;
-  if((fclose)(handoff) != 0) written = false;
-  if(!written)
+  if(fcntl(pipefd[1], F_SETFL, handoff_flags | O_NONBLOCK) != 0
+     || !write_handoff_exact(pipefd[1], payload) || close(pipefd[1]) != 0)
   {
     close(pipefd[0]);
     send_to_char("Copyover handoff publication failed.\r\n", ch);
@@ -196,8 +226,10 @@ static void init_copyover_descriptor(DESCRIPTOR_DATA *d, int desc, const char *h
 
 void copyover_recover(int handoff_fd)
 {
-  if(handoff_fd < 0 || fcntl(handoff_fd, F_GETFD) == -1)
-  { log_string("Copyover recovery refused: inherited handoff capability is absent."); exit(EXIT_FAILURE); }
+  struct stat handoff_stat;
+  if(handoff_fd < 0 || fcntl(handoff_fd, F_GETFD) == -1 || fstat(handoff_fd, &handoff_stat) != 0
+     || !S_ISFIFO(handoff_stat.st_mode))
+  { log_string("Copyover recovery refused: inherited handoff is not a pipe."); exit(EXIT_FAILURE); }
   FILE *fp = fdopen(handoff_fd, "r");
   char line[1024];
   if(!fp || !fgets(line, sizeof(line), fp) || strcmp(line, "6DRAGONS-COPYOVER 1\n"))

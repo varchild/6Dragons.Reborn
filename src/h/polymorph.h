@@ -4,7 +4,7 @@
  * - Merc  2.1  Copyright 1992, 1993 by Michael Chastain, Michael Quan,    *
  *   and Mitchell Tse.                                                     *
  * - DikuMud    Copyright 1990, 1991 by Sebastian Hammer, Michael Seifert, *
- *   Hans-Henrik Stærfeldt, Tom Madsen, and Katja Nyboe.                   *
+ *   Hans-Henrik Stï¿½rfeldt, Tom Madsen, and Katja Nyboe.                   *
  ***************************************************************************
  * - Polymorph module header                                               *
  ***************************************************************************/
@@ -40,6 +40,8 @@ MORPH_DATA             *find_morph args((CHAR_DATA *ch, char *target, bool is_ca
 void do_unmorph_char    args((CHAR_DATA *ch));
 void send_morph_message args((CHAR_DATA *ch, MORPH_DATA * morph, bool is_morph));
 bool can_morph          args((CHAR_DATA *ch, MORPH_DATA * morph, bool is_cast));
+bool morph_class_allowed args((const MORPH_DATA *morph, int class_id));
+bool morph_race_restricted args((const MORPH_DATA *morph, int race_id));
 void do_morph           args((CHAR_DATA *ch, MORPH_DATA * morph));
 void do_unmorph         args((CHAR_DATA *ch));
 void save_morphs        args((void));
@@ -119,7 +121,8 @@ struct morph_data
   char                   *unmorph_self; /* What you see when you unmorph */
   EXT_BV                  affected_by;  /* New affected_by added */
   EXT_BV                  affected_by2; /* New affected_by added */
-  uint64_t                Class;  /* Classes allowed to use this */
+  uint64_t                Class;  /* Legacy low-64 classes allowed. */
+  EXT_BV                  classes; /* Classes allowed to use this. */
   int                     defpos; /* Default position */
   EXT_BV                  no_affected_by; /* Prevents affects from being added */
   EXT_BV                  no_affected_by2;  /* Prevents affects from being added */
@@ -130,7 +133,8 @@ struct morph_data
   int                     resistant;  /* Resistances added */
   int                     suscept;  /* Suscepts added */
   int                     obj[3]; /* Object needed to morph you */
-  uint64_t                race; /* Races not allowed to use this */
+  uint64_t                race; /* Legacy low-64 races prohibited. */
+  EXT_BV                  races; /* Races prohibited from using this. */
   int                     timer;  /* Timer for how long it lasts */
   int                     used; /* The amount the morph has been used */
   int                     vnum; /* Unique identifier */

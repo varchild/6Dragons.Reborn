@@ -285,3 +285,22 @@ git rm --cached i3/i3.channels i3/i3.password nohup.out corpses/Aniella \
 ```
 
 Keep `system/auth.dat` distributed. Do not broadly untrack `system/*.dat`.
+
+## Phase 4A registry and hotboot notes
+
+Morph class eligibility and race prohibition now have `EXT_BV` backing through
+`ClassRestrictions` and `RaceRestrictions` fields. Existing `Class` and `Race`
+records remain readable; their low-64 values are copied into the extended sets.
+The legacy fields remain written for compatible low identifiers. Class eligibility
+means **allowed**; morph race eligibility means **prohibited**. The practical
+class/race and morph-restriction identifier limit remains `0..159`.
+
+Secure copyover now builds its complete bounded handoff in memory before writing.
+It queries the actual Linux pipe capacity with `F_GETPIPE_SZ`, refuses a handoff
+that does not fit before `exec`, uses nonblocking exact-write handling for
+partial writes/EINTR, and never waits for a replacement process to read the pipe.
+This is source-level protection; owner runtime testing remains required.
+
+The inactive `classes/Necromancer.class` definition now has stable class ID 32.
+It remains absent from `classes/class.lst`, `Starting 0`, and therefore inactive.
+No player class selection or balance is enabled by this identity correction.

@@ -889,7 +889,8 @@ void do_morphset(CHAR_DATA *ch, char *argument)
       ch_printf(ch, "Class range is 0 to %d.\n", MAX_PC_CLASS);
       return;
     }
-    TOGGLE_BIT(morph->Class, BIT64(value));
+    xTOGGLE_BIT(morph->classes, value);
+    if(value < 64) TOGGLE_BIT(morph->Class, BIT64(value));
   }
   else if(!str_cmp(arg2, "race"))
   {
@@ -907,7 +908,8 @@ void do_morphset(CHAR_DATA *ch, char *argument)
       ch_printf(ch, "Race range is 0 to %d.\n", MAX_PC_RACE - 1);
       return;
     }
-    TOGGLE_BIT(morph->race, BIT64(value));
+    xTOGGLE_BIT(morph->races, value);
+    if(value < 64) TOGGLE_BIT(morph->race, BIT64(value));
   }
   else if(ch->substate == SUB_REPEATCMD)
   {
@@ -1049,6 +1051,24 @@ ext_flag_string(&morph->no_affected_by2, a2_flags) : "Nothing"); */
     send_to_char("Syntax: morphstat <morph> <help/desc>\r\n", ch);
   }
   return;
+}
+
+bool morph_class_allowed(const MORPH_DATA *morph, int class_id)
+{
+  if(!morph || class_id < 0 || class_id >= MAX_CLASS)
+    return FALSE;
+  if(class_id < 64 && IS_SET(morph->Class, BIT64(class_id)))
+    return TRUE;
+  return xIS_SET(morph->classes, class_id);
+}
+
+bool morph_race_restricted(const MORPH_DATA *morph, int race_id)
+{
+  if(!morph || race_id < 0 || race_id >= MAX_RACE)
+    return TRUE;
+  if(race_id < 64 && IS_SET(morph->race, BIT64(race_id)))
+    return TRUE;
+  return xIS_SET(morph->races, race_id);
 }
 
 char                   *class_string(uint64_t bitvector)
@@ -1293,9 +1313,9 @@ bool can_morph(CHAR_DATA *ch, MORPH_DATA * morph, bool is_cast)
     return FALSE;
   if(morph->sex != -1 && morph->sex != ch->sex)
     return FALSE;
-  if(morph->Class != 0 && !IS_SET(morph->Class, BIT64(ch->Class)))
+  if(!xIS_EMPTY(morph->classes) && !morph_class_allowed(morph, ch->Class))
     return FALSE;
-  if(morph->race != 0 && IS_SET(morph->race, BIT64(ch->race)))
+  if(!xIS_EMPTY(morph->races) && morph_race_restricted(morph, ch->race))
     return FALSE;
   if(morph->timeto != -1 && morph->timefrom != -1)
   {
@@ -1532,6 +1552,8 @@ void fwrite_morph(FILE * fp, MORPH_DATA * morph)
 */
   if(morph->Class != 0 && VLD_STR(class_string(morph->Class)))
     fprintf(fp, "Class             %s~\n", class_string(morph->Class));
+  if(!xIS_EMPTY(morph->classes))
+    fprintf(fp, "ClassRestrictions %s\n", print_bitvector(&morph->classes));
   if(morph->immune != 0)
     fprintf(fp, "Immune            %d\n", morph->immune);
   if(!xIS_EMPTY(morph->no_affected_by))
@@ -1549,6 +1571,8 @@ void fwrite_morph(FILE * fp, MORPH_DATA * morph)
     fprintf(fp, "NoSuscept         %d\n", morph->no_suscept);
   if(morph->race != 0 && VLD_STR(race_string(morph->race)))
     fprintf(fp, "Race              %s~\n", race_string(morph->race));
+  if(!xIS_EMPTY(morph->races))
+    fprintf(fp, "RaceRestrictions  %s\n", print_bitvector(&morph->races));
   if(morph->resistant != 0)
     fprintf(fp, "Resistant         %d\n", morph->resistant);
   if(morph->suscept != 0)
@@ -1710,6 +1734,13 @@ MORPH_DATA             *fread_morph(FILE * fp)
         break;
       case 'C':
         KEY("Charisma", morph->cha, fread_number(fp));
+        if(!str_cmp(word, "ClassRestrictions"))
+        {
+          morph->classes = fread_bitvector(fp);
+          for(i = 0; i < 64; ++i) if(xIS_SET(morph->classes, i)) SET_BIT(morph->Class, BIT64(i));
+          fMatch = TRUE;
+          break;
+        }
         if(!str_cmp(word, "Class"))
         {
           fMatch = TRUE;
@@ -1720,7 +1751,8 @@ MORPH_DATA             *fread_morph(FILE * fp)
             for(i = 0; i < MAX_PC_CLASS; i++)
               if(class_table[i] && VLD_STR(class_table[i]->who_name) && !str_cmp(temp, class_table[i]->who_name))
               {
-                SET_BIT(morph->Class, BIT64(i));
+                xSET_BIT(morph->classes, i);
+                if(i < 64) SET_BIT(morph->Class, BIT64(i));
                 break;
               }
           }
@@ -1802,6 +1834,13 @@ MORPH_DATA             *fread_morph(FILE * fp)
         KEY("Pkill", morph->pkill, fread_number(fp));
         break;
       case 'R':
+        if(!str_cmp(word, "RaceRestrictions"))
+        {
+          morph->races = fread_bitvector(fp);
+          for(i = 0; i < 64; ++i) if(xIS_SET(morph->races, i)) SET_BIT(morph->race, BIT64(i));
+          fMatch = TRUE;
+          break;
+        }
         if(!str_cmp(word, "Race"))
         {
           fMatch = TRUE;
@@ -1812,7 +1851,8 @@ MORPH_DATA             *fread_morph(FILE * fp)
             for(i = 0; i < MAX_PC_RACE; i++)
               if(VLD_STR(race_table[i]->race_name) && !str_cmp(temp, race_table[i]->race_name))
               {
-                SET_BIT(morph->race, BIT64(i));
+                xSET_BIT(morph->races, i);
+                if(i < 64) SET_BIT(morph->race, BIT64(i));
                 break;
               }
           }
@@ -1925,6 +1965,8 @@ void free_morphs(void)
 void morph_defaults(MORPH_DATA * morph)
 {
   xCLEAR_BITS(morph->affected_by);
+  xCLEAR_BITS(morph->classes);
+  xCLEAR_BITS(morph->races);
 /*  xCLEAR_BITS(morph->affected_by2); */
   morph->sex = -1;
   morph->timefrom = -1;
@@ -1984,6 +2026,7 @@ void copy_morph(MORPH_DATA * morph, MORPH_DATA * temp)
   morph->affected_by = temp->affected_by;
 /*  morph->affected_by2 = temp->affected_by2; */
   morph->Class = temp->Class;
+  morph->classes = temp->classes;
   morph->sex = temp->sex;
   morph->timefrom = temp->timefrom;
   morph->timeto = temp->timeto;
@@ -2008,6 +2051,7 @@ void copy_morph(MORPH_DATA * morph, MORPH_DATA * temp)
   morph->objuse[1] = temp->objuse[1];
   morph->objuse[2] = temp->objuse[2];
   morph->race = temp->race;
+  morph->races = temp->races;
   morph->resistant = temp->resistant;
   morph->suscept = temp->suscept;
   morph->ac = temp->ac;
