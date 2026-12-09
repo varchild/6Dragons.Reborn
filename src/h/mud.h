@@ -645,7 +645,11 @@ struct race_type
   short                   mana_regen;
   short                   hp_regen;
   short                   race_recall;
+  unsigned                capabilities; /* Innate declarations, not active affects. */
+  bool                    ordinary_creation_disabled; /* Zero keeps legacy behavior. */
 };
+
+enum RaceCapability { RACE_CAP_NATURAL_FLIGHT = 1u };
 
 extern const struct race_type _race_table[MAX_RACE];
 extern struct race_type *race_table[MAX_RACE];
@@ -4233,6 +4237,8 @@ extern CMDTYPE         *command_hash[126];
 extern struct class_type *class_table[MAX_CLASS];
 bool valid_class_id(int id);
 bool valid_race_id(int id);
+bool race_has_capability(int id, RaceCapability capability);
+bool race_allows_ordinary_creation(int id);
 bool class_restricts_race(int class_id, int race_id);
 bool class_restricts_combo(int class_id, int other_class_id);
 extern char            *title_table[MAX_CLASS][MAX_LEVEL + 1][2];
@@ -5907,6 +5913,15 @@ CD                     *scan_for_victim args((CHAR_DATA *ch, EXIT_DATA *pexit, c
  * Volk: Support for multiclass */
 int get_maxadept        args((CHAR_DATA *ch, int sn, bool availabletochar));
 int get_maxskill        args((CHAR_DATA *ch, int sn, bool availabletochar));
+enum SkillLearningPosition { LEARNING_PRIMARY, LEARNING_SECONDARY, LEARNING_TERTIARY, LEARNING_RACE };
+struct SkillLearningSource
+{
+  int owner;
+  int character_level;
+  SkillAssignment assignment;
+};
+// Static class/race source only; callers still handle trade, admin and morph.
+bool skill_learning_source(const CHAR_DATA *ch, int sn, SkillLearningPosition position, SkillLearningSource &source);
 bool meets_skill_learning_requirements args((CHAR_DATA *ch, int sn, bool canlearnnow));
 bool CAN_LEARN          args((CHAR_DATA *ch, int sn, bool canlearnnow));
 bool can_use_ability    args((CHAR_DATA *ch, int sn));

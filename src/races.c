@@ -14,6 +14,18 @@ int                     get_defenseflag(char *flag);
 int                     get_attackflag(char *flag);
 
 static bool load_race_file(const char *fname);
+
+bool race_has_capability(int id, RaceCapability capability)
+{
+  return valid_race_id(id) && capability == RACE_CAP_NATURAL_FLIGHT
+      && (race_table[id]->capabilities & capability) != 0;
+}
+
+bool race_allows_ordinary_creation(int id)
+{
+  return valid_race_id(id) && !race_table[id]->ordinary_creation_disabled;
+}
+
 void                    write_race_file(int ra);
 int                     MAX_PC_RACE;
 
@@ -220,6 +232,10 @@ void write_race_file(int ra)
   fprintf(fpout, "Height      %d\n", race->height);
   fprintf(fpout, "Weight      %d\n", race->weight);
   fprintf(fpout, "Flags	      %s\n", print_bitvector(&race->flags));
+  if(race->ordinary_creation_disabled)
+    fprintf(fpout, "Creation    0\n");
+  if(race_has_capability(ra, RACE_CAP_NATURAL_FLIGHT))
+    fprintf(fpout, "Capabilities natural-flight\n");
   fprintf(fpout, "Hunger_Mod  %d\n", race->hunger_mod);
   fprintf(fpout, "Thirst_mod  %d\n", race->thirst_mod);
   fprintf(fpout, "Mana_Regen  %d\n", race->mana_regen);
@@ -231,7 +247,7 @@ void write_race_file(int ra)
   for(x = next_skill_assignment(ASSIGN_RACE, ra, -1); x >= 0; x = next_skill_assignment(ASSIGN_RACE, ra, x))
   {
     const SkillAssignment assignment = skill_assignment(skill_table[x], ASSIGN_RACE, ra);
-    fprintf(fpout, "Skill '%s' %d %d\n", skill_table[x]->name, assignment.level, assignment.adept);
+    write_definition_assignment(fpout, skill_table[x]->name, assignment);
   }
   fprintf(fpout, "End\n");
   FileClose(fpout);
@@ -260,7 +276,7 @@ static bool load_race_file(const char *fname)
   for(i = 0; i < MAX_WHERE_NAME; i++)
     race->where_name[i] = STRALLOC(where_name[i]);
   std::vector<SkillAssignment> pending(static_cast<unsigned>(top_sn));
-  bool invalid = false;
+  bool invalid = false, seen_creation = false, seen_capabilities = false;
 
   for(;;)
   {
@@ -294,6 +310,32 @@ static bool load_race_file(const char *fname)
         KEY("Base_Cha", race->base_cha, fread_number(fp));
         KEY("Base_Wis", race->base_wis, fread_number(fp));
         KEY("Base_Str", race->base_str, fread_number(fp));
+        break;
+
+      case 'C':
+        if(!str_cmp(word, "Creation") || !str_cmp(word, "Capabilities"))
+        {
+          const bool creation = !str_cmp(word, "Creation");
+          bool &seen = creation ? seen_creation : seen_capabilities;
+          char line[80];
+          const bool complete = read_definition_line(fp, line, sizeof(line));
+          char *token = line + strspn(line, " \t");
+          size_t length = strlen(token);
+          while(length && (token[length - 1] == ' ' || token[length - 1] == '\t'))
+            token[--length] = '\0';
+          if(!complete || seen || (creation ? (strcmp(token, "0") && strcmp(token, "1"))
+                                            : str_cmp(token, "natural-flight")))
+          {
+            bug("load_race_file: malformed or repeated %s for race ID %d", creation ? "Creation" : "Capabilities", ra);
+            invalid = true;
+          }
+          else if(creation)
+            race->ordinary_creation_disabled = !strcmp(token, "0");
+          else
+            race->capabilities = RACE_CAP_NATURAL_FLIGHT;
+          seen = true;
+          fMatch = TRUE;
+        }
         break;
 
       case 'D':
@@ -337,7 +379,7 @@ static bool load_race_file(const char *fname)
           }
           for(int sn = 0; sn < top_sn; ++sn)
             if(pending[sn].present)
-              set_skill_assignment(skill_table[sn], ASSIGN_RACE, ra, pending[sn].level, pending[sn].adept);
+              set_skill_assignment(skill_table[sn], ASSIGN_RACE, ra, pending[sn].level, pending[sn].adept, &pending[sn].grant);
           race_table[ra] = race;
           MAX_PC_RACE = UMAX(MAX_PC_RACE, ra + 1);
           if(race_name)
@@ -394,16 +436,18 @@ static bool load_race_file(const char *fname)
         if(!str_cmp(word, "Skill"))
         {
           char name[MIL];
-          short level, adept;
-          if(!read_definition_assignment(fp, name, sizeof(name), level, adept) || ra < 0)
+          SkillAssignment assignment;
+          if(!read_definition_assignment(fp, name, sizeof(name), assignment) || ra < 0)
             invalid = true;
           else
           {
             int sn = skill_lookup(name);
             if(!IS_VALID_SN(sn))
               bug("load_race_file: Skill %s unknown", name);
+            else if(pending[sn].present && (has_explicit_skill_grant(pending[sn].grant) || has_explicit_skill_grant(assignment.grant)))
+              invalid = true;
             else
-              pending[sn] = {level, adept, true};
+              pending[sn] = assignment;
           }
           fMatch = TRUE;
           break;

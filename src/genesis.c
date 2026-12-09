@@ -91,7 +91,7 @@ char                   *all_races(DESCRIPTOR_DATA *d)
 
   for(iRace = 0; iRace < MAX_PC_RACE; iRace++)
   {
-    if(race_table[iRace]->race_name && VLD_STR(race_table[iRace]->race_name) && str_cmp(race_table[iRace]->race_name, "unused") && str_cmp(race_table[iRace]->race_name, "Animal"))
+    if(race_allows_ordinary_creation(iRace) && str_cmp(race_table[iRace]->race_name, "Animal"))
     {
       if(iRace > 0)
       {
@@ -396,17 +396,15 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
       for(iRace = 0; iRace < MAX_PC_RACE; iRace++)
       {
         if(race_table[iRace] && VLD_STR(race_table[iRace]->race_name) && toupper(arg[0]) == toupper(race_table[iRace]->race_name[0]) && !str_prefix(arg, race_table[iRace]->race_name))
-        {
-          ch->race = iRace;
           break;
-        }
       }
-      if(iRace == MAX_PC_RACE || !race_table[iRace] || !race_table[iRace]->race_name || race_table[iRace]->race_name[0] == '\0' || !str_cmp(race_table[iRace]->race_name, "unused"))
+      if(iRace == MAX_PC_RACE || !race_allows_ordinary_creation(iRace))
       {
         write_to_buffer(d, "That's not a race.\r\nWhat IS your race? [ ", 0);
         write_to_buffer(d, all_races(d), 0);
         return;
       }
+      ch->race = iRace;
       if(check_bans(ch, BAN_RACE))
       {
         write_to_buffer(d, "That race is not currently available.\r\nWhat IS your race? [ ", 0);

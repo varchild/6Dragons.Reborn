@@ -764,7 +764,7 @@ static bool load_class_file(const char *fname)
             }
             for(int sn = 0; sn < top_sn; ++sn)
               if(pending[sn].present)
-                set_skill_assignment(skill_table[sn], ASSIGN_CLASS, cl, pending[sn].level, pending[sn].adept);
+                set_skill_assignment(skill_table[sn], ASSIGN_CLASS, cl, pending[sn].level, pending[sn].adept, &pending[sn].grant);
             for(int id = 0; id < 64; ++id)
             {
               if(IS_SET(Class->race_restriction, BIT64(id))) xSET_BIT(Class->race_restrictions, id);
@@ -816,16 +816,18 @@ static bool load_class_file(const char *fname)
         if(!str_cmp(word, "Skill"))
         {
           char name[MIL];
-          short level, adept;
-          if(!read_definition_assignment(fp, name, sizeof(name), level, adept) || cl < 0)
+          SkillAssignment assignment;
+          if(!read_definition_assignment(fp, name, sizeof(name), assignment) || cl < 0)
             invalid = true;
           else
           {
             int sn = skill_lookup(name);
             if(!IS_VALID_SN(sn))
               bug("load_class_file: Skill %s unknown", name);
+            else if(pending[sn].present && (has_explicit_skill_grant(pending[sn].grant) || has_explicit_skill_grant(assignment.grant)))
+              invalid = true;
             else
-              pending[sn] = {level, adept, true};
+              pending[sn] = assignment;
           }
           fMatch = TRUE;
           break;
@@ -957,7 +959,7 @@ void write_class_file(int cl)
   for(x = next_skill_assignment(ASSIGN_CLASS, cl, -1); x >= 0; x = next_skill_assignment(ASSIGN_CLASS, cl, x))
   {
     const SkillAssignment assignment = skill_assignment(skill_table[x], ASSIGN_CLASS, cl);
-    fprintf(fpout, "Skill '%s' %d %d\n", skill_table[x]->name, assignment.level, assignment.adept);
+    write_definition_assignment(fpout, skill_table[x]->name, assignment);
   }
   fprintf(fpout, "End\n");
   FileClose(fpout);

@@ -27,6 +27,22 @@ static bool valid_proficiency_race(int race)
 }
 
 
+static bool trade_supplies_skill(const CHAR_DATA *ch, int sn)
+{
+  if(IS_NPC(ch) || !ch->pcdata)
+    return false;
+  switch(ch->pcdata->tradeclass)
+  {
+    case 20: return sn == gsn_mine || sn == gsn_forge;
+    case 21: return sn == gsn_gather || sn == gsn_bake || sn == gsn_mix;
+    case 22: return sn == gsn_tan || sn == gsn_hunt;
+    case 24: return sn == gsn_mine || sn == gsn_jewelry;
+    case 25: return sn == gsn_mill || sn == gsn_fell;
+    case 26: return sn == gsn_unearth || sn == gsn_produce;
+    default: return false;
+  }
+}
+
 // BS function I have to write, because of teacher code
 bool IS_UNDERTWENTY(CHAR_DATA *ch, int sn)
 {
@@ -46,6 +62,41 @@ bool CAN_LEARN(CHAR_DATA *ch, int sn, bool canlearnnow)
   return has_skill_acquisition_access(ch, sn) && meets_skill_learning_requirements(ch, sn, canlearnnow);
 }
 
+bool skill_learning_source(const CHAR_DATA *ch, int sn, SkillLearningPosition position, SkillLearningSource &source)
+{
+  if(!ch || sn >= top_sn || !IS_VALID_SN(sn))
+    return false;
+  const bool use_second = valid_proficiency_class(ch->secondclass) && ch->race != RACE_ANIMAL;
+  int owner, level;
+  switch(position)
+  {
+    case LEARNING_PRIMARY:
+      owner = ch->Class;
+      level = use_second ? ch->firstlevel : ch->level;
+      break;
+    case LEARNING_SECONDARY:
+      if(!use_second) return false;
+      owner = ch->secondclass;
+      level = ch->secondlevel;
+      break;
+    case LEARNING_TERTIARY:
+      if(ch->race == RACE_ANIMAL) return false;
+      owner = ch->thirdclass;
+      level = ch->thirdlevel;
+      break;
+    case LEARNING_RACE:
+      if(!valid_proficiency_race(ch->race)) return false;
+      source = {ch->race, ch->level, skill_assignment(skill_table[sn], ASSIGN_RACE, ch->race)};
+      return true;
+    default:
+      return false;
+  }
+  if(!valid_proficiency_class(owner))
+    return false;
+  source = {owner, level, skill_assignment(skill_table[sn], ASSIGN_CLASS, owner)};
+  return true;
+}
+
 bool meets_skill_learning_requirements(CHAR_DATA *ch, int sn, bool canlearnnow)
 {
   if(!ch || (!IS_NPC(ch) && !ch->pcdata) || sn >= top_sn || !IS_VALID_SN(sn))
@@ -54,70 +105,22 @@ bool meets_skill_learning_requirements(CHAR_DATA *ch, int sn, bool canlearnnow)
     return FALSE;
   }
 
-  if(!IS_NPC(ch))
+  if(trade_supplies_skill(ch, sn))
+    return TRUE;
+
+  const SkillLearningPosition order[] = {LEARNING_TERTIARY, LEARNING_SECONDARY, LEARNING_PRIMARY, LEARNING_RACE};
+  for(SkillLearningPosition position : order)
   {
-
-    if(ch->pcdata->tradeclass == 20 && (sn == gsn_mine || sn == gsn_forge))
+    SkillLearningSource source;
+    if(!skill_learning_source(ch, sn, position, source))
+      continue;
+    const int required = source.assignment.level;
+    if(position == LEARNING_RACE)
     {
-      return TRUE;
+      if(required < LEVEL_IMMORTAL && (source.character_level >= required || !canlearnnow))
+        return TRUE;
     }
-    if(ch->pcdata->tradeclass == 21 && (sn == gsn_gather || sn == gsn_bake || sn == gsn_mix))
-    {
-      return TRUE;
-    }
-    if(ch->pcdata->tradeclass == 22 && (sn == gsn_hunt || sn == gsn_tan))
-    {
-      return TRUE;
-    }
-    if(ch->pcdata->tradeclass == 24 && (sn == gsn_mine || sn == gsn_jewelry))
-    {
-      return TRUE;
-    }
-    if(ch->pcdata->tradeclass == 25 && (sn == gsn_mill || sn == gsn_fell))
-    {
-      return TRUE;
-    }
-    if(ch->pcdata->tradeclass == 26 && (sn == gsn_unearth || sn == gsn_produce))
-    {
-      return TRUE;
-    }
-
-  }
-
-  if(valid_proficiency_class(ch->thirdclass) && ch->race != RACE_ANIMAL)
-  {
-    const int required = skill_assignment(skill_table[sn], ASSIGN_CLASS, ch->thirdclass).level;
-    if(ch->thirdlevel >= required)
-      return TRUE;
-
-    if(!canlearnnow && required < 101 && required > 0)
-      return TRUE;
-  }
-
-  const bool use_second = valid_proficiency_class(ch->secondclass) && ch->race != RACE_ANIMAL;
-  if(use_second)
-  {
-    const int required = skill_assignment(skill_table[sn], ASSIGN_CLASS, ch->secondclass).level;
-    if(ch->secondlevel >= required)
-      return TRUE;
-
-    if(!canlearnnow && required < 101 && required > 0)
-      return TRUE;
-  }
-  if(valid_proficiency_class(ch->Class))
-  {
-    const int required = skill_assignment(skill_table[sn], ASSIGN_CLASS, ch->Class).level;
-    if((use_second ? ch->firstlevel : ch->level) >= required)
-      return TRUE;
-
-    if(!canlearnnow && required < 101 && required > 0)
-      return TRUE;
-  }
-
-  if(valid_proficiency_race(ch->race))
-  {
-    const int required = skill_assignment(skill_table[sn], ASSIGN_RACE, ch->race).level;
-    if(required < LEVEL_IMMORTAL && (ch->level >= required || !canlearnnow))
+    else if(source.character_level >= required || (!canlearnnow && required < 101 && required > 0))
       return TRUE;
   }
 
@@ -203,30 +206,8 @@ int get_maxadept(CHAR_DATA *ch, int sn, bool availabletochar)
   if(IS_IMMORTAL(ch))
     return 100;
 
-  if(ch->pcdata->tradeclass == 20 && (sn == gsn_mine || sn == gsn_forge))
-  {
+  if(trade_supplies_skill(ch, sn))
     return 95;
-  }
-  if(ch->pcdata->tradeclass == 21 && (sn == gsn_gather || sn == gsn_bake || sn == gsn_mix))
-  {
-    return 95;
-  }
-  if(ch->pcdata->tradeclass == 22 && (sn == gsn_tan || sn == gsn_hunt))
-  {
-    return 95;
-  }
-  if(ch->pcdata->tradeclass == 24 && (sn == gsn_mine || sn == gsn_jewelry))
-  {
-    return 95;
-  }
-  if(ch->pcdata->tradeclass == 25 && (sn == gsn_mill || sn == gsn_fell))
-  {
-    return 95;
-  }
-  if(ch->pcdata->tradeclass == 26 && (sn == gsn_unearth || sn == gsn_produce))
-  {
-    return 95;
-  }
   if(valid_proficiency_class(ch->thirdclass) && ch->race != RACE_ANIMAL)
   {
     const SkillAssignment tertiary = skill_assignment(skill_table[sn], ASSIGN_CLASS, ch->thirdclass);

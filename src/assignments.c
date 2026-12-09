@@ -8,6 +8,7 @@ struct AssignmentEntry
   int owner;
   short level;
   short adept;
+  SkillGrant grant;
 };
 
 static_assert(std::is_trivial<AssignmentList>::value, "CREATE zero-initializes assignment storage");
@@ -42,8 +43,8 @@ static SkillAssignment get_assignment(const AssignmentList &list, int owner)
 {
   unsigned at = lower_bound(list, owner);
   if(at < list.count && list.entries[at].owner == owner)
-    return {list.entries[at].level, list.entries[at].adept, true};
-  return {LEVEL_IMMORTAL, 95, false};
+    return {list.entries[at].level, list.entries[at].adept, true, list.entries[at].grant};
+  return {LEVEL_IMMORTAL, 95, false, NO_SKILL_GRANT};
 }
 
 short AssignmentList::operator[](int owner) const
@@ -55,17 +56,28 @@ short AssignmentList::operator[](int owner) const
 SkillAssignment skill_assignment(const SKILLTYPE *skill, AssignmentOwner kind, int owner)
 {
   if(!skill || !valid_owner(kind, owner))
-    return {LEVEL_IMMORTAL, 95, false};
+    return {LEVEL_IMMORTAL, 95, false, NO_SKILL_GRANT};
   return get_assignment(assignment_list(skill, kind), owner);
 }
 
-bool set_skill_assignment(SKILLTYPE *skill, AssignmentOwner kind, int owner, int level, int adept)
+bool has_explicit_skill_grant(const SkillGrant &grant)
+{
+  return grant.automatic != -1 || grant.starting != -1 || grant.advancement != -1;
+}
+
+bool set_skill_assignment(SKILLTYPE *skill, AssignmentOwner kind, int owner, int level, int adept,
+                          const SkillGrant *grant)
 {
   if(!skill || !valid_owner(kind, owner) || level < SHRT_MIN || level > SHRT_MAX || adept < SHRT_MIN || adept > SHRT_MAX)
     return false;
   AssignmentList &list = assignment_list(skill, kind);
   unsigned at = lower_bound(list, owner);
-  if(at == list.count || list.entries[at].owner != owner)
+  const bool replacing = at < list.count && list.entries[at].owner == owner;
+  const SkillGrant metadata = grant ? *grant : (replacing ? list.entries[at].grant : NO_SKILL_GRANT);
+  if(has_explicit_skill_grant(metadata) && (adept < 0 || adept > 100 || metadata.automatic < -1 || metadata.automatic > 1
+      || metadata.starting < -1 || metadata.starting > 100 || metadata.advancement < -1 || metadata.advancement > 1))
+    return false;
+  if(!replacing)
   {
     if(list.count == list.capacity)
     {
@@ -76,7 +88,7 @@ bool set_skill_assignment(SKILLTYPE *skill, AssignmentOwner kind, int owner, int
     memmove(list.entries + at + 1, list.entries + at, sizeof(*list.entries) * (list.count - at));
     ++list.count;
   }
-  list.entries[at] = {owner, static_cast<short>(level), static_cast<short>(adept)};
+  list.entries[at] = {owner, static_cast<short>(level), static_cast<short>(adept), metadata};
   return true;
 }
 
@@ -121,7 +133,7 @@ bool parse_assignment_owner(const char *id, AssignmentOwner kind, int &owner)
   return true;
 }
 
-static bool read_definition_line(FILE *fp, char *line, size_t capacity)
+bool read_definition_line(FILE *fp, char *line, size_t capacity)
 {
   size_t len = 0;
   bool valid = true;
@@ -168,7 +180,7 @@ bool read_assignment_owner(FILE *fp, AssignmentOwner kind, int &owner)
       && !*horizontal_space(value) && valid_owner(kind, owner);
 }
 
-bool read_definition_assignment(FILE *fp, char *name, size_t name_size, short &level, short &adept)
+bool read_definition_assignment(FILE *fp, char *name, size_t name_size, SkillAssignment &assignment)
 {
   char line[MIL];
   if(!read_definition_line(fp, line, sizeof(line)) || (*line != ' ' && *line != '\t'))
@@ -181,13 +193,37 @@ bool read_definition_assignment(FILE *fp, char *name, size_t name_size, short &l
   char *numbers = end + (quote ? 1 : 0);
   int acquisition, maximum;
   if(!read_assignment_number(numbers, SHRT_MIN, SHRT_MAX, acquisition)
-      || !read_assignment_number(numbers, SHRT_MIN, SHRT_MAX, maximum) || *horizontal_space(numbers))
+      || !read_assignment_number(numbers, SHRT_MIN, SHRT_MAX, maximum))
     return false;
+  SkillGrant grant = NO_SKILL_GRANT;
+  char *suffix = horizontal_space(numbers);
+  if(*suffix)
+  {
+    int automatic, starting, advancement;
+    if(suffix == numbers || strncmp(suffix, "grant", 5) || maximum < 0 || maximum > 100)
+      return false;
+    numbers = suffix + 5;
+    if(!read_assignment_number(numbers, -1, 1, automatic)
+        || !read_assignment_number(numbers, -1, 100, starting)
+        || !read_assignment_number(numbers, -1, 1, advancement) || *horizontal_space(numbers))
+      return false;
+    grant = {static_cast<signed char>(automatic), static_cast<signed char>(starting), static_cast<signed char>(advancement)};
+  }
   *end = '\0';
   strcpy(name, start);
-  level = static_cast<short>(acquisition);
-  adept = static_cast<short>(maximum);
+  assignment = {static_cast<short>(acquisition), static_cast<short>(maximum), true, grant};
   return true;
+}
+
+void write_definition_assignment(FILE *fp, const char *name, const SkillAssignment &assignment)
+{
+  // Match the reader: use double quotes when the name contains an apostrophe.
+  const char quote = strchr(name, '\'') ? '"' : '\'';
+  fprintf(fp, "Skill %c%s%c %d %d", quote, name, quote, assignment.level, assignment.adept);
+  const SkillGrant &grant = assignment.grant;
+  if(has_explicit_skill_grant(grant))
+    fprintf(fp, " grant %d %d %d", grant.automatic, grant.starting, grant.advancement);
+  fputc('\n', fp);
 }
 
 bool read_inline_skill_assignment(FILE *fp, SKILLTYPE *skill, AssignmentOwner kind)

@@ -3,7 +3,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from validate_definitions import APPROVED, EXCLUDED, LIMIT, MASK, masks, records, registry
+from validate_definitions import (APPROVED, DEFAULT_GRANT, EXCLUDED, LIMIT, MASK,
+                                  masks, parse_assignment, race_options, records, registry)
 
 
 class DefinitionFixtures(unittest.TestCase):
@@ -38,6 +39,27 @@ class DefinitionFixtures(unittest.TestCase):
             self.assertEqual(result[32]['mask'], (1 << 5) | (1 << 32))
             self.assertEqual(len(errors), 4)
             self.assertNotIn(64, result)  # Numerically valid does not mean registered.
+
+    def test_legacy_and_explicit_grants(self):
+        self.assertEqual(parse_assignment("'wings' 1 95"), ('wings', 1, 95, DEFAULT_GRANT))
+        self.assertEqual(parse_assignment("'wings' 1 95 grant 1 0 0")[3], (1, 0, 0))
+        self.assertEqual(parse_assignment('"quoted skill" 9 40 grant 0 25 -1')[3], (0, 25, -1))
+        self.assertEqual(parse_assignment('sense 1 5 grant -1 -1 -1')[3], DEFAULT_GRANT)
+        for value in ('1 95 grant 2 0 0', '1 95 grant 1 101 0', '1 101 grant 1 0 0',
+                      '1 95 grant 1 0', '1 95 grant 1 0 0 grant 0 0 1', '65536 95'):
+            with self.assertRaises(ValueError):
+                parse_assignment('wings ' + value)
+
+    def test_race_options(self):
+        self.assertEqual(race_options([('flags', '1')]), (True, ''))
+        self.assertEqual(race_options([('creation', '1')]), (True, ''))
+        self.assertEqual(race_options([('creation', '0')]), (False, ''))
+        self.assertEqual(race_options([('capabilities', 'natural-flight')]), (True, 'natural-flight'))
+        for fields in ([('creation', '-1')], [('creation', '1'), ('creation', '0')],
+                       [('capabilities', 'swim')], [('capabilities', 'natural-flight natural-flight')],
+                       [('capabilities', 'natural-flight')] * 2):
+            with self.assertRaises(ValueError):
+                race_options(fields)
 
     def test_multiline_field_does_not_create_catalog_record(self):
         with tempfile.TemporaryDirectory() as directory:

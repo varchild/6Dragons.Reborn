@@ -12,7 +12,37 @@ APPROVED = dict(enumerate('Human Elf Dwarf Halfling Pixie Ogre Orc Troll Shade G
 EXCLUDED = {5, 7, *range(13, 21)}
 MASK = 2089120
 TILDE = set('name filename whoname wherename description dammsg dice components teachers wearoff hitchar hitdest hitroom hitvict misschar missroom missvict immchar immroom immvict diechar dieroom dievict'.split())
-ASSIGN = re.compile(r'''(?:'([^']+)'|"([^"]+)"|([^\s'"]+))[ \t]+([+-]?[0-9]+)[ \t]+([+-]?[0-9]+)''')
+ASSIGN = re.compile(r'''(?:'([^']+)'|"([^"]+)"|([^\s'"]+))[ \t]+([+-]?[0-9]+)[ \t]+([+-]?[0-9]+)(?:[ \t]+grant[ \t]+([+-]?[0-9]+)[ \t]+([+-]?[0-9]+)[ \t]+([+-]?[0-9]+))?''')
+DEFAULT_GRANT = (-1, -1, -1)
+
+
+def parse_assignment(raw):
+    match = ASSIGN.fullmatch(raw)
+    if not match:
+        raise ValueError('malformed assignment')
+    name = next(part for part in match.groups()[:3] if part is not None).casefold()
+    level, adept = map(int, match.groups()[3:5])
+    if not all(-32768 <= n <= 32767 for n in (level, adept)):
+        raise ValueError('assignment outside signed short range')
+    grant = DEFAULT_GRANT
+    if match[6] is not None:
+        grant = tuple(map(int, match.groups()[5:]))
+        automatic, starting, advancement = grant
+        if not (0 <= adept <= 100 and -1 <= automatic <= 1 and -1 <= starting <= 100 and -1 <= advancement <= 1):
+            raise ValueError('invalid grant metadata')
+    return name, level, adept, grant
+
+
+def race_options(fields):
+    options = {}
+    for key, value in fields:
+        if key not in {'creation', 'capabilities'}:
+            continue
+        allowed = {'0', '1'} if key == 'creation' else {'natural-flight'}
+        if key in options or value.casefold() not in allowed:
+            raise ValueError(f'invalid or repeated {key}')
+        options[key] = value.casefold()
+    return options.get('creation', '1') == '1', options.get('capabilities', '')
 
 
 def masks(value):
@@ -100,6 +130,11 @@ def registry(root, folder, kind, errors):
             errors.append(f'{entry}: invalid legacy restriction mask')
         d['mask'] = legacy | masks(d.get('racerestrictions', '0'))
         masks(d.get('comborestrictions', '0'))
+        if kind == 'race':
+            try:
+                d['ordinary_creation'], d['capability'] = race_options(fields)
+            except ValueError as exc:
+                errors.append(f'{entry}: {exc}')
         d['assignments'] = [v for k, v in fields if k == 'skill']
         d['id'], d['filename'] = ident, entry
         result[ident] = d
@@ -143,18 +178,20 @@ def audit(root):
         for ident, d in sorted(owners.items()):
             supplied = {}
             for raw in d['assignments']:
-                m = ASSIGN.fullmatch(raw)
-                if not m:
-                    errors.append(f'{d["filename"]}: malformed assignment {raw!r}')
+                try:
+                    name, level, adept, grant = parse_assignment(raw)
+                except ValueError as exc:
+                    errors.append(f'{d["filename"]}: {exc}: {raw!r}')
                     continue
-                name = next(part for part in m.groups()[:3] if part is not None).casefold()
-                level, adept = [int(n) for n in m.groups()[3:]]
-                if not all(-32768 <= n <= 32767 for n in (level, adept)) or name not in defs:
-                    errors.append(f'{d["filename"]}: invalid assignment {raw!r}')
+                if name not in defs:
+                    errors.append(f'{d["filename"]}: unknown assignment {raw!r}')
+                    continue
+                if name in supplied and (grant != DEFAULT_GRANT or supplied[name][5:] != DEFAULT_GRANT):
+                    errors.append(f'{d["filename"]}: repeated explicit grant: {name}')
                     continue
                 if name in supplied or not (0 <= level <= 101 and 0 <= adept <= 100):
                     warnings.append(f'{d["filename"]}: repeated or unusual assignment {raw!r}')
-                supplied[name] = (ident, d['name'], name, level, adept)
+                supplied[name] = (ident, d['name'], name, level, adept, *grant)
             rows[kind].extend(supplied[name] for name in sorted(supplied))
     necro = classes.get(32, {})
     if not (necro.get('filename') == 'Necromancer.class' and necro.get('name') == 'Necromancer'
@@ -168,7 +205,11 @@ def audit(root):
             errors.append(f'Necromancer playtest baseline differs: {field}')
     if classes.get(3, {}).get('name') != 'Bat' or {i: d['name'] for i, d in races.items()} != APPROVED:
         errors.append('Bat or registered race identity differs from activation baseline')
-    grants = {name: (level, adept) for i, _, name, level, adept in rows['class'] if i == 32}
+    if {i for i, d in races.items() if d.get('ordinary_creation') is False} != {19, 20}:
+        errors.append('ordinary creation policy differs from Stage 5A (Felinus/Lobohian)')
+    if any(d.get('capability') for d in races.values()):
+        errors.append('Stage 5A must not opt in any production race capability')
+    grants = {name: (level, adept) for i, _, name, level, adept, *_ in rows['class'] if i == 32}
     expected = {'energy drain': 8, 'wizard sight': 20, 'extract skeleton': 5, 'lesser skeleton': 8,
                 'necromantic touch': 37, 'lich touch': 84}
     if len(grants) != 67 or len(necro.get('assignments', [])) != 67 or any(grants.get(n) != (l, 95) for n, l in expected.items()) or set(grants) & {'drain', 'animate skeleton', 'animate corpse', 'death field', 'corpse rot'}:
@@ -192,7 +233,8 @@ def audit(root):
     tables = {'catalog': (['name', 'type', 'handler_symbol', 'slot', 'known_role', 'verification'],
                           [(n, d['type'], d['code'], d['slot'], persistent_roles.get(n, ''), 'definition only') for n, d in sorted(defs.items())])}
     for kind, data in rows.items():
-        tables[kind + '_assignments'] = (['owner_id', 'owner_name', 'skill', 'level', 'adept'], data)
+        tables[kind + '_assignments'] = (['owner_id', 'owner_name', 'skill', 'level', 'adept',
+                                          'automatic', 'starting', 'advancement'], data)
     return coverage, tables, errors, warnings
 
 
@@ -209,7 +251,7 @@ def main():
             args.output.mkdir()
             for name, (header, rows) in tables.items():
                 with (args.output / (name + '.csv')).open('x', newline='', encoding='utf-8') as fp:
-                    writer = csv.writer(fp)
+                    writer = csv.writer(fp, lineterminator='\n')
                     writer.writerow(header)
                     writer.writerows(rows)
             for name, data in [('coverage', coverage), ('anomalies', dict(errors=sorted(errors), warnings=sorted(warnings)))]:
