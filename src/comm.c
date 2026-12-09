@@ -1308,6 +1308,12 @@ void game_loop( void )
       {
          d_next = d->next;
 
+         if(d->character && d->character->pcdata && d->character->pcdata->rename_pending)
+         {
+            write_to_buffer(d, "\r\nRename incomplete. This character is reserved for staff review.\r\n", 0);
+            close_socket(d, FALSE);
+            continue;
+         }
          if(d->account_revoked)
          {
             write_to_buffer(d, "\r\nAccount session revoked; reconnect and authenticate again.\r\n", 0);
@@ -1670,6 +1676,7 @@ void free_desc(DESCRIPTOR_DATA *d)
     DISPOSE(d->outbuf);
   if(d->pagebuf)
     DISPOSE(d->pagebuf);
+  compressDiscard(d);
   if(d->mccp)
    DISPOSE( d->mccp );
   DISPOSE(d);
@@ -1768,7 +1775,14 @@ void close_socket(DESCRIPTOR_DATA *dclose, bool force)
       DoNotUnlink = TRUE;
     }
   }
-  if(dclose->character)
+  const bool pending_rename = ch && ch->pcdata && ch->pcdata->rename_pending;
+  if(pending_rename)
+  {
+    // Do not turn this into an ordinary link-dead body or rewrite authorization.
+    ch->desc = NULL;
+    dclose->character = NULL;
+  }
+  else if(dclose->character)
   {
     snprintf(buf, MSL, "Closing link to %s.", ch->pcdata->filename);
     log_string_plus(buf, LOG_COMM, (short)UMAX((int)sysdata.log_level, (int)ch->level));
@@ -1865,6 +1879,8 @@ void close_socket(DESCRIPTOR_DATA *dclose, bool force)
     --maxdesc;
   free_desc(dclose);
   --num_descriptors;
+  if(pending_rename && ch->in_room && !char_died(ch))
+    extract_char(ch, TRUE);
   return;
 }
 
@@ -1873,239 +1889,158 @@ static bool is_secret_input_state(int state)
   return account_password_state(state);
 }
 
-bool read_from_descriptor(DESCRIPTOR_DATA *d)
+enum TelnetInputState { TELNET_DATA, TELNET_IAC, TELNET_OPTION, TELNET_SB, TELNET_SB_IAC };
+
+// Only decoded data reaches line framing. Never collect a subnegotiation payload.
+static bool decode_telnet_input(DESCRIPTOR_DATA *d, unsigned char byte, char *out, size_t &used)
 {
-  unsigned int            iStart;
-  int                     iErr;
-
-  /*
-   * Hold horses if pending command already. 
-   */
-  if(d->incomm[0] != '\0')
-    return TRUE;
-
-  /*
-   * Check for overflow. 
-   */
-  iStart = strlen(d->inbuf);
-  if(iStart >= sizeof(d->inbuf) - 250)
+  switch(d->telnet_input_state)
   {
-    log_printf("%s input overflow!", d->host);
-    write_to_descriptor(d, "\r\n*** PUT A LID ON IT!!! ***\r\nYou cannot enter the same command more than 250 consecutive times!\r\n", 0);
-    return FALSE;
-  }
-
-  for(;;)
-  {
-    int                     nRead;
-
-    nRead = recv(d->descriptor, d->inbuf + iStart, sizeof(d->inbuf) - 10 - iStart, 0);
-#ifdef WIN32
-    iErr = WSAGetLastError();
-#else
-    iErr = errno;
-#endif
-    if(nRead > 0)
-    {
-      const bool after_cr = d->input_after_cr;
-      d->input_after_cr = d->inbuf[iStart + nRead - 1] == '\r';
-      if(after_cr && (d->inbuf[iStart] == '\n' || d->inbuf[iStart] == '\0'))
+    case TELNET_IAC:
+      if(byte == DO || byte == DONT || byte == WILL || byte == WONT)
       {
-        --nRead;
-        memmove(d->inbuf + iStart, d->inbuf + iStart + 1, static_cast<size_t>(nRead));
-        if(!nRead)
-          break;
+        d->telnet_input_operation = byte;
+        d->telnet_input_state = TELNET_OPTION;
       }
-      if(is_secret_input_state(d->connected))
+      else
+        d->telnet_input_state = byte == SB ? TELNET_SB : TELNET_DATA;
+      // Other single-byte controls, including escaped non-ASCII IAC, are ignored.
+      return TRUE;
+    case TELNET_OPTION:
+      d->telnet_input_state = TELNET_DATA;
+      if(byte == TELOPT_COMPRESS2)
       {
-        // Telnet CR-NUL is a line ending, but an embedded NUL must not turn
-        // a credential into a shorter one when later handled as a C string.
-        const unsigned int end = iStart + static_cast<unsigned int>(nRead);
-        for(unsigned int pos = iStart; pos < end; ++pos)
-          if(d->inbuf[pos] == '\0')
-          {
-            if(pos == 0 || d->inbuf[pos - 1] != '\r')
-              return FALSE;
-            d->inbuf[pos] = '\n';
-          }
+        if(d->telnet_input_operation == DO)
+          return compressStart(d);
+        if(d->telnet_input_operation == DONT)
+          return compressEnd(d);
       }
-      iStart += nRead;
-
-      if(d->inbuf[iStart - 1] == '\r' || d->inbuf[iStart - 1] == '\n')
-        break;
-
-      /*
-       * Reached limit so have to let it carry on 
-       */
-      if(iStart >= (sizeof(d->inbuf) - 10))
-        break;
-    }
-
-    else if(nRead == 0)
-    {
-      char                    buf[MSL];
-
-      snprintf(buf, sizeof(buf), "EOF encountered on read from host %s.", d->host);
-      log_string_plus(buf, LOG_COMM, sysdata.log_level);
-      return FALSE;
-    }
-    else if(iErr == EWOULDBLOCK)
+      return TRUE;
+    case TELNET_SB:
+      if(byte == IAC)
+        d->telnet_input_state = TELNET_SB_IAC;
+      return TRUE;
+    case TELNET_SB_IAC:
+      d->telnet_input_state = byte == SE ? TELNET_DATA : TELNET_SB;
+      return TRUE;
+    default:
+      if(byte == IAC)
+      {
+        d->telnet_input_state = TELNET_IAC;
+        return TRUE;
+      }
       break;
-    else
-    {
-      perror("Read_from_descriptor");
-      return FALSE;
-    }
   }
-
-  d->inbuf[iStart] = '\0';
+  const bool suffix = d->input_after_cr && (byte == '\n' || byte == '\0');
+  d->input_after_cr = byte == '\r';
+  if(!suffix)
+  {
+    // IAC never reaches data; reserve its byte as a non-NUL framing error.
+    out[used++] = static_cast<char>(byte == '\r' ? '\n' : byte == 0 ? IAC : byte);
+  }
   return TRUE;
 }
 
-
-
-
-/*
- * Transfer one line from input buffer to input line.
- */
-void read_from_buffer( DESCRIPTOR_DATA * d )
+bool read_from_descriptor(DESCRIPTOR_DATA *d)
 {
-   int i, j, k, iac = 0;
+  if(d->incomm[0])
+    return TRUE;
 
-   /*
-    * Hold horses if pending command already.
-    */
-   if( d->incomm[0] != '\0' )
-      return;
-
-// Input by Volk - command clearer
-  const bool secret_input = is_secret_input_state(d->connected);
-  if(d->connected == CON_PLAYING && str_has_command(d->inbuf, "clear"))
+  size_t used = strlen(d->inbuf);
+  if(used >= sizeof(d->inbuf) - 250)
   {
-    d->inbuf[0] = '\0';
-    send_to_char("You've cleared all your pending commands.\r\n", d->character);
-    return;
+    log_string("Descriptor input buffer overflow.");
+    write_to_descriptor(d, "\r\nInput buffer overflow.\r\n", 0);
+    return FALSE;
   }
 
-   /*
-    * Look for at least one new line.
-    */
-   for( i = 0; i < MAX_INBUF_SIZE && d->inbuf[i] != '\n' && d->inbuf[i] != '\r'; i++ )
-   {
-      if( d->inbuf[i] == '\0' )
-         return;
-   }
+  // One bounded receive per ready descriptor per pulse, even for protocol-only traffic.
+  unsigned char raw[512];
+  const size_t capacity = UMIN(sizeof(raw), sizeof(d->inbuf) - 1 - used);
+  const int received = recv(d->descriptor, reinterpret_cast<char *>(raw), capacity, 0);
+#ifdef WIN32
+  const int error = WSAGetLastError();
+#else
+  const int error = errno;
+#endif
+  if(received <= 0)
+    return received < 0 && (error == EWOULDBLOCK || error == EINTR);
 
-   if(i == MAX_INBUF_SIZE)
+  bool ok = TRUE;
+  for(int i = 0; i < received && ok; ++i)
+    ok = decode_telnet_input(d, raw[i], d->inbuf, used);
+  d->inbuf[used] = '\0';
+  clear_login_secret(raw, sizeof(raw));
+  return ok;
+}
+
+/* Transfer one decoded line using the state at dispatch, not at recv(). */
+void read_from_buffer(DESCRIPTOR_DATA *d)
+{
+   if(d->incomm[0])
+      return;
+   const bool secret = is_secret_input_state(d->connected);
+   const bool gameplay = d->connected == CON_PLAYING || d->connected == CON_EDITING;
+   if(d->connected == CON_PLAYING && str_has_command(d->inbuf, "clear"))
+   {
+      clear_login_secret(d->inbuf, sizeof(d->inbuf));
+      send_to_char("You've cleared all your pending commands.\r\n", d->character);
+      return;
+   }
+   const char *end = strchr(d->inbuf, '\n');
+   if(!end)
       return;
 
-   if(secret_input)
+   int k = 0;
+   bool invalid = FALSE;
+   for(const char *p = d->inbuf; p != end; ++p)
    {
-      const int end = i;
-      bool invalid = FALSE;
-      for(i = 0, k = 0; i < end; ++i)
+      const unsigned char byte = static_cast<unsigned char>(*p);
+      if(byte == IAC)
       {
-         const unsigned char c = static_cast<unsigned char>(d->inbuf[i]);
-         if(c == IAC && end - i >= 3)
-         {
-            const unsigned char operation = static_cast<unsigned char>(d->inbuf[i + 1]);
-            if(operation == DO || operation == DONT || operation == WILL || operation == WONT)
-            {
-               if(static_cast<unsigned char>(d->inbuf[i + 2]) == TELOPT_COMPRESS2)
-               {
-                  if(operation == DO)
-                     compressStart(d);
-                  else if(operation == DONT)
-                     compressEnd(d);
-               }
-               i += 2;
-               continue;
-            }
-         }
-         if(c == '\b' || c == 127)
-         {
-            if(k > 0)
-               --k;
-         }
-         else if(c < 0x20 || c > 0x7e || k >= 254)
+         invalid = TRUE;
+         break;
+      }
+      if(byte == '\b' || (secret && byte == 127))
+      {
+         if(k > 0)
+            --k;
+      }
+      else if(byte >= 0x20 && byte <= 0x7e)
+      {
+         if(k >= 254)
          {
             invalid = TRUE;
             break;
          }
-         else
-            d->incomm[k++] = static_cast<char>(c);
+         d->incomm[k++] = static_cast<char>(byte);
       }
-      clear_login_secret(d->incomm + k, sizeof(d->incomm) - static_cast<size_t>(k));
-      if(invalid)
+      else if(!gameplay)
       {
-         clear_login_secret(d->incomm, sizeof(d->incomm));
-         write_to_buffer(d, "Invalid password input. Please try again: ", 0);
-      }
-      else if(k == 0)
-         d->incomm[0] = ' '; // Preserve the dispatcher convention for empty lines.
-
-      i = end;
-      while(d->inbuf[i] == '\n' || d->inbuf[i] == '\r')
-         ++i;
-      const size_t remaining = strlen(d->inbuf + i);
-      memmove(d->inbuf, d->inbuf + i, remaining);
-      clear_login_secret(d->inbuf + remaining, sizeof(d->inbuf) - remaining);
-      return; // Never store credentials in inlast or apply command substitution.
-   }
-
-   /*
-    * Canonical input processing.
-    */
-   for( i = 0, k = 0; d->inbuf[i] != '\n' && d->inbuf[i] != '\r'; i++ )
-   {
-      if( k >= 254 )
-      {
-         write_to_descriptor( d, "Line too long.\r\n", 0 );
-
-         /*
-          * skip the rest of the line 
-          */
-         /*
-          * for ( ; d->inbuf[i] != '\0' || i>= MAX_INBUF_SIZE ; i++ )
-          * {
-          * if ( d->inbuf[i] == '\n' || d->inbuf[i] == '\r' )
-          * break;
-          * }
-          */
-         d->inbuf[i] = '\n';
-         d->inbuf[i + 1] = '\0';
+         invalid = TRUE;
          break;
       }
-
-      if( d->inbuf[i] == ( signed char )IAC )
-         iac = 1;
-      else if( iac == 1
-               && ( d->inbuf[i] == ( signed char )DO || d->inbuf[i] == ( signed char )DONT
-                    || d->inbuf[i] == ( signed char )WILL ) )
-         iac = 2;
-      else if( iac == 2 )
-      {
-         iac = 0;
-         if( d->inbuf[i] == ( signed char )TELOPT_COMPRESS2 )
-         {
-            if( d->inbuf[i - 1] == ( signed char )DO )
-               compressStart( d );
-            else if( d->inbuf[i - 1] == ( signed char )DONT )
-               compressEnd( d );
-         }
-      }
-      else if( d->inbuf[i] == '\b' && k > 0 )
-         --k;
-      else if( isascii( d->inbuf[i] ) && isprint( d->inbuf[i] ) )
-         d->incomm[k++] = d->inbuf[i];
    }
-
-   /*
-    * Finish off the line.
-    */
-   if( k == 0 )
+   const char *next = end + 1;
+   if(gameplay)
+      while(*next == '\n')
+         ++next;
+   const size_t remaining = strlen(next);
+   memmove(d->inbuf, next, remaining);
+   clear_login_secret(d->inbuf + remaining, sizeof(d->inbuf) - remaining);
+   if(invalid)
+   {
+      clear_login_secret(d->incomm, sizeof(d->incomm));
+      if(!gameplay)
+         clear_login_secret(d->inbuf, sizeof(d->inbuf));
+      write_to_buffer(d, "\r\nInvalid input. Please try again: ", 0);
+      return;
+   }
+   if(k == 0)
       d->incomm[k++] = ' ';
-   d->incomm[k] = '\0';
+   clear_login_secret(d->incomm + k, sizeof(d->incomm) - static_cast<size_t>(k));
+   if(!gameplay)
+      return;
 
    /*
     * Deal with bozos with #repeat 1000 ...
@@ -2138,13 +2073,6 @@ void read_from_buffer( DESCRIPTOR_DATA * d )
    else
       mudstrlcpy( d->inlast, d->incomm, MAX_INPUT_LENGTH );
 
-   /*
-    * Shift the input buffer.
-    */
-   while( d->inbuf[i] == '\n' || d->inbuf[i] == '\r' )
-      i++;
-   for( j = 0; ( d->inbuf[j] = d->inbuf[i + j] ) != '\0'; j++ )
-      ;
    return;
 }
 
@@ -2518,19 +2446,15 @@ bool write_to_descriptor_old(int desc, const char *txt, int length)
   {
     nBlock = UMIN(length - iStart, 4096);
     nWrite = send(desc, txt + iStart, nBlock, 0);
-    if(nWrite == -1)
+    if(nWrite <= 0)
     {
       iErr = errno;
-      if(iErr == EWOULDBLOCK)
+      if(nWrite < 0 && iErr == EINTR)
       {
         nWrite = 0;
         continue;
       }
-      else
-      {
-        perror("Write_to_descriptor");
-        return FALSE;
-      }
+      return FALSE;
     }
   }
   return TRUE;
@@ -2594,21 +2518,17 @@ bool write_to_descriptor( DESCRIPTOR_DATA * d, const char *txt, int length )
                   mccpsaved -= nWrite;
                }
 
-               if( nWrite == -1 )
+               if(nWrite <= 0)
                {
                   iErr = errno;
-                  perror( "Write_to_descriptor" );
-                  if( iErr == EWOULDBLOCK )
+                  if(nWrite < 0 && iErr == EINTR)
                   {
                      nWrite = 0;
                      continue;
                   }
-                  else
-                     return false;
+                  // This writer cannot defer a partially sent stream chunk.
+                  return false;
                }
-
-               if( !nWrite )
-                  break;
             }
 
             if( !iStart )
@@ -4276,7 +4196,7 @@ bool str_has_command(const char *buf, const char *cmd)
 
         // munch whitespace
       case 1:
-        if(isspace(c)); // munch
+        if(isspace(static_cast<unsigned char>(c))); // munch
         else
         {
           state = 3;
@@ -4287,7 +4207,7 @@ bool str_has_command(const char *buf, const char *cmd)
         // whitespace; stop at newline.
         // if we find a non-whitespace, go back to state 0
       case 2:
-        if(!isspace(c))
+        if(!isspace(static_cast<unsigned char>(c)))
         {
           state = 0;
         }

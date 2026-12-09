@@ -223,7 +223,8 @@ AccountLink. It updates authorization, clan roster and leadership names, and
 city rollcall and office names before removing the old save. A collision with
 an existing auxiliary identity refuses the rename. If an auxiliary write
 fails, earlier published changes remain and both names stay reserved for owner
-review.
+review. The affected character is disconnected and removed from play without
+an ordinary save or link-dead authorization update.
 
 A staff authorization request remains:
 
@@ -255,7 +256,10 @@ and lifecycle reservations are revalidated.
 Hotboot is refused while an auction or siege is active, when a required checked
 save is not confirmed, or when any connection is in login, registration,
 password entry, deletion confirmation, creation, editing, combat, switch,
-possession, puppet, redirection, or unresolved lifecycle state. On `execl()`
+possession, puppet, redirection, or unresolved lifecycle state. Pending text,
+partial Telnet negotiations and active MCCP streams also block hotboot. Use
+`compress` to turn off an active stream, or have that client reconnect without
+compression; recovered clients receive a fresh MCCP offer. On `execl()`
 failure the inherited handoff is closed and the original process and sessions
 remain active. Cold startup never consumes stale handoff data.
 

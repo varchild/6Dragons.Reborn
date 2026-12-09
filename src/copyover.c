@@ -164,6 +164,12 @@ void do_copyover(CHAR_DATA *ch, char *)
       ch_printf(ch, "Copyover refused: descriptor %d is still authenticating or editing.\r\n", d->descriptor);
       return;
     }
+    if(d->telnet_input_state || d->inbuf[0] || d->incomm[0]
+       || (d->mccp && d->mccp->out_compress))
+    {
+      ch_printf(ch, "Copyover refused: descriptor %d has pending input or an active MCCP stream. Disable compression before retrying.\r\n", d->descriptor);
+      return;
+    }
     // Invocation identifiers are normal command/session identity, not pending work.
     if(d->original || d->staff_switch)
     {
@@ -371,6 +377,7 @@ void copyover_recover(int handoff_fd, int reserved_i3_fd)
     }
     DESCRIPTOR_DATA *d; CREATE(d, DESCRIPTOR_DATA, 1);
     init_copyover_descriptor(d, r.desc, r.host.c_str(), r.idle); d->login_account_session = session;
+    write_to_buffer(d, reinterpret_cast<const char *>(will_compress2_str), 0);
     if(r.state == CON_ACCOUNT_MENU)
     { show_account_menu(d); ++num_descriptors; continue; }
     char canonical[13];

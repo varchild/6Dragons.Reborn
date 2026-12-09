@@ -960,7 +960,7 @@ void do_authorize(CHAR_DATA *ch, char *argument)
 
 unsigned char account_rename_live_character(CHAR_DATA *ch, const char *new_name, unsigned char submit_auth)
 {
-  if(!ch || IS_NPC(ch) || !ch->pcdata || !ch->desc || ch->desc->original || ch->switched || ch->fighting
+  if(!ch || IS_NPC(ch) || !ch->pcdata || ch->pcdata->rename_pending || !ch->desc || ch->desc->original || ch->switched || ch->fighting
      || ch->redirect || IS_PUPPET(ch) || IS_AFFECTED(ch, AFF_POSSESS)
      || ch->desc->connected != CON_PLAYING || ch->desc->character != ch)
     return FALSE;
@@ -968,14 +968,20 @@ unsigned char account_rename_live_character(CHAR_DATA *ch, const char *new_name,
   if(!canonical_login_character(ch->name, old_name) || !canonical_login_character(new_name, canonical)
      || !check_parse_name(canonical, TRUE) || !login_account_name(ch->desc->login_account_session)
      || !clan_records_loaded() || !city_records_loaded()
-     || clan_identity_conflicts(canonical) || city_identity_conflicts(canonical) || get_auth_name(canonical)
-     || begin_account_character_rename(ch->desc->login_account_session, old_name, canonical) != ACCOUNT_OK)
+     || clan_identity_conflicts(canonical) || city_identity_conflicts(canonical) || get_auth_name(canonical))
     return FALSE;
+  const AccountResult reserved = begin_account_character_rename(ch->desc->login_account_session, old_name, canonical);
+  if(reserved != ACCOUNT_OK)
+  {
+    if(reserved == ACCOUNT_DELETE_PENDING)
+      ch->pcdata->rename_pending = TRUE;
+    return FALSE;
+  }
   char old_copy[13]; strcpy(old_copy, old_name);
   uint32_t link;
   if(calculate_login_account_character_link(ch->desc->login_account_session, canonical, link) != ACCOUNT_OK)
   {
-    cancel_account_character_rename(old_copy, canonical);
+    ch->pcdata->rename_pending = cancel_account_character_rename(old_copy, canonical) != ACCOUNT_OK;
     return FALSE;
   }
   const LoginOwnership old_ownership = ch->pcdata->login_ownership;
@@ -991,10 +997,12 @@ unsigned char account_rename_live_character(CHAR_DATA *ch, const char *new_name,
     STRFREE(ch->name); ch->name = STRALLOC(old_copy);
     STRFREE(ch->pcdata->filename); ch->pcdata->filename = STRALLOC(old_copy);
     ch->pcdata->login_ownership = old_ownership;
-    if(saved != PLAYER_SAVE_UNCERTAIN)
-      cancel_account_character_rename(old_copy, canonical);
+    ch->pcdata->rename_pending = saved == PLAYER_SAVE_UNCERTAIN
+        || cancel_account_character_rename(old_copy, canonical) != ACCOUNT_OK;
     return FALSE;
   }
+  // Never allow ordinary saves or commands on a half-published identity.
+  ch->pcdata->rename_pending = TRUE;
   if(finish_account_character_rename(ch->desc->login_account_session, old_copy, canonical) != ACCOUNT_OK)
     return FALSE;
   if(!rename_character_auth_checked(old_copy, canonical, submit_auth != FALSE))
@@ -1010,7 +1018,10 @@ unsigned char account_rename_live_character(CHAR_DATA *ch, const char *new_name,
     return FALSE;
   const bool removed = unlinkat(dir, old_copy, 0) == 0 && fsync(dir) == 0;
   close(dir);
-  return removed && cancel_account_character_rename(old_copy, canonical) == ACCOUNT_OK;
+  if(!removed || cancel_account_character_rename(old_copy, canonical) != ACCOUNT_OK)
+    return FALSE;
+  ch->pcdata->rename_pending = FALSE;
+  return TRUE;
 }
 
 /* new auth */

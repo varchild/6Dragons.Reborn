@@ -283,6 +283,8 @@ PlayerSaveResult save_char_obj_checked(CHAR_DATA *ch, bool create_only, ROOM_IND
     return PLAYER_SAVE_SKIPPED;
 
   CHAR_DATA *owner = ch->desc && ch->desc->original ? ch->desc->original : ch;
+  if(owner->pcdata && owner->pcdata->rename_pending)
+    return PLAYER_SAVE_FAILED;
   if(owner->pcdata && owner->pcdata->login_ownership.state != LOGIN_UNASSOCIATED
       && owner->pcdata->login_ownership.state != LOGIN_OWNERSHIP_COMPLETE)
   {

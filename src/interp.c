@@ -340,6 +340,8 @@ static void interpret_command(CHAR_DATA *ch, char *argument, bool player_input)
     bug("%s", "interpret: null in_room!");
     return;
   }
+  if(ch->pcdata && ch->pcdata->rename_pending)
+    return;
   invocation_scope scope(invocation_origin(ch), invocation_is_forwarded());
   found = FALSE;
   if(ch->substate == SUB_REPEATCMD)

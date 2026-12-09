@@ -777,6 +777,8 @@ struct descriptor_data
   short                   mxp;
   bool                    fcommand;
   bool                    input_after_cr; /* Skip a split Telnet CRLF or CR-NUL suffix. */
+  unsigned char           telnet_input_state; /* Zero is ordinary data. */
+  unsigned char           telnet_input_operation;
   char                    inbuf[MAX_INBUF_SIZE];
   char                    incomm[MIL];
   char                    inlast[MIL];
@@ -2418,6 +2420,7 @@ struct found_area
 struct pc_data
 {
   NOTE_DATA              *gnote;
+  bool                    rename_pending; /* Runtime-only: block saves and detach on unresolved publication. */
   CHAR_DATA              *pet;
   FOUND_AREA             *first_area, *last_area;
   CHQUEST_DATA           *first_quest, *last_quest;

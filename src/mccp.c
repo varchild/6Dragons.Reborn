@@ -159,7 +159,13 @@ bool compressStart( DESCRIPTOR_DATA * d )
       return FALSE;
    }
 
-   write_to_descriptor( d, ( const char * )start_compress2_str, 0 );
+   if(!write_to_descriptor(d, (const char *)start_compress2_str, 0))
+   {
+      deflateEnd(s);
+      DISPOSE(d->mccp->out_compress_buf);
+      DISPOSE(s);
+      return FALSE;
+   }
 
    d->can_compress = TRUE;
    d->mccp->out_compress = s;
@@ -180,15 +186,23 @@ bool compressEnd( DESCRIPTOR_DATA * d )
    if( deflate( d->mccp->out_compress, Z_FINISH ) != Z_STREAM_END )
       return FALSE;
 
-   if( !process_compressed( d ) )   /* try to send any residual data */
+   // Do not resume cleartext while any bytes of the old stream remain unsent.
+   if(!process_compressed(d) || d->mccp->out_compress->next_out != d->mccp->out_compress_buf)
       return FALSE;
 
-   deflateEnd( d->mccp->out_compress );
-   DISPOSE( d->mccp->out_compress_buf );
-   DISPOSE( d->mccp->out_compress );
-   mccpusers--;
-
+   compressDiscard(d);
    return TRUE;
+}
+
+void compressDiscard(DESCRIPTOR_DATA *d)
+{
+   if(!d->mccp || !d->mccp->out_compress)
+      return;
+   deflateEnd(d->mccp->out_compress);
+   DISPOSE(d->mccp->out_compress_buf);
+   DISPOSE(d->mccp->out_compress);
+   d->can_compress = FALSE;
+   --mccpusers;
 }
 
 void do_compress( CHAR_DATA *ch, char *argument )
@@ -201,15 +215,18 @@ void do_compress( CHAR_DATA *ch, char *argument )
 
    if( !ch->desc->mccp->out_compress )
    {
-      if( !compressStart( ch->desc ) )
-         send_to_char( "&RCompression failed to start.\r\n", ch );
+      if(!compressStart(ch->desc))
+         close_socket(ch->desc, TRUE);
       else
          send_to_char( "&GOk, compression enabled.\r\n", ch );
    }
    else
    {
-      compressEnd( ch->desc );
-      ch->desc->can_compress = FALSE;
+      if(!compressEnd(ch->desc))
+      {
+         close_socket(ch->desc, TRUE);
+         return;
+      }
       send_to_char( "&ROk, compression disabled.\r\n", ch );
    }
 }

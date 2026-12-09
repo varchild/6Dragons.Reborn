@@ -63,6 +63,8 @@ bool account_password_state(int state)
 
 static void password_prompt(DESCRIPTOR_DATA *d, int state, const char *prompt)
 {
+  // Do not consume an already queued line as the answer to a new secret prompt.
+  clear_login_secret(d->inbuf, sizeof(d->inbuf));
   d->connected = state;
   write_to_buffer(d, (const char *)echo_off_str, 0);
   write_to_buffer(d, prompt, 0);
@@ -368,6 +370,7 @@ bool handle_account_input(DESCRIPTOR_DATA *d, const char *input)
           show_account_menu(d);
         return TRUE;
       }
+      clear_login_secret(d->inbuf, sizeof(d->inbuf));
       d->connected = CON_ACCOUNT_DELETE_CONFIRM;
       char warning[180];
       snprintf(warning, sizeof(warning), "\r\nWARNING: This will permanently delete %s.\r\nTo confirm, type DELETE %s.\r\nPress ENTER to cancel.\r\nConfirmation: ",
