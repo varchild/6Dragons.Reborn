@@ -3,6 +3,7 @@
 #include "h/files.h"
 #include "h/languages.h"
 #include "h/key.h"
+#include <cstring>
 #ifndef WIN32
 #include <unistd.h>
 #endif
