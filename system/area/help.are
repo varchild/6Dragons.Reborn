@@ -15761,7 +15761,8 @@ adjust your stats.
             STR  INT    WIS    CON    CHA     DEX   LCK
 Pixie       &W6    25     16     6      11      14    10&c
 
-Pixies have the inherent ability to FLY.
+Pixies have the inherent ability to FLY.  They initiate flight normally and
+spend movement to take off, but do not need to learn or practice Wings.
 
 Pixies gain experience at a faster than average rate.
 

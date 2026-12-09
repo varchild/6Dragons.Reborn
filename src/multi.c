@@ -64,7 +64,7 @@ bool CAN_LEARN(CHAR_DATA *ch, int sn, bool canlearnnow)
 
 bool skill_learning_source(const CHAR_DATA *ch, int sn, SkillLearningPosition position, SkillLearningSource &source)
 {
-  if(!ch || sn >= top_sn || !IS_VALID_SN(sn))
+  if(!ch || sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
     return false;
   const bool use_second = valid_proficiency_class(ch->secondclass) && ch->race != RACE_ANIMAL;
   int owner, level;
@@ -97,9 +97,32 @@ bool skill_learning_source(const CHAR_DATA *ch, int sn, SkillLearningPosition po
   return true;
 }
 
+bool skill_source_is_eligible(const SkillLearningSource &source, SkillLearningPosition position)
+{
+  if(!source.assignment.present)
+    return false;
+  if(position == LEARNING_RACE)
+    return source.assignment.level < LEVEL_IMMORTAL && source.character_level >= source.assignment.level;
+  return source.character_level >= source.assignment.level;
+}
+
+int skill_source_adept_cap(const SkillLearningSource &source, SkillLearningPosition position)
+{
+  if(!skill_source_is_eligible(source, position))
+    return 0;
+  switch(position)
+  {
+    case LEARNING_PRIMARY: return URANGE(0, source.assignment.adept, sysdata.class1maxadept);
+    case LEARNING_SECONDARY: return URANGE(0, source.assignment.adept, sysdata.class2maxadept);
+    case LEARNING_TERTIARY: return URANGE(0, source.assignment.adept, sysdata.class3maxadept);
+    case LEARNING_RACE: return URANGE(0, source.assignment.adept, 100);
+    default: return 0;
+  }
+}
+
 bool meets_skill_learning_requirements(CHAR_DATA *ch, int sn, bool canlearnnow)
 {
-  if(!ch || (!IS_NPC(ch) && !ch->pcdata) || sn >= top_sn || !IS_VALID_SN(sn))
+  if(!ch || (!IS_NPC(ch) && !ch->pcdata) || sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
   {
     bug("%s: invalid sn [%d]", __FUNCTION__, sn);
     return FALSE;
@@ -113,6 +136,8 @@ bool meets_skill_learning_requirements(CHAR_DATA *ch, int sn, bool canlearnnow)
   {
     SkillLearningSource source;
     if(!skill_learning_source(ch, sn, position, source))
+      continue;
+    if(!source.assignment.present)
       continue;
     const int required = source.assignment.level;
     if(position == LEARNING_RACE)
@@ -415,31 +440,45 @@ void advance_class_level(CHAR_DATA *ch)
 
 void grant_abilities(CHAR_DATA *ch, bool silent, bool allow_admin)
 {
-  int                     sn;
-
   if(!ch || IS_NPC(ch) || !ch->pcdata || !valid_proficiency_race(ch->race))
     return;
 
-  for(sn = 1; sn < top_sn && sn < MAX_SKILL; sn++)
+  const SkillLearningPosition order[] = {LEARNING_PRIMARY, LEARNING_SECONDARY, LEARNING_TERTIARY, LEARNING_RACE};
+  for(int sn = 1; sn < top_sn && sn < MAX_SKILL; ++sn)
   {
-    if(!skill_table[sn] || !skill_table[sn]->name)
+    if(!skill_table[sn] || !skill_table[sn]->name || (!allow_admin && skill_table[sn]->admin_only)
+       || ch->pcdata->learned[sn] > 0 || !has_skill_acquisition_access(ch, sn))
       continue;
 
-    if(skill_table[sn]->type != SKILL_ABILITY || (!allow_admin && skill_table[sn]->admin_only))
-      continue;
-
-    if(CAN_LEARN(ch, sn, TRUE)
-       && ch->pcdata->learned[sn] <= 0)
+    int explicit_start = -1;
+    bool legacy_ability_source = false;
+    for(SkillLearningPosition position : order)
     {
-      int                     adept = get_maxadept(ch, sn, TRUE);
-      const int initial_ability_proficiency = 3;
-
-      if(adept <= 0)
+      SkillLearningSource source;
+      if(!skill_learning_source(ch, sn, position, source) || !skill_source_is_eligible(source, position))
         continue;
-
-      ch->pcdata->learned[sn] = UMIN(initial_ability_proficiency, adept);
-      if(!silent)
-        ch_printf(ch, "&CYour natural instincts awaken: you now know %s!&D\r\n", skill_table[sn]->name);
+      const SkillGrant &grant = source.assignment.grant;
+      if(grant.automatic == 1)
+      {
+        const int requested = grant.starting >= 0 ? grant.starting
+                            : skill_table[sn]->type == SKILL_ABILITY ? 3 : 0;
+        explicit_start = UMAX(explicit_start, UMIN(requested, skill_source_adept_cap(source, position)));
+      }
+      else if(grant.automatic == -1 && skill_table[sn]->type == SKILL_ABILITY)
+        legacy_ability_source = true;
     }
+
+    int initial = explicit_start;
+    if(legacy_ability_source)
+      initial = UMAX(initial, UMIN(3, get_maxadept(ch, sn, TRUE)));
+    if(initial <= 0)
+      continue; /* Explicit zero is represented, but learned[] has no acquired-zero state. */
+
+    ch->pcdata->learned[sn] = initial;
+    if(!silent)
+      ch_printf(ch, skill_table[sn]->type == SKILL_ABILITY
+                    ? "&CYour natural instincts awaken: you now know %s!&D\r\n"
+                    : "&CYou have gained knowledge of %s!&D\r\n",
+                skill_table[sn]->name);
   }
 }

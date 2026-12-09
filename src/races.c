@@ -3,6 +3,7 @@
 #include "h/files.h"
 #include "h/languages.h"
 #include "h/key.h"
+#include "h/polymorph.h"
 #include <cstring>
 #ifndef WIN32
 #include <unistd.h>
@@ -20,6 +21,17 @@ bool race_has_capability(int id, RaceCapability capability)
 {
   return valid_race_id(id) && capability == RACE_CAP_NATURAL_FLIGHT
       && (race_table[id]->capabilities & capability) != 0;
+}
+
+bool character_has_racial_capability(const CHAR_DATA *ch, RaceCapability capability, int related_sn)
+{
+  if(!ch || !race_has_capability(ch->race, capability))
+    return false;
+  if(related_sn > 0 && related_sn < top_sn && IS_VALID_SN(related_sn) && ch->morph && ch->morph->morph
+     && VLD_STR(ch->morph->morph->no_skills)
+     && is_name(skill_table[related_sn]->name, ch->morph->morph->no_skills))
+    return false;
+  return true;
 }
 
 bool race_allows_ordinary_creation(int id)
@@ -379,8 +391,19 @@ static bool load_race_file(const char *fname)
             return FALSE;
           }
           for(int sn = 0; sn < top_sn; ++sn)
-            if(pending[sn].present)
-              set_skill_assignment(skill_table[sn], ASSIGN_RACE, ra, pending[sn].level, pending[sn].adept, &pending[sn].grant);
+            if(pending[sn].present && !set_skill_assignment(skill_table[sn], ASSIGN_RACE, ra,
+                                                           pending[sn].level, pending[sn].adept, &pending[sn].grant))
+            {
+              bug("Load_race_file: failed to publish skill assignments for %s", fname);
+              for(int rollback = 0; rollback < sn; ++rollback)
+                if(pending[rollback].present)
+                  remove_skill_assignment(skill_table[rollback], ASSIGN_RACE, ra);
+              if(race_name) STRFREE(race_name);
+              for(i = 0; i < MAX_WHERE_NAME; ++i)
+                if(race->where_name[i]) STRFREE(race->where_name[i]);
+              DISPOSE(race);
+              return FALSE;
+            }
           race_table[ra] = race;
           MAX_PC_RACE = UMAX(MAX_PC_RACE, ra + 1);
           if(race_name)
@@ -444,7 +467,10 @@ static bool load_race_file(const char *fname)
           {
             int sn = skill_lookup(name);
             if(!IS_VALID_SN(sn))
+            {
               bug("load_race_file: Skill %s unknown", name);
+              invalid = true;
+            }
             else if(pending[sn].present && (has_explicit_skill_grant(pending[sn].grant) || has_explicit_skill_grant(assignment.grant)))
               invalid = true;
             else

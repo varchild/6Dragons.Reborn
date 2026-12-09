@@ -763,8 +763,18 @@ static bool load_class_file(const char *fname)
               return FALSE;
             }
             for(int sn = 0; sn < top_sn; ++sn)
-              if(pending[sn].present)
-                set_skill_assignment(skill_table[sn], ASSIGN_CLASS, cl, pending[sn].level, pending[sn].adept, &pending[sn].grant);
+              if(pending[sn].present && !set_skill_assignment(skill_table[sn], ASSIGN_CLASS, cl,
+                                                             pending[sn].level, pending[sn].adept, &pending[sn].grant))
+              {
+                bug("Load_class_file: failed to publish skill assignments for %s", fname);
+                for(int rollback = 0; rollback < sn; ++rollback)
+                  if(pending[rollback].present)
+                    remove_skill_assignment(skill_table[rollback], ASSIGN_CLASS, cl);
+                if(VLD_STR(Class->who_name)) STRFREE(Class->who_name);
+                if(VLD_STR(Class->filename)) STRFREE(Class->filename);
+                DISPOSE(Class);
+                return FALSE;
+              }
             for(int id = 0; id < 64; ++id)
             {
               if(IS_SET(Class->race_restriction, BIT64(id))) xSET_BIT(Class->race_restrictions, id);
@@ -823,7 +833,10 @@ static bool load_class_file(const char *fname)
           {
             int sn = skill_lookup(name);
             if(!IS_VALID_SN(sn))
+            {
               bug("load_class_file: Skill %s unknown", name);
+              invalid = true;
+            }
             else if(pending[sn].present && (has_explicit_skill_grant(pending[sn].grant) || has_explicit_skill_grant(assignment.grant)))
               invalid = true;
             else

@@ -4238,6 +4238,7 @@ extern struct class_type *class_table[MAX_CLASS];
 bool valid_class_id(int id);
 bool valid_race_id(int id);
 bool race_has_capability(int id, RaceCapability capability);
+bool character_has_racial_capability(const CHAR_DATA *ch, RaceCapability capability, int related_sn);
 bool race_allows_ordinary_creation(int id);
 bool class_restricts_race(int class_id, int race_id);
 bool class_restricts_combo(int class_id, int other_class_id);
@@ -5922,6 +5923,8 @@ struct SkillLearningSource
 };
 // Static class/race source only; callers still handle trade, admin and morph.
 bool skill_learning_source(const CHAR_DATA *ch, int sn, SkillLearningPosition position, SkillLearningSource &source);
+bool skill_source_is_eligible(const SkillLearningSource &source, SkillLearningPosition position);
+int skill_source_adept_cap(const SkillLearningSource &source, SkillLearningPosition position);
 bool meets_skill_learning_requirements args((CHAR_DATA *ch, int sn, bool canlearnnow));
 bool CAN_LEARN          args((CHAR_DATA *ch, int sn, bool canlearnnow));
 bool can_use_ability    args((CHAR_DATA *ch, int sn));

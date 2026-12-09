@@ -43,10 +43,12 @@ class DefinitionFixtures(unittest.TestCase):
     def test_legacy_and_explicit_grants(self):
         self.assertEqual(parse_assignment("'wings' 1 95"), ('wings', 1, 95, DEFAULT_GRANT))
         self.assertEqual(parse_assignment("'wings' 1 95 grant 1 0 0")[3], (1, 0, 0))
-        self.assertEqual(parse_assignment('"quoted skill" 9 40 grant 0 25 -1')[3], (0, 25, -1))
+        self.assertEqual(parse_assignment('"quoted skill" 9 40 grant 1 25 -1')[3], (1, 25, -1))
         self.assertEqual(parse_assignment('sense 1 5 grant -1 -1 -1')[3], DEFAULT_GRANT)
+        self.assertEqual(parse_assignment('sense 0 5 grant 1 5 1')[1:], (0, 5, (1, 5, 1)))
         for value in ('1 95 grant 2 0 0', '1 95 grant 1 101 0', '1 101 grant 1 0 0',
-                      '1 95 grant 1 0', '1 95 grant 1 0 0 grant 0 0 1', '65536 95'):
+                      '1 95 grant 1 0', '1 95 grant 1 0 0 grant 0 0 1', '65536 95',
+                      '1 40 grant 0 25 -1', '1 40 grant -1 25 -1', '1 40 grant 1 41 1'):
             with self.assertRaises(ValueError):
                 parse_assignment('wings ' + value)
 
@@ -60,6 +62,11 @@ class DefinitionFixtures(unittest.TestCase):
                        [('capabilities', 'natural-flight')] * 2):
             with self.assertRaises(ValueError):
                 race_options(fields)
+
+    def test_capability_and_grant_are_independent(self):
+        self.assertEqual(race_options([('capabilities', 'natural-flight')]), (True, 'natural-flight'))
+        self.assertEqual(parse_assignment("'wings' 1 95")[0], 'wings')
+        self.assertEqual(race_options([]), (True, ''))
 
     def test_multiline_field_does_not_create_catalog_record(self):
         with tempfile.TemporaryDirectory() as directory:

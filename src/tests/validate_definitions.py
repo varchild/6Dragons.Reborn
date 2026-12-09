@@ -28,8 +28,9 @@ def parse_assignment(raw):
     if match[6] is not None:
         grant = tuple(map(int, match.groups()[5:]))
         automatic, starting, advancement = grant
-        if not (0 <= adept <= 100 and -1 <= automatic <= 1 and -1 <= starting <= 100 and -1 <= advancement <= 1):
-            raise ValueError('invalid grant metadata')
+        if not (0 <= adept <= 100 and -1 <= automatic <= 1 and -1 <= starting <= 100 and -1 <= advancement <= 1
+                and (starting < 0 or automatic == 1) and starting <= adept):
+            raise ValueError('invalid or inconsistent grant metadata')
     return name, level, adept, grant
 
 
@@ -207,8 +208,10 @@ def audit(root):
         errors.append('Bat or registered race identity differs from activation baseline')
     if {i for i, d in races.items() if d.get('ordinary_creation') is False} != {19, 20}:
         errors.append('ordinary creation policy differs from Stage 5A (Felinus/Lobohian)')
-    if any(d.get('capability') for d in races.values()):
-        errors.append('Stage 5A must not opt in any production race capability')
+    if races.get(4, {}).get('capability') != 'natural-flight':
+        errors.append('Pixie must declare natural-flight')
+    if any(d.get('capability') for ident, d in races.items() if ident != 4):
+        errors.append('only Pixie may declare natural-flight in Stage 5B')
     grants = {name: (level, adept) for i, _, name, level, adept, *_ in rows['class'] if i == 32}
     expected = {'energy drain': 8, 'wizard sight': 20, 'extract skeleton': 5, 'lesser skeleton': 8,
                 'necromantic touch': 37, 'lich touch': 84}
@@ -217,6 +220,11 @@ def audit(root):
     for name, slot in [('drain', 346), ('energy drain', 25)]:
         if defs.get(name, {}).get('slot') != slot or slots[slot] != [name]:
             errors.append(f'{name}: expected distinct slot {slot}')
+    race_wings = {ident for ident, _, name, *_ in rows['race'] if name == 'wings'}
+    if 'wings' not in defs or 4 in race_wings or race_wings != {13, 14, 15, 16}:
+        errors.append('Pixie Wings migration or remaining racial Wings assignments differ')
+    if len(rows['race']) != 10:
+        errors.append(f'expected 10 direct race assignments after Pixie migration, found {len(rows["race"])}')
     starts = {ident for ident, d in classes.items() if d.get('starting') == '1'}
     cls = {r[2] for r in rows['class']}
     start = {r[2] for r in rows['class'] if r[0] in starts}
@@ -235,6 +243,11 @@ def audit(root):
     for kind, data in rows.items():
         tables[kind + '_assignments'] = (['owner_id', 'owner_name', 'skill', 'level', 'adept',
                                           'automatic', 'starting', 'advancement'], data)
+    tables['race_capabilities'] = (['race_id', 'race_name', 'capability'],
+                                   [(ident, d['name'], d.get('capability', '')) for ident, d in sorted(races.items())])
+    tables['race_creation_policy'] = (['race_id', 'race_name', 'ordinary_creation'],
+                                      [(ident, d['name'], int(d.get('ordinary_creation', True)))
+                                       for ident, d in sorted(races.items())])
     return coverage, tables, errors, warnings
 
 

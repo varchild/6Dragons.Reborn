@@ -173,7 +173,7 @@ bool is_legal_kill(CHAR_DATA *ch, CHAR_DATA *vch)
 /* Acquisition follows the recipient, never the body controller or grantor. */
 bool has_skill_acquisition_access(const CHAR_DATA *recipient, int sn)
 {
-  return recipient && sn < top_sn && IS_VALID_SN(sn)
+  return recipient && sn > 0 && sn < top_sn && IS_VALID_SN(sn)
     && (!skill_table[sn]->admin_only || recipient->level > 100);
 }
 
@@ -7783,16 +7783,17 @@ void do_sharpen(CHAR_DATA *ch, char *argument)
   learn_from_failure(ch, gsn_sharpen);
 }
 
-/*
- * Shared natural flight implementation.
- * Used by do_fly() and do_wings() for all races/classes with Wings proficiency.
- * Success improves proficiency; failure does not.
- * Centralizes all natural flight eligibility, restrictions, and mechanics.
- */
+/* Shared takeoff implementation for innate racial flight and learned Wings. */
 void do_fly_natural(CHAR_DATA *ch, char *argument)
 {
-  /* Shared ability eligibility check for all flight entry points. */
-  if(!can_use_ability(ch, gsn_wings))
+  if(!ch || gsn_wings <= 0 || gsn_wings >= top_sn || !IS_VALID_SN(gsn_wings))
+  {
+    bug("%s: invalid Wings skill index [%d]", __FUNCTION__, gsn_wings);
+    return;
+  }
+
+  const bool innate = character_has_racial_capability(ch, RACE_CAP_NATURAL_FLIGHT, gsn_wings);
+  if(!innate && !can_use_ability(ch, gsn_wings))
   {
     error(ch);
     return;
@@ -7835,15 +7836,11 @@ void do_fly_natural(CHAR_DATA *ch, char *argument)
     }
   }
 
-  /* Effective proficiency limit: stored proficiency cannot exceed the
-   * currently applicable permanent maximum. Stored proficiency is preserved. */
-  /* can_use_skill now handles effective proficiency internally for abilities */
-
-  if(can_use_skill(ch, number_percent(), gsn_wings))
+  if(innate || can_use_skill(ch, number_percent(), gsn_wings))
   {
     AFFECT_DATA af;
 
-    af.type = gsn_wings;
+    af.type = gsn_wings; /* Effect identity only; it does not grant learned Wings. */
     af.duration = (ch->level * 4) + get_curr_con(ch) * 5;
     af.location = APPLY_NONE;
     af.modifier = 0;
@@ -7852,14 +7849,13 @@ void do_fly_natural(CHAR_DATA *ch, char *argument)
     affect_to_char(ch, &af);
     act(AT_GREY, "You carefully unfold your wings and take flight into the air.", ch, NULL, NULL, TO_CHAR);
     act(AT_GREY, "$n unfolds $s wings and takes flight into the air.", ch, NULL, NULL, TO_ROOM);
-    /* learn_from_success handles proficiency gain with its own adept capping */
-    learn_from_success(ch, gsn_wings);
+    if(!innate)
+      learn_from_success(ch, gsn_wings);
   }
   else
   {
     act(AT_GREY, "You carefully unfold your wings, but stumble as you try to fly into the air.", ch, NULL, NULL, TO_CHAR);
     act(AT_GREY, "$n unfolds $s wings, but stumbles trying to fly into the air.", ch, NULL, NULL, TO_ROOM);
-    /* Failed attempts do not improve proficiency per design */
   }
   return;
 }
