@@ -1,11 +1,11 @@
 Name           Necromancer~
 Filename       Necromancer~
 Class          32
-Starting       0
+Starting       1
 AttrPrime      1
 AttrSecond     0
 AttrDeficient  0
-Races          524287
+Races          2089120
 Nocombo        0
 Reclass        0 0 0
 Skilladept     90

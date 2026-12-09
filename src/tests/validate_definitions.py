@@ -1,0 +1,224 @@
+"""Read-only definition audit. Optional CSV/JSON output is separate from game data."""
+import argparse
+import csv
+import json
+import re
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+LIMIT = 160
+APPROVED = dict(enumerate('Human Elf Dwarf Halfling Pixie Ogre Orc Troll Shade Goblin Drow Gnome Centaur Dragon Celestial Vampire Demon Mindflayer Animal Felinus Lobohian'.split()))
+EXCLUDED = {5, 7, *range(13, 21)}
+MASK = 2089120
+TILDE = set('name filename whoname wherename description dammsg dice components teachers wearoff hitchar hitdest hitroom hitvict misschar missroom missvict immchar immroom immvict diechar dieroom dievict'.split())
+ASSIGN = re.compile(r'''(?:'([^']+)'|"([^"]+)"|([^\s'"]+))[ \t]+([+-]?[0-9]+)[ \t]+([+-]?[0-9]+)''')
+
+
+def masks(value):
+    if not re.fullmatch(r'[+-]?[0-9]+(?:&[+-]?[0-9]+){0,4}', value):
+        raise ValueError('invalid extended mask')
+    words = [int(word) for word in value.split('&')]
+    if any(not -(1 << 31) <= word <= (1 << 31) - 1 for word in words):
+        raise ValueError('extended mask word out of signed 32-bit range')
+    return sum((word & 0xffffffff) << (32 * i) for i, word in enumerate(words))
+
+
+def records(path, catalog=False):
+    """Parse record and field boundaries, including multiline tilde strings.
+
+    Nonidentity fields are consumed but not semantically validated here.
+    """
+    fields, pending, buf, in_record, ended = [], None, '', not catalog, False
+    for number, line in enumerate(path.read_text(encoding='latin-1').splitlines(), 1):
+        if pending:
+            buf += '\n' + line
+            if '~' not in line:
+                continue
+            value, extra = buf.split('~', 1)
+            if extra.strip():
+                raise ValueError(f'{path}:{number}: trailing tilde-field data')
+            fields.append((pending, value))
+            pending = None
+            continue
+        line = line.strip()
+        if not line or line.startswith('*'):
+            continue
+        if catalog and line == '#END' and not in_record:
+            ended = True
+            break
+        if catalog and line == '#SKILL' and not in_record:
+            in_record = True
+            continue
+        if line.casefold() == 'end' and in_record:
+            yield fields
+            fields, in_record = [], False
+            if not catalog:
+                ended = True
+                break
+            continue
+        if not in_record:
+            raise ValueError(f'{path}:{number}: expected record header')
+        pair = line.split(None, 1)
+        key, value = pair[0].casefold(), pair[1] if len(pair) == 2 else ''
+        if key in TILDE and '~' not in value:
+            pending, buf = key, value
+        elif key in TILDE:
+            value, extra = value.split('~', 1)
+            if extra.strip():
+                raise ValueError(f'{path}:{number}: trailing tilde-field data')
+            fields.append((key, value))
+        else:
+            fields.append((key, value))
+    if not ended:
+        raise ValueError(f'{path}: missing terminator or unfinished field')
+
+
+def registry(root, folder, kind, errors):
+    directory = root / folder
+    tokens = (directory / (kind + '.lst')).read_text(encoding='latin-1').split()
+    if not tokens or tokens[-1] != '$' or '$' in tokens[:-1]:
+        raise ValueError(f'{kind} list must end with one $')
+    seen_names, seen_files, result = set(), set(), {}
+    for entry in tokens[:-1]:
+        if not re.fullmatch(r'[A-Za-z0-9_.-]+\.' + kind, entry) or entry.startswith('.') or entry.casefold() in seen_files:
+            errors.append(f'invalid or duplicate {kind} filename: {entry}')
+            continue
+        seen_files.add(entry.casefold())
+        fields, = records(directory / entry)
+        d = dict(fields)
+        ident, name = int(d[kind]), d['name'].strip()
+        if not 0 <= ident < LIMIT or ident in result or not name or name.casefold() in seen_names:
+            errors.append(f'invalid or duplicate {kind} identity: {entry} ({ident}, {name})')
+            continue
+        if any(sum(k == key for k, _ in fields) > 1 for key in (kind, 'name', 'races', 'racerestrictions', 'nocombo', 'comborestrictions', 'starting')):
+            errors.append(f'{entry}: repeated identity or restriction field')
+        seen_names.add(name.casefold())
+        legacy = int(d.get('races', '0'))
+        combo = int(d.get('nocombo', '0'))
+        if not 0 <= legacy < (1 << 64) or not 0 <= combo < (1 << 64):
+            errors.append(f'{entry}: invalid legacy restriction mask')
+        d['mask'] = legacy | masks(d.get('racerestrictions', '0'))
+        masks(d.get('comborestrictions', '0'))
+        d['assignments'] = [v for k, v in fields if k == 'skill']
+        d['id'], d['filename'] = ident, entry
+        result[ident] = d
+    return result
+
+
+def audit(root):
+    errors, warnings = [], []
+    defs, slots, inline = {}, defaultdict(list), []
+    definition_count = 0
+    for fields in records(root / 'system/skills.dat', catalog=True):
+        definition_count += 1
+        d = dict(fields)
+        name = d['name'].casefold()
+        if not name or name in defs:
+            errors.append(f'duplicate or empty catalog name: {name!r}')
+            continue
+        d['slot'] = int(d.get('slot', '0'))
+        for key in ('type', 'code'):
+            if not d.get(key):
+                errors.append(f'{name}: missing {key}')
+                d[key] = ''
+        if not 0 <= d['slot'] <= 32767:
+            errors.append(f'{name}: slot outside nonnegative short range')
+        if d['slot'] > 0:
+            slots[d['slot']].append(name)
+        for key, value in fields:
+            if key in {'class', 'class2', 'class3', 'race'}:
+                inline.append((name, key, value))
+        defs[name] = d
+    for slot, names in sorted(slots.items()):
+        if len(names) > 1:
+            warnings.append(f'shared positive slot {slot}: {", ".join(names)}')
+    classes = registry(root, 'classes', 'class', errors)
+    races = registry(root, 'races', 'race', errors)
+    rows = {'class': [], 'race': []}
+    persistent_roles = {'drain': 'bone dagger proc (src/skills.c::do_bone)', 'wings': 'natural ability; also race/class assignments'}
+    if inline:
+        warnings.append(f'{len(inline)} inline catalog grants found; report counts registry-file direct grants only')
+    for kind, owners in [('class', classes), ('race', races)]:
+        for ident, d in sorted(owners.items()):
+            supplied = {}
+            for raw in d['assignments']:
+                m = ASSIGN.fullmatch(raw)
+                if not m:
+                    errors.append(f'{d["filename"]}: malformed assignment {raw!r}')
+                    continue
+                name = next(part for part in m.groups()[:3] if part is not None).casefold()
+                level, adept = [int(n) for n in m.groups()[3:]]
+                if not all(-32768 <= n <= 32767 for n in (level, adept)) or name not in defs:
+                    errors.append(f'{d["filename"]}: invalid assignment {raw!r}')
+                    continue
+                if name in supplied or not (0 <= level <= 101 and 0 <= adept <= 100):
+                    warnings.append(f'{d["filename"]}: repeated or unusual assignment {raw!r}')
+                supplied[name] = (ident, d['name'], name, level, adept)
+            rows[kind].extend(supplied[name] for name in sorted(supplied))
+    necro = classes.get(32, {})
+    if not (necro.get('filename') == 'Necromancer.class' and necro.get('name') == 'Necromancer'
+            and necro.get('starting') == '1' and necro.get('races') == str(MASK) and necro.get('mask') == MASK):
+        errors.append('Necromancer registration, starting status or effective race mask differs')
+    balance = dict(attrprime='1', attrsecond='0', attrdeficient='0', nocombo='0', reclass='0 0 0',
+                   skilladept='90', thac0='18', thac32='6', hpmin='10', hpmax='15', manamin='16', manamax='20',
+                   movemin='50', movemax='80', expbase='1150', craftbase='0', resist='0', suscept='0')
+    for field, value in balance.items():
+        if ' '.join(necro.get(field, '').split()) != value:
+            errors.append(f'Necromancer playtest baseline differs: {field}')
+    if classes.get(3, {}).get('name') != 'Bat' or {i: d['name'] for i, d in races.items()} != APPROVED:
+        errors.append('Bat or registered race identity differs from activation baseline')
+    grants = {name: (level, adept) for i, _, name, level, adept in rows['class'] if i == 32}
+    expected = {'energy drain': 8, 'wizard sight': 20, 'extract skeleton': 5, 'lesser skeleton': 8,
+                'necromantic touch': 37, 'lich touch': 84}
+    if len(grants) != 67 or len(necro.get('assignments', [])) != 67 or any(grants.get(n) != (l, 95) for n, l in expected.items()) or set(grants) & {'drain', 'animate skeleton', 'animate corpse', 'death field', 'corpse rot'}:
+        errors.append('Necromancer assignment baseline differs')
+    for name, slot in [('drain', 346), ('energy drain', 25)]:
+        if defs.get(name, {}).get('slot') != slot or slots[slot] != [name]:
+            errors.append(f'{name}: expected distinct slot {slot}')
+    starts = {ident for ident, d in classes.items() if d.get('starting') == '1'}
+    cls = {r[2] for r in rows['class']}
+    start = {r[2] for r in rows['class'] if r[0] in starts}
+    race = {r[2] for r in rows['race']}
+    pre_cls = {r[2] for r in rows['class'] if r[0] != 32}
+    pre_start = {r[2] for r in rows['class'] if r[0] in starts - {32}}
+    coverage = dict(catalog_definitions=definition_count, catalog_names=len(defs),
+                    spell_null_token_count=sum(d['code'] == 'spell_null' for d in defs.values()),
+                    catalog_types=dict(Counter(d['type'] for d in defs.values())),
+                    registered_classes=len(classes), starting_classes=len(starts), registered_races=len(races),
+                    class_coverage=len(cls), starting_coverage=len(start), race_coverage=len(race),
+                    combined_coverage=len(cls | race), without_direct_assignment=sorted(set(defs) - cls - race),
+                    new_class_coverage=sorted(set(grants) - pre_cls), new_starting_coverage=sorted(set(grants) - pre_start))
+    tables = {'catalog': (['name', 'type', 'handler_symbol', 'slot', 'known_role', 'verification'],
+                          [(n, d['type'], d['code'], d['slot'], persistent_roles.get(n, ''), 'definition only') for n, d in sorted(defs.items())])}
+    for kind, data in rows.items():
+        tables[kind + '_assignments'] = (['owner_id', 'owner_name', 'skill', 'level', 'adept'], data)
+    return coverage, tables, errors, warnings
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--root', type=Path, default=Path(__file__).resolve().parents[2])
+    p.add_argument('--output', type=Path, help='new directory for separate CSV and JSON reports')
+    args = p.parse_args()
+    try:
+        coverage, tables, errors, warnings = audit(args.root)
+        result = dict(coverage=coverage, errors=sorted(errors), warnings=sorted(warnings))
+        print(json.dumps(result, indent=2, sort_keys=True))
+        if args.output:
+            args.output.mkdir()
+            for name, (header, rows) in tables.items():
+                with (args.output / (name + '.csv')).open('x', newline='', encoding='utf-8') as fp:
+                    writer = csv.writer(fp)
+                    writer.writerow(header)
+                    writer.writerows(rows)
+            for name, data in [('coverage', coverage), ('anomalies', dict(errors=sorted(errors), warnings=sorted(warnings)))]:
+                (args.output / (name + '.json')).write_text(json.dumps(data, indent=2, sort_keys=True) + '\n', encoding='utf-8')
+        return int(bool(errors))
+    except (OSError, ValueError, KeyError) as exc:
+        print(f'definition audit failed: {exc}', file=sys.stderr)
+        return 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

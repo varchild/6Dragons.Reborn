@@ -13546,7 +13546,13 @@ void do_bone(CHAR_DATA *ch, char *argument)
   if(can_use_skill(ch, number_percent(), gsn_bone))
   {
     WAIT_STATE(ch, skill_table[gsn_bone]->beats);
-    obj = create_object(get_obj_index(OBJ_VNUM_BONE), 0);
+    OBJ_INDEX_DATA *prototype = get_obj_index(OBJ_VNUM_BONE);
+    if(!prototype || !(obj = create_object(prototype, 0)))
+    {
+      bug("do_bone: could not create bone dagger prototype %d", OBJ_VNUM_BONE);
+      send_to_char("The bone dagger cannot form.\r\n", ch);
+      return;
+    }
     obj->level = ch->level;
     value = ch->level;
 
@@ -13560,8 +13566,7 @@ void do_bone(CHAR_DATA *ch, char *argument)
     /*
      * I set item damage with value2 to 1+ players level
      */
-    obj->pIndexData->value[1] = set_min_chart(value);
-    obj->pIndexData->value[2] = set_max_chart(value);
+    // Scale only this dagger; the shared area prototype is not player state.
     obj->value[1] = set_min_chart(value);
     obj->value[2] = set_max_chart(value);
 

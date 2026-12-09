@@ -72,7 +72,7 @@ static OBJ_DATA        *rgObjNest[MAX_NEST];
  * Local functions.
  */
 static void fwrite_char(CHAR_DATA *ch, FILE *fp, ROOM_INDEX_DATA *room);
-void fread_char         args((CHAR_DATA *ch, FILE * fp, bool preload, bool copyover));
+static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover);
 void write_corpses      args((CHAR_DATA *ch, char *name, OBJ_DATA *objrem));
 void                    removename(char **list, const char *name);
 
@@ -1266,6 +1266,7 @@ bool load_char_obj(DESCRIPTOR_DATA *d, char *name, bool preload, bool copyover, 
   CHAR_DATA              *ch;
   FILE                   *fp;
   bool                    found;
+  bool                    identity_valid = true;
   struct stat             fst;
   int                     i, x;
   char                    buf[MIL];
@@ -1536,8 +1537,8 @@ if ( ch->race != RACE_ANIMAL && ch->Class != CLASS_DRAGONLORD )
             break;
         }
         player_seen = true;
-        fread_char(ch, fp, preload, copyover);
-        if(preload || (mode == PLAYER_LOAD_ACCOUNT && (!ch->name || str_cmp(ch->name, name)
+        identity_valid = fread_char(ch, fp, preload, copyover);
+        if(!identity_valid || preload || (mode == PLAYER_LOAD_ACCOUNT && (!ch->name || str_cmp(ch->name, name)
             || !login_account_character_access(d->login_account_session, name, ch->pcdata->login_ownership))))
           break;
       }
@@ -1582,7 +1583,8 @@ if ( ch->race != RACE_ANIMAL && ch->Class != CLASS_DRAGONLORD )
     mudstrlcpy(strArea, "$", MIL);
   }
 
-  if(mode == PLAYER_LOAD_ACCOUNT && (!found || ch->pcdata->login_ownership.state != LOGIN_OWNERSHIP_COMPLETE))
+  if(!identity_valid || (mode == PLAYER_LOAD_ACCOUNT
+      && (!found || ch->pcdata->login_ownership.state != LOGIN_OWNERSHIP_COMPLETE)))
   {
     for(x = 0; x < MAX_WEAR; ++x)
       for(i = 0; i < MAX_LAYERS; ++i)
@@ -1683,8 +1685,31 @@ static int companion_record_value(char *&field, int maximum)
 }
 
 /* Read in a char. */
-void fread_char(CHAR_DATA *ch, FILE * fp, bool preload, bool copyover)
+// Validate the full-width token before storing it in a short or using it
+// as an index. This parser is for player records, not NPC definitions.
+static bool read_player_registry_id(FILE *fp, short &id, bool race, bool optional, const char *field)
 {
+  char line[64];
+  const bool complete = fread_companion_line(fp, line, sizeof(line));
+  const char *word = line + strspn(line, " \t");
+  char *end;
+  errno = 0;
+  const long value = strtol(word, &end, 10);
+  const int limit = race ? MAX_RACE : MAX_CLASS;
+  if(!complete || errno || end == word || end[strspn(end, " \t")]
+     || value < (optional ? -1 : 0) || value >= limit
+     || (value != -1 && !(race ? valid_race_id(static_cast<int>(value)) : valid_class_id(static_cast<int>(value)))))
+  {
+    bug("fread_char: invalid player %s identity", field);
+    return false;
+  }
+  id = static_cast<short>(value);
+  return true;
+}
+
+static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
+{
+  bool class_seen = false, race_seen = false;
   char                    buf[MSL];
   char                   *line;
   const char             *word;
@@ -2101,7 +2126,12 @@ void fread_char(CHAR_DATA *ch, FILE * fp, bool preload, bool copyover)
 
         KEY("Clanpoints", ch->pcdata->clanpoints, fread_number(fp));
         KEY("ClanTimer", ch->pcdata->clan_timer, fread_number(fp));
-        KEY("Class", ch->Class, fread_number(fp));
+        if(!str_cmp(word, "Class"))
+        {
+          if(!read_player_registry_id(fp, ch->Class, false, false, "Class")) return false;
+          class_seen = fMatch = TRUE;
+          break;
+        }
         KEY("Coal1", ch->pcdata->coal1, fread_string(fp));
         KEY("Coal2", ch->pcdata->coal2, fread_string(fp));
         KEY("Coal3", ch->pcdata->coal3, fread_string(fp));
@@ -3109,7 +3139,9 @@ void fread_char(CHAR_DATA *ch, FILE * fp, bool preload, bool copyover)
       case 'R':
         if(!str_cmp(word, "Race"))
         {
-          int                     race = fread_number(fp);
+          short race;
+          if(!read_player_registry_id(fp, race, true, false, "Race")) return false;
+          race_seen = TRUE;
 
           /*
            * IF player is a dragon, make them a dragon! 
@@ -3156,7 +3188,12 @@ void fread_char(CHAR_DATA *ch, FILE * fp, bool preload, bool copyover)
         KEY("Rprate", ch->pcdata->rprate, fread_number(fp));
         break;
       case 'S':
-        KEY("Secondclass", ch->secondclass, fread_number(fp));
+        if(!str_cmp(word, "Secondclass"))
+        {
+          if(!read_player_registry_id(fp, ch->secondclass, false, true, "Secondclass")) return false;
+          fMatch = TRUE;
+          break;
+        }
         KEY("Secondexp", ch->secondexp, fread_number(fp));
         KEY("SecondExpR", ch->secondexpratio, fread_number(fp));
 
@@ -3286,6 +3323,11 @@ void fread_char(CHAR_DATA *ch, FILE * fp, bool preload, bool copyover)
           /*
            * Now the char is fully loaded, check for advanced classes here 
            */
+          if(!class_seen || !race_seen || !valid_race_id(ch->race))
+          {
+            bug("fread_char: missing or invalid player class/race identity");
+            return false;
+          }
           if(ch->race == RACE_CELESTIAL)
             ch->Class = CLASS_ANGEL;
 
@@ -3424,7 +3466,7 @@ void fread_char(CHAR_DATA *ch, FILE * fp, bool preload, bool copyover)
             ch->pcdata->comax_move = 0;
           }
 
-          return;
+          return true;
         }
         KEY("Email", ch->pcdata->email, fread_string(fp));
         KEY("Exp", ch->exp, fread_number(fp));
@@ -3432,7 +3474,12 @@ void fread_char(CHAR_DATA *ch, FILE * fp, bool preload, bool copyover)
         break;
       case 'T':
         KEY("Textspeed", ch->pcdata->textspeed, fread_number(fp));
-        KEY("Thirdclass", ch->thirdclass, fread_number(fp));
+        if(!str_cmp(word, "Thirdclass"))
+        {
+          if(!read_player_registry_id(fp, ch->thirdclass, false, true, "Thirdclass")) return false;
+          fMatch = TRUE;
+          break;
+        }
         KEY("Thirdexp", ch->thirdexp, fread_number(fp));
         KEY("ThirdExpR", ch->thirdexpratio, fread_number(fp));
 
