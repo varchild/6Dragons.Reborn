@@ -251,7 +251,10 @@ the one-use authentication capability; the handoff contains no password or
 password hash and has no replayable filesystem pathname. Every restored account
 is reloaded from authoritative account storage, and character membership,
 ownership, AccountLink, socket type, descriptor uniqueness, account uniqueness,
-and lifecycle reservations are revalidated.
+and lifecycle reservations are revalidated. Playing sessions use the checked
+account loader and recheck entry restrictions before entering the world. The
+private handoff carries one CR-suffix bit so a split CRLF or CR-NUL does not
+become a second submission across the restart.
 
 Hotboot is refused while an auction or siege is active, when a required checked
 save is not confirmed, or when any connection is in login, registration,

@@ -3717,9 +3717,9 @@ ch_ret spell_energy_drain(int sn, int level, CHAR_DATA *ch, void *vo)
     return rSPELL_FAILED;
   }
 
-  // Modified formula.. -Taon
-  chance = ris_save(victim, victim->level, RIS_DRAIN) + (ch->level / 2) + (get_curr_wis(ch) * 4);
-  if(chance == 1000 || saves_spell_staff(chance, victim))
+  // Test the immunity sentinel before adding the caster's modifiers.
+  chance = ris_save(victim, victim->level, RIS_DRAIN);
+  if(chance == 1000 || saves_spell_staff(chance + (ch->level / 2) + (get_curr_wis(ch) * 4), victim))
   {
     failed_casting(skill, ch, victim, NULL);  /* SB */
     return rSPELL_FAILED;

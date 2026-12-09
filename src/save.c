@@ -1281,7 +1281,8 @@ bool load_char_obj(DESCRIPTOR_DATA *d, char *name, bool preload, bool copyover, 
       if(lstat(strsave, &fst) != -1 || errno != ENOENT)
         return FALSE;
     }
-    else if(preload || copyover || !login_character_creation_clear(canonical)
+    // Authenticated copyover needs a full account load, not the legacy preload.
+    else if(preload || !login_character_creation_clear(canonical)
         || refresh_login_account_session(d->login_account_session) != ACCOUNT_OK
         || !login_account_has_member(d->login_account_session, canonical)
         || lstat(strsave, &fst) != 0 || !S_ISREG(fst.st_mode))

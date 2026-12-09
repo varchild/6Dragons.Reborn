@@ -25,5 +25,6 @@
 
 /* warmboot code */
 bool                    copyover_connected_socket(int fd);
+bool                    copyover_listener_socket(int fd);
 void                    copyover_recover(int handoff_fd, int reserved_i3_fd);
 void                    load_world(CHAR_DATA *ch);

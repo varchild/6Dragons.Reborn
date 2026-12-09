@@ -823,7 +823,8 @@ int main(int argc, char **argv)
       fCopyOver = TRUE;
       if(argc != 7 || strcmp(argv[2], "copyover")
          || !parse_startup_int(argv[3], 0, INT_MAX, control)
-         || !parse_startup_int(argv[5], 0, INT_MAX, copyover_handoff))
+         || !parse_startup_int(argv[5], 0, INT_MAX, copyover_handoff)
+         || !copyover_listener_socket(control) || control == copyover_handoff)
       {
         fprintf(stderr, "Invalid copyover invocation.\n");
         return EXIT_FAILURE;
@@ -876,7 +877,8 @@ int main(int argc, char **argv)
 #endif /* WIN32 */
 
   int inherited_lock = -1;
-  if(fCopyOver && !parse_startup_int(argv[6], 0, INT_MAX, inherited_lock))
+  if(fCopyOver && (!parse_startup_int(argv[6], 0, INT_MAX, inherited_lock)
+      || inherited_lock == control || inherited_lock == copyover_handoff || inherited_lock == i3socket))
   {
     fprintf(stderr, "Invalid inherited installation lock.\n");
     return EXIT_FAILURE;
