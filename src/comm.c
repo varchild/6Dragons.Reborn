@@ -51,6 +51,19 @@ void                    free_i3_data(bool complete);
 /* Held for the lifetime of the server, including across copyover exec. */
 int installation_lock_fd = -1;
 
+static bool parse_startup_int(const char *text, int minimum, int maximum, int &value)
+{
+  if(!text || !*text || isspace(static_cast<unsigned char>(*text)))
+    return false;
+  char *end = NULL;
+  errno = 0;
+  const long parsed = strtol(text, &end, 10);
+  if(errno == ERANGE || end == text || *end || parsed < minimum || parsed > maximum)
+    return false;
+  value = static_cast<int>(parsed);
+  return true;
+}
+
 static bool acquire_installation_lock(int inherited)
 {
   struct stat held, path;
@@ -782,32 +795,36 @@ int main(int argc, char **argv)
   port = 4100;
   if(argc > 1)
   {
-    if(!is_number(argv[1]))
+    if(!parse_startup_int(argv[1], 1025, 65535, port))
     {
-      fprintf(stderr, "Usage: %s [port # | --initialize-accounts]\n", argv[0]);
-      exit(1);
+      fprintf(stderr, "Port number must be between 1025 and 65535.\n");
+      return EXIT_FAILURE;
     }
-    else if((port = atoi(argv[1])) <= 1024)
-    {
-      fprintf(stderr, "Port number must be above 1024.\n");
-      exit(1);
-    }
-    if(argv[2] && argv[2][0])
+    if(argc > 2)
     {
       fCopyOver = TRUE;
-      if(argc < 6 || strcmp(argv[2], "copyover") || !is_number(argv[3]) || !is_number(argv[5]))
+      if(argc != 7 || strcmp(argv[2], "copyover")
+         || !parse_startup_int(argv[3], 0, INT_MAX, control)
+         || !parse_startup_int(argv[5], 0, INT_MAX, copyover_handoff))
       {
         fprintf(stderr, "Invalid copyover invocation.\n");
         return EXIT_FAILURE;
       }
-      control = atoi(argv[3]);
-      copyover_handoff = atoi(argv[5]);
 #ifdef I3
-      i3socket = atoi(argv[4]);
+      if(!parse_startup_int(argv[4], -1, INT_MAX, i3socket))
+      {
+        fprintf(stderr, "Invalid inherited I3 descriptor.\n");
+        return EXIT_FAILURE;
+      }
+#else
+      int unused_i3;
+      if(!parse_startup_int(argv[4], -1, -1, unused_i3))
+      {
+        fprintf(stderr, "Invalid inherited I3 descriptor.\n");
+        return EXIT_FAILURE;
+      }
 #endif
     }
-    else
-      fCopyOver = FALSE;
   }
   /*
    * Run the game. 
@@ -839,17 +856,10 @@ int main(int argc, char **argv)
 #endif /* WIN32 */
 
   int inherited_lock = -1;
-  if(fCopyOver)
+  if(fCopyOver && !parse_startup_int(argv[6], 0, INT_MAX, inherited_lock))
   {
-    char *end = NULL;
-    errno = 0;
-    long value = argc >= 7 ? strtol(argv[6], &end, 10) : -1;
-    if(errno || argc < 7 || end == argv[6] || *end || value < 0 || value > INT_MAX)
-    {
-      fprintf(stderr, "Invalid inherited installation lock.\n");
-      return EXIT_FAILURE;
-    }
-    inherited_lock = static_cast<int>(value);
+    fprintf(stderr, "Invalid inherited installation lock.\n");
+    return EXIT_FAILURE;
   }
   if(!acquire_installation_lock(inherited_lock))
     return EXIT_FAILURE;

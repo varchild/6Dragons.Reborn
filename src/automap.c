@@ -3,6 +3,9 @@
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
+#include <errno.h>
+#include <limits.h>
+#include <stdlib.h>
 #include "h/mud.h"
 
 void                    draw_map(CHAR_DATA *ch, unsigned short int map[50][50]);
@@ -50,8 +53,16 @@ void do_lookmap(CHAR_DATA *ch, char *argument)
   }
   else
   {
-    MapWidth = atoi(argument);
-    MapLength = atoi(argument);
+    char *end = NULL;
+    errno = 0;
+    const long requested = strtol(argument, &end, 10);
+    if(errno == ERANGE || requested > 49)
+      MapWidth = 49;
+    else if(requested < 3 || end == argument || *end)
+      MapWidth = 3;
+    else
+      MapWidth = static_cast<int>(requested);
+    MapLength = MapWidth;
     maplag = MapWidth / 2;
   }
 

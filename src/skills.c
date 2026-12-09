@@ -14364,13 +14364,13 @@ void do_lesser_skeleton(CHAR_DATA *ch, char *argument)
   if(can_use_skill(ch, number_percent(), gsn_lesser_skeleton))
   {
     WAIT_STATE(ch, skill_table[gsn_lesser_skeleton]->beats);
-    if(!IS_NPC(ch))
-    {
-      separate_obj(skellie);
-      extract_obj(skellie);
-    }
+    ROOM_INDEX_DATA *room = ch->in_room;
     mob = create_mobile(temp);
-    char_to_room(mob, ch->in_room);
+    if(!mob)
+    {
+      send_to_char("The skeleton cannot be animated now.\r\n", ch);
+      return;
+    }
     mob->level = ch->level;
     mob->hit = set_hp(mob->level);
     mob->max_hit = set_hp(mob->level);
@@ -14400,22 +14400,42 @@ void do_lesser_skeleton(CHAR_DATA *ch, char *argument)
     mob->long_descr = STRALLOC(buf);
     if(!IS_NPC(ch))
     {
-      xSET_BIT(ch->act, PLR_BOUGHT_PET);
       xSET_BIT(mob->act, ACT_PET);
       xSET_BIT(mob->affected_by, AFF_CHARM);
       xSET_BIT(mob->affected_by, AFF_TRUESIGHT);
-      learn_from_success(ch, gsn_lesser_skeleton);
-      ch->pcdata->charmies++;
-      ch->pcdata->pet = mob;
-      add_follower(mob, ch);
-      if(char_died(ch) || char_died(mob)) return;
+      separate_obj(skellie);
+      while(skellie->first_content)
+      {
+        OBJ_DATA *content = skellie->first_content;
+        obj_from_obj(content);
+        obj_to_room(content, room);
+        if(obj_extracted(skellie) || char_died(ch) || ch->in_room != room
+           || (skellie->in_room != room && skellie->carried_by != ch))
+        {
+          if(!char_died(mob)) extract_char(mob, TRUE);
+          return;
+        }
+      }
+      extract_obj(skellie);
     }
     else
     {
       xSET_BIT(mob->act, ACT_AGGRESSIVE);
       xSET_BIT(mob->affected_by, AFF_TRUESIGHT);
-      ch->secondclass = 2;
     }
+    char_to_room(mob, room);
+    if(char_died(ch) || char_died(mob)) return;
+    if(!IS_NPC(ch))
+    {
+      add_follower(mob, ch);
+      if(char_died(ch) || char_died(mob)) return;
+      xSET_BIT(ch->act, PLR_BOUGHT_PET);
+      ch->pcdata->charmies++;
+      ch->pcdata->pet = mob;
+      learn_from_success(ch, gsn_lesser_skeleton);
+    }
+    else
+      ch->secondclass = 2;
     act(AT_CYAN, "You surround a skeleton with arcane symbols.\r\n", ch, NULL, NULL, TO_CHAR);
     act(AT_LBLUE, "You begin speaking in forgotten tongues.\r\n", ch, NULL, NULL, TO_CHAR);
     act(AT_MAGIC, "Your Lesser Skeleton glows as sinew, and exposed organs grow within it.", ch, NULL, NULL, TO_CHAR);
@@ -14427,8 +14447,10 @@ void do_lesser_skeleton(CHAR_DATA *ch, char *argument)
   {
     act(AT_CYAN, "You surround a skeleton with arcane symbols.\r\n", ch, NULL, NULL, TO_CHAR);
     act(AT_CYAN, "$n surrounds a skeleton with arcane symbols.\r\n", ch, NULL, NULL, TO_ROOM);
+    if(char_died(ch)) return;
     act(AT_LBLUE, "You begin speaking in forgotten tongues.\r\n", ch, NULL, NULL, TO_CHAR);
     act(AT_LBLUE, "$n speaks in forgotten tongues.\r\n", ch, NULL, NULL, TO_ROOM);
+    if(char_died(ch)) return;
     send_to_char("You speak an incorrect phrase and do not animate the skeleton.\r\n", ch);
     learn_from_failure(ch, gsn_lesser_skeleton);
     return;

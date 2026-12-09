@@ -23,6 +23,7 @@
 #include <fcntl.h>
 #include <sys/socket.h>
 #include <set>
+#include <sstream>
 #include <string>
 #include <vector>
 #ifndef F_GETPIPE_SZ
@@ -78,6 +79,19 @@ static bool copyover_socket(int fd)
       && getpeername(fd, reinterpret_cast<struct sockaddr *>(&peer), &peer_length) == 0;
 }
 
+static bool parse_handoff_int(const std::string &text, int minimum, int maximum, int &value)
+{
+  if(text.empty() || isspace(static_cast<unsigned char>(text[0])))
+    return false;
+  char *end = NULL;
+  errno = 0;
+  const long parsed = strtol(text.c_str(), &end, 10);
+  if(errno == ERANGE || end == text.c_str() || *end || parsed < minimum || parsed > maximum)
+    return false;
+  value = static_cast<int>(parsed);
+  return true;
+}
+
 static bool write_handoff_exact(int fd, const std::string &payload)
 {
   size_t written = 0;
@@ -121,7 +135,13 @@ void do_copyover(CHAR_DATA *ch, char *)
       ch_printf(ch, "Copyover refused: descriptor %d has a stale account session.\r\n", d->descriptor);
       return;
     }
-    if(!d->host || strpbrk(d->host, " \t\r\n") || !copyover_socket(d->descriptor))
+    char canonical_account[LOGIN_ACCOUNT_NAME_MAX + 1];
+    if(validate_login_account_name(account.c_str(), canonical_account) != ACCOUNT_OK || account != canonical_account)
+    {
+      ch_printf(ch, "Copyover refused: descriptor %d has a noncanonical account identity.\r\n", d->descriptor);
+      return;
+    }
+    if(!d->host || !*d->host || strlen(d->host) > 255 || strpbrk(d->host, " \t\r\n") || !copyover_socket(d->descriptor))
     {
       ch_printf(ch, "Copyover refused: descriptor %d is not a connected client socket.\r\n", d->descriptor);
       return;
@@ -145,9 +165,12 @@ void do_copyover(CHAR_DATA *ch, char *)
     if(d->connected == CON_PLAYING)
     {
       CHAR_DATA *body = d->character;
-      if(!body || IS_NPC(body) || !body->pcdata || body->fighting || body->substate != SUB_NONE || body->redirect
+      char canonical_character[13];
+      if(!body || IS_NPC(body) || !body->pcdata || !body->name
+         || !canonical_login_character(body->name, canonical_character) || strcmp(body->name, canonical_character)
+         || body->fighting || body->substate != SUB_NONE || body->redirect
          || IS_PUPPET(body) || IS_AFFECTED(body, AFF_POSSESS) || !body->in_room
-         || !characters.insert(body->name).second
+         || !characters.insert(canonical_character).second
          || !login_account_character_access(d->login_account_session, body->name, body->pcdata->login_ownership))
       {
         ch_printf(ch, "Copyover refused: %s has combat, delayed work, control, or ownership state that cannot resume.\r\n",
@@ -161,20 +184,6 @@ void do_copyover(CHAR_DATA *ch, char *)
   {
     send_to_char("Copyover refused: handoff exceeds its bounded size.\r\n", ch);
     return;
-  }
-
-  for(DESCRIPTOR_DATA *d = first_descriptor; d; d = d->next)
-  {
-    if(d->connected != CON_PLAYING) continue;
-    CHAR_DATA *body = d->character;
-    body->pcdata->copyover = TRUE;
-    const PlayerSaveResult saved = save_char_obj_checked(body, FALSE);
-    body->pcdata->copyover = FALSE;
-    if(saved != PLAYER_SAVE_OK)
-    {
-      send_to_char("Copyover refused: a required character save could not be confirmed.\r\n", ch);
-      return;
-    }
   }
 
   std::string payload("6DRAGONS-COPYOVER 1\n");
@@ -223,6 +232,20 @@ void do_copyover(CHAR_DATA *ch, char *)
     close(pipefd[0]); close(pipefd[1]);
     send_to_char("Copyover refused: inherited pipe capacity is insufficient.\r\n", ch);
     return;
+  }
+  for(DESCRIPTOR_DATA *d = first_descriptor; d; d = d->next)
+  {
+    if(d->connected != CON_PLAYING) continue;
+    CHAR_DATA *body = d->character;
+    body->pcdata->copyover = TRUE;
+    const PlayerSaveResult saved = save_char_obj_checked(body, FALSE);
+    body->pcdata->copyover = FALSE;
+    if(saved != PLAYER_SAVE_OK)
+    {
+      close(pipefd[0]); close(pipefd[1]);
+      send_to_char("Copyover refused: a required character save could not be confirmed.\r\n", ch);
+      return;
+    }
   }
   bool handoff_written = fcntl(pipefd[1], F_SETFL, handoff_flags | O_NONBLOCK) == 0;
   if(handoff_written)
@@ -291,11 +314,28 @@ void copyover_recover(int handoff_fd)
   {
     if(!strcmp(line, "END\n")) { valid = fgetc(fp) == EOF && !ferror(fp); break; }
     if(records.size() >= 512) break;
-    Record r{}; char account[33], character[13], host[256], extra[2];
-    if(sscanf(line, "S %d %d %d %d %d %32s %12s %255s %1s", &r.desc, &r.state, &r.room, &r.lastroom,
-              &r.idle, account, character, host, extra) != 8 || !copyover_socket(r.desc)
+    Record r{};
+    std::string tag, desc, state, room, lastroom, idle, account, character, host, extra;
+    std::istringstream input(line);
+    char canonical_account[LOGIN_ACCOUNT_NAME_MAX + 1], canonical_character[13];
+    if(!(input >> tag >> desc >> state >> room >> lastroom >> idle >> account >> character >> host)
+       || (input >> extra) || tag != "S" || account.size() > LOGIN_ACCOUNT_NAME_MAX || character.size() > 12
+       || host.empty() || host.size() > 255
+       || !parse_handoff_int(desc, 0, INT_MAX, r.desc)
+       || !parse_handoff_int(state, 0, INT_MAX, r.state)
+       || !parse_handoff_int(room, 0, INT_MAX, r.room)
+       || !parse_handoff_int(lastroom, 0, INT_MAX, r.lastroom)
+       || !parse_handoff_int(idle, 0, INT_MAX, r.idle)
+       || !copyover_socket(r.desc)
+       || r.desc == control || r.desc == installation_lock_fd || r.desc == handoff_fd
+#ifdef I3
+       || r.desc == I3_socket
+#endif
        || (r.state != CON_PLAYING && r.state != CON_ACCOUNT_MENU) || !descriptors.insert(r.desc).second
-       || (strcmp(character, "-") && !characters.insert(character).second))
+       || validate_login_account_name(account.c_str(), canonical_account) != ACCOUNT_OK || account != canonical_account
+       || (r.state == CON_ACCOUNT_MENU && (character != "-" || r.room || r.lastroom))
+       || (r.state == CON_PLAYING && (!canonical_login_character(character.c_str(), canonical_character)
+           || character != canonical_character || !characters.insert(canonical_character).second)))
     { valid = false; break; }
     r.account = account; r.character = character; r.host = host; records.push_back(r);
   }
