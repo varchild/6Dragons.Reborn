@@ -10,6 +10,7 @@
 #include <set>
 #include <string>
 #include <memory>
+#include <sstream>
 #include <dirent.h>
 #include <fcntl.h>
 #include <sys/random.h>
@@ -1055,12 +1056,12 @@ AccountResult begin_account_character_rename(LOGIN_ACCOUNT_SESSION *session, con
   char old_canonical[13], new_canonical[13];
   if(!session || !canonical_login_character(old_name, old_canonical) || !canonical_login_character(new_name, new_canonical)
      || !strcmp(old_canonical, new_canonical) || !login_account_has_member(session, old_canonical)
-     || !login_character_name_available(new_canonical) || inspect_offline_character(old_canonical) != CHARACTER_ASSOCIATED)
+     || login_account_has_member(session, new_canonical) || !login_character_name_available(new_canonical) || inspect_offline_character(old_canonical) != CHARACTER_ASSOCIATED)
     return ACCOUNT_INVALID;
   char player_root[] = PLAYER_DIR;
   player_root[sizeof(player_root) - 2] = '\0';
   char path[64];
-  snprintf(path, sizeof(path), "%s%c/%s", player_root, lowercase(new_canonical[0]), new_canonical);
+  snprintf(path, sizeof(path), "%s/%c/%s", player_root, lowercase(new_canonical[0]), new_canonical);
   struct stat st;
   if(lstat(path, &st) == 0 || errno != ENOENT)
     return ACCOUNT_EXISTS;
@@ -1118,9 +1119,11 @@ AccountResult cancel_account_character_rename(const char *old_name, const char *
   Fd root(open_directory(AT_FDCWD, LOGIN_ACCOUNT_DIR));
   if(root.fd < 0) return ACCOUNT_IO_ERROR;
   char marker[64];
-  snprintf(marker, sizeof(marker), ".rename.%s", old_canonical); remove_creation_marker(root.fd, marker);
-  snprintf(marker, sizeof(marker), ".rename-to.%s", new_canonical); remove_creation_marker(root.fd, marker);
-  return ACCOUNT_OK;
+  snprintf(marker, sizeof(marker), ".rename.%s", old_canonical);
+  if(remove_creation_marker(root.fd, marker) != ACCOUNT_OK)
+    return ACCOUNT_DELETE_PENDING;
+  snprintf(marker, sizeof(marker), ".rename-to.%s", new_canonical);
+  return remove_creation_marker(root.fd, marker) == ACCOUNT_OK ? ACCOUNT_OK : ACCOUNT_DELETE_PENDING;
 }
 
 namespace
@@ -1421,6 +1424,44 @@ bool same_delete_file(const struct stat &a, const struct stat &b)
       && a.st_mtim.tv_sec == b.st_mtim.tv_sec && a.st_mtim.tv_nsec == b.st_mtim.tv_nsec;
 }
 
+// The reservation and this fingerprint bind the completion stage to one
+// quarantined save, independently of the player's truncated AccountLink.
+std::string delete_file_fingerprint(const struct stat &st)
+{
+  char value[160];
+  snprintf(value, sizeof(value), "%ju:%ju:%jd:%jd:%ld",
+    static_cast<uintmax_t>(st.st_dev), static_cast<uintmax_t>(st.st_ino),
+    static_cast<intmax_t>(st.st_size), static_cast<intmax_t>(st.st_mtim.tv_sec), st.st_mtim.tv_nsec);
+  return value;
+}
+
+bool valid_delete_fingerprint(const std::string &value)
+{
+  const char *part = value.c_str();
+  for(int i = 0; i < 5; ++i)
+  {
+    const char *digits = i == 3 && *part == '-' ? part + 1 : part;
+    if(*digits < '0' || *digits > '9')
+      return false;
+    errno = 0;
+    char *end;
+    if(i == 3)
+      strtoimax(part, &end, 10);
+    else
+    {
+      const uintmax_t number = strtoumax(part, &end, 10);
+      if((i == 1 && !number) || (i == 2 && number > 16 * 1024 * 1024) || (i == 4 && number >= 1000000000))
+        return false;
+    }
+    if(errno == ERANGE || *end != (i == 4 ? '\0' : ':'))
+      return false;
+    if(i == 4)
+      return true;
+    part = end + 1;
+  }
+  return false;
+}
+
 // Single server writer. Do not edit account or player files concurrently from
 // outside the server. A failed step after intent creation leaves the name locked.
 AccountResult delete_character_record(const char *name, const char *required_account, unsigned char (*cleanup)(char *))
@@ -1499,7 +1540,16 @@ AccountResult delete_character_record(const char *name, const char *required_acc
   if(!cleanup(cleanup_name))
     return ACCOUNT_DELETE_PENDING;
   if(fstatat(quarantine.fd, name, &current, AT_SYMLINK_NOFOLLOW) != 0 || !same_delete_file(inspected, current)
-     || unlinkat(quarantine.fd, name, 0) != 0 || fsync(quarantine.fd) != 0
+     || current.st_nlink != 1)
+    return ACCOUNT_DELETE_PENDING;
+  // Only this terminal stage is recoverable offline. Do not publish it until
+  // membership, primary-path removal and all auxiliary updates are durable.
+  if(associated && write_private(root.fd, marker, false, [&](FILE *fp) {
+    fprintf(fp, "Delete 2 Ready %s %s %" PRIu32 " %s\n", account.name.c_str(), name,
+            ownership.link, delete_file_fingerprint(inspected).c_str());
+  }) != ACCOUNT_OK)
+    return ACCOUNT_DELETE_PENDING;
+  if(unlinkat(quarantine.fd, name, 0) != 0 || fsync(quarantine.fd) != 0
      || remove_creation_marker(root.fd, marker) != ACCOUNT_OK)
     return ACCOUNT_DELETE_PENDING;
   return ACCOUNT_OK;
@@ -1570,9 +1620,88 @@ AccountResult inspect_login_rename(const char *character, FILE *out)
   return destination_reserved ? ACCOUNT_OK : ACCOUNT_INVALID;
 }
 
-AccountResult inspect_login_deletion(const char *character, FILE *out)
+// Caller must hold the installation lock when finalizing. This path must not
+// load the world: only a checked receipt after auxiliary cleanup qualifies.
+static AccountResult deletion_ready_stage(int root, const char *marker, const char *name,
+                                           const char *line, FILE *out, bool finalize)
 {
-  char name[13], marker[32], line[160];
+  std::istringstream input(line);
+  std::string kind, version, stage, account_name, character, link_text, fingerprint, extra;
+  char canonical[LOGIN_ACCOUNT_NAME_MAX + 1];
+  uint32_t link, expected, instance;
+  if(!(input >> kind >> version >> stage >> account_name >> character >> link_text >> fingerprint)
+     || (input >> extra) || kind != "Delete" || version != "2" || stage != "Ready" || character != name
+     || !canonical_name(account_name.c_str(), canonical, LOGIN_ACCOUNT_NAME_MAX, false) || account_name != canonical
+     || !decimal(link_text.c_str(), ACCOUNT_KEY_MASK, link) || !valid_delete_fingerprint(fingerprint))
+    return ACCOUNT_INVALID;
+  const char *conflicting[] = {".create.", ".rename.", ".rename-to."};
+  struct stat current;
+  for(const char *prefix : conflicting)
+  {
+    char path[32];
+    snprintf(path, sizeof(path), "%s%s", prefix, name);
+    if(fstatat(root, path, &current, AT_SYMLINK_NOFOLLOW) == 0 || errno != ENOENT)
+      return ACCOUNT_DELETE_PENDING;
+  }
+
+  Fd account_dir(account_subdir(root, canonical));
+  LOGIN_ACCOUNT_DATA account{};
+  if(account_dir.fd < 0 || read_instance(root, instance) != ACCOUNT_OK
+     || load_at(account_dir.fd, canonical, account) != ACCOUNT_OK || account.characters.count(name)
+     || !calculate_account_link(instance, account.key, name, expected) || expected != link)
+    return ACCOUNT_DELETE_PENDING;
+
+  char player_root[] = PLAYER_DIR;
+  player_root[sizeof(player_root) - 2] = '\0';
+  const char letter[] = {static_cast<char>(lowercase(name[0])), '\0'};
+  Fd players(open_directory(AT_FDCWD, player_root));
+  if(players.fd < 0) return ACCOUNT_DELETE_PENDING;
+  Fd bucket(open_directory(players.fd, letter));
+  if(bucket.fd < 0) return ACCOUNT_DELETE_PENDING;
+  if(fstatat(bucket.fd, name, &current, AT_SYMLINK_NOFOLLOW) == 0 || errno != ENOENT)
+    return ACCOUNT_DELETE_PENDING;
+  Fd quarantine(open_directory(bucket.fd, ".deleted"));
+  if(quarantine.fd < 0 || fstat(quarantine.fd, &current) != 0 || (current.st_mode & 0077)
+     || current.st_uid != geteuid())
+    return ACCOUNT_DELETE_PENDING;
+  Fd file(openat(quarantine.fd, name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC));
+  const bool present = file.fd >= 0;
+  if(!present && errno != ENOENT)
+    return ACCOUNT_DELETE_PENDING;
+  if(present)
+  {
+    struct stat inspected;
+    if(fstat(file.fd, &inspected) != 0 || !S_ISREG(inspected.st_mode) || inspected.st_nlink != 1
+       || inspected.st_size > 16 * 1024 * 1024 || fingerprint != delete_file_fingerprint(inspected))
+      return ACCOUNT_DELETE_PENDING;
+    FILE *fp = fdopen(file.fd, "r");
+    if(!fp) return ACCOUNT_DELETE_PENDING;
+    file.fd = -1;
+    LoginOwnership ownership{};
+    const CharacterInspection parsed = inspect_player_sections(fp, name, ownership);
+    const int closed = fclose(fp);
+    if(closed != 0 || parsed != CHARACTER_ASSOCIATED || account_name != ownership.name || ownership.link != link
+       || fstatat(quarantine.fd, name, &current, AT_SYMLINK_NOFOLLOW) != 0
+       || !same_delete_file(inspected, current) || current.st_nlink != 1)
+      return ACCOUNT_DELETE_PENDING;
+  }
+  if(!finalize)
+  {
+    fprintf(out, "Checked completion receipt present; primary path and membership absent; quarantine %s. No changes made.\n",
+            present ? "matches receipt" : "already absent");
+    return ACCOUNT_OK;
+  }
+  // Make the receipt durable even if its original publication was uncertain.
+  if(fsync(root) != 0 || fsync(account_dir.fd) != 0 || fsync(bucket.fd) != 0
+     || (present && unlinkat(quarantine.fd, name, 0) != 0) || fsync(quarantine.fd) != 0
+     || remove_creation_marker(root, marker) != ACCOUNT_OK)
+    return ACCOUNT_DELETE_PENDING;
+  return ACCOUNT_OK;
+}
+
+static AccountResult read_deletion_stage(const char *character, FILE *out, bool finalize)
+{
+  char name[13], marker[32], line[256];
   if(!canonical_login_character(character, name))
     return ACCOUNT_INVALID;
   snprintf(marker, sizeof(marker), ".delete.%s", name);
@@ -1587,6 +1716,10 @@ AccountResult inspect_login_deletion(const char *character, FILE *out)
   const bool io = ferror(fp);
   if(fclose(fp) != 0 || io)
     return ACCOUNT_IO_ERROR;
+  if(complete && !strncmp(line, "Delete 2 ", 9))
+    return deletion_ready_stage(root.fd, marker, name, line, out, finalize);
+  if(finalize)
+    return ACCOUNT_INVALID; // Legacy and pre-cleanup intents are not recoverable here.
   char account_name[33], saved_name[13], link[16], device[32], inode[32], extra[2];
   if(!complete || strncmp(line, "Delete 1 ", 9)
      || sscanf(line + 9, "%32s %12s %15s %31s %31s %1s", account_name, saved_name, link, device, inode, extra) != 5
@@ -1635,6 +1768,16 @@ AccountResult inspect_login_deletion(const char *character, FILE *out)
   }
   fputs("No changes made. Auxiliary cleanup or durability may be uncertain; leave the reservation for owner review.\n", out);
   return ACCOUNT_OK;
+}
+
+AccountResult inspect_login_deletion(const char *character, FILE *out)
+{
+  return read_deletion_stage(character, out, false);
+}
+
+AccountResult finalize_login_deletion_locked(const char *character)
+{
+  return read_deletion_stage(character, nullptr, true);
 }
 
 AccountResult inspect_login_creation(const char *character, const char *player_dir, FILE *out)

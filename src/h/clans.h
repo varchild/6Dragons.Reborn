@@ -65,6 +65,7 @@ struct clan_data
   CLAN_DATA              *prev; /* previous clan in list */
   ROSTER_DATA            *first_member;
   ROSTER_DATA            *last_member;
+  bool                    identity_save_pending; /* Runtime-only: disk may not match this roster. */
   char                   *filename; /* Clan filename */
   char                   *name; /* Clan name */
   char                   *motto;  /* Clan motto */

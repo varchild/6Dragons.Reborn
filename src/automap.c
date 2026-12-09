@@ -56,10 +56,10 @@ void do_lookmap(CHAR_DATA *ch, char *argument)
     char *end = NULL;
     errno = 0;
     const long requested = strtol(argument, &end, 10);
-    if(errno == ERANGE || requested > 49)
-      MapWidth = 49;
-    else if(requested < 3 || end == argument || *end)
+    if(end == argument || *end || requested < 3)
       MapWidth = 3;
+    else if(errno == ERANGE || requested > 49)
+      MapWidth = 49;
     else
       MapWidth = static_cast<int>(requested);
     MapLength = MapWidth;

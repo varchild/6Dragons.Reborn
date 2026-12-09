@@ -68,7 +68,7 @@ void save_areas(void)
 /* Account-aware copyover. The pipe read descriptor is the authentication
  * capability: it is created by this process, inherited across exec, and has no
  * filesystem pathname that a stale cold start can replay. */
-static bool copyover_socket(int fd)
+bool copyover_connected_socket(int fd)
 {
   int type = 0; socklen_t length = sizeof(type);
   struct sockaddr_storage peer;
@@ -123,6 +123,17 @@ void do_copyover(CHAR_DATA *ch, char *)
     return;
   }
 
+#ifdef I3
+  const int reserved_i3_fd = I3_socket > 0 ? I3_socket : -1;
+  if(reserved_i3_fd >= 0 && !copyover_connected_socket(reserved_i3_fd))
+  {
+    send_to_char("Copyover refused: the I3 descriptor is not a connected socket.\r\n", ch);
+    return;
+  }
+#else
+  const int reserved_i3_fd = -1;
+#endif
+  std::set<int> descriptors;
   std::set<std::string> characters;
   std::set<std::string> accounts;
   size_t bytes = 32;
@@ -141,7 +152,9 @@ void do_copyover(CHAR_DATA *ch, char *)
       ch_printf(ch, "Copyover refused: descriptor %d has a noncanonical account identity.\r\n", d->descriptor);
       return;
     }
-    if(!d->host || !*d->host || strlen(d->host) > 255 || strpbrk(d->host, " \t\r\n") || !copyover_socket(d->descriptor))
+    if(!d->host || !*d->host || strlen(d->host) > 255 || strpbrk(d->host, " \t\r\n\f\v")
+       || !copyover_connected_socket(d->descriptor) || d->descriptor == reserved_i3_fd
+       || d->descriptor == control || d->descriptor == installation_lock_fd || !descriptors.insert(d->descriptor).second)
     {
       ch_printf(ch, "Copyover refused: descriptor %d is not a connected client socket.\r\n", d->descriptor);
       return;
@@ -178,7 +191,13 @@ void do_copyover(CHAR_DATA *ch, char *)
         return;
       }
     }
-    bytes += account.size() + (d->character ? strlen(d->character->name) : 1) + strlen(d->host ? d->host : "unknown") + 96;
+    const CHAR_DATA *body = d->connected == CON_PLAYING ? d->character : NULL;
+    if(d->idle < 0 || (body && (body->in_room->vnum < 0 || (body->was_in_room && body->was_in_room->vnum < 0))))
+    {
+      ch_printf(ch, "Copyover refused: descriptor %d has an invalid room or idle value.\r\n", d->descriptor);
+      return;
+    }
+    bytes += account.size() + (body ? strlen(body->name) : 1) + strlen(d->host) + 96;
   }
   if(bytes > 32768)
   {
@@ -265,11 +284,7 @@ void do_copyover(CHAR_DATA *ch, char *)
   snprintf(controlbuf, sizeof(controlbuf), "%d", control);
   snprintf(handoffbuf, sizeof(handoffbuf), "%d", pipefd[0]);
   snprintf(lockbuf, sizeof(lockbuf), "%d", installation_lock_fd);
-#ifdef I3
-  snprintf(i3buf, sizeof(i3buf), "%d", I3_socket);
-#else
-  mudstrlcpy(i3buf, "-1", sizeof(i3buf));
-#endif
+  snprintf(i3buf, sizeof(i3buf), "%d", reserved_i3_fd);
   const int lock_flags = fcntl(installation_lock_fd, F_GETFD);
   if(lock_flags < 0 || fcntl(installation_lock_fd, F_SETFD, lock_flags & ~FD_CLOEXEC) != 0)
   {
@@ -293,7 +308,7 @@ static void init_copyover_descriptor(DESCRIPTOR_DATA *d, int desc, const char *h
   LINK(d, first_descriptor, last_descriptor, next, prev);
 }
 
-void copyover_recover(int handoff_fd)
+void copyover_recover(int handoff_fd, int reserved_i3_fd)
 {
   struct stat handoff_stat;
   if(handoff_fd < 0 || fcntl(handoff_fd, F_GETFD) == -1 || fstat(handoff_fd, &handoff_stat) != 0
@@ -313,7 +328,8 @@ void copyover_recover(int handoff_fd)
   while(fgets(line, sizeof(line), fp))
   {
     if(!strcmp(line, "END\n")) { valid = fgetc(fp) == EOF && !ferror(fp); break; }
-    if(records.size() >= 512) break;
+    // Require the physical newline to be present before any NUL in the buffer.
+    if(records.size() >= 512 || !strchr(line, '\n')) break;
     Record r{};
     std::string tag, desc, state, room, lastroom, idle, account, character, host, extra;
     std::istringstream input(line);
@@ -322,15 +338,13 @@ void copyover_recover(int handoff_fd)
        || (input >> extra) || tag != "S" || account.size() > LOGIN_ACCOUNT_NAME_MAX || character.size() > 12
        || host.empty() || host.size() > 255
        || !parse_handoff_int(desc, 0, INT_MAX, r.desc)
-       || !parse_handoff_int(state, 0, INT_MAX, r.state)
+       || !parse_handoff_int(state, SHRT_MIN, SHRT_MAX, r.state)
        || !parse_handoff_int(room, 0, INT_MAX, r.room)
        || !parse_handoff_int(lastroom, 0, INT_MAX, r.lastroom)
-       || !parse_handoff_int(idle, 0, INT_MAX, r.idle)
-       || !copyover_socket(r.desc)
+       || !parse_handoff_int(idle, 0, SHRT_MAX, r.idle)
+       || !copyover_connected_socket(r.desc)
        || r.desc == control || r.desc == installation_lock_fd || r.desc == handoff_fd
-#ifdef I3
-       || r.desc == I3_socket
-#endif
+       || r.desc == reserved_i3_fd
        || (r.state != CON_PLAYING && r.state != CON_ACCOUNT_MENU) || !descriptors.insert(r.desc).second
        || validate_login_account_name(account.c_str(), canonical_account) != ACCOUNT_OK || account != canonical_account
        || (r.state == CON_ACCOUNT_MENU && (character != "-" || r.room || r.lastroom))

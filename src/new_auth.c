@@ -34,6 +34,7 @@
 #include "h/files.h"
 #include "h/hometowns.h"
 #include "h/new_auth.h"
+#include "h/auxiliary_save.h"
 #include "h/key.h"
 
 /* from comm.c, for do_name */
@@ -966,6 +967,8 @@ unsigned char account_rename_live_character(CHAR_DATA *ch, const char *new_name,
   char old_name[13], canonical[13];
   if(!canonical_login_character(ch->name, old_name) || !canonical_login_character(new_name, canonical)
      || !check_parse_name(canonical, TRUE) || !login_account_name(ch->desc->login_account_session)
+     || !clan_records_loaded() || !city_records_loaded()
+     || clan_identity_conflicts(canonical) || city_identity_conflicts(canonical) || get_auth_name(canonical)
      || begin_account_character_rename(ch->desc->login_account_session, old_name, canonical) != ACCOUNT_OK)
     return FALSE;
   char old_copy[13]; strcpy(old_copy, old_name);
@@ -975,6 +978,7 @@ unsigned char account_rename_live_character(CHAR_DATA *ch, const char *new_name,
     cancel_account_character_rename(old_copy, canonical);
     return FALSE;
   }
+  const LoginOwnership old_ownership = ch->pcdata->login_ownership;
   STRFREE(ch->name); ch->name = STRALLOC(canonical);
   STRFREE(ch->pcdata->filename); ch->pcdata->filename = STRALLOC(canonical);
   mudstrlcpy(ch->pcdata->login_ownership.name, login_account_name(ch->desc->login_account_session), LOGIN_ACCOUNT_NAME_MAX + 1);
@@ -986,19 +990,27 @@ unsigned char account_rename_live_character(CHAR_DATA *ch, const char *new_name,
   {
     STRFREE(ch->name); ch->name = STRALLOC(old_copy);
     STRFREE(ch->pcdata->filename); ch->pcdata->filename = STRALLOC(old_copy);
-    cancel_account_character_rename(old_copy, canonical);
+    ch->pcdata->login_ownership = old_ownership;
+    if(saved != PLAYER_SAVE_UNCERTAIN)
+      cancel_account_character_rename(old_copy, canonical);
     return FALSE;
   }
   if(finish_account_character_rename(ch->desc->login_account_session, old_copy, canonical) != ACCOUNT_OK)
     return FALSE;
   if(!rename_character_auth_checked(old_copy, canonical, submit_auth != FALSE))
     return FALSE;
-  char old_path[MSL];
-  snprintf(old_path, sizeof(old_path), "%s%c/%s", PLAYER_DIR, tolower(old_copy[0]), old_copy);
-  if(remove(old_path) != 0)
+  const AuxiliarySaveResult clans = change_clan_identity(old_copy, canonical);
+  const AuxiliarySaveResult cities = change_city_identity(old_copy, canonical);
+  if(clans != AUX_SAVE_OK || cities != AUX_SAVE_OK)
     return FALSE;
-  cancel_account_character_rename(old_copy, canonical);
-  return TRUE;
+  char bucket[MSL];
+  snprintf(bucket, sizeof(bucket), "%s%c", PLAYER_DIR, tolower(old_copy[0]));
+  const int dir = open(bucket, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+  if(dir < 0)
+    return FALSE;
+  const bool removed = unlinkat(dir, old_copy, 0) == 0 && fsync(dir) == 0;
+  close(dir);
+  return removed && cancel_account_character_rename(old_copy, canonical) == ACCOUNT_OK;
 }
 
 /* new auth */

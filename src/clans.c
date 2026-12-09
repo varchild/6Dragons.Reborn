@@ -15,6 +15,7 @@
 #include "h/mud.h"
 #include "h/files.h"
 #include "h/clans.h"
+#include "h/auxiliary_save.h"
 #include "h/key.h"
 #include "h/languages.h"
 #include <time.h>
@@ -24,6 +25,8 @@ static OBJ_DATA        *rgObjNest[MAX_NEST];
 
 CLAN_DATA              *first_clan;
 CLAN_DATA              *last_clan;
+static bool clan_load_complete;
+bool clan_records_loaded() { return clan_load_complete; }
 COUNCIL_DATA           *first_council;
 COUNCIL_DATA           *last_council;
 
@@ -87,35 +90,13 @@ void remove_roster(CLAN_DATA * clan, char *name)
   {
     if(!str_cmp(name, roster->name))
     {
+      clan->identity_save_pending = true;
       STRFREE(roster->name);
       STRFREE(roster->race);
       UNLINK(roster, clan->first_member, clan->last_member, next, prev);
       DISPOSE(roster);
       return;
     }
-  }
-}
-
-/* Remove them from any roster they are on */
-void remove_from_rosters(char *name)
-{
-  CLAN_DATA              *clan;
-  ROSTER_DATA            *roster, *roster_next;
-
-  for(clan = first_clan; clan; clan = clan->next)
-  {
-    for(roster = clan->first_member; roster; roster = roster_next)
-    {
-      roster_next = roster->next;
-      if(!str_cmp(roster->name, name))
-      {
-        STRFREE(roster->name);
-        STRFREE(roster->race);
-        UNLINK(roster, clan->first_member, clan->last_member, next, prev);
-        DISPOSE(roster);
-      }
-    }
-    save_clan(clan);
   }
 }
 
@@ -239,16 +220,17 @@ void do_roster(CHAR_DATA *ch, char *argument)
   do_roster(ch, (char *)"");
 }
 
-void fwrite_memberlist(FILE * fp, CLAN_DATA * clan)
+static void fwrite_memberlist(FILE *fp, CLAN_DATA *clan, const char *old_name, const char *new_name)
 {
   ROSTER_DATA            *roster;
 
   for(roster = clan->first_member; roster; roster = roster->next)
   {
-    if(!valid_pfile(roster->name))
+    const bool match = old_name && !str_cmp(roster->name, old_name);
+    if((match && !new_name) || (!old_name && !valid_pfile(roster->name)))
       continue;
     fprintf(fp, "%s", "#ROSTER\n");
-    fprintf(fp, "Name       %s~\n", roster->name);
+    fprintf(fp, "Name       %s~\n", match ? new_name : roster->name);
     fprintf(fp, "Joined     %ld\n", (time_t) roster->joined);
     fprintf(fp, "Updated    %ld\n", (time_t) roster->lastupdated);
     fprintf(fp, "Race       %s~\n", roster->race);
@@ -468,32 +450,9 @@ void write_council_list()
 /*
  * Save a clan's data to its data file
  */
-void save_clan(CLAN_DATA * clan)
+static void serialize_clan(FILE *fp, CLAN_DATA *clan, const char *old_name, const char *new_name)
 {
-  FILE                   *fp;
-  char                    filename[256];
-  PKILLAREA_DATA         *pkillarea = NULL;
-
-  if(!clan)
-  {
-    bug("%s", "save_clan: null clan pointer!");
-    return;
-  }
-
-  if(!clan->filename || clan->filename[0] == '\0')
-  {
-    bug("save_clan: %s has no filename", clan->name);
-    return;
-  }
-
-  snprintf(filename, 256, "%s%s", CLAN_DIR, clan->filename);
-
-  if((fp = FileOpen(filename, "w")) == NULL)
-  {
-    bug("save_clan: can't open %s", filename);
-    perror(filename);
-  }
-  else
+  PKILLAREA_DATA *pkillarea;
   {
     fprintf(fp, "#CLAN\n");
     fprintf(fp, "Name         %s~\n", clan->name);
@@ -535,12 +494,91 @@ void save_clan(CLAN_DATA * clan)
       fprintf(fp, "PKILLAREA         %s~\n", pkillarea->name);
     }
     fprintf(fp, "End\n\n");
-    fwrite_memberlist(fp, clan);
+    fwrite_memberlist(fp, clan, old_name, new_name);
     fprintf(fp, "#END\n");
-    FileClose(fp);
-    fp = NULL;
   }
-  return;
+}
+
+static AuxiliarySaveResult save_clan_checked(CLAN_DATA *clan, const char *old_name = NULL,
+                                             const char *new_name = NULL, CLAN_DATA *staged = NULL)
+{
+  if(!clan || !VLD_STR(clan->name) || !VLD_STR(clan->filename))
+    return AUX_SAVE_FAILED;
+  for(CLAN_DATA *other = first_clan; other; other = other->next)
+    if(other != clan && VLD_STR(other->filename) && !strcmp(other->filename, clan->filename))
+      return AUX_SAVE_FAILED;
+  return publish_auxiliary(CLAN_DIR, CLAN_LIST, clan->filename,
+    [&](FILE *fp) { serialize_clan(fp, staged ? staged : clan, old_name, new_name); });
+}
+
+void save_clan(CLAN_DATA *clan)
+{
+  const AuxiliarySaveResult result = save_clan_checked(clan);
+  if(clan)
+    clan->identity_save_pending = result != AUX_SAVE_OK;
+  log_auxiliary_result("save_clan", clan ? clan->filename : NULL, result);
+}
+
+static bool clan_has_identity(CLAN_DATA *clan, const char *name, bool leadership)
+{
+  if(leadership && (!str_cmp(clan->chieftain, name) || !str_cmp(clan->warmaster, name)))
+    return true;
+  for(ROSTER_DATA *r = clan->first_member; r; r = r->next)
+    if(!str_cmp(r->name, name))
+      return true;
+  return false;
+}
+
+bool clan_identity_conflicts(const char *name)
+{
+  for(CLAN_DATA *clan = first_clan; clan; clan = clan->next)
+    if(clan->identity_save_pending || clan_has_identity(clan, name, true))
+      return true;
+  return false;
+}
+
+AuxiliarySaveResult change_clan_identity(const char *old_name, const char *new_name, bool republish)
+{
+  if(!clan_records_loaded() || !VLD_STR(old_name) || (new_name && clan_identity_conflicts(new_name)))
+    return AUX_SAVE_FAILED;
+  for(CLAN_DATA *clan = first_clan; clan; clan = clan->next)
+  {
+    if(!republish && !clan->identity_save_pending && !clan_has_identity(clan, old_name, new_name != NULL))
+      continue;
+    CLAN_DATA staged = *clan;
+    if(new_name && !str_cmp(staged.chieftain, old_name))
+      staged.chieftain = const_cast<char *>(new_name);
+    if(new_name && !str_cmp(staged.warmaster, old_name))
+      staged.warmaster = const_cast<char *>(new_name);
+    const AuxiliarySaveResult result = save_clan_checked(clan, old_name, new_name, &staged);
+    clan->identity_save_pending = result != AUX_SAVE_OK;
+    log_auxiliary_result("change_clan_identity", clan->filename, result);
+    if(result != AUX_SAVE_FAILED)
+    {
+      if(staged.chieftain != clan->chieftain)
+      { STRFREE(clan->chieftain); clan->chieftain = STRALLOC(new_name); }
+      if(staged.warmaster != clan->warmaster)
+      { STRFREE(clan->warmaster); clan->warmaster = STRALLOC(new_name); }
+      for(ROSTER_DATA *r = clan->first_member, *next; r; r = next)
+      {
+        next = r->next;
+        if(str_cmp(r->name, old_name))
+          continue;
+        STRFREE(r->name);
+        if(new_name)
+          r->name = STRALLOC(new_name);
+        else
+        {
+          STRFREE(r->race);
+          UNLINK(r, clan->first_member, clan->last_member, next, prev);
+          DISPOSE(r);
+        }
+      }
+    }
+    if(result != AUX_SAVE_OK)
+      return result;
+  }
+  return AUX_SAVE_OK;
 }
 
 /*
@@ -868,7 +906,10 @@ void fread_council(COUNCIL_DATA * council, FILE * fp)
  */
 bool load_clan_file(const char *clanfile)
 {
-  char                    filename[256];
+  if(!auxiliary_filename(clanfile, CLAN_LIST))
+    return false;
+  char                    filename[sizeof(CLAN_DIR) + 255];
+  bool header = false, ended = false;
   CLAN_DATA              *clan;
   FILE                   *fp;
   bool                    found;
@@ -903,7 +944,7 @@ bool load_clan_file(const char *clanfile)
   clan->intro = NULL;
 
   found = FALSE;
-  snprintf(filename, 256, "%s%s", CLAN_DIR, clanfile);
+  snprintf(filename, sizeof(filename), "%s%s", CLAN_DIR, clanfile);
 
   if((fp = FileOpen(filename, "r")) != NULL)
   {
@@ -927,12 +968,19 @@ bool load_clan_file(const char *clanfile)
       }
 
       word = fread_word(fp);
-      if(!str_cmp(word, "CLAN"))
+      if(!str_cmp(word, "CLAN") && !header)
+      {
         fread_clan(clan, fp);
-      else if(!str_cmp(word, "ROSTER"))
+        header = true;
+      }
+      else if(!str_cmp(word, "ROSTER") && header)
         fread_memberlist(clan, fp);
       else if(!str_cmp(word, "END"))
+      {
+        ended = header && !ferror(fp) && VLD_STR(clan->name) && VLD_STR(clan->filename)
+                && !strcmp(clan->filename, filename + strlen(CLAN_DIR));
         break;
+      }
       else
       {
         bug("%s: bad section: %s.", __FUNCTION__, word);
@@ -944,14 +992,19 @@ bool load_clan_file(const char *clanfile)
   }
 
   if(found)
+  {
+    for(CLAN_DATA *other = first_clan; ended && other; other = other->next)
+      if(VLD_STR(other->filename) && !strcmp(other->filename, clan->filename))
+        ended = false;
     LINK(clan, first_clan, last_clan, next, prev);
+  }
   else
     DISPOSE(clan);
 
   if(clan)
     influence_areas(clan);
 
-  return found;
+  return found && ended;
 }
 
 bool load_council_file(const char *councilfile)
@@ -1027,6 +1080,7 @@ void load_clans()
 
   first_clan = NULL;
   last_clan = NULL;
+  clan_load_complete = true;
   first_pkillarea = NULL;
   last_pkillarea = NULL;
 
@@ -1041,14 +1095,20 @@ void load_clans()
 
   for(;;)
   {
-    filename = feof(fpList) ? "$" : fread_word(fpList);
+    filename = feof(fpList) ? "" : fread_word(fpList);
     log_printf("%s", filename);
-    if(filename[0] == '$')
-      break;
-
-    if(!load_clan_file(filename))
+    if(!*filename || filename[0] == '$' || feof(fpList) || ferror(fpList))
     {
-      bug("Cannot load clan file: %s", filename);
+      clan_load_complete = clan_load_complete && !strcmp(filename, "$") && !ferror(fpList);
+      break;
+    }
+
+    char listed[256];
+    mudstrlcpy(listed, filename, sizeof(listed));
+    if(strlen(filename) >= sizeof(listed) || !load_clan_file(listed))
+    {
+      clan_load_complete = false;
+      bug("Cannot fully load clan file: %s", listed);
     }
   }
   FileClose(fpList);

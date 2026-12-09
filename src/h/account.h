@@ -109,6 +109,8 @@ void write_login_ownership(FILE *fp, const LoginOwnership &ownership);
 // Password proof is single-use, specific to a character and this session.
 AccountResult authorize_character_deletion(LOGIN_ACCOUNT_SESSION *session, const char *name, const char *password);
 AccountResult inspect_login_deletion(const char *character, FILE *out);
+// Local maintenance only; caller holds the exclusive installation lock.
+AccountResult finalize_login_deletion_locked(const char *character);
 AccountResult inspect_login_rename(const char *character, FILE *out);
 void cancel_character_deletion(LOGIN_ACCOUNT_SESSION *session);
 AccountResult delete_account_character(LOGIN_ACCOUNT_SESSION *session, const char *name, unsigned char (*cleanup)(char *));

@@ -734,6 +734,26 @@ int main(int argc, char **argv)
   int                     copyover_handoff = -1;
 
   // Local maintenance only: no database boot, listeners, or legacy login fallback.
+  if(argc >= 2 && !strcmp(argv[1], "--finalize-account-deletion"))
+  {
+    if(argc != 3)
+    {
+      fprintf(stderr, "Usage: %s --finalize-account-deletion CharacterName\n", argv[0]);
+      return EXIT_FAILURE;
+    }
+    if(!acquire_installation_lock(-1)) return EXIT_FAILURE;
+    const AccountResult result = finalize_login_deletion_locked(argv[2]);
+    if(result == ACCOUNT_OK)
+      puts("Checked deletion finalized.");
+    else if(result == ACCOUNT_NOT_FOUND)
+      fprintf(stderr, "No pending deletion reservation; nothing changed.\n");
+    else if(result == ACCOUNT_INVALID)
+      fprintf(stderr, "No supported checked completion receipt; reservation not cleared.\n");
+    else
+      fprintf(stderr, "Deletion not confirmed: %s Inspect the reservation before retrying.\n",
+              login_account_result_message(result));
+    return result == ACCOUNT_OK ? EXIT_SUCCESS : EXIT_FAILURE;
+  }
   if(argc == 3 && !strcmp(argv[1], "--inspect-account-rename"))
   {
     const AccountResult result = inspect_login_rename(argv[2], stdout);
@@ -763,9 +783,7 @@ int main(int argc, char **argv)
   }
 
    mccpusers = 0;
-#ifdef I3
   int                     i3socket = -1;
-#endif
   /*
    * Memory debugging if needed. 
    */
@@ -811,7 +829,9 @@ int main(int argc, char **argv)
         return EXIT_FAILURE;
       }
 #ifdef I3
-      if(!parse_startup_int(argv[4], -1, INT_MAX, i3socket))
+      if(!parse_startup_int(argv[4], -1, INT_MAX, i3socket)
+         || (i3socket != -1 && (i3socket == 0 || i3socket == control || i3socket == copyover_handoff
+                               || !copyover_connected_socket(i3socket))))
       {
         fprintf(stderr, "Invalid inherited I3 descriptor.\n");
         return EXIT_FAILURE;
@@ -879,7 +899,10 @@ int main(int argc, char **argv)
   /*
    * Initialize and connect to I3
    */
+  I3_socket = i3socket;
   i3_startup(FALSE, port, fCopyOver);
+  if(i3socket >= 0 && I3_socket != i3socket)
+    closesocket(i3socket);
 
 #endif
 
@@ -936,7 +959,7 @@ int main(int argc, char **argv)
   if(fCopyOver)
   {
     log_string("Initiating copyover recovery.");
-    copyover_recover(copyover_handoff);
+    copyover_recover(copyover_handoff, i3socket);
   }
 
   web_bridge_init(3000, port);

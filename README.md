@@ -163,7 +163,7 @@ Staff/builder records and personal builder areas currently block destruction
 rather than risk losing builder work or overwriting an existing backup.
 
 **Interrupted deletion:** Stop the server and preserve filesystem backups
-before reviewing the transaction. Run from `src/`:
+before reviewing the transaction. Run from the installation root:
 
 ```fish
 ./6dragons --inspect-account-deletion CharacterName
@@ -180,8 +180,27 @@ absent, only intent removal may remain. An unexpected entry, or any uncertain
 sync or cleanup, requires owner review. Matching device/inode is a clue, not
 permission to remove or restore a file. Keep the reservation; do not manually
 clear it, edit membership, or remove either copy based only on this inspection.
-There is no modifying recovery command. Provide the diagnostic and server logs
-for review alongside a consistent stopped-server backup.
+A new `Delete 2 Ready` receipt means membership removal, primary-path removal,
+and authorization, clan and city cleanup were confirmed before quarantine
+release. Only this terminal stage of an account-associated deletion can be
+finalized offline:
+
+```fish
+./6dragons --finalize-account-deletion CharacterName
+```
+
+The command takes the exclusive installation lock, reloads the account, and
+requires the primary path to be absent. If quarantine remains, it checks the
+original file fingerprint and ownership before unlinking it. If quarantine is
+already absent, it synchronizes the directory and finishes clearing the
+reservation. A repeat after completion refuses because no reservation exists.
+An unexpected file or failed check stops recovery. If the final reservation
+unlink itself cannot be synchronized, the deletion data is already durable,
+but whether the reservation will reappear after a crash is uncertain.
+
+Older intents and deletions still awaiting auxiliary cleanup are not supported
+by this command. Keep those reservations and provide the diagnostic and server
+logs for review alongside a consistent stopped-server backup.
 
 The game is the only supported writer while running. Do not replace player,
 account or quarantine files concurrently from outside the server. The transaction
@@ -200,8 +219,11 @@ pcrename Oldname Newname
 For an associated character, the target must be a safe, connected, unswitched,
 noncombat character. The operation reserves both names, publishes a complete
 new save without overwriting, replaces account membership and recalculates the
-AccountLink. The old save is then removed. A failure leaves the rename
-reservations for owner review rather than silently clearing them.
+AccountLink. It updates authorization, clan roster and leadership names, and
+city rollcall and office names before removing the old save. A collision with
+an existing auxiliary identity refuses the rename. If an auxiliary write
+fails, earlier published changes remain and both names stay reserved for owner
+review.
 
 A staff authorization request remains:
 

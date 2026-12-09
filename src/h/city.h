@@ -51,6 +51,7 @@ struct city_data
   CITY_DATA              *prev;
   ROLLCALL_DATA          *first_citizen;
   ROLLCALL_DATA          *last_citizen;
+  bool                    identity_save_pending; /* Runtime-only: disk may not match this rollcall. */
   char                   *filename;
   char                   *name;
   char                   *description;

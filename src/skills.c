@@ -14310,11 +14310,8 @@ void do_lesser_skeleton(CHAR_DATA *ch, char *argument)
 {
   MOB_INDEX_DATA         *temp;
   CHAR_DATA              *mob;
-  AFFECT_DATA             af;
   char                    buf[MSL];
-  OBJ_DATA               *skellie;
-  char                   *name;
-  bool                    found;
+  OBJ_DATA               *skellie = NULL;
 
   if(IS_NPC(ch) && ch->secondclass == 2)
   {
@@ -14327,18 +14324,17 @@ void do_lesser_skeleton(CHAR_DATA *ch, char *argument)
     return;
   }
 
-  found = FALSE;
-  for(mob = first_char; mob; mob = mob->next)
-  {
-    if(IS_NPC(mob) && mob->in_room && ch == mob->master)
-    {
-      found = TRUE;
-      break;
-    }
-  }
+  const auto already_has_pet = [ch]() {
+    if(!xIS_SET(ch->act, PLR_BOUGHT_PET))
+      return false;
+    for(CHAR_DATA *follower = first_char; follower; follower = follower->next)
+      if(IS_NPC(follower) && follower->in_room && follower->master == ch)
+        return true;
+    return false;
+  };
   if(!IS_NPC(ch))
   {
-    if(xIS_SET(ch->act, PLR_BOUGHT_PET) && found == TRUE)
+    if(already_has_pet())
     {
       send_to_char("You already have a pet, dismiss it first.\r\n", ch);
       return;
@@ -14398,40 +14394,72 @@ void do_lesser_skeleton(CHAR_DATA *ch, char *argument)
     if(VLD_STR(mob->long_descr))
       STRFREE(mob->long_descr);
     mob->long_descr = STRALLOC(buf);
+    xSET_BIT(mob->affected_by, AFF_TRUESIGHT);
+    if(IS_NPC(ch))
+      xSET_BIT(mob->act, ACT_AGGRESSIVE);
+
+    // Place the provisional mobile before moving the source's contents:
+    // extract_char cannot dispose of a mobile that has no room.
+    char_to_room(mob, room);
+    if(char_died(mob)) return;
+    if(char_died(ch) || ch->in_room != room || mob->in_room != room)
+    {
+      extract_char(mob, TRUE);
+      return;
+    }
     if(!IS_NPC(ch))
     {
-      xSET_BIT(mob->act, ACT_PET);
-      xSET_BIT(mob->affected_by, AFF_CHARM);
-      xSET_BIT(mob->affected_by, AFF_TRUESIGHT);
+      const auto can_finish = [&]() {
+        return !char_died(ch) && ch->in_room == room && mob->in_room == room
+            && !mob->master && !already_has_pet();
+      };
+      const auto source_available = [&]() {
+        return !obj_extracted(skellie) && (skellie->in_room == room || skellie->carried_by == ch);
+      };
+      if(!can_finish() || !source_available())
+      {
+        extract_char(mob, TRUE);
+        return;
+      }
       separate_obj(skellie);
+      if(char_died(mob)) return;
+      if(!can_finish() || !source_available())
+      {
+        extract_char(mob, TRUE);
+        return;
+      }
       while(skellie->first_content)
       {
         OBJ_DATA *content = skellie->first_content;
         obj_from_obj(content);
         obj_to_room(content, room);
-        if(obj_extracted(skellie) || char_died(ch) || ch->in_room != room
-           || (skellie->in_room != room && skellie->carried_by != ch))
+        if(char_died(mob)) return;
+        if(!can_finish() || !source_available())
         {
-          if(!char_died(mob)) extract_char(mob, TRUE);
+          extract_char(mob, TRUE);
           return;
         }
       }
       extract_obj(skellie);
-    }
-    else
-    {
-      xSET_BIT(mob->act, ACT_AGGRESSIVE);
-      xSET_BIT(mob->affected_by, AFF_TRUESIGHT);
-    }
-    char_to_room(mob, room);
-    if(char_died(ch) || char_died(mob)) return;
-    if(!IS_NPC(ch))
-    {
-      add_follower(mob, ch);
-      if(char_died(ch) || char_died(mob)) return;
+      if(char_died(mob)) return;
+      if(!can_finish())
+      {
+        extract_char(mob, TRUE);
+        return;
+      }
+      // Charge before attachment so stop_follower can undo the count even
+      // during interrupted initialization.
+      xSET_BIT(mob->act, ACT_PET);
+      xSET_BIT(mob->affected_by, AFF_CHARM);
       xSET_BIT(ch->act, PLR_BOUGHT_PET);
       ch->pcdata->charmies++;
-      ch->pcdata->pet = mob;
+      add_follower(mob, ch); // Sets both master and pcdata->pet before its messages.
+      if(char_died(mob)) return;
+      if(char_died(ch))
+      {
+        extract_char(mob, TRUE);
+        return;
+      }
       learn_from_success(ch, gsn_lesser_skeleton);
     }
     else

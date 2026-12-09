@@ -6,11 +6,14 @@
 #include "h/mud.h"
 #include "h/files.h"
 #include "h/city.h"
+#include "h/auxiliary_save.h"
 #include "h/key.h"
 #include <time.h>
 
 CITY_DATA              *first_city;
 CITY_DATA              *last_city;
+static bool city_load_complete;
+bool city_records_loaded() { return city_load_complete; }
 
 SIEGE_DATA             *first_siege;
 SIEGE_DATA             *last_siege;
@@ -20,6 +23,7 @@ void                    update_city_def_off(CITY_DATA * city);
 
 bool                    valid_pfile(const char *filename);
 void                    fix_city_order(CITY_DATA * city);
+static void fix_city_order_impl(CITY_DATA *city, bool publish, bool announce = true);
 void                    fread_city(CITY_DATA * city, FILE * fp);
 extern bool             load_city_file(const char *cityfile);
 void                    write_city_list(void);
@@ -301,22 +305,30 @@ void write_city_list(void)
   return;
 }
 
-void fwrite_citizenlist(FILE * fp, CITY_DATA * city)
+static const char *rollcall_class_name(int id)
+{
+  // Preserve legacy labels for established IDs; player classes can extend
+  // beyond the separate, fixed-size NPC class table.
+  if(id >= 0 && id < MAX_NPC_CLASS && npc_class[id])
+    return npc_class[id];
+  return valid_class_id(id) ? class_table[id]->who_name : "warrior";
+}
+
+static void fwrite_citizenlist(FILE *fp, CITY_DATA *city, const char *old_name, const char *new_name)
 {
   ROLLCALL_DATA          *rollcall;
 
   for(rollcall = city->first_citizen; rollcall; rollcall = rollcall->next)
   {
-    if(!valid_pfile(rollcall->name))  /* Just don't save if not a valid * * * * * * * * * 
-                                       * * * * pfile 
-                                       */
+    const bool match = old_name && !str_cmp(rollcall->name, old_name);
+    if((match && !new_name) || (!old_name && !valid_pfile(rollcall->name)))
       continue;
 
     fprintf(fp, "%s", "#ROLLCALL\n");
-    fprintf(fp, "Name      %s~\n", rollcall->name);
+    fprintf(fp, "Name      %s~\n", match ? new_name : rollcall->name);
     fprintf(fp, "Joined    %ld\n", (time_t) rollcall->joined);
     fprintf(fp, "Updated    %ld\n", (time_t) rollcall->lastupdated);
-    fprintf(fp, "Class     %s~\n", npc_class[rollcall->Class]);
+    fprintf(fp, "Class     %s~\n", rollcall_class_name(rollcall->Class));
     fprintf(fp, "Level     %d\n", rollcall->level);
     fprintf(fp, "Kills     %d\n", rollcall->kills);
     fprintf(fp, "Deaths    %d\n", rollcall->deaths);
@@ -325,30 +337,8 @@ void fwrite_citizenlist(FILE * fp, CITY_DATA * city)
 }
 
 /* Save a city's data to its data file */
-void save_city(CITY_DATA * city)
+static void serialize_city(FILE *fp, CITY_DATA *city, const char *old_name, const char *new_name)
 {
-  FILE                   *fp;
-  char                    filename[256];
-
-  if(!city)
-  {
-    bug("%s: null city pointer!", __FUNCTION__);
-    return;
-  }
-  if(!VLD_STR(city->filename))
-  {
-    bug("%s: %s has no filename", __FUNCTION__, city->name);
-    return;
-  }
-
-  snprintf(filename, 256, "%s%s", CITY_DIR, city->filename);
-  if(!(fp = FileOpen(filename, "w")))
-  {
-    bug("%s: can't open %s for writing.", __FUNCTION__, filename);
-    perror(filename);
-    return;
-  }
-
   fprintf(fp, "#CITY\n");
   if(VLD_STR(city->name))
     fprintf(fp, "Name          %s~\n", city->name);
@@ -408,9 +398,28 @@ void save_city(CITY_DATA * city)
   fprintf(fp, "MaxHouse         %d\n", city->max_house);
   fprintf(fp, "Hardened         %d\n", city->hardened);
   fprintf(fp, "End\n\n");
-  fwrite_citizenlist(fp, city);
+  fwrite_citizenlist(fp, city, old_name, new_name);
   fprintf(fp, "#END\n");
-  FileClose(fp);
+}
+
+static AuxiliarySaveResult save_city_checked(CITY_DATA *city, const char *old_name = NULL,
+                                             const char *new_name = NULL, CITY_DATA *staged = NULL)
+{
+  if(!city || !VLD_STR(city->name) || !VLD_STR(city->filename))
+    return AUX_SAVE_FAILED;
+  for(CITY_DATA *other = first_city; other; other = other->next)
+    if(other != city && VLD_STR(other->filename) && !strcmp(other->filename, city->filename))
+      return AUX_SAVE_FAILED;
+  return publish_auxiliary(CITY_DIR, CITY_LIST, city->filename,
+    [&](FILE *fp) { serialize_city(fp, staged ? staged : city, old_name, new_name); });
+}
+
+void save_city(CITY_DATA *city)
+{
+  const AuxiliarySaveResult result = save_city_checked(city);
+  if(city)
+    city->identity_save_pending = result != AUX_SAVE_OK;
+  log_auxiliary_result("save_city", city ? city->filename : NULL, result);
 }
 
 /* Read in actual city data. */
@@ -545,7 +554,10 @@ void                    fread_citizenlist(CITY_DATA * city, FILE * fp);
 /* Load a city file */
 bool load_city_file(const char *cityfile)
 {
-  char                    filename[256];
+  if(!auxiliary_filename(cityfile, CITY_LIST))
+    return false;
+  char                    filename[sizeof(CITY_DIR) + 255];
+  bool header = false, ended = false;
   CITY_DATA              *city;
   FILE                   *fp;
   bool                    found;
@@ -587,7 +599,7 @@ bool load_city_file(const char *cityfile)
   city->ram = 0;
   city->pitch = 0;
   city->hardened = 0;
-  snprintf(filename, 256, "%s%s", CITY_DIR, cityfile);
+  snprintf(filename, sizeof(filename), "%s%s", CITY_DIR, cityfile);
   if((fp = FileOpen(filename, "r")) != NULL)
   {
     found = TRUE;
@@ -608,12 +620,19 @@ bool load_city_file(const char *cityfile)
         break;
       }
       word = fread_word(fp);
-      if(!str_cmp(word, "CITY"))
+      if(!str_cmp(word, "CITY") && !header)
+      {
         fread_city(city, fp);
-      else if(!str_cmp(word, "ROLLCALL"))
+        header = true;
+      }
+      else if(!str_cmp(word, "ROLLCALL") && header)
         fread_citizenlist(city, fp);
       else if(!str_cmp(word, "END"))
+      {
+        ended = header && !ferror(fp) && VLD_STR(city->name) && VLD_STR(city->filename)
+                && !strcmp(city->filename, filename + strlen(CITY_DIR));
         break;
+      }
       else
       {
         bug("%s: bad section: %s.", __FUNCTION__, word);
@@ -623,10 +642,15 @@ bool load_city_file(const char *cityfile)
     FileClose(fp);
   }
   if(found)
+  {
+    for(CITY_DATA *other = first_city; ended && other; other = other->next)
+      if(VLD_STR(other->filename) && !strcmp(other->filename, city->filename))
+        ended = false;
     LINK(city, first_city, last_city, next, prev);
+  }
   else
     DISPOSE(city);
-  return found;
+  return found && ended;
 }
 
 /* Load in all the city files. */
@@ -638,6 +662,7 @@ void load_cities()
 
   first_city = NULL;
   last_city = NULL;
+  city_load_complete = true;
   log_string("Loading cities...");
   snprintf(citylist, 256, "%s%s", CITY_DIR, CITY_LIST);
   if((fpList = FileOpen(citylist, "r")) == NULL)
@@ -648,15 +673,21 @@ void load_cities()
   }
   for(;;)
   {
-    filename = feof(fpList) ? "$" : fread_word(fpList);
-
-    if(!filename || filename[0] == '\0' || filename[0] == '$')
+    filename = feof(fpList) ? "" : fread_word(fpList);
+    if(!*filename || filename[0] == '$' || feof(fpList) || ferror(fpList))
+    {
+      city_load_complete = city_load_complete && !strcmp(filename, "$") && !ferror(fpList);
       break;
+    }
 
     log_string(filename);
-
-    if(!load_city_file(filename))
-      bug("Cannot load city file: %s", filename);
+    char listed[256];
+    mudstrlcpy(listed, filename, sizeof(listed));
+    if(strlen(filename) >= sizeof(listed) || !load_city_file(listed))
+    {
+      city_load_complete = false;
+      bug("Cannot fully load city file: %s", listed);
+    }
   }
   FileClose(fpList);
   log_string(" Done cities ");
@@ -3203,7 +3234,7 @@ void add_rollcall(CITY_DATA * city, char *name, int Class, int level, int kills,
   insert_rollcall(city, rollcall);
 }
 
-void remove_rollcall(CITY_DATA * city, char *name)
+static void remove_rollcall_impl(CITY_DATA *city, const char *name, bool publish)
 {
   ROLLCALL_DATA          *rollcall, *roll_next;
 
@@ -3233,22 +3264,86 @@ void remove_rollcall(CITY_DATA * city, char *name)
     }
   }
 
-  fix_city_order(city);
+  fix_city_order_impl(city, publish);
 }
 
-/* Remove this one from any and all roll calls */
-void remove_from_rollcalls(char *name)
+void remove_rollcall(CITY_DATA *city, char *name)
 {
-  CITY_DATA              *city;
+  if(city && VLD_STR(name))
+    city->identity_save_pending = true;
+  remove_rollcall_impl(city, name, true);
+}
 
-  if(!VLD_STR(name))
-    return;
+static char *CITY_DATA::*const city_offices[] = {
+  &CITY_DATA::duke, &CITY_DATA::baron, &CITY_DATA::captain, &CITY_DATA::sheriff, &CITY_DATA::knight
+};
 
-  for(city = first_city; city; city = city->next)
+static bool city_has_identity(CITY_DATA *city, const char *name)
+{
+  for(auto office : city_offices)
+    if(VLD_STR(city->*office) && !str_cmp(city->*office, name))
+      return true;
+  for(ROLLCALL_DATA *r = city->first_citizen; r; r = r->next)
+    if(!str_cmp(r->name, name))
+      return true;
+  return false;
+}
+
+bool city_identity_conflicts(const char *name)
+{
+  for(CITY_DATA *city = first_city; city; city = city->next)
+    if(city->identity_save_pending || city_has_identity(city, name))
+      return true;
+  return false;
+}
+
+AuxiliarySaveResult change_city_identity(const char *old_name, const char *new_name, bool republish)
+{
+  if(!city_records_loaded() || !VLD_STR(old_name) || (new_name && city_identity_conflicts(new_name)))
+    return AUX_SAVE_FAILED;
+  for(CITY_DATA *city = first_city; city; city = city->next)
   {
-    remove_rollcall(city, name);
-    save_city(city);
+    const bool affected = city_has_identity(city, old_name);
+    if(!affected && !republish && !city->identity_save_pending)
+      continue;
+    CITY_DATA staged = *city;
+    if(affected)
+    {
+      // The staged copy borrows list nodes and non-office strings. Run the
+      // same succession rules on owned office references without side effects.
+      for(auto office : city_offices)
+      {
+        const char *value = city->*office;
+        if(VLD_STR(value) && !str_cmp(value, old_name))
+          value = new_name;
+        staged.*office = value ? STRALLOC(value) : NULL;
+      }
+      if(!new_name)
+        fix_city_order_impl(&staged, false, false);
+    }
+    const AuxiliarySaveResult result = save_city_checked(city, old_name, new_name, &staged);
+    city->identity_save_pending = result != AUX_SAVE_OK;
+    log_auxiliary_result("change_city_identity", city->filename, result);
+    if(affected)
+    {
+      if(result != AUX_SAVE_FAILED && !new_name)
+        remove_rollcall_impl(city, old_name, false);
+      else if(result != AUX_SAVE_FAILED)
+      {
+        for(auto office : city_offices)
+          if(VLD_STR(city->*office) && !str_cmp(city->*office, old_name))
+          { STRFREE(city->*office); city->*office = STRALLOC(new_name); }
+        for(ROLLCALL_DATA *r = city->first_citizen; r; r = r->next)
+          if(!str_cmp(r->name, old_name))
+          { STRFREE(r->name); r->name = STRALLOC(new_name); }
+      }
+      for(auto office : city_offices)
+        STRFREE(staged.*office);
+    }
+    if(result != AUX_SAVE_OK)
+      return result;
   }
+  return AUX_SAVE_OK;
 }
 
 void update_rollcall(CHAR_DATA *ch)
@@ -3334,7 +3429,7 @@ void do_rollcall(CHAR_DATA *ch, char *argument)
       if(rollcall->level > 100)
         continue;
 
-      ch_printf(ch, "%-15.15s  %-15.15s %-6d %-6d %-6d %s", rollcall->name, capitalize(npc_class[rollcall->Class]), rollcall->level, rollcall->kills, rollcall->deaths, ctime(&rollcall->joined));
+      ch_printf(ch, "%-15.15s  %-15.15s %-6d %-6d %-6d %s", rollcall->name, capitalize(rollcall_class_name(rollcall->Class)), rollcall->level, rollcall->kills, rollcall->deaths, ctime(&rollcall->joined));
       total++;
     }
     ch_printf(ch, "\r\nThere are %d citizen%s in %s\r\n", total, total == 1 ? "" : "s", city->name);
@@ -3388,8 +3483,17 @@ void fread_citizenlist(CITY_DATA * city, FILE * fp)
 
           if(Class < 0 || Class >= MAX_NPC_CLASS)
           {
-            bug("%s: Invalid class in city rollcall", __FUNCTION__);
-            Class = get_npc_class((char *)"warrior");
+            for(int id = MAX_NPC_CLASS; id < MAX_CLASS; ++id)
+              if(valid_class_id(id) && !str_cmp(class_table[id]->who_name, temp))
+              {
+                Class = id;
+                break;
+              }
+            if(Class < 0 || Class >= MAX_CLASS)
+            {
+              bug("%s: Invalid class in city rollcall", __FUNCTION__);
+              Class = get_npc_class((char *)"warrior");
+            }
           }
           STRFREE(temp);
           rollcall->Class = Class;
@@ -3461,10 +3565,20 @@ bool has_city_position(CITY_DATA * city, const char *name)
 }
 
 /* This is used to update the city positions if one becomes empty */
-void fix_city_order(CITY_DATA * city)
+void fix_city_order(CITY_DATA *city)
+{
+  fix_city_order_impl(city, true);
+}
+
+static void fix_city_order_impl(CITY_DATA *city, bool publish, bool announce)
 {
   char                    buf[MSL];
   bool                    savecity = FALSE;
+  // A staged calculation must not announce promotions before publication.
+  auto echo_to_all = [announce](short color, const char *text, short target) {
+    if(announce)
+      ::echo_to_all(color, text, target);
+  };
 
   if(!city)
     return;
@@ -3660,6 +3774,6 @@ void fix_city_order(CITY_DATA * city)
     }
   }
 
-  if(savecity)
+  if(savecity && publish)
     save_city(city);
 }

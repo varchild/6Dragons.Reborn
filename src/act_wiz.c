@@ -32,6 +32,7 @@
 #include "h/polymorph.h"
 #include "h/events.h"
 #include "h/city.h"
+#include "h/auxiliary_save.h"
 
 #define RESTORE_INTERVAL 7200
 
@@ -40,8 +41,6 @@ extern bool             happyhouron;
 extern time_t           starthappyhour;
 void                    get_curr_players(void);
 
-void                    remove_from_rollcalls(char *name);
-void                    remove_from_rosters(char *name);
 void                    write_quest_list();
 
 bool                    exists_player(char *name);
@@ -5659,7 +5658,8 @@ static bool deletion_gameplay_clear(const char *character, const CHAR_DATA *allo
 {
   char name[13], path[MIL];
   struct stat st;
-  if(!canonical_login_character(character, name) || !login_character_creation_clear(name))
+  if(!canonical_login_character(character, name) || !login_character_creation_clear(name)
+     || !clan_records_loaded() || !city_records_loaded())
     return FALSE;
   for(CHAR_DATA *body = first_char; body; body = body->next)
     if(body != allowed_body && !IS_NPC(body) && ((body->name && !str_cmp(body->name, name))
@@ -5705,9 +5705,9 @@ static unsigned char cleanup_deleted_character(char *name)
       refresh_login_account_session(d->login_account_session);
   if(!remove_deleted_character_auth(name))
     return FALSE;
-  remove_from_rosters(name);
-  remove_from_rollcalls(name);
-  return TRUE;
+  const AuxiliarySaveResult clans = change_clan_identity(name, NULL);
+  const AuxiliarySaveResult cities = change_city_identity(name, NULL);
+  return clans == AUX_SAVE_OK && cities == AUX_SAVE_OK;
 }
 
 AccountResult delete_offline_account_member(LOGIN_ACCOUNT_SESSION *session, const char *name)

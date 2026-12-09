@@ -6750,8 +6750,10 @@ void i3_startup( bool forced, int mudport, bool isconnected )
 {
     if ( i3_read_config( mudport ) )
         router_connect( NULL, forced, mudport, isconnected );
-    else
+    else {
+        I3_socket = -1; /* Startup caller releases any rejected inherited socket. */
         i3_bug( "i3_startup: %s", "Configuration failed!" );
+    }
 }
 
 /*
