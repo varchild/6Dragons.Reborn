@@ -1163,12 +1163,14 @@ static ch_ret multi_hit_round(CHAR_DATA *ch, CHAR_DATA *victim, int dt, bool &au
     retcode = rNONE;
     if(number_range(1, 10) > 4)
     {
-      if(IS_DRAGON(ch) && LEARNED(ch, gsn_bite) > 0)
+      if(IS_DRAGON(ch) && (LEARNED(ch, gsn_bite) > 0 || current_body_capability(ch, RACE_CAP_NATURAL_BITE) == BODY_CAP_PRESENT)
+         && can_use_ability(ch, gsn_bite))
         retcode = execute_bite(ch, (char *)"");
     }
     else
     {
-      if(can_attempt_claw_attack(ch, gsn_claw) && LEARNED(ch, gsn_claw) > 0)
+      if(can_attempt_claw_attack(ch, gsn_claw) && (LEARNED(ch, gsn_claw) > 0
+         || current_body_capability(ch, RACE_CAP_NATURAL_CLAWS) == BODY_CAP_PRESENT))
         retcode = execute_claw_attack(ch, (char *)"", gsn_claw);
       else if(can_attempt_claw_attack(ch, gsn_talons))
         retcode = execute_claw_attack(ch, (char *)"", gsn_talons);

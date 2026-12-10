@@ -3964,7 +3964,7 @@ ch_ret execute_bite(CHAR_DATA *ch, char *argument)
 
   /* Bite eligibility comes from ability grants. */
   /* Direct use is gated by check_skill; combat also calls this handler. */
-  if(!meets_ability_use_requirements(ch, gsn_bite)) {
+  if(!can_use_ability(ch, gsn_bite)) {
     error(ch);
     return rNONE;
   }
@@ -4125,7 +4125,8 @@ void do_bite(CHAR_DATA *ch, char *argument)
 /* Preflight without a probability roll; also used to choose the automatic attack. */
 bool can_attempt_claw_attack(CHAR_DATA *ch, int sn)
 {
-  if(!has_skill_admin_access(ch, sn) || IS_AFFECTED(ch, AFF_DRAGONLORD))
+  if(!has_skill_admin_access(ch, sn) || IS_AFFECTED(ch, AFF_DRAGONLORD)
+     || (sn == gsn_talons && current_body_capability(ch, RACE_CAP_NATURAL_TALONS) == BODY_CAP_ABSENT))
     return FALSE;
 
   if(skill_table[sn]->type == SKILL_ABILITY)
@@ -7796,7 +7797,9 @@ void do_fly_natural(CHAR_DATA *ch, char *argument)
     return;
   }
 
-  const bool innate = character_has_racial_capability(ch, RACE_CAP_NATURAL_FLIGHT, gsn_wings);
+  const bool innate = !IS_NPC(ch) && current_body_capability(ch, RACE_CAP_NATURAL_FLIGHT) != BODY_CAP_ABSENT
+                   && current_body_capability(ch, RACE_CAP_FUNCTIONAL_WINGS) != BODY_CAP_ABSENT
+                   && character_has_racial_capability(ch, RACE_CAP_NATURAL_FLIGHT, gsn_wings);
   if(!innate && !can_use_ability(ch, gsn_wings))
   {
     error(ch);

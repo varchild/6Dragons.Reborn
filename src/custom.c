@@ -2852,6 +2852,59 @@ void do_butterfly_kick(CHAR_DATA *ch, char *argument)
   }
 }
 
+/* Only explicit negatives are exclusions. Neither missing class assignments nor
+ * an empty NPC attacks mask establish that the body lacks a weapon. */
+struct AnimalBodyProfile
+{
+  short choice_id, body_class, morph_vnum;
+  unsigned body_present, body_absent;
+  const char *form_name;
+};
+static const AnimalBodyProfile animal_bodies[] = {
+  {1, CLASS_WOLF, 1001, RACE_CAP_NATURAL_CLAWS | RACE_CAP_NATURAL_BITE | RACE_CAP_ENHANCED_SMELL, RACE_CAP_FUNCTIONAL_WINGS, "wolf"},
+  {2, CLASS_OWL, 1004, RACE_CAP_NATURAL_CLAWS | RACE_CAP_NATURAL_BITE | RACE_CAP_FUNCTIONAL_WINGS | RACE_CAP_ENHANCED_SMELL, 0, "owl"},
+  {3, CLASS_FISH, 1002, RACE_CAP_NATURAL_BITE | RACE_CAP_ENHANCED_SMELL, RACE_CAP_NATURAL_CLAWS | RACE_CAP_FUNCTIONAL_WINGS | RACE_CAP_NATURAL_TALONS, "fish"},
+  {4, CLASS_BEAR, 1003, RACE_CAP_NATURAL_CLAWS | RACE_CAP_NATURAL_BITE | RACE_CAP_ENHANCED_SMELL, RACE_CAP_FUNCTIONAL_WINGS, "bear"},
+  {5, CLASS_GRYPHON, 1006, RACE_CAP_NATURAL_CLAWS | RACE_CAP_NATURAL_BITE | RACE_CAP_FUNCTIONAL_WINGS | RACE_CAP_ENHANCED_SMELL, 0, "gryphon"},
+  {6, CLASS_TREANT, 1007, RACE_CAP_ENHANCED_SMELL, RACE_CAP_FUNCTIONAL_WINGS, "treant"},
+  {7, CLASS_BAT, 1013, RACE_CAP_NATURAL_BITE | RACE_CAP_FUNCTIONAL_WINGS | RACE_CAP_ENHANCED_SMELL, 0, "bat"}
+};
+
+BodyCapabilityState current_body_capability(CHAR_DATA *ch, RaceCapability capability)
+{
+  const unsigned requested = capability;
+  if(!ch || !requested || (requested & (requested - 1u)))
+    return BODY_CAP_UNKNOWN;
+  if((IS_AFFECTED(ch, AFF_DRAGONLORD) || is_dragon_human_form(ch))
+     && (capability == RACE_CAP_NATURAL_CLAWS || capability == RACE_CAP_NATURAL_BITE
+         || capability == RACE_CAP_FUNCTIONAL_WINGS || capability == RACE_CAP_NATURAL_TALONS))
+    return BODY_CAP_ABSENT;
+  if(IS_NPC(ch))
+  {
+    if((capability == RACE_CAP_NATURAL_CLAWS && (IS_ATTACK(ch, ATCK_CLAWS) || xIS_SET(ch->xflags, PART_CLAWS)))
+       || (capability == RACE_CAP_NATURAL_BITE && (IS_ATTACK(ch, ATCK_BITE) || xIS_SET(ch->xflags, PART_FANGS)))
+       || (capability == RACE_CAP_FUNCTIONAL_WINGS && xIS_SET(ch->xflags, PART_WINGS)))
+      return BODY_CAP_PRESENT;
+    return BODY_CAP_UNKNOWN;
+  }
+  const bool animal_body = is_animal_form(ch);
+  const MORPH_DATA *shift_body = IS_AFFECTED(ch, AFF_SHAPESHIFT) && ch->morph ? ch->morph->morph : NULL;
+  if(shift_body || animal_body)
+  {
+    for(const AnimalBodyProfile &body : animal_bodies)
+      if(shift_body ? (shift_body->vnum == body.morph_vnum && !str_cmp(shift_body->name, body.form_name))
+                    : ch->Class == body.body_class)
+      {
+        if(capability == RACE_CAP_NATURAL_FLIGHT) return BODY_CAP_ABSENT; /* Not the Pixie takeoff profile. */
+        if(body.body_absent & capability) return BODY_CAP_ABSENT;
+        if(body.body_present & capability) return BODY_CAP_PRESENT;
+        break;
+      }
+    return BODY_CAP_UNKNOWN;
+  }
+  return race_has_capability(ch->race, capability) ? BODY_CAP_PRESENT : BODY_CAP_UNKNOWN;
+}
+
 bool is_animal_form(const CHAR_DATA *ch)
 {
   return ch && !IS_NPC(ch) && ch->pcdata && ch->race == RACE_ANIMAL
@@ -2871,6 +2924,7 @@ bool animal_change(CHAR_DATA *ch, bool toanimal, form_change_reason reason)
   short                   ability = 0;
   AFFECT_DATA             af;
   MORPH_DATA             *morph = NULL;
+  const AnimalBodyProfile *destination_body = NULL;
   char                    buf[MSL];
 
   if(!ch || IS_NPC(ch) || !ch->pcdata || !ch->in_room || ch->changing_form || ch->Class == CLASS_BEAST)
@@ -2881,9 +2935,13 @@ bool animal_change(CHAR_DATA *ch, bool toanimal, form_change_reason reason)
   {
     if(ch->race == RACE_ANIMAL)
       return false;
-    static const short form_vnum[] = { 1001, 1004, 1002, 1003, 1006, 1007, 1013 };
-    if(ch->pcdata->choice >= 1 && ch->pcdata->choice <= 7)
-      morph = get_morph_vnum(form_vnum[ch->pcdata->choice - 1]);
+    for(const AnimalBodyProfile &body : animal_bodies)
+      if(body.choice_id == ch->pcdata->choice)
+      {
+        destination_body = &body;
+        morph = get_morph_vnum(body.morph_vnum);
+        break;
+      }
     if(!morph)
     {
       send_to_char("No morph data stopped here.\r\n", ch);
@@ -2906,55 +2964,9 @@ bool animal_change(CHAR_DATA *ch, bool toanimal, form_change_reason reason)
     ch->pcdata->tmpclass = ch->Class;
     ch->race = RACE_ANIMAL;
 
-    if(ch->pcdata->choice == 1)
-    {
-      ch->Class = CLASS_WOLF;
-      if(xIS_SET(ch->act, PLR_BATTLE))
-        send_to_char("!!SOUND(sound/wolf.wav)\r\n", ch);
-      morph->vnum = 1001;
-    }
-    else if(ch->pcdata->choice == 2)
-    {
-      ch->Class = CLASS_OWL;
-      if(xIS_SET(ch->act, PLR_BATTLE))
-        send_to_char("!!SOUND(sound/owl.wav)\r\n", ch);
-      morph->vnum = 1004;
-    }
-    else if(ch->pcdata->choice == 3)
-    {
-      ch->Class = CLASS_FISH;
-      if(xIS_SET(ch->act, PLR_BATTLE))
-        send_to_char("!!SOUND(sound/fish.wav)\r\n", ch);
-      morph->vnum = 1002;
-    }
-    else if(ch->pcdata->choice == 4)
-    {
-      ch->Class = CLASS_BEAR;
-      if(xIS_SET(ch->act, PLR_BATTLE))
-        send_to_char("!!SOUND(sound/bear.wav)\r\n", ch);
-      morph->vnum = 1003;
-    }
-    else if(ch->pcdata->choice == 5)
-    {
-      ch->Class = CLASS_GRYPHON;
-      if(xIS_SET(ch->act, PLR_BATTLE))
-        send_to_char("!!SOUND(sound/gryphon.wav)\r\n", ch);
-      morph->vnum = 1006;
-    }
-    else if(ch->pcdata->choice == 6)
-    {
-      ch->Class = CLASS_TREANT;
-      if(xIS_SET(ch->act, PLR_BATTLE))
-        send_to_char("!!SOUND(sound/treant.wav)\r\n", ch);
-      morph->vnum = 1007;
-    }
-    else if(ch->pcdata->choice == 7)
-    {
-      ch->Class = CLASS_BAT;
-      if(xIS_SET(ch->act, PLR_BATTLE))
-        send_to_char("!!SOUND(sound/batform.wav)\r\n", ch);
-      morph->vnum = 1013;
-    }
+    ch->Class = destination_body->body_class;
+    if(xIS_SET(ch->act, PLR_BATTLE))
+      ch_printf(ch, "!!SOUND(sound/%s.wav)\r\n", destination_body->body_class == CLASS_BAT ? "batform" : destination_body->form_name);
 
     if(ch->race == RACE_ANIMAL && ch->secondclass != -1)
     {

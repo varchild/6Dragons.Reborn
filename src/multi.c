@@ -199,6 +199,14 @@ int natural_ability_proficiency(CHAR_DATA *ch, int sn, bool *exclusive_threshold
   if(morph && VLD_STR(morph->no_skills) && is_name(skill_table[sn]->name, morph->no_skills))
     return 0;
 
+  BodyCapabilityState anatomy = BODY_CAP_UNKNOWN;
+  if(sn == gsn_claw) anatomy = current_body_capability(ch, RACE_CAP_NATURAL_CLAWS);
+  else if(sn == gsn_bite) anatomy = current_body_capability(ch, RACE_CAP_NATURAL_BITE);
+  else if(sn == gsn_wings) anatomy = current_body_capability(ch, RACE_CAP_FUNCTIONAL_WINGS);
+  else if(sn == gsn_smell) anatomy = current_body_capability(ch, RACE_CAP_ENHANCED_SMELL);
+  if(anatomy == BODY_CAP_ABSENT)
+    return 0;
+
   if(IS_NPC(ch))
   {
     if(exclusive_threshold)
@@ -216,6 +224,15 @@ int natural_ability_proficiency(CHAR_DATA *ch, int sn, bool *exclusive_threshold
     if(exclusive_threshold)
       *exclusive_threshold = TRUE;
     return 85;
+  }
+  /* Ephemeral use only. Preserve a defined source's acquisition level and cap;
+   * never write the temporary start into either form's proficiency bank. */
+  if(anatomy == BODY_CAP_PRESENT && has_skill_admin_access(ch, sn))
+  {
+    if(meets_skill_learning_requirements(ch, sn, TRUE))
+      return UMAX(0, UMIN(3, get_maxadept(ch, sn, TRUE)));
+    if(!meets_skill_learning_requirements(ch, sn, FALSE))
+      return 3;
   }
   return 0;
 }

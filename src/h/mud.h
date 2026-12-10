@@ -649,7 +649,10 @@ struct race_type
   bool                    ordinary_creation_disabled; /* Zero keeps legacy behavior. */
 };
 
-enum RaceCapability { RACE_CAP_NATURAL_FLIGHT = 1u, RACE_CAP_NATURAL_CLAWS = 2u, RACE_CAP_NATURAL_BITE = 4u };
+enum RaceCapability { RACE_CAP_NATURAL_FLIGHT = 1u, RACE_CAP_NATURAL_CLAWS = 2u, RACE_CAP_NATURAL_BITE = 4u,
+                      RACE_CAP_FUNCTIONAL_WINGS = 8u, RACE_CAP_ENHANCED_SMELL = 16u, RACE_CAP_NATURAL_TALONS = 32u };
+enum BodyCapabilityState { BODY_CAP_UNKNOWN, BODY_CAP_PRESENT, BODY_CAP_ABSENT };
+BodyCapabilityState current_body_capability(CHAR_DATA *ch, RaceCapability capability);
 
 extern const struct race_type _race_table[MAX_RACE];
 extern struct race_type *race_table[MAX_RACE];

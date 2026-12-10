@@ -1,5 +1,6 @@
 Name        Demon~
 Race        16
+Capabilities functional-wings
 SDbonus     0
 Base_Str 20
 Base_Int 14

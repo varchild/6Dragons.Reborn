@@ -26,11 +26,15 @@ struct RaceCapabilityDescriptor
 static const RaceCapabilityDescriptor race_capability_descriptors[] = {
   { RACE_CAP_NATURAL_FLIGHT, "natural-flight" },
   { RACE_CAP_NATURAL_CLAWS, "natural-claws" },
-  { RACE_CAP_NATURAL_BITE, "natural-bite" }
+  { RACE_CAP_NATURAL_BITE, "natural-bite" },
+  { RACE_CAP_FUNCTIONAL_WINGS, "functional-wings" },
+  { RACE_CAP_ENHANCED_SMELL, "enhanced-smell" },
+  { RACE_CAP_NATURAL_TALONS, "natural-talons" }
 };
 
 static const unsigned supported_race_capabilities =
-    RACE_CAP_NATURAL_FLIGHT | RACE_CAP_NATURAL_CLAWS | RACE_CAP_NATURAL_BITE;
+    RACE_CAP_NATURAL_FLIGHT | RACE_CAP_NATURAL_CLAWS | RACE_CAP_NATURAL_BITE
+    | RACE_CAP_FUNCTIONAL_WINGS | RACE_CAP_ENHANCED_SMELL | RACE_CAP_NATURAL_TALONS;
 
 bool race_has_capability(int id, RaceCapability capability)
 {
@@ -361,7 +365,7 @@ static bool load_race_file(const char *fname)
         {
           const bool creation = !str_cmp(word, "Creation");
           bool &seen = creation ? seen_creation : seen_capabilities;
-          char line[80];
+          char line[160];
           const bool complete = read_definition_line(fp, line, sizeof(line));
           char *token = line + strspn(line, " \t");
           size_t length = strlen(token);

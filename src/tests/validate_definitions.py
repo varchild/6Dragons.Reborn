@@ -14,8 +14,9 @@ MASK = 2089120
 TILDE = set('name filename whoname wherename description dammsg dice components teachers wearoff hitchar hitdest hitroom hitvict misschar missroom missvict immchar immroom immvict diechar dieroom dievict'.split())
 ASSIGN = re.compile(r'''(?:'([^']+)'|"([^"]+)"|([^\s'"]+))[ \t]+([+-]?[0-9]+)[ \t]+([+-]?[0-9]+)(?:[ \t]+grant[ \t]+([+-]?[0-9]+)[ \t]+([+-]?[0-9]+)[ \t]+([+-]?[0-9]+))?''')
 DEFAULT_GRANT = (-1, -1, -1)
-CAPABILITY_ORDER = ('natural-flight', 'natural-claws', 'natural-bite')
-CAPABILITY_LIMIT = 79  # matches the 80-byte C++ read_definition_line buffer
+CAPABILITY_ORDER = ('natural-flight', 'natural-claws', 'natural-bite', 'functional-wings',
+                    'enhanced-smell', 'natural-talons')
+CAPABILITY_LIMIT = 159  # capacity minus the terminating NUL
 
 
 def parse_assignment(raw):
@@ -172,6 +173,33 @@ def registry(root, folder, kind, errors):
     return result
 
 
+def animal_relationships(root, classes):
+    """Report the source-defined table, not a second runtime configuration."""
+    text = (root / 'src/custom.c').read_text(encoding='latin-1')
+    body = text.partition('AnimalBodyProfile animal_bodies[] = {')[2].partition('};')[0]
+    macros = dict(re.findall(r'^#define[ \t]+(CLASS_\w+)[ \t]+(\d+)',
+                             (root / 'src/h/classes.h').read_text(), re.M))
+    morphs = set(re.findall(r'^Morph\s+(\S+)\s+Vnum\s+(\d+)',
+                            (root / 'system/morph.dat').read_text(encoding='latin-1'), re.M))
+    rows = []
+    for line in body.strip().splitlines():
+        m = re.fullmatch(r'\s*\{(\d+), (CLASS_\w+), (\d+), ([^,]+), ([^,]+), "([\w-]+)"\},?', line)
+        if not m:
+            raise ValueError('unrecognized Animal relationship row')
+        choice, macro, vnum, present, absent, name = m.groups()
+        ident = int(macros[macro])
+        if (name, vnum) not in morphs or classes.get(ident, {}).get('name', '').lower() != name:
+            raise ValueError(f'invalid Animal relationship: {name}, {vnum}, {macro}')
+        if (set(present.split(' | ')) & set(absent.split(' | '))) - {'0'}:
+            raise ValueError(f'contradictory body profile: {name}')
+        rows.append((int(choice), ident, int(vnum), name, present, absent))
+    expected = [(1, 25, 1001), (2, 26, 1004), (3, 27, 1002), (4, 28, 1003),
+                (5, 29, 1006), (6, 30, 1007), (7, 3, 1013)]
+    if sorted(row[:3] for row in rows) != expected:
+        raise ValueError('changed, missing or repeated Animal relationship')
+    return sorted(rows)
+
+
 def audit(root):
     errors, warnings = [], []
     defs, slots, inline = {}, defaultdict(list), []
@@ -238,8 +266,10 @@ def audit(root):
         errors.append('Bat or registered race identity differs from activation baseline')
     if {i for i, d in races.items() if d.get('ordinary_creation') is False} != {19, 20}:
         errors.append('ordinary creation policy differs from Stage 5A (Felinus/Lobohian)')
-    expected_capabilities = {4: 'natural-flight', 13: 'natural-claws natural-bite',
-                             19: 'natural-claws', 20: 'natural-bite'}
+    expected_capabilities = {4: 'natural-flight functional-wings',
+                             13: 'natural-claws natural-bite functional-wings enhanced-smell',
+                             14: 'functional-wings', 16: 'functional-wings',
+                             19: 'natural-claws', 20: 'natural-bite enhanced-smell'}
     if {ident: d.get('capability', '') for ident, d in races.items() if d.get('capability')} != expected_capabilities:
         errors.append('race capability declarations differ from the Stage 5D pilot')
     grants = {name: (level, adept) for i, _, name, level, adept, *_ in rows['class'] if i == 32}
@@ -296,6 +326,8 @@ def audit(root):
     tables['race_creation_policy'] = (['race_id', 'race_name', 'ordinary_creation'],
                                       [(ident, d['name'], int(d.get('ordinary_creation', True)))
                                        for ident, d in sorted(races.items())])
+    tables['transformation_relationships'] = (['choice', 'class_id', 'morph_vnum', 'form', 'present', 'absent'],
+                                               animal_relationships(root, classes))
     return coverage, tables, errors, warnings
 
 

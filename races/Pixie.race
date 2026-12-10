@@ -1,6 +1,6 @@
 Name        Pixie~
 Race        4
-Capabilities natural-flight
+Capabilities natural-flight functional-wings
 SDbonus     0
 Base_Str 6
 Base_Int 25

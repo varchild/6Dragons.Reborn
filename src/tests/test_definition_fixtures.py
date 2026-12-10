@@ -1,6 +1,6 @@
 """Synthetic fixtures for the definition audit; does not start or load the game."""
-import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from validate_definitions import (APPROVED, CAPABILITY_ORDER, DEFAULT_GRANT, EXCLUDED, LIMIT, MASK,
@@ -24,16 +24,16 @@ class DefinitionFixtures(unittest.TestCase):
         self.assertEqual(len(set(APPROVED) - EXCLUDED), 11)
 
     def test_synthetic_registry(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
+        files = {}
+        with patch.object(Path, 'read_text', lambda p, **kw: files[p]):
+            root = Path('synthetic')
             folder = root / 'classes'
-            folder.mkdir()
             entries = [('First', 0, 'One'), ('DuplicateID', 0, 'Other'), ('DuplicateName', 31, 'one'),
                        ('Bat', 3, 'Bat'), ('Necromancer', 32, 'Necromancer'), ('Negative', -1, 'Negative'),
                        ('Last', LIMIT - 1, 'Last'), ('Overflow', LIMIT, 'Overflow')]
-            (folder / 'class.lst').write_text('\n'.join(f'{file}.class' for file, _, _ in entries) + '\n$\n')
+            files[folder / 'class.lst'] = '\n'.join(f'{file}.class' for file, _, _ in entries) + '\n$\n'
             for file, ident, name in entries:
-                (folder / f'{file}.class').write_text(f'Name {name}~\nClass {ident}\nStarting 1\nRaces 32\nRaceRestrictions 0&1\nEnd\n')
+                files[folder / f'{file}.class'] = f'Name {name}~\nClass {ident}\nStarting 1\nRaces 32\nRaceRestrictions 0&1\nEnd\n'
             errors = []
             result = registry(root, 'classes', 'class', errors)
             self.assertEqual(sorted(result), [0, 3, 32, 159])
@@ -93,11 +93,46 @@ class DefinitionFixtures(unittest.TestCase):
         self.assertEqual(race_options([('creation', '0'), ('capabilities', 'natural-bite')]),
                          (False, 'natural-bite'))
         for bad in ('', 'natural-flight NATURAL-FLIGHT', 'natural-claw!', 'natural-beak',
-                    'natural-bite ' + ' ' * 79):
+                    'natural-bite ' + ' ' * 159):
             with self.assertRaises(ValueError):
                 race_options([('capabilities', bad)])
         with self.assertRaises(ValueError):
             race_options([('capabilities', 'natural-bite'), ('capabilities', 'natural-claws')])
+
+    def test_current_body_model(self):
+        # Model the precedence, not the compiled resolver. A replacement never
+        # inherits the absent property's value from its saved racial identity.
+        def resolve(racial, npc=None, replacement=None):
+            profile = npc if npc is not None else replacement if replacement is not None else racial
+            return profile.get('claws', 'unknown')
+
+        dragon = {'claws': 'present'}
+        fish = {'claws': 'absent'}
+        self.assertEqual(resolve(dragon), 'present')
+        self.assertEqual(resolve(dragon, replacement=fish), 'absent')
+        self.assertEqual(resolve(dragon, npc={}), 'unknown')
+        self.assertEqual(resolve({}, replacement=dragon), 'present')
+        self.assertEqual(resolve({}, replacement={}), 'unknown')
+        self.assertEqual(resolve(dragon), 'present')  # restored; no cached fish state
+
+    def test_temporary_attack_model(self):
+        def effective(state, learned, eligible, morph_grant=False, prohibited=False):
+            if prohibited or state == 'absent':
+                return 0
+            if eligible and learned:
+                return min(95, learned)
+            if morph_grant:
+                return 85
+            return 3 if state == 'present' else 0
+
+        stored = 80
+        self.assertEqual(effective('present', stored, True), 80)
+        self.assertEqual(effective('absent', stored, True, True), 0)
+        self.assertEqual(effective('present', 0, False), 3)
+        self.assertEqual(effective('present', 0, False, prohibited=True), 0)
+        self.assertEqual(effective('unknown', 0, False), 0)
+        self.assertEqual(effective('unknown', 0, False, True), 85)
+        self.assertEqual(effective('present', stored, True), 80)
 
     def test_anatomy_grant_independence_model(self):
         self.assertEqual(race_options([('capabilities', 'natural-claws')])[1], 'natural-claws')
@@ -113,9 +148,9 @@ class DefinitionFixtures(unittest.TestCase):
         self.assertEqual(race_options([]), (True, ''))
 
     def test_multiline_field_does_not_create_catalog_record(self):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / 'skills.dat'
-            path.write_text('#SKILL\nName Mock Spell~\nHitchar First line\n#END\nEnd\nlast line~\nEnd\n#END\n')
+        data = '#SKILL\nName Mock Spell~\nHitchar First line\n#END\nEnd\nlast line~\nEnd\n#END\n'
+        with patch.object(Path, 'read_text', return_value=data):
+            path = Path('synthetic/skills.dat')
             result, = records(path, catalog=True)
             self.assertEqual(dict(result)['name'], 'Mock Spell')
             self.assertIn('#END\nEnd', dict(result)['hitchar'])
