@@ -120,6 +120,41 @@ int skill_source_adept_cap(const SkillLearningSource &source, SkillLearningPosit
   }
 }
 
+SkillAdvancementPolicy skill_advancement_policy(CHAR_DATA *ch, int sn)
+{
+  if(!ch || IS_NPC(ch) || !ch->pcdata || sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn)
+     || !has_skill_acquisition_access(ch, sn))
+    return {false, false, 0};
+
+  /* Administrative mastery and trade progression retain their established rules;
+   * neither is supplied by a class/race assignment policy. */
+  if(IS_IMMORTAL(ch) || trade_supplies_skill(ch, sn))
+  {
+    const int maximum = get_maxadept(ch, sn, TRUE);
+    return {maximum > 0, false, maximum};
+  }
+
+  const SkillLearningPosition order[] = {LEARNING_PRIMARY, LEARNING_SECONDARY, LEARNING_TERTIARY, LEARNING_RACE};
+  bool explicit_policy = false;
+  int maximum = 0;
+  for(SkillLearningPosition position : order)
+  {
+    SkillLearningSource source;
+    if(!skill_learning_source(ch, sn, position, source) || !skill_source_is_eligible(source, position))
+      continue;
+    if(source.assignment.grant.advancement != -1)
+      explicit_policy = true;
+    if(source.assignment.grant.advancement != 0)
+      maximum = UMAX(maximum, skill_source_adept_cap(source, position));
+  }
+
+  /* With no applicable explicit policy, preserve the exact legacy combined cap,
+   * including established exceptional calculations in get_maxadept(). */
+  if(!explicit_policy)
+    maximum = get_maxadept(ch, sn, TRUE);
+  return {maximum > 0, explicit_policy, maximum};
+}
+
 bool meets_skill_learning_requirements(CHAR_DATA *ch, int sn, bool canlearnnow)
 {
   if(!ch || (!IS_NPC(ch) && !ch->pcdata) || sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))

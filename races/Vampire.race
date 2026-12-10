@@ -60,5 +60,5 @@ WhereName  [sheathed weapon  ] ~
 WhereName  [worn on shoulders] ~
 WhereName  [worn on wings    ] ~
 WhereName  [worn on wings    ] ~
-Skill 'wings' 1 95
+Skill 'wings' 1 95 grant 1 3 1
 End

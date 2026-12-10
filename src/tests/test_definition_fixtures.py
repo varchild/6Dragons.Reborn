@@ -4,7 +4,8 @@ import unittest
 from pathlib import Path
 
 from validate_definitions import (APPROVED, DEFAULT_GRANT, EXCLUDED, LIMIT, MASK,
-                                  masks, parse_assignment, race_options, records, registry)
+                                  masks, parse_assignment, race_options, records, registry,
+                                  resolve_advancement)
 
 
 class DefinitionFixtures(unittest.TestCase):
@@ -51,6 +52,25 @@ class DefinitionFixtures(unittest.TestCase):
                       '1 40 grant 0 25 -1', '1 40 grant -1 25 -1', '1 40 grant 1 41 1'):
             with self.assertRaises(ValueError):
                 parse_assignment('wings ' + value)
+
+    def test_advancement_metadata_and_resolution_model(self):
+        self.assertEqual(parse_assignment("'claw' 1 95 grant 1 3 0")[3], (1, 3, 0))
+        self.assertEqual(parse_assignment("'claw' 1 95 grant 1 3 1")[3], (1, 3, 1))
+        self.assertEqual(parse_assignment("'claw' 1 95 grant 1 3 -1")[3], (1, 3, -1))
+        self.assertEqual(resolve_advancement([(True, -1, 95)], 95), (95, False))
+        self.assertEqual(resolve_advancement([(True, 0, 95)], 95), (0, True))
+        self.assertEqual(resolve_advancement([(True, 0, 95), (True, 1, 50)], 95), (50, True))
+        self.assertEqual(resolve_advancement([(False, 1, 95), (True, 1, 50)], 95), (50, True))
+        self.assertEqual(resolve_advancement([(True, 1, 50), (True, 1, 75)], 95), (75, True))
+        self.assertEqual(resolve_advancement([(False, 0, 95), (True, -1, 50)], 50), (50, False))
+
+    def test_assignment_replacement_and_removal_model(self):
+        assignments = {}
+        assignments['claw'] = parse_assignment("'claw' 1 95 grant 1 3 1")
+        assignments['claw'] = parse_assignment("'claw' 2 90 grant 1 5 0")
+        self.assertEqual(assignments['claw'][1:], (2, 90, (1, 5, 0)))
+        del assignments['claw']
+        self.assertNotIn('claw', assignments)
 
     def test_race_options(self):
         self.assertEqual(race_options([('flags', '1')]), (True, ''))

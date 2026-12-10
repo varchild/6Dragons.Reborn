@@ -5925,6 +5925,13 @@ struct SkillLearningSource
 bool skill_learning_source(const CHAR_DATA *ch, int sn, SkillLearningPosition position, SkillLearningSource &source);
 bool skill_source_is_eligible(const SkillLearningSource &source, SkillLearningPosition position);
 int skill_source_adept_cap(const SkillLearningSource &source, SkillLearningPosition position);
+struct SkillAdvancementPolicy
+{
+  bool permitted;
+  bool explicit_policy;
+  int advancement_cap;
+};
+SkillAdvancementPolicy skill_advancement_policy(CHAR_DATA *ch, int sn);
 bool meets_skill_learning_requirements args((CHAR_DATA *ch, int sn, bool canlearnnow));
 bool CAN_LEARN          args((CHAR_DATA *ch, int sn, bool canlearnnow));
 bool can_use_ability    args((CHAR_DATA *ch, int sn));

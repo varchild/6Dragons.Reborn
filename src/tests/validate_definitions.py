@@ -34,6 +34,19 @@ def parse_assignment(raw):
     return name, level, adept, grant
 
 
+def resolve_advancement(sources, legacy_cap):
+    """Synthetic policy model for fixtures; not an engine implementation test.
+
+    Each source is (eligible, advancement, cap). An explicit eligible policy
+    activates source-aware cap resolution; otherwise the legacy combined cap wins.
+    """
+    eligible = [source for source in sources if source[0]]
+    explicit = any(advancement != -1 for _, advancement, _ in eligible)
+    if not explicit:
+        return legacy_cap, False
+    return max((cap for _, advancement, cap in eligible if advancement != 0), default=0), True
+
+
 def race_options(fields):
     options = {}
     for key, value in fields:
@@ -211,7 +224,7 @@ def audit(root):
     if races.get(4, {}).get('capability') != 'natural-flight':
         errors.append('Pixie must declare natural-flight')
     if any(d.get('capability') for ident, d in races.items() if ident != 4):
-        errors.append('only Pixie may declare natural-flight in Stage 5B')
+        errors.append('only Pixie may declare natural-flight')
     grants = {name: (level, adept) for i, _, name, level, adept, *_ in rows['class'] if i == 32}
     expected = {'energy drain': 8, 'wizard sight': 20, 'extract skeleton': 5, 'lesser skeleton': 8,
                 'necromantic touch': 37, 'lich touch': 84}
@@ -225,6 +238,21 @@ def audit(root):
         errors.append('Pixie Wings migration or remaining racial Wings assignments differ')
     if len(rows['race']) != 10:
         errors.append(f'expected 10 direct race assignments after Pixie migration, found {len(rows["race"])}')
+    approved_racial_grants = {
+        (13, 'bite'), (13, 'claw'), (13, 'smell'), (13, 'wings'),
+        (14, 'wings'), (15, 'wings'), (16, 'wings'),
+        (19, 'claw'), (20, 'bite'), (20, 'smell')
+    }
+    actual_explicit_racial = {(ident, name) for ident, _, name, _, _, *grant in rows['race']
+                              if tuple(grant) != DEFAULT_GRANT}
+    if actual_explicit_racial != approved_racial_grants:
+        errors.append('explicit racial grant metadata differs from the approved Stage 5C migration')
+    if any((level, adept, automatic, starting, advancement) != (1, 95, 1, 3, 1)
+           for ident, _, name, level, adept, automatic, starting, advancement in rows['race']
+           if (ident, name) in approved_racial_grants):
+        errors.append('approved racial grants must remain level 1, adept 95, grant 1 3 1')
+    if any(tuple(row[5:]) != DEFAULT_GRANT for row in rows['class']):
+        errors.append('production class grant metadata is not approved in Stage 5C')
     starts = {ident for ident, d in classes.items() if d.get('starting') == '1'}
     cls = {r[2] for r in rows['class']}
     start = {r[2] for r in rows['class'] if r[0] in starts}
@@ -237,6 +265,7 @@ def audit(root):
                     registered_classes=len(classes), starting_classes=len(starts), registered_races=len(races),
                     class_coverage=len(cls), starting_coverage=len(start), race_coverage=len(race),
                     combined_coverage=len(cls | race), without_direct_assignment=sorted(set(defs) - cls - race),
+                    explicit_racial_grants=len(actual_explicit_racial),
                     new_class_coverage=sorted(set(grants) - pre_cls), new_starting_coverage=sorted(set(grants) - pre_start))
     tables = {'catalog': (['name', 'type', 'handler_symbol', 'slot', 'known_role', 'verification'],
                           [(n, d['type'], d['code'], d['slot'], persistent_roles.get(n, ''), 'definition only') for n, d in sorted(defs.items())])}

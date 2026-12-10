@@ -1800,14 +1800,15 @@ void learn_from_success(CHAR_DATA *ch, int sn)
      || ch->pcdata->learned[sn] <= 0)
     return;
 
-  adept = get_maxadept(ch, sn, TRUE);
+  const SkillAdvancementPolicy advancement = skill_advancement_policy(ch, sn);
+  adept = advancement.advancement_cap;
 
   if(skill_table[sn]->type == SKILL_ABILITY)
   {
     /* Require legitimate current race/class eligibility to permanently improve stored proficiency.
      * Temporary morph grants (via can_use_ability) do not qualify for permanent learning.
      */
-    if(!CAN_LEARN(ch, sn, TRUE))
+    if(!advancement.permitted || !CAN_LEARN(ch, sn, TRUE))
       return;
 
     learn = 1;
@@ -2033,7 +2034,10 @@ void learn_from_failure(CHAR_DATA *ch, int sn)
   if(skill_table[sn]->type == SKILL_ABILITY)
     return;
 
-  adept = get_maxadept(ch, sn, TRUE);
+  const SkillAdvancementPolicy advancement = skill_advancement_policy(ch, sn);
+  if(!advancement.permitted || ch->pcdata->learned[sn] >= advancement.advancement_cap)
+    return;
+  adept = advancement.advancement_cap;
   sklvl = get_maxskill(ch, sn, TRUE);
   SKILLTYPE              *skill;
 
