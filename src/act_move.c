@@ -828,7 +828,7 @@ ch_ret move_char(CHAR_DATA *ch, EXIT_DATA *pexit, int fall, bool running)
   }
   door = pexit->vdir;
 
-  if(ch->morph != NULL && !str_cmp(ch->morph->morph->name, "fish")
+  if(current_body_capability(ch, RACE_CAP_AQUATIC_MOVEMENT) == BODY_CAP_PRESENT
      && (to_room->sector_type != SECT_UNDERWATER && to_room->sector_type != SECT_OCEAN
          && to_room->sector_type != SECT_LAKE && to_room->sector_type != SECT_WATER_SWIM
          && to_room->sector_type != SECT_OCEANFLOOR && to_room->sector_type != SECT_RIVER && to_room->sector_type != SECT_WATER_NOSWIM))
@@ -5406,7 +5406,7 @@ void                    swim_check(CHAR_DATA *ch, int time)
       mov = number_range(ch->max_move - 5, ch->max_move - 15);
       mov = UMAX(1, mov);
 
-      if(ch->position == POS_SLEEPING && !IS_AFFECTED(ch, AFF_AQUA_BREATH))
+      if(ch->position == POS_SLEEPING && !can_breathe_underwater(ch))
       {
         send_to_char("&RToo exhausted to swim, you choke on a mouthful of water!&D\r\n", ch);
         if(xIS_SET(ch->act, PLR_BATTLE) || (xIS_SET(ch->act, ACT_BEASTMELD) && xIS_SET(ch->master->act, PLR_BATTLE)))
@@ -5526,7 +5526,7 @@ void                    swim_check(CHAR_DATA *ch, int time)
         mov /= 2;
       }
 
-      if(ch->morph != NULL && !str_cmp(ch->morph->morph->name, "fish"))
+      if(current_body_capability(ch, RACE_CAP_AQUATIC_MOVEMENT) == BODY_CAP_PRESENT)
       {
         mov /= 2;
         mov /= 2;
@@ -5543,7 +5543,7 @@ void                    swim_check(CHAR_DATA *ch, int time)
 
       water_sink(ch, 0);
 
-      if(IS_AFFECTED(ch, AFF_AQUA_BREATH))
+      if(can_breathe_underwater(ch))
       {
         if(number_bits(3) == 0)
           send_to_char("&CYou panic as you sink underwater, but manage to breathe under it easily enough.&D\r\n", ch);
@@ -5573,7 +5573,7 @@ void                    swim_check(CHAR_DATA *ch, int time)
   else
   { /* Players are underwater (and * * drowning). Swim has no affect. */
 
-    if(IS_AFFECTED(ch, AFF_AQUA_BREATH))
+    if(can_breathe_underwater(ch))
     {
       if(number_bits(5) == 0)
         send_to_char("&CYou breathe easily underwater.&D\r\n", ch);

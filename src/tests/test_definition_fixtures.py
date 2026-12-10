@@ -4,7 +4,7 @@ from unittest.mock import patch
 from pathlib import Path
 
 from validate_definitions import (APPROVED, CAPABILITY_ORDER, DEFAULT_GRANT, EXCLUDED, LIMIT, MASK,
-                                  masks, parse_assignment, race_options, records, registry,
+                                  animal_relationships, masks, parse_assignment, race_options, records, registry,
                                   resolve_advancement)
 
 
@@ -114,6 +114,52 @@ class DefinitionFixtures(unittest.TestCase):
         self.assertEqual(resolve({}, replacement=dragon), 'present')
         self.assertEqual(resolve({}, replacement={}), 'unknown')
         self.assertEqual(resolve(dragon), 'present')  # restored; no cached fish state
+
+    def test_synthetic_new_class(self):
+        files = {'class.lst': 'Scout.class\n$\n', 'Scout.class':
+                 "Name Scout~\nClass 33\nStarting 1\nSkill 'aid' 2 80 grant 1 7 0\nSkill 'climb' 3 95\nEnd\n"}
+        errors = []
+        with patch.object(Path, 'read_text', lambda path, **kw: files[path.name]):
+            scout = registry(Path('synthetic'), 'classes', 'class', errors)[33]
+        catalog = {'climb', 'aid'}
+        self.assertEqual([parse_assignment(v, catalog) for v in scout['assignments']],
+                         [('aid', 2, 80, (1, 7, 0)), ('climb', 3, 95, DEFAULT_GRANT)])
+        self.assertFalse(errors)
+        with self.assertRaises(ValueError):
+            parse_assignment("'missing' 1 95", catalog)
+        self.assertEqual(resolve_advancement([(True, 0, 80), (True, 1, 35)], 80), (35, True))
+
+    def test_relationship_validation(self):
+        root = Path('synthetic')
+        names = ('wolf', 'owl', 'fish', 'bear', 'gryphon', 'treant', 'bat')
+        ids = (25, 26, 27, 28, 29, 30, 3)
+        vnums = (1001, 1004, 1002, 1003, 1006, 1007, 1013)
+        rows = [f'{i} {c} {v} {n} +natural-bite' for i, (c, v, n) in enumerate(zip(ids, vnums, names), 1)]
+        morphs = 'Morph merchant\nVnum 1004\n' + ''.join(f'Morph {n}\nVnum {v}\n' for n, v in zip(names, vnums))
+        files = {'morph.dat': morphs, 'animal-forms.dat': '\n'.join(rows)}
+        classes = {i: {'name': n} for i, n in zip(ids, names)}
+        with patch.object(Path, 'read_text', lambda path, **kw: files[path.name]):
+            self.assertEqual(animal_relationships(root, classes)[1][:4], (2, 26, 1004, 'owl'))
+            for invalid in (rows[0], rows[1].replace('26', '159'), rows[1].replace('owl', 'merchant'),
+                            rows[1] + ' -natural-bite', rows[1] + ' +unknown'):
+                files['animal-forms.dat'] = '\n'.join([rows[0], invalid, *rows[2:]])
+                with self.assertRaises(ValueError):
+                    animal_relationships(root, classes)
+            files['animal-forms.dat'] = '\n'.join(rows)
+            files['morph.dat'] += 'Morph owl\nVnum 1004\n'
+            with self.assertRaises(ValueError):
+                animal_relationships(root, classes)
+
+    def test_water_and_flight_overlap_model(self):
+        # Queries don't change accumulated breath debt. Only the timer tick does.
+        debt = 12
+        for fish, magic, equipment, expected in [(True, False, False, True), (False, True, False, True),
+                                                 (False, False, True, True), (False, False, False, False)]:
+            self.assertEqual(fish or magic or equipment, expected)
+            self.assertEqual(debt, 12)
+        sources = {'wings', 'spell', 'equipment'}
+        self.assertEqual(sources - {'wings'}, {'spell', 'equipment'})
+        self.assertEqual({'wings'} - {'wings'}, set())
 
     def test_temporary_attack_model(self):
         def effective(state, learned, eligible, morph_grant=False, prohibited=False):

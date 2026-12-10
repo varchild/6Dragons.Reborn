@@ -35,6 +35,7 @@ void setup_morph_vnum   args((void));
 void unmorph_all        args((MORPH_DATA * morph));
 MORPH_DATA             *get_morph args((char *arg));
 MORPH_DATA             *get_morph_vnum args((int arg));
+MORPH_DATA *unique_morph_identity(int vnum, const char *name);
 int do_morph_char       args((CHAR_DATA *ch, MORPH_DATA * morph));
 MORPH_DATA             *find_morph args((CHAR_DATA *ch, char *target, bool is_cast));
 void do_unmorph_char    args((CHAR_DATA *ch));

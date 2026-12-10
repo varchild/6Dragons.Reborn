@@ -650,9 +650,15 @@ struct race_type
 };
 
 enum RaceCapability { RACE_CAP_NATURAL_FLIGHT = 1u, RACE_CAP_NATURAL_CLAWS = 2u, RACE_CAP_NATURAL_BITE = 4u,
-                      RACE_CAP_FUNCTIONAL_WINGS = 8u, RACE_CAP_ENHANCED_SMELL = 16u, RACE_CAP_NATURAL_TALONS = 32u };
+                      RACE_CAP_FUNCTIONAL_WINGS = 8u, RACE_CAP_ENHANCED_SMELL = 16u, RACE_CAP_NATURAL_TALONS = 32u,
+                      RACE_CAP_AQUATIC_MOVEMENT = 64u, RACE_CAP_WATER_BREATHING = 128u };
 enum BodyCapabilityState { BODY_CAP_UNKNOWN, BODY_CAP_PRESENT, BODY_CAP_ABSENT };
 BodyCapabilityState current_body_capability(CHAR_DATA *ch, RaceCapability capability);
+bool can_breathe_underwater(CHAR_DATA *ch);
+bool occupies_replacement_body(CHAR_DATA *ch);
+void reconcile_body_flight(CHAR_DATA *ch);
+bool load_animal_profiles();
+unsigned named_race_capability(const char *token);
 
 extern const struct race_type _race_table[MAX_RACE];
 extern struct race_type *race_table[MAX_RACE];

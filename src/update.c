@@ -3327,12 +3327,12 @@ void char_check(void)
 
 /* Volk - I know, dirty, dirty code. But it gets the job done for now. */
       if((!IS_NPC(ch) || ch->race != RACE_VAMPIRE) && ch->in_room
-         && ch->in_room->sector_type && (ch->in_room->sector_type == SECT_UNDERWATER || ch->in_room->sector_type == SECT_OCEANFLOOR) && !IS_AFFECTED(ch, AFF_AQUA_BREATH))
+         && ch->in_room->sector_type && (ch->in_room->sector_type == SECT_UNDERWATER || ch->in_room->sector_type == SECT_OCEANFLOOR) && !can_breathe_underwater(ch))
         ch->pcdata->holdbreath++;
 
       if((!IS_NPC(ch) || ch->race != RACE_VAMPIRE) && ch->in_room
          && ch->in_room->sector_type
-         && ((ch->in_room->sector_type != SECT_UNDERWATER && ch->in_room->sector_type != SECT_OCEANFLOOR) || IS_AFFECTED(ch, AFF_AQUA_BREATH)) && ch->pcdata && ch->pcdata->holdbreath > 0)
+         && ((ch->in_room->sector_type != SECT_UNDERWATER && ch->in_room->sector_type != SECT_OCEANFLOOR) || can_breathe_underwater(ch)) && ch->pcdata && ch->pcdata->holdbreath > 0)
       {
         ch->pcdata->holdbreath -= max_holdbreath(ch) / 20;
         if(ch->pcdata->holdbreath < 0)

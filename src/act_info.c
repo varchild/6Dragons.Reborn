@@ -1091,17 +1091,17 @@ void show_char_to_char_0(CHAR_DATA *victim, CHAR_DATA *ch, int num)
       else if(IS_IMMORTAL(victim))
         mudstrlcat(buf, " is here before you.&G", MSL);
 
-      else if((victim->in_room->sector_type == SECT_UNDERWATER || victim->in_room->sector_type == SECT_OCEANFLOOR) && !IS_AFFECTED(victim, AFF_AQUA_BREATH) && !IS_NPC(victim))
+      else if((victim->in_room->sector_type == SECT_UNDERWATER || victim->in_room->sector_type == SECT_OCEANFLOOR) && !can_breathe_underwater(victim) && !IS_NPC(victim))
         mudstrlcat(buf, " is drowning here.", MSL);
 /*
-      else if( (victim->in_room->sector_type == SECT_UNDERWATER) && !IS_AFFECTED(victim, AFF_AQUA_BREATH) 
+      else if( (victim->in_room->sector_type == SECT_UNDERWATER) && !can_breathe_underwater(victim)
 && !IS_NPC(victim))
         mudstrlcat(buf, " is drowning here.&G", MSL);  */
 
       else if(victim->in_room->sector_type == SECT_UNDERWATER)
         mudstrlcat(buf, " is here in the water.&G", MSL);
 /*
-      else if( (victim->in_room->sector_type == SECT_OCEANFLOOR) && !IS_AFFECTED(victim, AFF_AQUA_BREATH) && !IS_NPC(victim))
+      else if( (victim->in_room->sector_type == SECT_OCEANFLOOR) && !can_breathe_underwater(victim) && !IS_NPC(victim))
         mudstrlcat(buf, " is drowning here.&G", MSL);
 */
       else if(victim->in_room->sector_type == SECT_OCEANFLOOR)

@@ -1395,6 +1395,11 @@ void boot_db(bool fCopyOver)
      */
     log_string("Loading Morphs");
     load_morphs();
+    if(!load_animal_profiles())
+    {
+      bug("%s", "Invalid or missing system/animal-forms.dat; check Animal class and morph identities and capability masks.");
+      exit(1);
+    }
 
     load_locations();
     MOBtrigger = TRUE;

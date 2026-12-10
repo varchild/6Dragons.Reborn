@@ -1536,8 +1536,8 @@ void do_sset(CHAR_DATA *ch, char *argument)
       argument = one_argument(argument, arg3);
       if(!parse_assignment_owner(arg3, ASSIGN_CLASS, Class) || Class >= MAX_PC_CLASS)
         send_to_char("Not a valid class.\r\n", ch);
-      else
-        set_skill_assignment(skill, ASSIGN_CLASS, Class, skill_assignment(skill, ASSIGN_CLASS, Class).level, URANGE(0, atoi(argument), 100));
+      else if(!set_skill_assignment(skill, ASSIGN_CLASS, Class, skill_assignment(skill, ASSIGN_CLASS, Class).level, URANGE(0, atoi(argument), 100)))
+        send_to_char("Class adept was not changed; check the assignment's starting proficiency.\r\n", ch);
       return;
     }
     if(!str_cmp(arg2, "raceadept"))
@@ -7797,7 +7797,9 @@ void do_fly_natural(CHAR_DATA *ch, char *argument)
     return;
   }
 
-  const bool innate = !IS_NPC(ch) && current_body_capability(ch, RACE_CAP_NATURAL_FLIGHT) != BODY_CAP_ABSENT
+  const bool replacement_body = occupies_replacement_body(ch);
+  const bool vampire_takeoff = !replacement_body && ch->race == RACE_VAMPIRE;
+  const bool innate = !IS_NPC(ch) && !replacement_body
                    && current_body_capability(ch, RACE_CAP_FUNCTIONAL_WINGS) != BODY_CAP_ABSENT
                    && character_has_racial_capability(ch, RACE_CAP_NATURAL_FLIGHT, gsn_wings);
   if(!innate && !can_use_ability(ch, gsn_wings))
@@ -7825,7 +7827,7 @@ void do_fly_natural(CHAR_DATA *ch, char *argument)
 
   WAIT_STATE(ch, skill_table[gsn_wings]->beats);
 
-  if(ch->race == RACE_VAMPIRE)
+  if(vampire_takeoff)
   {
     ch->blood -= 1;
   }
@@ -7834,7 +7836,7 @@ void do_fly_natural(CHAR_DATA *ch, char *argument)
 
   if(!IS_NPC(ch))
   {
-    if(ch->race == RACE_VAMPIRE && ch->pcdata->hp_balance != 5)
+    if(vampire_takeoff && ch->pcdata->hp_balance != 5)
     {
       act(AT_CYAN, "You suddenly have appendages growing on your back and sprout forth wings!", ch, NULL, NULL, TO_CHAR);
       act(AT_CYAN, "$n suddenly has appendages growing on $s back and sprouts forth wings!", ch, NULL, NULL, TO_ROOM);
@@ -7976,8 +7978,6 @@ void do_shapeshift(CHAR_DATA *ch, char *argument)
   }
   else
   {
-    char                    buf[MSL];
-
     /*
      * Check for Valid Form Name and Transform
      */
@@ -8047,13 +8047,7 @@ void do_shapeshift(CHAR_DATA *ch, char *argument)
       return;
     }
 
-    if(fForm)
-    {
-      snprintf(buf, MSL, "%d", morph->vnum);
-      do_imm_morph(ch, buf);
-    }
-
-    if(ch->morph == NULL || ch->morph->morph == NULL)
+    if(!fForm || unique_morph_identity(morph->vnum, morph->name) != morph || !do_morph_char(ch, morph))
     {
       fForm = FALSE;
       return;
@@ -8065,6 +8059,7 @@ void do_shapeshift(CHAR_DATA *ch, char *argument)
     af.level = ch->level;
     af.bitvector = meb(AFF_SHAPESHIFT);
     affect_to_char(ch, &af);
+    reconcile_body_flight(ch);
     learn_from_success(ch, gsn_shapeshift);
     if(IS_BLOODCLASS(ch))
       ch->blood -= manacost / 4;

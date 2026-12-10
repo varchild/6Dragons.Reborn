@@ -15,15 +15,17 @@ TILDE = set('name filename whoname wherename description dammsg dice components 
 ASSIGN = re.compile(r'''(?:'([^']+)'|"([^"]+)"|([^\s'"]+))[ \t]+([+-]?[0-9]+)[ \t]+([+-]?[0-9]+)(?:[ \t]+grant[ \t]+([+-]?[0-9]+)[ \t]+([+-]?[0-9]+)[ \t]+([+-]?[0-9]+))?''')
 DEFAULT_GRANT = (-1, -1, -1)
 CAPABILITY_ORDER = ('natural-flight', 'natural-claws', 'natural-bite', 'functional-wings',
-                    'enhanced-smell', 'natural-talons')
+                    'enhanced-smell', 'natural-talons', 'aquatic-movement', 'water-breathing')
 CAPABILITY_LIMIT = 159  # capacity minus the terminating NUL
 
 
-def parse_assignment(raw):
+def parse_assignment(raw, catalog=None):
     match = ASSIGN.fullmatch(raw)
     if not match:
         raise ValueError('malformed assignment')
     name = next(part for part in match.groups()[:3] if part is not None).casefold()
+    if catalog is not None and name not in catalog:
+        raise ValueError('unknown skill reference')
     level, adept = map(int, match.groups()[3:5])
     if not all(-32768 <= n <= 32767 for n in (level, adept)):
         raise ValueError('assignment outside signed short range')
@@ -174,25 +176,24 @@ def registry(root, folder, kind, errors):
 
 
 def animal_relationships(root, classes):
-    """Report the source-defined table, not a second runtime configuration."""
-    text = (root / 'src/custom.c').read_text(encoding='latin-1')
-    body = text.partition('AnimalBodyProfile animal_bodies[] = {')[2].partition('};')[0]
-    macros = dict(re.findall(r'^#define[ \t]+(CLASS_\w+)[ \t]+(\d+)',
-                             (root / 'src/h/classes.h').read_text(), re.M))
-    morphs = set(re.findall(r'^Morph\s+(\S+)\s+Vnum\s+(\d+)',
-                            (root / 'system/morph.dat').read_text(encoding='latin-1'), re.M))
+    morphs = Counter((name.lower(), int(vnum)) for name, vnum in re.findall(
+        r'^Morph\s+(\S+)\s+Vnum\s+(\d+)', (root / 'system/morph.dat').read_text(encoding='latin-1'), re.M))
     rows = []
-    for line in body.strip().splitlines():
-        m = re.fullmatch(r'\s*\{(\d+), (CLASS_\w+), (\d+), ([^,]+), ([^,]+), "([\w-]+)"\},?', line)
-        if not m:
-            raise ValueError('unrecognized Animal relationship row')
-        choice, macro, vnum, present, absent, name = m.groups()
-        ident = int(macros[macro])
-        if (name, vnum) not in morphs or classes.get(ident, {}).get('name', '').lower() != name:
-            raise ValueError(f'invalid Animal relationship: {name}, {vnum}, {macro}')
-        if (set(present.split(' | ')) & set(absent.split(' | '))) - {'0'}:
-            raise ValueError(f'contradictory body profile: {name}')
-        rows.append((int(choice), ident, int(vnum), name, present, absent))
+    for line in (root / 'system/animal-forms.dat').read_text().splitlines():
+        choice, owner, vnum, name, *tokens = line.split()
+        ident, vnum = int(owner), int(vnum)
+        if morphs[name.lower(), vnum] != 1 or classes.get(ident, {}).get('name', '').lower() != name.lower():
+            raise ValueError(f'invalid or ambiguous Animal relationship: {name}, {vnum}, {owner}')
+        caps = {}
+        for token in tokens:
+            cap = token[1:].lower()
+            if token[0] not in '+-' or cap not in CAPABILITY_ORDER or cap in caps:
+                raise ValueError(f'invalid or repeated body capability: {token}')
+            caps[cap] = token[0]
+        if not caps:
+            raise ValueError(f'empty body profile: {name}')
+        rows.append((int(choice), ident, vnum, name, *(' '.join(c for c in CAPABILITY_ORDER if caps.get(c) == sign)
+                                                       for sign in '+-')))
     expected = [(1, 25, 1001), (2, 26, 1004), (3, 27, 1002), (4, 28, 1003),
                 (5, 29, 1006), (6, 30, 1007), (7, 3, 1013)]
     if sorted(row[:3] for row in rows) != expected:
@@ -238,12 +239,9 @@ def audit(root):
             supplied = {}
             for raw in d['assignments']:
                 try:
-                    name, level, adept, grant = parse_assignment(raw)
+                    name, level, adept, grant = parse_assignment(raw, defs)
                 except ValueError as exc:
                     errors.append(f'{d["filename"]}: {exc}: {raw!r}')
-                    continue
-                if name not in defs:
-                    errors.append(f'{d["filename"]}: unknown assignment {raw!r}')
                     continue
                 if name in supplied and (grant != DEFAULT_GRANT or supplied[name][5:] != DEFAULT_GRANT):
                     errors.append(f'{d["filename"]}: repeated explicit grant: {name}')
@@ -298,8 +296,9 @@ def audit(root):
            for ident, _, name, level, adept, automatic, starting, advancement in rows['race']
            if (ident, name) in approved_racial_grants):
         errors.append('approved racial grants must remain level 1, adept 95, grant 1 3 1')
-    if any(tuple(row[5:]) != DEFAULT_GRANT for row in rows['class']):
-        errors.append('production class grant metadata is not approved in Stage 5C')
+    class_pilots = [row for row in rows['class'] if tuple(row[5:]) != DEFAULT_GRANT]
+    if class_pilots != [(4, 'Warrior', 'aid', 1, 95, 0, -1, -1)] or defs.get('aid', {}).get('type') != 'Skill':
+        errors.append('class grant pilot differs from the approved nonautomatic Warrior Aid row')
     starts = {ident for ident, d in classes.items() if d.get('starting') == '1'}
     cls = {r[2] for r in rows['class']}
     start = {r[2] for r in rows['class'] if r[0] in starts}
@@ -312,13 +311,14 @@ def audit(root):
                     registered_classes=len(classes), starting_classes=len(starts), registered_races=len(races),
                     class_coverage=len(cls), starting_coverage=len(start), race_coverage=len(race),
                     combined_coverage=len(cls | race), without_direct_assignment=sorted(set(defs) - cls - race),
-                    explicit_racial_grants=len(actual_explicit_racial),
+                    explicit_racial_grants=len(actual_explicit_racial), explicit_class_grants=len(class_pilots),
                     new_class_coverage=sorted(set(grants) - pre_cls), new_starting_coverage=sorted(set(grants) - pre_start))
     tables = {'catalog': (['name', 'type', 'handler_symbol', 'slot', 'known_role', 'verification'],
                           [(n, d['type'], d['code'], d['slot'], persistent_roles.get(n, ''), 'definition only') for n, d in sorted(defs.items())])}
     for kind, data in rows.items():
         tables[kind + '_assignments'] = (['owner_id', 'owner_name', 'skill', 'level', 'adept',
                                           'automatic', 'starting', 'advancement'], data)
+    tables['class_grant_policies'] = (tables['class_assignments'][0], class_pilots)
     tables['race_capabilities'] = (['race_id', 'race_name', 'capability'],
                                    [(ident, d['name'], capability)
                                     for ident, d in sorted(races.items())

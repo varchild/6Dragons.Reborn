@@ -22,7 +22,7 @@ Craftbase        0
 Resist         0
 Suscept        0
 Skill 'adrenaline rush' 6 95
-Skill 'aid' 1 95
+Skill 'aid' 1 95 grant 0 -1 -1
 Skill 'backhand' 20 95
 Skill 'behead' 1 95
 Skill 'body drop' 80 95

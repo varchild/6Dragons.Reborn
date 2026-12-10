@@ -1164,6 +1164,11 @@ void aris_affect(CHAR_DATA *ch, AFFECT_DATA *paf)
     case APPLY_AFFECT:
       SET_BIT(ch->affected_by.bits[0], paf->modifier);
       break;
+    case APPLY_EXT_AFFECT:
+      /* Rebuild overlapping equipment sources after a body transition. */
+      if(paf->modifier == AFF_FLYING || paf->modifier == AFF_AQUA_BREATH)
+        xSET_BIT(ch->affected_by, paf->modifier);
+      break;
     case APPLY_RESISTANT:
       SET_BIT(ch->resistant, paf->modifier);
       break;

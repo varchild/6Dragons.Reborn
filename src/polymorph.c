@@ -9,6 +9,7 @@
  * - Polymorph module by Shaddai                                           *
  ***************************************************************************/
 
+#include <string>
 #include <string.h>
 #include "h/mud.h"
 #include "h/polymorph.h"
@@ -1145,6 +1146,18 @@ MORPH_DATA             *find_morph(CHAR_DATA *ch, char *target, bool is_cast)
 /* Given the Morph's vnum, returns the pointer to the morph structure.
  * --Shaddai
  */
+MORPH_DATA *unique_morph_identity(int vnum, const char *name)
+{
+  MORPH_DATA *match = NULL;
+  for(MORPH_DATA *candidate = morph_start; candidate; candidate = candidate->next)
+    if(candidate->vnum == vnum && (!name || !str_cmp(name, candidate->name)))
+    {
+      if(match) return NULL;
+      match = candidate;
+    }
+  return match;
+}
+
 MORPH_DATA             *get_morph_vnum(int vnum)
 {
   MORPH_DATA             *morph;
@@ -1420,6 +1433,7 @@ void do_morph(CHAR_DATA *ch, MORPH_DATA * morph)
     REMOVE_BIT(ch->susceptible, morph->no_suscept);
   }
   ch->morph = ch_morph;
+  reconcile_body_flight(ch);
   morph->used++;
   return;
 }
@@ -2344,7 +2358,8 @@ void fread_morph_data(CHAR_DATA *ch, FILE * fp)
 
   CREATE(morph, CHAR_MORPH, 1);
   clear_char_morph(morph);
-  ch->morph = morph;
+  int saved_morph_vnum = 0;
+  std::string saved_morph_name;
   for(;;)
   {
     word = feof(fp) ? "End" : fread_word(fp);
@@ -2373,7 +2388,17 @@ void fread_morph_data(CHAR_DATA *ch, FILE * fp)
         break;
       case 'E':
         if(!str_cmp("End", word))
+        {
+          morph->morph = unique_morph_identity(saved_morph_vnum, saved_morph_name.empty() ? NULL : saved_morph_name.c_str());
+          if(morph->morph)
+            ch->morph = morph;
+          else
+          {
+            bug("fread_morph_data: missing or ambiguous morph %d '%s'", saved_morph_vnum, saved_morph_name.c_str());
+            free_char_morph(morph);
+          }
           return;
+        }
         break;
       case 'H':
         KEY("Hit", morph->hit, fread_number(fp));
@@ -2394,18 +2419,7 @@ void fread_morph_data(CHAR_DATA *ch, FILE * fp)
         if(!str_cmp("Name", word))
         {
           fMatch = TRUE;
-          if(morph->morph)
-            if(str_cmp(morph->morph->name, fread_flagstring(fp))) // Fixed 
-              // 
-              // 
-              // 
-              // 
-              // 
-              // memory 
-              // leak 
-              // - 
-              // Aurin
-              bug("Morph Name doesn't match vnum %d.", morph->morph->vnum);
+          saved_morph_name = fread_flagstring(fp);
         }
         KEY("NoAffect", morph->no_affected_by, fread_bitvector(fp));
         /*
@@ -2438,7 +2452,7 @@ void fread_morph_data(CHAR_DATA *ch, FILE * fp)
         if(!str_cmp("Vnum", word))
         {
           fMatch = TRUE;
-          morph->morph = get_morph_vnum(fread_number(fp));
+          saved_morph_vnum = fread_number(fp);
         }
         break;
       case 'W':

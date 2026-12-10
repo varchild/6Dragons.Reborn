@@ -29,12 +29,22 @@ static const RaceCapabilityDescriptor race_capability_descriptors[] = {
   { RACE_CAP_NATURAL_BITE, "natural-bite" },
   { RACE_CAP_FUNCTIONAL_WINGS, "functional-wings" },
   { RACE_CAP_ENHANCED_SMELL, "enhanced-smell" },
-  { RACE_CAP_NATURAL_TALONS, "natural-talons" }
+  { RACE_CAP_NATURAL_TALONS, "natural-talons" },
+  { RACE_CAP_AQUATIC_MOVEMENT, "aquatic-movement" },
+  { RACE_CAP_WATER_BREATHING, "water-breathing" }
 };
 
 static const unsigned supported_race_capabilities =
     RACE_CAP_NATURAL_FLIGHT | RACE_CAP_NATURAL_CLAWS | RACE_CAP_NATURAL_BITE
-    | RACE_CAP_FUNCTIONAL_WINGS | RACE_CAP_ENHANCED_SMELL | RACE_CAP_NATURAL_TALONS;
+    | RACE_CAP_FUNCTIONAL_WINGS | RACE_CAP_ENHANCED_SMELL | RACE_CAP_NATURAL_TALONS
+    | RACE_CAP_AQUATIC_MOVEMENT | RACE_CAP_WATER_BREATHING;
+
+unsigned named_race_capability(const char *token)
+{
+  for(const RaceCapabilityDescriptor &entry : race_capability_descriptors)
+    if(!str_cmp(token, entry.token)) return entry.bit;
+  return 0;
+}
 
 bool race_has_capability(int id, RaceCapability capability)
 {
@@ -387,13 +397,7 @@ static bool load_race_file(const char *fname)
                 ++end;
               const char separator = *end;
               *end = '\0';
-              unsigned bit = 0;
-              for(const RaceCapabilityDescriptor &entry : race_capability_descriptors)
-                if(!str_cmp(part, entry.token))
-                {
-                  bit = entry.bit;
-                  break;
-                }
+              unsigned bit = named_race_capability(part);
               if(!bit || (parsed_capabilities & bit))
                 malformed = true;
               parsed_capabilities |= bit;

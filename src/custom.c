@@ -1,7 +1,12 @@
 /***************************************************************************** * SKILLS MODULE * 
 ****************************************************************************/
 
+#include <fstream>
+#include <sstream>
+#include <string>
+#include <vector>
 #include "h/mud.h"
+#include "h/files.h"
 #include "h/damage.h"
 #include "h/polymorph.h"
 
@@ -2856,19 +2861,74 @@ void do_butterfly_kick(CHAR_DATA *ch, char *argument)
  * an empty NPC attacks mask establish that the body lacks a weapon. */
 struct AnimalBodyProfile
 {
-  short choice_id, body_class, morph_vnum;
+  int choice_id, body_class, morph_vnum;
   unsigned body_present, body_absent;
-  const char *form_name;
+  std::string form_name;
 };
-static const AnimalBodyProfile animal_bodies[] = {
-  {1, CLASS_WOLF, 1001, RACE_CAP_NATURAL_CLAWS | RACE_CAP_NATURAL_BITE | RACE_CAP_ENHANCED_SMELL, RACE_CAP_FUNCTIONAL_WINGS, "wolf"},
-  {2, CLASS_OWL, 1004, RACE_CAP_NATURAL_CLAWS | RACE_CAP_NATURAL_BITE | RACE_CAP_FUNCTIONAL_WINGS | RACE_CAP_ENHANCED_SMELL, 0, "owl"},
-  {3, CLASS_FISH, 1002, RACE_CAP_NATURAL_BITE | RACE_CAP_ENHANCED_SMELL, RACE_CAP_NATURAL_CLAWS | RACE_CAP_FUNCTIONAL_WINGS | RACE_CAP_NATURAL_TALONS, "fish"},
-  {4, CLASS_BEAR, 1003, RACE_CAP_NATURAL_CLAWS | RACE_CAP_NATURAL_BITE | RACE_CAP_ENHANCED_SMELL, RACE_CAP_FUNCTIONAL_WINGS, "bear"},
-  {5, CLASS_GRYPHON, 1006, RACE_CAP_NATURAL_CLAWS | RACE_CAP_NATURAL_BITE | RACE_CAP_FUNCTIONAL_WINGS | RACE_CAP_ENHANCED_SMELL, 0, "gryphon"},
-  {6, CLASS_TREANT, 1007, RACE_CAP_ENHANCED_SMELL, RACE_CAP_FUNCTIONAL_WINGS, "treant"},
-  {7, CLASS_BAT, 1013, RACE_CAP_NATURAL_BITE | RACE_CAP_FUNCTIONAL_WINGS | RACE_CAP_ENHANCED_SMELL, 0, "bat"}
-};
+static std::vector<AnimalBodyProfile> animal_bodies;
+
+bool load_animal_profiles()
+{
+  std::ifstream form_file(SYSTEM_DIR "animal-forms.dat");
+  std::vector<AnimalBodyProfile> staged_forms;
+  std::string profile_line;
+  /* Existing choice-specific stat changes still require these class identities. */
+  const int choice_classes[] = {CLASS_WOLF, CLASS_OWL, CLASS_FISH, CLASS_BEAR, CLASS_GRYPHON, CLASS_TREANT, CLASS_BAT};
+  while(std::getline(form_file, profile_line))
+  {
+    std::istringstream fields(profile_line);
+    AnimalBodyProfile body{};
+    if(!(fields >> body.choice_id >> body.body_class >> body.morph_vnum >> body.form_name)
+       || body.choice_id < 1 || body.choice_id > 7 || choice_classes[body.choice_id - 1] != body.body_class
+       || body.morph_vnum <= 0 || !valid_class_id(body.body_class)
+       || str_cmp(body.form_name.c_str(), class_table[body.body_class]->who_name)
+       || !unique_morph_identity(body.morph_vnum, body.form_name.c_str()))
+      return false;
+    for(const AnimalBodyProfile &prior : staged_forms)
+      if(prior.choice_id == body.choice_id) return false;
+    std::string cap_token;
+    while(fields >> cap_token)
+    {
+      const unsigned bit = named_race_capability(cap_token.c_str() + 1);
+      if(!bit || (cap_token[0] != '+' && cap_token[0] != '-') || ((body.body_present | body.body_absent) & bit))
+        return false;
+      (cap_token[0] == '+' ? body.body_present : body.body_absent) |= bit;
+    }
+    if(!(body.body_present | body.body_absent)) return false;
+    staged_forms.push_back(body);
+  }
+  if(form_file.bad() || !form_file.eof() || staged_forms.size() != 7) return false;
+  animal_bodies.swap(staged_forms);
+  return true;
+}
+
+bool occupies_replacement_body(CHAR_DATA *ch)
+{
+  if(!ch) return false;
+  if(is_animal_form(ch) || is_dragon_human_form(ch)) return true;
+  if(!ch->morph || !ch->morph->morph) return false;
+  if(IS_AFFECTED(ch, AFF_SHAPESHIFT)) return true;
+  for(const AnimalBodyProfile &body : animal_bodies)
+    if(body.morph_vnum == ch->morph->morph->vnum && !str_cmp(body.form_name.c_str(), ch->morph->morph->name))
+      return true;
+  return false;
+}
+
+void reconcile_body_flight(CHAR_DATA *ch)
+{
+  /* update_aris deliberately cannot reconstruct staff-set or NPC flags. */
+  if(!ch || IS_NPC(ch) || IS_IMMORTAL(ch) || ch->changing_form || gsn_wings <= 0
+     || !is_affected(ch, gsn_wings) || current_body_capability(ch, RACE_CAP_FUNCTIONAL_WINGS) != BODY_CAP_ABSENT)
+    return;
+  affect_strip(ch, gsn_wings);
+  update_aris(ch); /* Reapply surviving spell, equipment, room and morph bits. */
+}
+
+bool can_breathe_underwater(CHAR_DATA *ch)
+{
+  return ch && (IS_AFFECTED(ch, AFF_AQUA_BREATH)
+                || current_body_capability(ch, RACE_CAP_WATER_BREATHING) == BODY_CAP_PRESENT);
+}
 
 BodyCapabilityState current_body_capability(CHAR_DATA *ch, RaceCapability capability)
 {
@@ -2879,6 +2939,10 @@ BodyCapabilityState current_body_capability(CHAR_DATA *ch, RaceCapability capabi
      && (capability == RACE_CAP_NATURAL_CLAWS || capability == RACE_CAP_NATURAL_BITE
          || capability == RACE_CAP_FUNCTIONAL_WINGS || capability == RACE_CAP_NATURAL_TALONS))
     return BODY_CAP_ABSENT;
+  /* The historical Fish terrain restriction also applies to a stand-alone morph. */
+  if(capability == RACE_CAP_AQUATIC_MOVEMENT && ch->morph && ch->morph->morph
+     && !str_cmp(ch->morph->morph->name, "fish"))
+    return BODY_CAP_PRESENT;
   if(IS_NPC(ch))
   {
     if((capability == RACE_CAP_NATURAL_CLAWS && (IS_ATTACK(ch, ATCK_CLAWS) || xIS_SET(ch->xflags, PART_CLAWS)))
@@ -2888,11 +2952,12 @@ BodyCapabilityState current_body_capability(CHAR_DATA *ch, RaceCapability capabi
     return BODY_CAP_UNKNOWN;
   }
   const bool animal_body = is_animal_form(ch);
-  const MORPH_DATA *shift_body = IS_AFFECTED(ch, AFF_SHAPESHIFT) && ch->morph ? ch->morph->morph : NULL;
+  const MORPH_DATA *shift_body = ch->morph && (!animal_body || IS_AFFECTED(ch, AFF_SHAPESHIFT))
+                                && occupies_replacement_body(ch) ? ch->morph->morph : NULL;
   if(shift_body || animal_body)
   {
     for(const AnimalBodyProfile &body : animal_bodies)
-      if(shift_body ? (shift_body->vnum == body.morph_vnum && !str_cmp(shift_body->name, body.form_name))
+      if(shift_body ? (shift_body->vnum == body.morph_vnum && !str_cmp(shift_body->name, body.form_name.c_str()))
                     : ch->Class == body.body_class)
       {
         if(capability == RACE_CAP_NATURAL_FLIGHT) return BODY_CAP_ABSENT; /* Not the Pixie takeoff profile. */
@@ -2925,7 +2990,6 @@ bool animal_change(CHAR_DATA *ch, bool toanimal, form_change_reason reason)
   AFFECT_DATA             af;
   MORPH_DATA             *morph = NULL;
   const AnimalBodyProfile *destination_body = NULL;
-  char                    buf[MSL];
 
   if(!ch || IS_NPC(ch) || !ch->pcdata || !ch->in_room || ch->changing_form || ch->Class == CLASS_BEAST)
     return false;
@@ -2939,10 +3003,11 @@ bool animal_change(CHAR_DATA *ch, bool toanimal, form_change_reason reason)
       if(body.choice_id == ch->pcdata->choice)
       {
         destination_body = &body;
-        morph = get_morph_vnum(body.morph_vnum);
+        morph = unique_morph_identity(body.morph_vnum, body.form_name.c_str());
         break;
       }
-    if(!morph)
+    if(!morph || !valid_class_id(destination_body->body_class)
+       || str_cmp(destination_body->form_name.c_str(), class_table[destination_body->body_class]->who_name))
     {
       send_to_char("No morph data stopped here.\r\n", ch);
       return false;
@@ -2966,7 +3031,7 @@ bool animal_change(CHAR_DATA *ch, bool toanimal, form_change_reason reason)
 
     ch->Class = destination_body->body_class;
     if(xIS_SET(ch->act, PLR_BATTLE))
-      ch_printf(ch, "!!SOUND(sound/%s.wav)\r\n", destination_body->body_class == CLASS_BAT ? "batform" : destination_body->form_name);
+      ch_printf(ch, "!!SOUND(sound/%s.wav)\r\n", destination_body->body_class == CLASS_BAT ? "batform" : destination_body->form_name.c_str());
 
     if(ch->race == RACE_ANIMAL && ch->secondclass != -1)
     {
@@ -2987,8 +3052,7 @@ bool animal_change(CHAR_DATA *ch, bool toanimal, form_change_reason reason)
     af.bitvector = meb(AFF_ANIMALFORM);
     affect_to_char(ch, &af);
 
-    snprintf(buf, MSL, "%d", morph->vnum);
-    do_imm_morph(ch, buf);
+    do_morph_char(ch, morph);
 
     /*
      * Ok this is a simple way of handling it, we toss through the sns and set
