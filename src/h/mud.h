@@ -649,7 +649,7 @@ struct race_type
   bool                    ordinary_creation_disabled; /* Zero keeps legacy behavior. */
 };
 
-enum RaceCapability { RACE_CAP_NATURAL_FLIGHT = 1u };
+enum RaceCapability { RACE_CAP_NATURAL_FLIGHT = 1u, RACE_CAP_NATURAL_CLAWS = 2u, RACE_CAP_NATURAL_BITE = 4u };
 
 extern const struct race_type _race_table[MAX_RACE];
 extern struct race_type *race_table[MAX_RACE];

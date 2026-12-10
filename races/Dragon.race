@@ -1,5 +1,6 @@
 Name        Dragon~
 Race        13
+Capabilities natural-claws natural-bite
 SDbonus     0
 Base_Str    22
 Base_Dex    10

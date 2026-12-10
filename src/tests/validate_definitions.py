@@ -14,6 +14,8 @@ MASK = 2089120
 TILDE = set('name filename whoname wherename description dammsg dice components teachers wearoff hitchar hitdest hitroom hitvict misschar missroom missvict immchar immroom immvict diechar dieroom dievict'.split())
 ASSIGN = re.compile(r'''(?:'([^']+)'|"([^"]+)"|([^\s'"]+))[ \t]+([+-]?[0-9]+)[ \t]+([+-]?[0-9]+)(?:[ \t]+grant[ \t]+([+-]?[0-9]+)[ \t]+([+-]?[0-9]+)[ \t]+([+-]?[0-9]+))?''')
 DEFAULT_GRANT = (-1, -1, -1)
+CAPABILITY_ORDER = ('natural-flight', 'natural-claws', 'natural-bite')
+CAPABILITY_LIMIT = 79  # matches the 80-byte C++ read_definition_line buffer
 
 
 def parse_assignment(raw):
@@ -52,10 +54,23 @@ def race_options(fields):
     for key, value in fields:
         if key not in {'creation', 'capabilities'}:
             continue
-        allowed = {'0', '1'} if key == 'creation' else {'natural-flight'}
-        if key in options or value.casefold() not in allowed:
-            raise ValueError(f'invalid or repeated {key}')
-        options[key] = value.casefold()
+        if key in options:
+            raise ValueError(f'repeated {key}')
+        if key == 'creation':
+            if value.strip(' \t') not in {'0', '1'}:
+                raise ValueError('invalid creation')
+            options[key] = value.strip(' \t')
+        else:
+            # Include the separating space consumed by the C++ field reader.
+            if len(value.encode('latin-1')) + 1 > CAPABILITY_LIMIT:
+                raise ValueError('overlong capabilities')
+            tokens = value.strip(' \t').split()
+            if (not tokens or any(not re.fullmatch(r'[A-Za-z-]+', token) for token in tokens)
+                    or any(token.casefold() not in CAPABILITY_ORDER for token in tokens)
+                    or len(set(token.casefold() for token in tokens)) != len(tokens)):
+                raise ValueError('invalid capabilities')
+            options[key] = ' '.join(token for token in CAPABILITY_ORDER
+                                    if token in {item.casefold() for item in tokens})
     return options.get('creation', '1') == '1', options.get('capabilities', '')
 
 
@@ -85,6 +100,8 @@ def records(path, catalog=False):
             fields.append((pending, value))
             pending = None
             continue
+        if line.lstrip().casefold().startswith('capabilities') and len(line.encode('latin-1')) > CAPABILITY_LIMIT:
+            raise ValueError(f'{path}:{number}: overlong capabilities line')
         line = line.strip()
         if not line or line.startswith('*'):
             continue
@@ -221,10 +238,10 @@ def audit(root):
         errors.append('Bat or registered race identity differs from activation baseline')
     if {i for i, d in races.items() if d.get('ordinary_creation') is False} != {19, 20}:
         errors.append('ordinary creation policy differs from Stage 5A (Felinus/Lobohian)')
-    if races.get(4, {}).get('capability') != 'natural-flight':
-        errors.append('Pixie must declare natural-flight')
-    if any(d.get('capability') for ident, d in races.items() if ident != 4):
-        errors.append('only Pixie may declare natural-flight')
+    expected_capabilities = {4: 'natural-flight', 13: 'natural-claws natural-bite',
+                             19: 'natural-claws', 20: 'natural-bite'}
+    if {ident: d.get('capability', '') for ident, d in races.items() if d.get('capability')} != expected_capabilities:
+        errors.append('race capability declarations differ from the Stage 5D pilot')
     grants = {name: (level, adept) for i, _, name, level, adept, *_ in rows['class'] if i == 32}
     expected = {'energy drain': 8, 'wizard sight': 20, 'extract skeleton': 5, 'lesser skeleton': 8,
                 'necromantic touch': 37, 'lich touch': 84}
@@ -273,7 +290,9 @@ def audit(root):
         tables[kind + '_assignments'] = (['owner_id', 'owner_name', 'skill', 'level', 'adept',
                                           'automatic', 'starting', 'advancement'], data)
     tables['race_capabilities'] = (['race_id', 'race_name', 'capability'],
-                                   [(ident, d['name'], d.get('capability', '')) for ident, d in sorted(races.items())])
+                                   [(ident, d['name'], capability)
+                                    for ident, d in sorted(races.items())
+                                    for capability in d.get('capability', '').split()])
     tables['race_creation_policy'] = (['race_id', 'race_name', 'ordinary_creation'],
                                       [(ident, d['name'], int(d.get('ordinary_creation', True)))
                                        for ident, d in sorted(races.items())])

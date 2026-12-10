@@ -1849,7 +1849,7 @@ void learn_from_success(CHAR_DATA *ch, int sn)
 
   if(IS_GROUPED(ch))
   {
-    if(SPELL_FLAG(skill_table[sn], SF_HEAL) && ch->pcdata->learned[sn] >= adept && !IS_IMMORTAL(ch))
+    if(SPELL_FLAG(skill_table[sn], SF_HEAL) && ch->pcdata->learned[sn] >= get_maxadept(ch, sn, TRUE) && !IS_IMMORTAL(ch))
     {
       if(ch->level < 10)
       {

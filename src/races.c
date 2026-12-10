@@ -17,15 +17,35 @@ int                     get_attackflag(char *flag);
 
 static bool load_race_file(const char *fname);
 
+struct RaceCapabilityDescriptor
+{
+  RaceCapability bit;
+  const char *token;
+};
+
+static const RaceCapabilityDescriptor race_capability_descriptors[] = {
+  { RACE_CAP_NATURAL_FLIGHT, "natural-flight" },
+  { RACE_CAP_NATURAL_CLAWS, "natural-claws" },
+  { RACE_CAP_NATURAL_BITE, "natural-bite" }
+};
+
+static const unsigned supported_race_capabilities =
+    RACE_CAP_NATURAL_FLIGHT | RACE_CAP_NATURAL_CLAWS | RACE_CAP_NATURAL_BITE;
+
 bool race_has_capability(int id, RaceCapability capability)
 {
-  return valid_race_id(id) && capability == RACE_CAP_NATURAL_FLIGHT
-      && (race_table[id]->capabilities & capability) != 0;
+  if(!valid_race_id(id))
+    return false;
+  for(const RaceCapabilityDescriptor &entry : race_capability_descriptors)
+    if(entry.bit == capability)
+      return (race_table[id]->capabilities & capability) != 0;
+  return false; /* Combined masks and unsupported bits are not individual capabilities. */
 }
 
 bool character_has_racial_capability(const CHAR_DATA *ch, RaceCapability capability, int related_sn)
 {
-  if(!ch || !race_has_capability(ch->race, capability))
+  if(!ch || (capability != RACE_CAP_NATURAL_FLIGHT && IS_NPC(ch))
+     || !race_has_capability(ch->race, capability))
     return false;
   if(related_sn > 0 && related_sn < top_sn && IS_VALID_SN(related_sn) && ch->morph && ch->morph->morph
      && VLD_STR(ch->morph->morph->no_skills)
@@ -209,6 +229,11 @@ void write_race_file(int ra)
     return;
   }
 
+  if(race->capabilities & ~supported_race_capabilities)
+  {
+    bug("write_race_file: unsupported capabilities for race %d: %u", ra, race->capabilities);
+    return;
+  }
   snprintf(filename, MIL, "%s%s.race", RACEDIR, race->race_name);
   if((fpout = FileOpen(filename, "w+")) == NULL)
   {
@@ -247,8 +272,14 @@ void write_race_file(int ra)
   fprintf(fpout, "Flags	      %s\n", print_bitvector(&race->flags));
   if(race->ordinary_creation_disabled)
     fprintf(fpout, "Creation    0\n");
-  if(race_has_capability(ra, RACE_CAP_NATURAL_FLIGHT))
-    fprintf(fpout, "Capabilities natural-flight\n");
+  if(race->capabilities)
+  {
+    fprintf(fpout, "Capabilities");
+    for(const RaceCapabilityDescriptor &entry : race_capability_descriptors)
+      if(race_has_capability(ra, entry.bit))
+        fprintf(fpout, " %s", entry.token);
+    fprintf(fpout, "\n");
+  }
   fprintf(fpout, "Hunger_Mod  %d\n", race->hunger_mod);
   fprintf(fpout, "Thirst_mod  %d\n", race->thirst_mod);
   fprintf(fpout, "Mana_Regen  %d\n", race->mana_regen);
@@ -336,8 +367,40 @@ static bool load_race_file(const char *fname)
           size_t length = strlen(token);
           while(length && (token[length - 1] == ' ' || token[length - 1] == '\t'))
             token[--length] = '\0';
-          if(!complete || seen || (creation ? (strcmp(token, "0") && strcmp(token, "1"))
-                                            : str_cmp(token, "natural-flight")))
+          unsigned parsed_capabilities = 0;
+          bool malformed = !complete || seen;
+          if(creation)
+            malformed = malformed || (strcmp(token, "0") && strcmp(token, "1"));
+          else
+          {
+            char *part = token;
+            if(!*part)
+              malformed = true;
+            while(*part && !malformed)
+            {
+              char *end = part;
+              while(*end && *end != ' ' && *end != '\t')
+                ++end;
+              const char separator = *end;
+              *end = '\0';
+              unsigned bit = 0;
+              for(const RaceCapabilityDescriptor &entry : race_capability_descriptors)
+                if(!str_cmp(part, entry.token))
+                {
+                  bit = entry.bit;
+                  break;
+                }
+              if(!bit || (parsed_capabilities & bit))
+                malformed = true;
+              parsed_capabilities |= bit;
+              if(!separator)
+                break;
+              part = end + 1;
+              while(*part == ' ' || *part == '\t')
+                ++part;
+            }
+          }
+          if(malformed)
           {
             bug("load_race_file: malformed or repeated %s for race ID %d", creation ? "Creation" : "Capabilities", ra);
             invalid = true;
@@ -345,7 +408,7 @@ static bool load_race_file(const char *fname)
           else if(creation)
             race->ordinary_creation_disabled = !strcmp(token, "0");
           else
-            race->capabilities = RACE_CAP_NATURAL_FLIGHT;
+            race->capabilities = parsed_capabilities;
           seen = true;
           fMatch = TRUE;
         }

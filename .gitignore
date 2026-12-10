@@ -8,8 +8,25 @@
 # Compiled server executable
 /6dragons
 
-# Compiled object files
+# Generated build artifacts
 /src/o/*.o
+/src/symref.c
+
+# Private runtime state
+/.6dragons.lock
+/i3/i3.password
+/i3/i3.channels
+/system/i3/i3.password
+/system/i3/i3.channels
+/nohup.out
+/corpses/*
+/system/bugs.dat
+/system/last.lst
+/system/log.dat
+/system/log.txt
+/system/scores.dat
+/system/shutdown.txt
+/system/time.dat
 
 #Dev Notes folder
 /development

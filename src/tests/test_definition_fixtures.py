@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from validate_definitions import (APPROVED, DEFAULT_GRANT, EXCLUDED, LIMIT, MASK,
+from validate_definitions import (APPROVED, CAPABILITY_ORDER, DEFAULT_GRANT, EXCLUDED, LIMIT, MASK,
                                   masks, parse_assignment, race_options, records, registry,
                                   resolve_advancement)
 
@@ -82,6 +82,30 @@ class DefinitionFixtures(unittest.TestCase):
                        [('capabilities', 'natural-flight')] * 2):
             with self.assertRaises(ValueError):
                 race_options(fields)
+
+    def test_multiple_capability_model(self):
+        for token in CAPABILITY_ORDER:
+            self.assertEqual(race_options([('capabilities', token)])[1], token)
+        self.assertEqual(race_options([('capabilities', ' natural-bite  NATURAL-CLAWS\t')])[1],
+                         'natural-claws natural-bite')
+        self.assertEqual(race_options([('capabilities', 'natural-claws natural-bite')])[1],
+                         race_options([('capabilities', 'natural-bite natural-claws')])[1])
+        self.assertEqual(race_options([('creation', '0'), ('capabilities', 'natural-bite')]),
+                         (False, 'natural-bite'))
+        for bad in ('', 'natural-flight NATURAL-FLIGHT', 'natural-claw!', 'natural-beak',
+                    'natural-bite ' + ' ' * 79):
+            with self.assertRaises(ValueError):
+                race_options([('capabilities', bad)])
+        with self.assertRaises(ValueError):
+            race_options([('capabilities', 'natural-bite'), ('capabilities', 'natural-claws')])
+
+    def test_anatomy_grant_independence_model(self):
+        self.assertEqual(race_options([('capabilities', 'natural-claws')])[1], 'natural-claws')
+        self.assertEqual(race_options([('capabilities', 'natural-bite')])[1], 'natural-bite')
+        self.assertEqual(parse_assignment("'claw' 1 95 grant 1 3 1")[3], (1, 3, 1))
+        self.assertEqual(parse_assignment("'bite' 1 95 grant 1 3 1")[3], (1, 3, 1))
+        self.assertEqual(race_options([])[1], '')
+        self.assertEqual(parse_assignment("'claw' 1 95")[3], DEFAULT_GRANT)
 
     def test_capability_and_grant_are_independent(self):
         self.assertEqual(race_options([('capabilities', 'natural-flight')]), (True, 'natural-flight'))
