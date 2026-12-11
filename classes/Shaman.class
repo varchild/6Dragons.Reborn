@@ -21,53 +21,53 @@ Expbase        1500
 Craftbase        0
 Resist         0
 Suscept        0
-Skill 'create food' 3 95
-Skill 'create spring' 2 95
-Skill 'cure affliction' 36 95
-Skill 'identify' 16 95
-Skill 'poison' 22 95
-Skill 'spirit wolf' 46 95
-Skill 'torpor' 20 95
-Skill 'word of recall' 19 95
-Skill 'acid spray' 75 95
-Skill 'aid' 1 95
-Skill 'behead' 1 95
-Skill 'brew' 78 95
-Skill 'brittle bone' 30 95
-Skill 'climb' 1 95
-Skill 'combo' 9 95
-Skill 'cook' 1 95
-Skill 'corrosive' 52 95
-Skill 'dodge' 2 95
-Skill 'dream walk' 43 95
-Skill 'dual wield' 17 50
-Skill 'dye' 1 95
-Skill 'flint fire' 1 95
-Skill 'fourth attack' 40 95
-Skill 'hawk spirit' 1 95
-Skill 'hex' 32 80
-Skill 'kick' 10 95
-Skill 'meditate' 18 95
-Skill 'mend' 5 95
-Skill 'migraine' 60 95
-Skill 'minor restore' 70 50
-Skill 'mist acid' 90 95
-Skill 'mount' 1 95
-Skill 'parry' 3 95
-Skill 'punch' 1 95
-Skill 'regenerate' 55 95
-Skill 'remember' 38 95
-Skill 'restring' 1 95
-Skill 'scan' 1 95
-Skill 'second attack' 10 95
-Skill 'sharpen' 1 95
-Skill 'slice' 1 95
-Skill 'spectral ward' 14 95
-Skill 'swim' 1 95
-Skill 'third attack' 25 95
-Skill 'toxin' 42 95
-Skill 'trance' 34 95
-Skill 'wailing haze' 8 95
+Skill 'create food' 3 95 grant 0 -1 -1
+Skill 'create spring' 2 95 grant 0 -1 -1
+Skill 'cure affliction' 36 95 grant 0 -1 -1
+Skill 'identify' 16 95 grant 0 -1 -1
+Skill 'poison' 22 95 grant 0 -1 -1
+Skill 'spirit wolf' 46 95 grant 0 -1 -1
+Skill 'torpor' 20 95 grant 0 -1 -1
+Skill 'word of recall' 19 95 grant 0 -1 -1
+Skill 'acid spray' 75 95 grant 0 -1 -1
+Skill 'aid' 1 95 grant 0 -1 -1
+Skill 'behead' 1 95 grant 0 -1 -1
+Skill 'brew' 78 95 grant 0 -1 -1
+Skill 'brittle bone' 30 95 grant 0 -1 -1
+Skill 'climb' 1 95 grant 0 -1 -1
+Skill 'combo' 9 95 grant 0 -1 -1
+Skill 'cook' 1 95 grant 0 -1 -1
+Skill 'corrosive' 52 95 grant 0 -1 -1
+Skill 'dodge' 2 95 grant 0 -1 -1
+Skill 'dream walk' 43 95 grant 0 -1 -1
+Skill 'dual wield' 17 50 grant 0 -1 -1
+Skill 'dye' 1 95 grant 0 -1 -1
+Skill 'flint fire' 1 95 grant 0 -1 -1
+Skill 'fourth attack' 40 95 grant 0 -1 -1
+Skill 'hawk spirit' 1 95 grant 0 -1 -1
+Skill 'hex' 32 80 grant 0 -1 -1
+Skill 'kick' 10 95 grant 0 -1 -1
+Skill 'meditate' 18 95 grant 0 -1 -1
+Skill 'mend' 5 95 grant 0 -1 -1
+Skill 'migraine' 60 95 grant 0 -1 -1
+Skill 'minor restore' 70 50 grant 0 -1 -1
+Skill 'mist acid' 90 95 grant 0 -1 -1
+Skill 'mount' 1 95 grant 0 -1 -1
+Skill 'parry' 3 95 grant 0 -1 -1
+Skill 'punch' 1 95 grant 0 -1 -1
+Skill 'regenerate' 55 95 grant 0 -1 -1
+Skill 'remember' 38 95 grant 0 -1 -1
+Skill 'restring' 1 95 grant 0 -1 -1
+Skill 'scan' 1 95 grant 0 -1 -1
+Skill 'second attack' 10 95 grant 0 -1 -1
+Skill 'sharpen' 1 95 grant 0 -1 -1
+Skill 'slice' 1 95 grant 0 -1 -1
+Skill 'spectral ward' 14 95 grant 0 -1 -1
+Skill 'swim' 1 95 grant 0 -1 -1
+Skill 'third attack' 25 95 grant 0 -1 -1
+Skill 'toxin' 42 95 grant 0 -1 -1
+Skill 'trance' 34 95 grant 0 -1 -1
+Skill 'wailing haze' 8 95 grant 0 -1 -1
 Skill '1h bludgeons' 1 95
 Skill '1h short blades' 1 95
 Skill '2h bludgeons' 1 95

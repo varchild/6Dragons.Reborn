@@ -21,28 +21,28 @@ Expbase        1500
 Craftbase        0
 Resist         0
 Suscept        0
-Skill 'dark blessings' 28 95
-Skill 'bat form' 1 95
+Skill 'dark blessings' 28 95 grant 0 -1 -1
+Skill 'bat form' 1 95 grant 0 -1 -1
 Skill 'bite' 1 95
-Skill 'combo' 9 95
-Skill 'dodge' 1 95
-Skill 'feed' 1 95
-Skill 'fifth attack' 60 95
-Skill 'fly home' 1 95
-Skill 'fourth attack' 40 95
-Skill 'gauge' 4 95
-Skill 'gorge' 63 95
-Skill 'marble skin' 14 95
-Skill 'mistwalk' 43 95
-Skill 'rake' 35 95
-Skill 'scan' 1 95
-Skill 'second attack' 10 95
-Skill 'sixth attack' 80 95
+Skill 'combo' 9 95 grant 0 -1 -1
+Skill 'dodge' 1 95 grant 0 -1 -1
+Skill 'feed' 1 95 grant 0 -1 -1
+Skill 'fifth attack' 60 95 grant 0 -1 -1
+Skill 'fly home' 1 95 grant 0 -1 -1
+Skill 'fourth attack' 40 95 grant 0 -1 -1
+Skill 'gauge' 4 95 grant 0 -1 -1
+Skill 'gorge' 63 95 grant 0 -1 -1
+Skill 'marble skin' 14 95 grant 0 -1 -1
+Skill 'mistwalk' 43 95 grant 0 -1 -1
+Skill 'rake' 35 95 grant 0 -1 -1
+Skill 'scan' 1 95 grant 0 -1 -1
+Skill 'second attack' 10 95 grant 0 -1 -1
+Skill 'sixth attack' 80 95 grant 0 -1 -1
 Skill 'smell' 19 95
-Skill 'swim' 1 95
-Skill 'thaitin' 35 95
-Skill 'third attack' 25 95
-Skill 'truesight' 38 95
+Skill 'swim' 1 95 grant 0 -1 -1
+Skill 'thaitin' 35 95 grant 0 -1 -1
+Skill 'third attack' 25 95 grant 0 -1 -1
+Skill 'truesight' 38 95 grant 0 -1 -1
 Skill 'wings' 1 95
 Skill 'celestial' 1 99
 Skill 'centaurian' 1 95

@@ -21,32 +21,32 @@ Expbase        1500
 Craftbase        0
 Resist         0
 Suscept        0
-Skill 'create food' 7 95
-Skill 'create spring' 8 95
-Skill 'cure affliction' 65 95
-Skill 'nettle skin' 6 95
-Skill 'solar flight' 45 95
-Skill 'word of recall' 20 95
-Skill 'animal form' 10 95
+Skill 'create food' 7 95 grant 0 -1 -1
+Skill 'create spring' 8 95 grant 0 -1 -1
+Skill 'cure affliction' 65 95 grant 0 -1 -1
+Skill 'nettle skin' 6 95 grant 0 -1 -1
+Skill 'solar flight' 45 95 grant 0 -1 -1
+Skill 'word of recall' 20 95 grant 0 -1 -1
+Skill 'animal form' 10 95 grant 0 -1 -1
 Skill 'bite' 1 95
 Skill 'claw' 1 95
-Skill 'combo' 9 95
-Skill 'crushing jaw' 9 95
-Skill 'dodge' 2 95
-Skill 'fourth attack' 40 95
-Skill 'infrasion' 3 95
-Skill 'lick' 4 95
-Skill 'lore' 12 95
-Skill 'rage' 18 95
-Skill 'regenerate' 15 95
-Skill 'scan' 1 95
-Skill 'second attack' 10 95
+Skill 'combo' 9 95 grant 0 -1 -1
+Skill 'crushing jaw' 9 95 grant 0 -1 -1
+Skill 'dodge' 2 95 grant 0 -1 -1
+Skill 'fourth attack' 40 95 grant 0 -1 -1
+Skill 'infrasion' 3 95 grant 0 -1 -1
+Skill 'lick' 4 95 grant 0 -1 -1
+Skill 'lore' 12 95 grant 0 -1 -1
+Skill 'rage' 18 95 grant 0 -1 -1
+Skill 'regenerate' 15 95 grant 0 -1 -1
+Skill 'scan' 1 95 grant 0 -1 -1
+Skill 'second attack' 10 95 grant 0 -1 -1
 Skill 'smell' 7 95
-Skill 'swim' 1 95
-Skill 'thick hide' 13 95
-Skill 'third attack' 25 95
-Skill 'untangle' 28 95
-Skill 'vines' 28 95
+Skill 'swim' 1 95 grant 0 -1 -1
+Skill 'thick hide' 13 95 grant 0 -1 -1
+Skill 'third attack' 25 95 grant 0 -1 -1
+Skill 'untangle' 28 95 grant 0 -1 -1
+Skill 'vines' 28 95 grant 0 -1 -1
 Skill 'celestial' 1 95
 Skill 'centaurian' 1 95
 Skill 'common' 1 95

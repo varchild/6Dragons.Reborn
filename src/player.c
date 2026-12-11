@@ -1126,6 +1126,12 @@ void do_remort(CHAR_DATA *ch, char *argument)
   if(!str_cmp(argument, "yes") && (IS_AVATAR(ch) || IS_DUALAVATAR(ch) || IS_TRIAVATAR(ch)))
   {
 
+    const int destination = IS_BLOODCLASS(ch) ? CLASS_BALROG : ch->race == RACE_DRAGON ? CLASS_TWOHEADED : CLASS_HERO;
+    if(!valid_class_id(destination) || ch->morph || ch->changing_form || is_animal_form(ch) || is_dragon_human_form(ch))
+    {
+      send_to_char("You cannot begin a permanent remort in your current state.\r\n", ch);
+      return;
+    }
 // set all spells/skills to zero
     for(sn = 0; sn < top_sn; sn++)
     {
@@ -1140,26 +1146,16 @@ void do_remort(CHAR_DATA *ch, char *argument)
     // HOPEFULLY prevent being purged from pfile code at low levels
 
     xSET_BIT(ch->act, PLR_EXEMPT);
-    if(!IS_BLOODCLASS(ch))
+    ch->Class = destination;
+    ch->secondclass = -1;
+    ch->thirdclass = -1;
+    if(destination == CLASS_TWOHEADED)
     {
-      if(ch->race == RACE_DRAGON)
-      {
-        ch->Class = 21;
-        ch->height = 140;
-        ch->weight = 325;
-      }
-      else
-      {
-        ch->Class = 20;
-        ch->secondclass = -1;
-        ch->thirdclass = -1;
-      }
+      ch->height = 140;
+      ch->weight = 325;
     }
-    else
-    {
-      ch->Class = 22;
-      ch->race = 16;
-    }
+    if(destination == CLASS_BALROG)
+      ch->race = RACE_DEMON;
 // remove all effects
     if(ch->first_affect)
     {
@@ -1200,6 +1196,7 @@ void do_remort(CHAR_DATA *ch, char *argument)
     {
       ch->pcdata->tmproom = 0;
     }
+    grant_abilities(ch, TRUE, false);
     snprintf(buf, MSL, "&RAnnounce: &Y%s a new %s is reborn among us!", ch->name, capitalize(class_table[ch->Class]->who_name));
     echo_to_all(AT_LBLUE, buf, ECHOTAR_ALL);
   }

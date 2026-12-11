@@ -1,0 +1,2157 @@
+id,owner,name,type,category
+0,Shaman,1h bludgeons,Weapon,weapon
+0,Shaman,1h short blades,Weapon,weapon
+0,Shaman,2h bludgeons,Weapon,weapon
+0,Shaman,acid spray,Skill,nonautomatic skill
+0,Shaman,aid,Skill,nonautomatic skill
+0,Shaman,archery,Weapon,weapon
+0,Shaman,behead,Skill,nonautomatic skill
+0,Shaman,blowguns,Weapon,weapon
+0,Shaman,brew,Skill,nonautomatic skill
+0,Shaman,brittle bone,Skill,nonautomatic skill
+0,Shaman,celestial,Tongue,tongue
+0,Shaman,centaurian,Tongue,tongue
+0,Shaman,climb,Skill,nonautomatic skill
+0,Shaman,combo,Skill,nonautomatic skill
+0,Shaman,common,Tongue,tongue
+0,Shaman,cook,Skill,nonautomatic skill
+0,Shaman,corrosive,Skill,nonautomatic skill
+0,Shaman,create food,Spell,nonautomatic spell
+0,Shaman,create spring,Spell,nonautomatic spell
+0,Shaman,cure affliction,Spell,nonautomatic spell
+0,Shaman,demonic,Tongue,tongue
+0,Shaman,dodge,Skill,nonautomatic skill
+0,Shaman,dream walk,Skill,nonautomatic skill
+0,Shaman,dual wield,Skill,nonautomatic skill
+0,Shaman,dwarven,Tongue,tongue
+0,Shaman,dye,Skill,nonautomatic skill
+0,Shaman,elven,Tongue,tongue
+0,Shaman,flint fire,Skill,nonautomatic skill
+0,Shaman,fourth attack,Skill,nonautomatic skill
+0,Shaman,gnomish,Tongue,tongue
+0,Shaman,goblic,Tongue,tongue
+0,Shaman,hawk spirit,Skill,nonautomatic skill
+0,Shaman,hex,Skill,nonautomatic skill
+0,Shaman,hobbit,Tongue,tongue
+0,Shaman,identify,Spell,nonautomatic spell
+0,Shaman,infernal,Tongue,tongue
+0,Shaman,kick,Skill,nonautomatic skill
+0,Shaman,meditate,Skill,nonautomatic skill
+0,Shaman,mend,Skill,nonautomatic skill
+0,Shaman,migraine,Skill,nonautomatic skill
+0,Shaman,minor restore,Skill,nonautomatic skill
+0,Shaman,mist acid,Skill,nonautomatic skill
+0,Shaman,mount,Skill,nonautomatic skill
+0,Shaman,ogrian,Tongue,tongue
+0,Shaman,orcish,Tongue,tongue
+0,Shaman,parry,Skill,nonautomatic skill
+0,Shaman,pixish,Tongue,tongue
+0,Shaman,poison,Spell,nonautomatic spell
+0,Shaman,pugilism,Weapon,weapon
+0,Shaman,punch,Skill,nonautomatic skill
+0,Shaman,regenerate,Skill,nonautomatic skill
+0,Shaman,remember,Skill,nonautomatic skill
+0,Shaman,restring,Skill,nonautomatic skill
+0,Shaman,scan,Skill,nonautomatic skill
+0,Shaman,second attack,Skill,nonautomatic skill
+0,Shaman,sharpen,Skill,nonautomatic skill
+0,Shaman,silent,Tongue,tongue
+0,Shaman,slice,Skill,nonautomatic skill
+0,Shaman,spectral ward,Skill,nonautomatic skill
+0,Shaman,spirit wolf,Spell,nonautomatic spell
+0,Shaman,staves,Weapon,weapon
+0,Shaman,swim,Skill,nonautomatic skill
+0,Shaman,third attack,Skill,nonautomatic skill
+0,Shaman,torpor,Spell,nonautomatic spell
+0,Shaman,toxin,Skill,nonautomatic skill
+0,Shaman,trance,Skill,nonautomatic skill
+0,Shaman,trollese,Tongue,tongue
+0,Shaman,wailing haze,Skill,nonautomatic skill
+0,Shaman,word of recall,Spell,nonautomatic spell
+1,Druid,1h bludgeons,Weapon,weapon
+1,Druid,1h short blades,Weapon,weapon
+1,Druid,2h bludgeons,Weapon,weapon
+1,Druid,aid,Skill,nonautomatic skill
+1,Druid,animal form,Skill,nonautomatic skill
+1,Druid,archery,Weapon,weapon
+1,Druid,bark skin,Skill,nonautomatic skill
+1,Druid,behead,Skill,nonautomatic skill
+1,Druid,blizzard,Skill,nonautomatic skill
+1,Druid,celestial,Tongue,tongue
+1,Druid,centaurian,Tongue,tongue
+1,Druid,chill,Skill,nonautomatic skill
+1,Druid,climb,Skill,nonautomatic skill
+1,Druid,combo,Skill,nonautomatic skill
+1,Druid,common,Tongue,tongue
+1,Druid,cook,Skill,nonautomatic skill
+1,Druid,create food,Spell,nonautomatic spell
+1,Druid,create spring,Spell,nonautomatic spell
+1,Druid,create water,Spell,nonautomatic spell
+1,Druid,creeping doom,Skill,nonautomatic skill
+1,Druid,cure affliction,Spell,nonautomatic spell
+1,Druid,demonic,Tongue,tongue
+1,Druid,dodge,Skill,nonautomatic skill
+1,Druid,dual wield,Skill,nonautomatic skill
+1,Druid,dwarven,Tongue,tongue
+1,Druid,dye,Skill,nonautomatic skill
+1,Druid,effloresce,Skill,nonautomatic skill
+1,Druid,elven,Tongue,tongue
+1,Druid,flails,Weapon,weapon
+1,Druid,flint fire,Skill,nonautomatic skill
+1,Druid,forest,Skill,nonautomatic skill
+1,Druid,fourth attack,Skill,nonautomatic skill
+1,Druid,freeze,Skill,nonautomatic skill
+1,Druid,frost,Skill,nonautomatic skill
+1,Druid,gnomish,Tongue,tongue
+1,Druid,goblic,Tongue,tongue
+1,Druid,hide,Skill,nonautomatic skill
+1,Druid,hobbit,Tongue,tongue
+1,Druid,infernal,Tongue,tongue
+1,Druid,kick,Skill,nonautomatic skill
+1,Druid,lore,Skill,nonautomatic skill
+1,Druid,meditate,Skill,nonautomatic skill
+1,Druid,mount,Skill,nonautomatic skill
+1,Druid,nettle skin,Spell,nonautomatic spell
+1,Druid,ogrian,Tongue,tongue
+1,Druid,orcish,Tongue,tongue
+1,Druid,parry,Skill,nonautomatic skill
+1,Druid,pixish,Tongue,tongue
+1,Druid,poultice,Skill,nonautomatic skill
+1,Druid,pugilism,Weapon,weapon
+1,Druid,punch,Skill,nonautomatic skill
+1,Druid,restring,Skill,nonautomatic skill
+1,Druid,root,Skill,nonautomatic skill
+1,Druid,sanctuary,Spell,nonautomatic spell
+1,Druid,scan,Skill,nonautomatic skill
+1,Druid,second attack,Skill,nonautomatic skill
+1,Druid,sharpen,Skill,nonautomatic skill
+1,Druid,silent,Tongue,tongue
+1,Druid,slice,Skill,nonautomatic skill
+1,Druid,solar flight,Spell,nonautomatic spell
+1,Druid,staves,Weapon,weapon
+1,Druid,swarm,Skill,nonautomatic skill
+1,Druid,swim,Skill,nonautomatic skill
+1,Druid,sylvan touch,Skill,nonautomatic skill
+1,Druid,sylvan wind,Spell,nonautomatic spell
+1,Druid,third attack,Skill,nonautomatic skill
+1,Druid,track,Skill,nonautomatic skill
+1,Druid,trance,Skill,nonautomatic skill
+1,Druid,trollese,Tongue,tongue
+1,Druid,untangle,Skill,nonautomatic skill
+1,Druid,vines,Skill,nonautomatic skill
+1,Druid,whips,Weapon,weapon
+1,Druid,willow skin,Skill,nonautomatic skill
+1,Druid,word of recall,Spell,nonautomatic spell
+2,Mage,1h short blades,Weapon,weapon
+2,Mage,aid,Skill,nonautomatic skill
+2,Mage,astral attack,Skill,nonautomatic skill
+2,Mage,astral walk,Spell,nonautomatic spell
+2,Mage,behead,Skill,nonautomatic skill
+2,Mage,celestial,Tongue,tongue
+2,Mage,centaurian,Tongue,tongue
+2,Mage,climb,Skill,nonautomatic skill
+2,Mage,coalesce,Skill,nonautomatic skill
+2,Mage,common,Tongue,tongue
+2,Mage,continual light,Spell,nonautomatic spell
+2,Mage,cook,Skill,nonautomatic skill
+2,Mage,create food,Spell,nonautomatic spell
+2,Mage,create spring,Spell,nonautomatic spell
+2,Mage,demonic,Tongue,tongue
+2,Mage,detect hidden,Spell,nonautomatic spell
+2,Mage,detect invis,Spell,nonautomatic spell
+2,Mage,dispel magic,Spell,nonautomatic spell
+2,Mage,dodge,Skill,nonautomatic skill
+2,Mage,dual wield,Skill,nonautomatic skill
+2,Mage,dwarven,Tongue,tongue
+2,Mage,dye,Skill,nonautomatic skill
+2,Mage,eldritch bolt,Skill,nonautomatic skill
+2,Mage,elven,Tongue,tongue
+2,Mage,elven features,Spell,nonautomatic spell
+2,Mage,enlarge,Spell,nonautomatic spell
+2,Mage,extradimensional portal,Spell,nonautomatic spell
+2,Mage,farsight,Spell,nonautomatic spell
+2,Mage,feline grace,Spell,nonautomatic spell
+2,Mage,find familiar,Spell,nonautomatic spell
+2,Mage,fireball,Spell,nonautomatic spell
+2,Mage,flint fire,Skill,nonautomatic skill
+2,Mage,fly,Spell,nonautomatic spell
+2,Mage,fourth attack,Skill,nonautomatic skill
+2,Mage,gamblers luck,Spell,nonautomatic spell
+2,Mage,giant strength,Spell,nonautomatic spell
+2,Mage,gnomish,Tongue,tongue
+2,Mage,goblic,Tongue,tongue
+2,Mage,goblin cunning,Spell,nonautomatic spell
+2,Mage,higher magic,Skill,nonautomatic skill
+2,Mage,hobbit,Tongue,tongue
+2,Mage,identify,Spell,nonautomatic spell
+2,Mage,imprisonment,Spell,nonautomatic spell
+2,Mage,infernal,Tongue,tongue
+2,Mage,insanity,Spell,nonautomatic spell
+2,Mage,invis,Spell,nonautomatic spell
+2,Mage,kick,Skill,nonautomatic skill
+2,Mage,knock,Spell,nonautomatic spell
+2,Mage,kolaks stand,Spell,nonautomatic spell
+2,Mage,lightning,Spell,nonautomatic spell
+2,Mage,locate object,Spell,nonautomatic spell
+2,Mage,magic missile,Spell,nonautomatic spell
+2,Mage,meditate,Skill,nonautomatic skill
+2,Mage,mount,Skill,nonautomatic skill
+2,Mage,ogre vitality,Spell,nonautomatic spell
+2,Mage,ogrian,Tongue,tongue
+2,Mage,orcish,Tongue,tongue
+2,Mage,parry,Skill,nonautomatic skill
+2,Mage,pixish,Tongue,tongue
+2,Mage,portal,Spell,nonautomatic spell
+2,Mage,pugilism,Weapon,weapon
+2,Mage,punch,Skill,nonautomatic skill
+2,Mage,remember,Skill,nonautomatic skill
+2,Mage,sage wisdom,Spell,nonautomatic spell
+2,Mage,scan,Skill,nonautomatic skill
+2,Mage,scribe,Skill,nonautomatic skill
+2,Mage,second attack,Skill,nonautomatic skill
+2,Mage,shadowform,Spell,nonautomatic spell
+2,Mage,sharpen,Skill,nonautomatic skill
+2,Mage,shield,Skill,nonautomatic skill
+2,Mage,shrink,Spell,nonautomatic spell
+2,Mage,silent,Tongue,tongue
+2,Mage,slice,Skill,nonautomatic skill
+2,Mage,slow,Spell,nonautomatic spell
+2,Mage,static pulse,Spell,nonautomatic spell
+2,Mage,staves,Weapon,weapon
+2,Mage,swim,Skill,nonautomatic skill
+2,Mage,third attack,Skill,nonautomatic skill
+2,Mage,trance,Skill,nonautomatic skill
+2,Mage,transport,Spell,nonautomatic spell
+2,Mage,trollese,Tongue,tongue
+2,Mage,wind attack,Spell,nonautomatic spell
+2,Mage,word of recall,Spell,nonautomatic spell
+3,Bat,bat form,Skill,animal-form
+3,Bat,bite,Ability,animal-form
+3,Bat,celestial,Tongue,animal-form
+3,Bat,centaurian,Tongue,animal-form
+3,Bat,combo,Skill,animal-form
+3,Bat,common,Tongue,animal-form
+3,Bat,dark blessings,Spell,animal-form
+3,Bat,demonic,Tongue,animal-form
+3,Bat,dodge,Skill,animal-form
+3,Bat,dwarven,Tongue,animal-form
+3,Bat,elven,Tongue,animal-form
+3,Bat,feed,Skill,animal-form
+3,Bat,fifth attack,Skill,animal-form
+3,Bat,fly home,Skill,animal-form
+3,Bat,fourth attack,Skill,animal-form
+3,Bat,gauge,Skill,animal-form
+3,Bat,gnomish,Tongue,animal-form
+3,Bat,goblic,Tongue,animal-form
+3,Bat,gorge,Skill,animal-form
+3,Bat,hobbit,Tongue,animal-form
+3,Bat,infernal,Tongue,animal-form
+3,Bat,marble skin,Skill,animal-form
+3,Bat,mistwalk,Skill,animal-form
+3,Bat,ogrian,Tongue,animal-form
+3,Bat,orcish,Tongue,animal-form
+3,Bat,pixish,Tongue,animal-form
+3,Bat,rake,Skill,animal-form
+3,Bat,scan,Skill,animal-form
+3,Bat,second attack,Skill,animal-form
+3,Bat,silent,Tongue,animal-form
+3,Bat,sixth attack,Skill,animal-form
+3,Bat,smell,Ability,animal-form
+3,Bat,swim,Skill,animal-form
+3,Bat,thaitin,Skill,animal-form
+3,Bat,third attack,Skill,animal-form
+3,Bat,trollese,Tongue,animal-form
+3,Bat,truesight,Skill,animal-form
+3,Bat,wings,Ability,animal-form
+4,Warrior,1h axes,Weapon,weapon
+4,Warrior,1h bludgeons,Weapon,weapon
+4,Warrior,1h long blades,Weapon,weapon
+4,Warrior,1h short blades,Weapon,weapon
+4,Warrior,2h axes,Weapon,weapon
+4,Warrior,2h bludgeons,Weapon,weapon
+4,Warrior,2h long blades,Weapon,weapon
+4,Warrior,adrenaline rush,Skill,nonautomatic skill
+4,Warrior,aid,Skill,nonautomatic skill
+4,Warrior,archery,Weapon,weapon
+4,Warrior,backhand,Skill,nonautomatic skill
+4,Warrior,behead,Skill,nonautomatic skill
+4,Warrior,body drop,Skill,nonautomatic skill
+4,Warrior,celestial,Tongue,tongue
+4,Warrior,centaurian,Tongue,tongue
+4,Warrior,climb,Skill,nonautomatic skill
+4,Warrior,combo,Skill,nonautomatic skill
+4,Warrior,common,Tongue,tongue
+4,Warrior,cook,Skill,nonautomatic skill
+4,Warrior,demonic,Tongue,tongue
+4,Warrior,disarm,Skill,nonautomatic skill
+4,Warrior,dodge,Skill,nonautomatic skill
+4,Warrior,doorbash,Skill,nonautomatic skill
+4,Warrior,dual wield,Skill,nonautomatic skill
+4,Warrior,dwarven,Tongue,tongue
+4,Warrior,dye,Skill,nonautomatic skill
+4,Warrior,elven,Tongue,tongue
+4,Warrior,enrage,Skill,nonautomatic skill
+4,Warrior,fifth attack,Skill,nonautomatic skill
+4,Warrior,find weakness,Skill,nonautomatic skill
+4,Warrior,flails,Weapon,weapon
+4,Warrior,flint fire,Skill,nonautomatic skill
+4,Warrior,forward charge,Skill,nonautomatic skill
+4,Warrior,fourth attack,Skill,nonautomatic skill
+4,Warrior,gnomish,Tongue,tongue
+4,Warrior,goblic,Tongue,tongue
+4,Warrior,grendals stance,Skill,nonautomatic skill
+4,Warrior,grip,Skill,nonautomatic skill
+4,Warrior,headbutt,Skill,nonautomatic skill
+4,Warrior,heavy hands,Skill,nonautomatic skill
+4,Warrior,hobbit,Tongue,tongue
+4,Warrior,hunker down,Skill,nonautomatic skill
+4,Warrior,infernal,Tongue,tongue
+4,Warrior,keen eye,Skill,nonautomatic skill
+4,Warrior,kick,Skill,nonautomatic skill
+4,Warrior,lances,Weapon,weapon
+4,Warrior,lore,Skill,nonautomatic skill
+4,Warrior,maim,Skill,nonautomatic skill
+4,Warrior,maintain position,Skill,nonautomatic skill
+4,Warrior,mitigate,Skill,nonautomatic skill
+4,Warrior,mortify,Skill,nonautomatic skill
+4,Warrior,mount,Skill,nonautomatic skill
+4,Warrior,ogrian,Tongue,tongue
+4,Warrior,orcish,Tongue,tongue
+4,Warrior,parry,Skill,nonautomatic skill
+4,Warrior,pixish,Tongue,tongue
+4,Warrior,polearms,Weapon,weapon
+4,Warrior,pugilism,Weapon,weapon
+4,Warrior,punch,Skill,nonautomatic skill
+4,Warrior,restring,Skill,nonautomatic skill
+4,Warrior,scan,Skill,nonautomatic skill
+4,Warrior,second attack,Skill,nonautomatic skill
+4,Warrior,sharpen,Skill,nonautomatic skill
+4,Warrior,silent,Tongue,tongue
+4,Warrior,slice,Skill,nonautomatic skill
+4,Warrior,spears,Weapon,weapon
+4,Warrior,staves,Weapon,weapon
+4,Warrior,stun,Skill,nonautomatic skill
+4,Warrior,swim,Skill,nonautomatic skill
+4,Warrior,taunt,Skill,nonautomatic skill
+4,Warrior,third attack,Skill,nonautomatic skill
+4,Warrior,track,Skill,nonautomatic skill
+4,Warrior,trollese,Tongue,tongue
+4,Warrior,whips,Weapon,weapon
+5,Crusader,1h axes,Weapon,weapon
+5,Crusader,1h bludgeons,Weapon,weapon
+5,Crusader,1h long blades,Weapon,weapon
+5,Crusader,2h axes,Weapon,weapon
+5,Crusader,2h long blades,Weapon,weapon
+5,Crusader,aid,Skill,nonautomatic skill
+5,Crusader,archery,Weapon,weapon
+5,Crusader,assault,Skill,nonautomatic skill
+5,Crusader,behead,Skill,nonautomatic skill
+5,Crusader,bestow vitae,Spell,nonautomatic spell
+5,Crusader,break,Skill,nonautomatic skill
+5,Crusader,celestial,Tongue,tongue
+5,Crusader,centaurian,Tongue,tongue
+5,Crusader,charge,Skill,nonautomatic skill
+5,Crusader,climb,Skill,nonautomatic skill
+5,Crusader,combo,Skill,nonautomatic skill
+5,Crusader,common,Tongue,tongue
+5,Crusader,cook,Skill,nonautomatic skill
+5,Crusader,daze,Skill,nonautomatic skill
+5,Crusader,demonic,Tongue,tongue
+5,Crusader,disarm,Skill,nonautomatic skill
+5,Crusader,dodge,Skill,nonautomatic skill
+5,Crusader,doorbash,Skill,nonautomatic skill
+5,Crusader,double slash,Skill,nonautomatic skill
+5,Crusader,downward slash,Spell,nonautomatic spell
+5,Crusader,dual wield,Skill,nonautomatic skill
+5,Crusader,dwarven,Tongue,tongue
+5,Crusader,dye,Skill,nonautomatic skill
+5,Crusader,elven,Tongue,tongue
+5,Crusader,energy ward,Spell,nonautomatic spell
+5,Crusader,enrage,Skill,nonautomatic skill
+5,Crusader,fifth attack,Skill,nonautomatic skill
+5,Crusader,find weakness,Skill,nonautomatic skill
+5,Crusader,flint fire,Skill,nonautomatic skill
+5,Crusader,fourth attack,Skill,nonautomatic skill
+5,Crusader,gnomish,Tongue,tongue
+5,Crusader,goblic,Tongue,tongue
+5,Crusader,hobbit,Tongue,tongue
+5,Crusader,infernal,Tongue,tongue
+5,Crusader,kick,Skill,nonautomatic skill
+5,Crusader,knee,Skill,nonautomatic skill
+5,Crusader,lances,Weapon,weapon
+5,Crusader,lightning ward,Spell,nonautomatic spell
+5,Crusader,lore,Skill,nonautomatic skill
+5,Crusader,maintain position,Skill,nonautomatic skill
+5,Crusader,mount,Skill,nonautomatic skill
+5,Crusader,nosight,Skill,nonautomatic skill
+5,Crusader,offensive stance,Skill,nonautomatic skill
+5,Crusader,ogrian,Tongue,tongue
+5,Crusader,orcish,Tongue,tongue
+5,Crusader,overhead slash,Skill,nonautomatic skill
+5,Crusader,parry,Skill,nonautomatic skill
+5,Crusader,pixish,Tongue,tongue
+5,Crusader,pugilism,Weapon,weapon
+5,Crusader,punch,Skill,nonautomatic skill
+5,Crusader,rallying cry,Skill,nonautomatic skill
+5,Crusader,restring,Skill,nonautomatic skill
+5,Crusader,righteous blow,Skill,nonautomatic skill
+5,Crusader,scan,Skill,nonautomatic skill
+5,Crusader,second attack,Skill,nonautomatic skill
+5,Crusader,seventh attack,Skill,nonautomatic skill
+5,Crusader,sharpen,Skill,nonautomatic skill
+5,Crusader,shocking ward,Spell,nonautomatic spell
+5,Crusader,silent,Tongue,tongue
+5,Crusader,sixth attack,Skill,nonautomatic skill
+5,Crusader,slice,Skill,nonautomatic skill
+5,Crusader,spears,Weapon,weapon
+5,Crusader,static ward,Spell,nonautomatic spell
+5,Crusader,steed,Skill,nonautomatic skill
+5,Crusader,swim,Skill,nonautomatic skill
+5,Crusader,taunt,Skill,nonautomatic skill
+5,Crusader,third attack,Skill,nonautomatic skill
+5,Crusader,track,Skill,nonautomatic skill
+5,Crusader,trollese,Tongue,tongue
+6,Thief,1h axes,Weapon,weapon
+6,Thief,1h long blades,Weapon,weapon
+6,Thief,1h short blades,Weapon,weapon
+6,Thief,aid,Skill,nonautomatic skill
+6,Thief,archery,Weapon,weapon
+6,Thief,arteries,Skill,nonautomatic skill
+6,Thief,backstab,Skill,nonautomatic skill
+6,Thief,behead,Skill,nonautomatic skill
+6,Thief,blowguns,Weapon,weapon
+6,Thief,centaurian,Tongue,tongue
+6,Thief,climb,Skill,nonautomatic skill
+6,Thief,combo,Skill,nonautomatic skill
+6,Thief,common,Tongue,tongue
+6,Thief,cook,Skill,nonautomatic skill
+6,Thief,demonic,Tongue,tongue
+6,Thief,disguise,Skill,nonautomatic skill
+6,Thief,dodge,Skill,nonautomatic skill
+6,Thief,dual wield,Skill,nonautomatic skill
+6,Thief,dwarven,Tongue,tongue
+6,Thief,dye,Skill,nonautomatic skill
+6,Thief,eighth attack,Skill,nonautomatic skill
+6,Thief,elven,Tongue,tongue
+6,Thief,feign death,Skill,nonautomatic skill
+6,Thief,fifth attack,Skill,nonautomatic skill
+6,Thief,flails,Weapon,weapon
+6,Thief,flint fire,Skill,nonautomatic skill
+6,Thief,fourth attack,Skill,nonautomatic skill
+6,Thief,gnomish,Tongue,tongue
+6,Thief,goblic,Tongue,tongue
+6,Thief,hide,Skill,nonautomatic skill
+6,Thief,hobbit,Tongue,tongue
+6,Thief,infernal,Tongue,tongue
+6,Thief,keen eye,Skill,nonautomatic skill
+6,Thief,kick,Skill,nonautomatic skill
+6,Thief,leg sweep,Skill,nonautomatic skill
+6,Thief,lore,Skill,nonautomatic skill
+6,Thief,low blow,Skill,nonautomatic skill
+6,Thief,mount,Skill,nonautomatic skill
+6,Thief,nosight,Skill,nonautomatic skill
+6,Thief,ogrian,Tongue,tongue
+6,Thief,orcish,Tongue,tongue
+6,Thief,parry,Skill,nonautomatic skill
+6,Thief,peek,Skill,nonautomatic skill
+6,Thief,pick lock,Skill,nonautomatic skill
+6,Thief,pixish,Tongue,tongue
+6,Thief,poison weapon,Skill,nonautomatic skill
+6,Thief,pugilism,Weapon,weapon
+6,Thief,punch,Skill,nonautomatic skill
+6,Thief,quick blade,Skill,nonautomatic skill
+6,Thief,restring,Skill,nonautomatic skill
+6,Thief,scan,Skill,nonautomatic skill
+6,Thief,second attack,Skill,nonautomatic skill
+6,Thief,seventh attack,Skill,nonautomatic skill
+6,Thief,sharpen,Skill,nonautomatic skill
+6,Thief,silent,Tongue,tongue
+6,Thief,sixth attack,Skill,nonautomatic skill
+6,Thief,slice,Skill,nonautomatic skill
+6,Thief,smuggle,Skill,nonautomatic skill
+6,Thief,sneak,Skill,nonautomatic skill
+6,Thief,steal,Skill,nonautomatic skill
+6,Thief,swim,Skill,nonautomatic skill
+6,Thief,target,Skill,nonautomatic skill
+6,Thief,third attack,Skill,nonautomatic skill
+6,Thief,throat punch,Skill,nonautomatic skill
+6,Thief,track,Skill,nonautomatic skill
+6,Thief,trollese,Tongue,tongue
+6,Thief,tumble,Skill,nonautomatic skill
+7,Dragon Lord,aid,Skill,dragon-form
+7,Dragon Lord,astral walk,Spell,dragon-form
+7,Dragon Lord,behead,Skill,dragon-form
+7,Dragon Lord,celestial,Tongue,dragon-form
+7,Dragon Lord,centaurian,Tongue,dragon-form
+7,Dragon Lord,climb,Skill,dragon-form
+7,Dragon Lord,combo,Skill,dragon-form
+7,Dragon Lord,common,Tongue,dragon-form
+7,Dragon Lord,cone,Skill,dragon-form
+7,Dragon Lord,continual light,Spell,dragon-form
+7,Dragon Lord,cook,Skill,dragon-form
+7,Dragon Lord,create food,Spell,dragon-form
+7,Dragon Lord,create spring,Spell,dragon-form
+7,Dragon Lord,defend,Skill,dragon-form
+7,Dragon Lord,demonic,Tongue,dragon-form
+7,Dragon Lord,dispel magic,Spell,dragon-form
+7,Dragon Lord,dodge,Skill,dragon-form
+7,Dragon Lord,doorbash,Skill,dragon-form
+7,Dragon Lord,draconic,Tongue,dragon-form
+7,Dragon Lord,dragon wit,Spell,dragon-form
+7,Dragon Lord,dragonskin,Spell,dragon-form
+7,Dragon Lord,dual wield,Skill,dragon-form
+7,Dragon Lord,dwarven,Tongue,dragon-form
+7,Dragon Lord,elven,Tongue,dragon-form
+7,Dragon Lord,ethereal shield,Spell,dragon-form
+7,Dragon Lord,fade,Skill,dragon-form
+7,Dragon Lord,fifth attack,Skill,dragon-form
+7,Dragon Lord,fly,Spell,dragon-form
+7,Dragon Lord,fourth attack,Skill,dragon-form
+7,Dragon Lord,gnomish,Tongue,dragon-form
+7,Dragon Lord,goblic,Tongue,dragon-form
+7,Dragon Lord,hobbit,Tongue,dragon-form
+7,Dragon Lord,human form,Skill,dragon-form
+7,Dragon Lord,identify,Spell,dragon-form
+7,Dragon Lord,infernal,Tongue,dragon-form
+7,Dragon Lord,kick,Skill,dragon-form
+7,Dragon Lord,kindred strength,Spell,dragon-form
+7,Dragon Lord,lick,Skill,dragon-form
+7,Dragon Lord,locate object,Spell,dragon-form
+7,Dragon Lord,ogrian,Tongue,dragon-form
+7,Dragon Lord,orcish,Tongue,dragon-form
+7,Dragon Lord,parry,Skill,dragon-form
+7,Dragon Lord,pixish,Tongue,dragon-form
+7,Dragon Lord,pugilism,Weapon,dragon-form
+7,Dragon Lord,rage,Skill,dragon-form
+7,Dragon Lord,scan,Skill,dragon-form
+7,Dragon Lord,second attack,Skill,dragon-form
+7,Dragon Lord,sharpen,Skill,dragon-form
+7,Dragon Lord,silent,Tongue,dragon-form
+7,Dragon Lord,slice,Skill,dragon-form
+7,Dragon Lord,smell,Ability,dragon-form
+7,Dragon Lord,swim,Skill,dragon-form
+7,Dragon Lord,telepathy,Skill,dragon-form
+7,Dragon Lord,third attack,Skill,dragon-form
+7,Dragon Lord,trollese,Tongue,dragon-form
+7,Dragon Lord,truesight,Skill,dragon-form
+7,Dragon Lord,word of recall,Spell,dragon-form
+8,Black,aid,Skill,dragon-form
+8,Black,bite,Ability,dragon-form
+8,Black,breathe,Skill,dragon-form
+8,Black,breech,Skill,dragon-form
+8,Black,celestial,Tongue,dragon-form
+8,Black,centaurian,Tongue,dragon-form
+8,Black,claw,Ability,dragon-form
+8,Black,climb,Skill,dragon-form
+8,Black,combo,Skill,dragon-form
+8,Black,common,Tongue,dragon-form
+8,Black,death field,Spell,dragon-form
+8,Black,demonic,Tongue,dragon-form
+8,Black,devour,Skill,dragon-form
+8,Black,dispel magic,Spell,dragon-form
+8,Black,dodge,Skill,dragon-form
+8,Black,dominate,Skill,dragon-form
+8,Black,doorbash,Skill,dragon-form
+8,Black,draconic,Tongue,dragon-form
+8,Black,dwarven,Tongue,dragon-form
+8,Black,dye,Skill,dragon-form
+8,Black,elven,Tongue,dragon-form
+8,Black,ethereal shield,Spell,dragon-form
+8,Black,fade,Skill,dragon-form
+8,Black,faerie fog,Spell,dragon-form
+8,Black,fifth attack,Skill,dragon-form
+8,Black,fly home,Skill,dragon-form
+8,Black,flyby,Skill,dragon-form
+8,Black,fourth attack,Skill,dragon-form
+8,Black,gnomish,Tongue,dragon-form
+8,Black,goblic,Tongue,dragon-form
+8,Black,gust of wind,Skill,dragon-form
+8,Black,gut,Skill,dragon-form
+8,Black,hardened scales,Skill,dragon-form
+8,Black,hobbit,Tongue,dragon-form
+8,Black,human form,Skill,dragon-form
+8,Black,infernal,Tongue,dragon-form
+8,Black,lick,Skill,dragon-form
+8,Black,locate object,Spell,dragon-form
+8,Black,lore,Skill,dragon-form
+8,Black,ogrian,Tongue,dragon-form
+8,Black,orcish,Tongue,dragon-form
+8,Black,pixish,Tongue,dragon-form
+8,Black,pluck,Skill,dragon-form
+8,Black,rage,Skill,dragon-form
+8,Black,scan,Skill,dragon-form
+8,Black,second attack,Skill,dragon-form
+8,Black,shadowform,Spell,dragon-form
+8,Black,silent,Tongue,dragon-form
+8,Black,slice,Skill,dragon-form
+8,Black,slow,Spell,dragon-form
+8,Black,smell,Ability,dragon-form
+8,Black,snatch,Skill,dragon-form
+8,Black,stomp,Skill,dragon-form
+8,Black,swim,Skill,dragon-form
+8,Black,tail swipe,Skill,dragon-form
+8,Black,telepathy,Skill,dragon-form
+8,Black,third attack,Skill,dragon-form
+8,Black,trollese,Tongue,dragon-form
+8,Black,truesight,Skill,dragon-form
+8,Black,whiplash,Skill,dragon-form
+8,Black,wings,Ability,dragon-form
+9,Gold,aid,Skill,dragon-form
+9,Gold,bite,Ability,dragon-form
+9,Gold,breathe,Skill,dragon-form
+9,Gold,breech,Skill,dragon-form
+9,Gold,celestial,Tongue,dragon-form
+9,Gold,centaurian,Tongue,dragon-form
+9,Gold,claw,Ability,dragon-form
+9,Gold,climb,Skill,dragon-form
+9,Gold,combo,Skill,dragon-form
+9,Gold,common,Tongue,dragon-form
+9,Gold,continual light,Spell,dragon-form
+9,Gold,cure affliction,Spell,dragon-form
+9,Gold,demonic,Tongue,dragon-form
+9,Gold,devour,Skill,dragon-form
+9,Gold,dispel magic,Spell,dragon-form
+9,Gold,dodge,Skill,dragon-form
+9,Gold,doorbash,Skill,dragon-form
+9,Gold,draconic,Tongue,dragon-form
+9,Gold,dwarven,Tongue,dragon-form
+9,Gold,dye,Skill,dragon-form
+9,Gold,elven,Tongue,dragon-form
+9,Gold,elven features,Spell,dragon-form
+9,Gold,fade,Skill,dragon-form
+9,Gold,faerie fog,Spell,dragon-form
+9,Gold,farsight,Spell,dragon-form
+9,Gold,feline grace,Spell,dragon-form
+9,Gold,fifth attack,Skill,dragon-form
+9,Gold,fly home,Skill,dragon-form
+9,Gold,flyby,Skill,dragon-form
+9,Gold,fourth attack,Skill,dragon-form
+9,Gold,gamblers luck,Spell,dragon-form
+9,Gold,giant strength,Spell,dragon-form
+9,Gold,gnomish,Tongue,dragon-form
+9,Gold,goblic,Tongue,dragon-form
+9,Gold,goblin cunning,Spell,dragon-form
+9,Gold,gust of wind,Skill,dragon-form
+9,Gold,gut,Skill,dragon-form
+9,Gold,hardened scales,Skill,dragon-form
+9,Gold,hobbit,Tongue,dragon-form
+9,Gold,human form,Skill,dragon-form
+9,Gold,infernal,Tongue,dragon-form
+9,Gold,lend health,Spell,dragon-form
+9,Gold,lick,Skill,dragon-form
+9,Gold,locate object,Spell,dragon-form
+9,Gold,lore,Skill,dragon-form
+9,Gold,meditate,Skill,dragon-form
+9,Gold,ogre vitality,Spell,dragon-form
+9,Gold,ogrian,Tongue,dragon-form
+9,Gold,orcish,Tongue,dragon-form
+9,Gold,pixish,Tongue,dragon-form
+9,Gold,pluck,Skill,dragon-form
+9,Gold,rage,Skill,dragon-form
+9,Gold,rake,Skill,dragon-form
+9,Gold,sage wisdom,Spell,dragon-form
+9,Gold,scan,Skill,dragon-form
+9,Gold,second attack,Skill,dragon-form
+9,Gold,shadowform,Spell,dragon-form
+9,Gold,shield,Skill,dragon-form
+9,Gold,silent,Tongue,dragon-form
+9,Gold,slice,Skill,dragon-form
+9,Gold,slow,Spell,dragon-form
+9,Gold,smell,Ability,dragon-form
+9,Gold,snatch,Skill,dragon-form
+9,Gold,stomp,Skill,dragon-form
+9,Gold,swim,Skill,dragon-form
+9,Gold,tail swipe,Skill,dragon-form
+9,Gold,telepathy,Skill,dragon-form
+9,Gold,third attack,Skill,dragon-form
+9,Gold,trance,Skill,dragon-form
+9,Gold,transport,Spell,dragon-form
+9,Gold,trollese,Tongue,dragon-form
+9,Gold,truesight,Skill,dragon-form
+9,Gold,wings,Ability,dragon-form
+10,Silver,aid,Skill,dragon-form
+10,Silver,ballistic,Skill,dragon-form
+10,Silver,bite,Ability,dragon-form
+10,Silver,breathe,Skill,dragon-form
+10,Silver,breech,Skill,dragon-form
+10,Silver,celestial,Tongue,dragon-form
+10,Silver,centaurian,Tongue,dragon-form
+10,Silver,clavus,Spell,dragon-form
+10,Silver,claw,Ability,dragon-form
+10,Silver,climb,Skill,dragon-form
+10,Silver,combo,Skill,dragon-form
+10,Silver,common,Tongue,dragon-form
+10,Silver,demonic,Tongue,dragon-form
+10,Silver,devour,Skill,dragon-form
+10,Silver,dispel magic,Spell,dragon-form
+10,Silver,dodge,Skill,dragon-form
+10,Silver,doorbash,Skill,dragon-form
+10,Silver,draconic,Tongue,dragon-form
+10,Silver,dwarven,Tongue,dragon-form
+10,Silver,dye,Skill,dragon-form
+10,Silver,elven,Tongue,dragon-form
+10,Silver,ethereal shield,Spell,dragon-form
+10,Silver,fade,Skill,dragon-form
+10,Silver,faerie fog,Spell,dragon-form
+10,Silver,fifth attack,Skill,dragon-form
+10,Silver,fly home,Skill,dragon-form
+10,Silver,fourth attack,Skill,dragon-form
+10,Silver,gnomish,Tongue,dragon-form
+10,Silver,goblic,Tongue,dragon-form
+10,Silver,gust of wind,Skill,dragon-form
+10,Silver,gut,Skill,dragon-form
+10,Silver,hardened scales,Skill,dragon-form
+10,Silver,hobbit,Tongue,dragon-form
+10,Silver,human form,Skill,dragon-form
+10,Silver,impale,Skill,dragon-form
+10,Silver,infernal,Tongue,dragon-form
+10,Silver,lick,Skill,dragon-form
+10,Silver,locate object,Spell,dragon-form
+10,Silver,lore,Skill,dragon-form
+10,Silver,ogrian,Tongue,dragon-form
+10,Silver,orcish,Tongue,dragon-form
+10,Silver,pixish,Tongue,dragon-form
+10,Silver,pluck,Skill,dragon-form
+10,Silver,rage,Skill,dragon-form
+10,Silver,rake,Skill,dragon-form
+10,Silver,scan,Skill,dragon-form
+10,Silver,second attack,Skill,dragon-form
+10,Silver,silent,Tongue,dragon-form
+10,Silver,slice,Skill,dragon-form
+10,Silver,slow,Spell,dragon-form
+10,Silver,smell,Ability,dragon-form
+10,Silver,sprout spikes,Skill,dragon-form
+10,Silver,steel flex,Skill,dragon-form
+10,Silver,stomp,Skill,dragon-form
+10,Silver,swim,Skill,dragon-form
+10,Silver,tail swipe,Skill,dragon-form
+10,Silver,telepathy,Skill,dragon-form
+10,Silver,third attack,Skill,dragon-form
+10,Silver,trollese,Tongue,dragon-form
+10,Silver,truesight,Skill,dragon-form
+10,Silver,wings,Ability,dragon-form
+11,Red,aid,Skill,dragon-form
+11,Red,bite,Ability,dragon-form
+11,Red,breathe,Skill,dragon-form
+11,Red,breech,Skill,dragon-form
+11,Red,celestial,Tongue,dragon-form
+11,Red,centaurian,Tongue,dragon-form
+11,Red,claw,Ability,dragon-form
+11,Red,climb,Skill,dragon-form
+11,Red,combo,Skill,dragon-form
+11,Red,common,Tongue,dragon-form
+11,Red,demonic,Tongue,dragon-form
+11,Red,devour,Skill,dragon-form
+11,Red,dispel magic,Spell,dragon-form
+11,Red,dodge,Skill,dragon-form
+11,Red,doorbash,Skill,dragon-form
+11,Red,draconic,Tongue,dragon-form
+11,Red,dwarven,Tongue,dragon-form
+11,Red,dye,Skill,dragon-form
+11,Red,elven,Tongue,dragon-form
+11,Red,ethereal shield,Spell,dragon-form
+11,Red,fade,Skill,dragon-form
+11,Red,faerie fog,Spell,dragon-form
+11,Red,fifth attack,Skill,dragon-form
+11,Red,fly home,Skill,dragon-form
+11,Red,fourth attack,Skill,dragon-form
+11,Red,fumes,Skill,dragon-form
+11,Red,gnomish,Tongue,dragon-form
+11,Red,goblic,Tongue,dragon-form
+11,Red,gust of wind,Skill,dragon-form
+11,Red,gut,Skill,dragon-form
+11,Red,hardened scales,Skill,dragon-form
+11,Red,hellfire,Skill,dragon-form
+11,Red,hobbit,Tongue,dragon-form
+11,Red,human form,Skill,dragon-form
+11,Red,infernal,Tongue,dragon-form
+11,Red,lick,Skill,dragon-form
+11,Red,locate object,Spell,dragon-form
+11,Red,lore,Skill,dragon-form
+11,Red,ogrian,Tongue,dragon-form
+11,Red,orcish,Tongue,dragon-form
+11,Red,pixish,Tongue,dragon-form
+11,Red,pluck,Skill,dragon-form
+11,Red,rage,Skill,dragon-form
+11,Red,rake,Skill,dragon-form
+11,Red,scan,Skill,dragon-form
+11,Red,second attack,Skill,dragon-form
+11,Red,shadowform,Spell,dragon-form
+11,Red,silent,Tongue,dragon-form
+11,Red,slice,Skill,dragon-form
+11,Red,slow,Spell,dragon-form
+11,Red,smell,Ability,dragon-form
+11,Red,snatch,Skill,dragon-form
+11,Red,stomp,Skill,dragon-form
+11,Red,swim,Skill,dragon-form
+11,Red,tail swipe,Skill,dragon-form
+11,Red,telepathy,Skill,dragon-form
+11,Red,third attack,Skill,dragon-form
+11,Red,trollese,Tongue,dragon-form
+11,Red,truesight,Skill,dragon-form
+11,Red,wings,Ability,dragon-form
+12,Blue,aid,Skill,dragon-form
+12,Blue,bite,Ability,dragon-form
+12,Blue,blizzard,Skill,dragon-form
+12,Blue,breathe,Skill,dragon-form
+12,Blue,breech,Skill,dragon-form
+12,Blue,celestial,Tongue,dragon-form
+12,Blue,centaurian,Tongue,dragon-form
+12,Blue,claw,Ability,dragon-form
+12,Blue,climb,Skill,dragon-form
+12,Blue,combo,Skill,dragon-form
+12,Blue,common,Tongue,dragon-form
+12,Blue,deathroll,Skill,dragon-form
+12,Blue,demonic,Tongue,dragon-form
+12,Blue,devour,Skill,dragon-form
+12,Blue,dispel magic,Spell,dragon-form
+12,Blue,dodge,Skill,dragon-form
+12,Blue,doorbash,Skill,dragon-form
+12,Blue,draconic,Tongue,dragon-form
+12,Blue,dwarven,Tongue,dragon-form
+12,Blue,dye,Skill,dragon-form
+12,Blue,elven,Tongue,dragon-form
+12,Blue,ethereal shield,Spell,dragon-form
+12,Blue,fade,Skill,dragon-form
+12,Blue,faerie fog,Spell,dragon-form
+12,Blue,fifth attack,Skill,dragon-form
+12,Blue,fly home,Skill,dragon-form
+12,Blue,flyby,Skill,dragon-form
+12,Blue,fourth attack,Skill,dragon-form
+12,Blue,glacial armor,Skill,dragon-form
+12,Blue,gnomish,Tongue,dragon-form
+12,Blue,goblic,Tongue,dragon-form
+12,Blue,gust of wind,Skill,dragon-form
+12,Blue,gut,Skill,dragon-form
+12,Blue,hardened scales,Skill,dragon-form
+12,Blue,hobbit,Tongue,dragon-form
+12,Blue,human form,Skill,dragon-form
+12,Blue,infernal,Tongue,dragon-form
+12,Blue,lick,Skill,dragon-form
+12,Blue,locate object,Spell,dragon-form
+12,Blue,lore,Skill,dragon-form
+12,Blue,ogrian,Tongue,dragon-form
+12,Blue,orcish,Tongue,dragon-form
+12,Blue,pixish,Tongue,dragon-form
+12,Blue,pluck,Skill,dragon-form
+12,Blue,rage,Skill,dragon-form
+12,Blue,rake,Skill,dragon-form
+12,Blue,scan,Skill,dragon-form
+12,Blue,second attack,Skill,dragon-form
+12,Blue,shadowform,Spell,dragon-form
+12,Blue,silent,Tongue,dragon-form
+12,Blue,slice,Skill,dragon-form
+12,Blue,slow,Spell,dragon-form
+12,Blue,smell,Ability,dragon-form
+12,Blue,snatch,Skill,dragon-form
+12,Blue,stomp,Skill,dragon-form
+12,Blue,tail swipe,Skill,dragon-form
+12,Blue,telepathy,Skill,dragon-form
+12,Blue,third attack,Skill,dragon-form
+12,Blue,trollese,Tongue,dragon-form
+12,Blue,truesight,Skill,dragon-form
+12,Blue,wings,Ability,dragon-form
+13,Hellspawn,1h axes,Weapon,weapon
+13,Hellspawn,1h bludgeons,Weapon,weapon
+13,Hellspawn,1h long blades,Weapon,weapon
+13,Hellspawn,1h short blades,Weapon,weapon
+13,Hellspawn,2h bludgeons,Weapon,weapon
+13,Hellspawn,aid,Skill,nonautomatic skill
+13,Hellspawn,ball of fire,Skill,nonautomatic skill
+13,Hellspawn,behead,Skill,nonautomatic skill
+13,Hellspawn,biofeedback,Skill,nonautomatic skill
+13,Hellspawn,breech,Skill,nonautomatic skill
+13,Hellspawn,brittle bone,Skill,nonautomatic skill
+13,Hellspawn,celestial,Tongue,tongue
+13,Hellspawn,centaurian,Tongue,tongue
+13,Hellspawn,climb,Skill,nonautomatic skill
+13,Hellspawn,combo,Skill,nonautomatic skill
+13,Hellspawn,common,Tongue,tongue
+13,Hellspawn,cook,Skill,nonautomatic skill
+13,Hellspawn,dark blessings,Spell,nonautomatic spell
+13,Hellspawn,demonic,Tongue,tongue
+13,Hellspawn,dodge,Skill,nonautomatic skill
+13,Hellspawn,dual wield,Skill,nonautomatic skill
+13,Hellspawn,dwarven,Tongue,tongue
+13,Hellspawn,dye,Skill,nonautomatic skill
+13,Hellspawn,elven,Tongue,tongue
+13,Hellspawn,ethereal body,Skill,nonautomatic skill
+13,Hellspawn,fade,Skill,nonautomatic skill
+13,Hellspawn,farsight,Spell,nonautomatic spell
+13,Hellspawn,feed,Skill,nonautomatic skill
+13,Hellspawn,fifth attack,Skill,nonautomatic skill
+13,Hellspawn,find weakness,Skill,nonautomatic skill
+13,Hellspawn,flails,Weapon,weapon
+13,Hellspawn,fly home,Skill,nonautomatic skill
+13,Hellspawn,flyby,Skill,nonautomatic skill
+13,Hellspawn,fourth attack,Skill,nonautomatic skill
+13,Hellspawn,gnomish,Tongue,tongue
+13,Hellspawn,goblic,Tongue,tongue
+13,Hellspawn,hobbit,Tongue,tongue
+13,Hellspawn,identify,Spell,nonautomatic spell
+13,Hellspawn,impale,Skill,nonautomatic skill
+13,Hellspawn,infernal,Tongue,tongue
+13,Hellspawn,inferno,Skill,nonautomatic skill
+13,Hellspawn,kick,Skill,nonautomatic skill
+13,Hellspawn,mount,Skill,nonautomatic skill
+13,Hellspawn,ogrian,Tongue,tongue
+13,Hellspawn,orcish,Tongue,tongue
+13,Hellspawn,paralyze,Spell,nonautomatic spell
+13,Hellspawn,parry,Skill,nonautomatic skill
+13,Hellspawn,pixish,Tongue,tongue
+13,Hellspawn,pugilism,Weapon,weapon
+13,Hellspawn,punch,Skill,nonautomatic skill
+13,Hellspawn,rake,Skill,nonautomatic skill
+13,Hellspawn,scan,Skill,nonautomatic skill
+13,Hellspawn,second attack,Skill,nonautomatic skill
+13,Hellspawn,shadowform,Spell,nonautomatic spell
+13,Hellspawn,sharpen,Skill,nonautomatic skill
+13,Hellspawn,silent,Tongue,tongue
+13,Hellspawn,sixth attack,Skill,nonautomatic skill
+13,Hellspawn,slice,Skill,nonautomatic skill
+13,Hellspawn,smell,Ability,legacy automatic ability
+13,Hellspawn,spears,Weapon,weapon
+13,Hellspawn,spike,Skill,nonautomatic skill
+13,Hellspawn,sprout spikes,Skill,nonautomatic skill
+13,Hellspawn,swim,Skill,nonautomatic skill
+13,Hellspawn,talons,Skill,protected
+13,Hellspawn,telepathy,Skill,nonautomatic skill
+13,Hellspawn,third attack,Skill,nonautomatic skill
+13,Hellspawn,trollese,Tongue,tongue
+13,Hellspawn,truesight,Skill,nonautomatic skill
+13,Hellspawn,unholy sphere,Skill,nonautomatic skill
+13,Hellspawn,whips,Weapon,weapon
+13,Hellspawn,wings,Ability,legacy automatic ability
+14,Angel,1h long blades,Weapon,weapon
+14,Angel,1h short blades,Weapon,weapon
+14,Angel,aid,Skill,nonautomatic skill
+14,Angel,angelfire,Skill,nonautomatic skill
+14,Angel,angelic being,Skill,nonautomatic skill
+14,Angel,behead,Skill,nonautomatic skill
+14,Angel,biofeedback,Skill,nonautomatic skill
+14,Angel,breech,Skill,nonautomatic skill
+14,Angel,celestial,Tongue,tongue
+14,Angel,centaurian,Tongue,tongue
+14,Angel,climb,Skill,nonautomatic skill
+14,Angel,combo,Skill,nonautomatic skill
+14,Angel,common,Tongue,tongue
+14,Angel,confidence,Skill,nonautomatic skill
+14,Angel,cook,Skill,nonautomatic skill
+14,Angel,create food,Spell,nonautomatic spell
+14,Angel,create water,Spell,nonautomatic spell
+14,Angel,cure affliction,Spell,nonautomatic spell
+14,Angel,cure blindness,Spell,nonautomatic spell
+14,Angel,demonic,Tongue,tongue
+14,Angel,dodge,Skill,nonautomatic skill
+14,Angel,draconic,Tongue,tongue
+14,Angel,dual wield,Skill,nonautomatic skill
+14,Angel,dwarven,Tongue,tongue
+14,Angel,dye,Skill,nonautomatic skill
+14,Angel,elven,Tongue,tongue
+14,Angel,ethereal attack,Skill,nonautomatic skill
+14,Angel,ethereal body,Skill,nonautomatic skill
+14,Angel,fade,Skill,nonautomatic skill
+14,Angel,farsight,Spell,nonautomatic spell
+14,Angel,fifth attack,Skill,nonautomatic skill
+14,Angel,find weakness,Skill,nonautomatic skill
+14,Angel,fly home,Skill,nonautomatic skill
+14,Angel,flyby,Skill,nonautomatic skill
+14,Angel,fourth attack,Skill,nonautomatic skill
+14,Angel,gnomish,Tongue,tongue
+14,Angel,goblic,Tongue,tongue
+14,Angel,hobbit,Tongue,tongue
+14,Angel,hurl,Skill,nonautomatic skill
+14,Angel,identify,Spell,nonautomatic spell
+14,Angel,infernal,Tongue,tongue
+14,Angel,judge,Skill,nonautomatic skill
+14,Angel,kick,Skill,nonautomatic skill
+14,Angel,locate object,Spell,nonautomatic spell
+14,Angel,meditate,Skill,nonautomatic skill
+14,Angel,minor restore,Skill,nonautomatic skill
+14,Angel,mount,Skill,nonautomatic skill
+14,Angel,ogrian,Tongue,tongue
+14,Angel,orcish,Tongue,tongue
+14,Angel,parry,Skill,nonautomatic skill
+14,Angel,pixish,Tongue,tongue
+14,Angel,pugilism,Weapon,weapon
+14,Angel,punch,Skill,nonautomatic skill
+14,Angel,rake,Skill,nonautomatic skill
+14,Angel,sanctuary,Spell,nonautomatic spell
+14,Angel,scan,Skill,nonautomatic skill
+14,Angel,second attack,Skill,nonautomatic skill
+14,Angel,sharpen,Skill,nonautomatic skill
+14,Angel,silent,Tongue,tongue
+14,Angel,sixth attack,Skill,nonautomatic skill
+14,Angel,slice,Skill,nonautomatic skill
+14,Angel,slow,Spell,nonautomatic spell
+14,Angel,spears,Weapon,weapon
+14,Angel,swim,Skill,nonautomatic skill
+14,Angel,telepathy,Skill,nonautomatic skill
+14,Angel,tend,Skill,nonautomatic skill
+14,Angel,third attack,Skill,nonautomatic skill
+14,Angel,trance,Skill,nonautomatic skill
+14,Angel,transport,Spell,nonautomatic spell
+14,Angel,trollese,Tongue,tongue
+14,Angel,truesight,Skill,nonautomatic skill
+14,Angel,ward of ethereal,Skill,nonautomatic skill
+14,Angel,whips,Weapon,weapon
+14,Angel,wings,Ability,legacy automatic ability
+15,Vampire,1h bludgeons,Weapon,weapon
+15,Vampire,1h long blades,Weapon,weapon
+15,Vampire,1h short blades,Weapon,weapon
+15,Vampire,2h bludgeons,Weapon,weapon
+15,Vampire,2h long blades,Weapon,weapon
+15,Vampire,bat form,Skill,nonautomatic skill
+15,Vampire,behead,Skill,nonautomatic skill
+15,Vampire,black lightning,Spell,nonautomatic spell
+15,Vampire,blinding speed,Skill,nonautomatic skill
+15,Vampire,blur attack,Skill,nonautomatic skill
+15,Vampire,burrow,Skill,nonautomatic skill
+15,Vampire,cannibalize,Skill,nonautomatic skill
+15,Vampire,celestial,Tongue,tongue
+15,Vampire,centaurian,Tongue,tongue
+15,Vampire,climb,Skill,nonautomatic skill
+15,Vampire,combo,Skill,nonautomatic skill
+15,Vampire,common,Tongue,tongue
+15,Vampire,dark blessings,Spell,nonautomatic spell
+15,Vampire,demonic,Tongue,tongue
+15,Vampire,dodge,Skill,nonautomatic skill
+15,Vampire,dual wield,Skill,nonautomatic skill
+15,Vampire,dwarven,Tongue,tongue
+15,Vampire,dye,Skill,nonautomatic skill
+15,Vampire,elven,Tongue,tongue
+15,Vampire,fade,Skill,nonautomatic skill
+15,Vampire,farsight,Spell,nonautomatic spell
+15,Vampire,feed,Skill,nonautomatic skill
+15,Vampire,fifth attack,Skill,nonautomatic skill
+15,Vampire,fly home,Skill,nonautomatic skill
+15,Vampire,fourth attack,Skill,nonautomatic skill
+15,Vampire,gauge,Skill,nonautomatic skill
+15,Vampire,gnomish,Tongue,tongue
+15,Vampire,goblic,Tongue,tongue
+15,Vampire,gorge,Skill,nonautomatic skill
+15,Vampire,hobbit,Tongue,tongue
+15,Vampire,hypnotize,Skill,nonautomatic skill
+15,Vampire,identify,Spell,nonautomatic spell
+15,Vampire,impale,Skill,nonautomatic skill
+15,Vampire,infernal,Tongue,tongue
+15,Vampire,kick,Skill,nonautomatic skill
+15,Vampire,marble skin,Skill,nonautomatic skill
+15,Vampire,mistform,Skill,nonautomatic skill
+15,Vampire,mistwalk,Skill,nonautomatic skill
+15,Vampire,mount,Skill,nonautomatic skill
+15,Vampire,ogrian,Tongue,tongue
+15,Vampire,orcish,Tongue,tongue
+15,Vampire,paralyze,Spell,nonautomatic spell
+15,Vampire,parry,Skill,nonautomatic skill
+15,Vampire,pixish,Tongue,tongue
+15,Vampire,pugilism,Weapon,weapon
+15,Vampire,punch,Skill,nonautomatic skill
+15,Vampire,scan,Skill,nonautomatic skill
+15,Vampire,second attack,Skill,nonautomatic skill
+15,Vampire,sharpen,Skill,nonautomatic skill
+15,Vampire,silent,Tongue,tongue
+15,Vampire,sixth attack,Skill,nonautomatic skill
+15,Vampire,slice,Skill,nonautomatic skill
+15,Vampire,smell,Ability,legacy automatic ability
+15,Vampire,surreal speed,Skill,nonautomatic skill
+15,Vampire,swim,Skill,nonautomatic skill
+15,Vampire,talons,Skill,protected
+15,Vampire,telepathy,Skill,nonautomatic skill
+15,Vampire,thaitin,Skill,nonautomatic skill
+15,Vampire,third attack,Skill,nonautomatic skill
+15,Vampire,trollese,Tongue,tongue
+15,Vampire,truesight,Skill,nonautomatic skill
+15,Vampire,whips,Weapon,weapon
+15,Vampire,wings,Ability,legacy automatic ability
+16,Monk,1h bludgeons,Weapon,weapon
+16,Monk,1h long blades,Weapon,weapon
+16,Monk,1h short blades,Weapon,weapon
+16,Monk,aid,Skill,nonautomatic skill
+16,Monk,behead,Skill,nonautomatic skill
+16,Monk,butterfly kick,Skill,nonautomatic skill
+16,Monk,celestial,Tongue,tongue
+16,Monk,centaurian,Tongue,tongue
+16,Monk,climb,Skill,nonautomatic skill
+16,Monk,combo,Skill,nonautomatic skill
+16,Monk,common,Tongue,tongue
+16,Monk,cook,Skill,nonautomatic skill
+16,Monk,crane kick,Skill,nonautomatic skill
+16,Monk,demonic,Tongue,tongue
+16,Monk,disarm,Skill,nonautomatic skill
+16,Monk,dodge,Skill,nonautomatic skill
+16,Monk,dual wield,Skill,nonautomatic skill
+16,Monk,dwarven,Tongue,tongue
+16,Monk,dye,Skill,nonautomatic skill
+16,Monk,elbow,Skill,nonautomatic skill
+16,Monk,elven,Tongue,tongue
+16,Monk,fifth attack,Skill,nonautomatic skill
+16,Monk,flails,Weapon,weapon
+16,Monk,flint fire,Skill,nonautomatic skill
+16,Monk,fourth attack,Skill,nonautomatic skill
+16,Monk,gnomish,Tongue,tongue
+16,Monk,goblic,Tongue,tongue
+16,Monk,grapple,Skill,nonautomatic skill
+16,Monk,grip,Skill,nonautomatic skill
+16,Monk,hobbit,Tongue,tongue
+16,Monk,infernal,Tongue,tongue
+16,Monk,inner strength,Skill,nonautomatic skill
+16,Monk,iron skin,Skill,nonautomatic skill
+16,Monk,judo chop,Skill,nonautomatic skill
+16,Monk,katar,Weapon,weapon
+16,Monk,keen eye,Skill,nonautomatic skill
+16,Monk,kick,Skill,nonautomatic skill
+16,Monk,knee,Skill,nonautomatic skill
+16,Monk,leg sweep,Skill,nonautomatic skill
+16,Monk,lore,Skill,nonautomatic skill
+16,Monk,martial arts,Skill,nonautomatic skill
+16,Monk,masters eye,Skill,nonautomatic skill
+16,Monk,mount,Skill,nonautomatic skill
+16,Monk,nosight,Skill,nonautomatic skill
+16,Monk,ogrian,Tongue,tongue
+16,Monk,orcish,Tongue,tongue
+16,Monk,parry,Skill,nonautomatic skill
+16,Monk,pixish,Tongue,tongue
+16,Monk,polearms,Weapon,weapon
+16,Monk,pugilism,Weapon,weapon
+16,Monk,punch,Skill,nonautomatic skill
+16,Monk,quivering palm,Skill,nonautomatic skill
+16,Monk,scan,Skill,nonautomatic skill
+16,Monk,second attack,Skill,nonautomatic skill
+16,Monk,sharpen,Skill,nonautomatic skill
+16,Monk,silent,Tongue,tongue
+16,Monk,sixth attack,Skill,nonautomatic skill
+16,Monk,slice,Skill,nonautomatic skill
+16,Monk,spears,Weapon,weapon
+16,Monk,staves,Weapon,weapon
+16,Monk,swim,Skill,nonautomatic skill
+16,Monk,taunt,Skill,nonautomatic skill
+16,Monk,third attack,Skill,nonautomatic skill
+16,Monk,track,Skill,nonautomatic skill
+16,Monk,trollese,Tongue,tongue
+16,Monk,whips,Weapon,weapon
+17,Bard,1h bludgeons,Weapon,weapon
+17,Bard,1h long blades,Weapon,weapon
+17,Bard,1h short blades,Weapon,weapon
+17,Bard,aid,Skill,nonautomatic skill
+17,Bard,archery,Weapon,weapon
+17,Bard,behead,Skill,nonautomatic skill
+17,Bard,brass,Skill,nonautomatic skill
+17,Bard,celestial,Tongue,tongue
+17,Bard,centaurian,Tongue,tongue
+17,Bard,climb,Skill,nonautomatic skill
+17,Bard,combo,Skill,nonautomatic skill
+17,Bard,common,Tongue,tongue
+17,Bard,cook,Skill,nonautomatic skill
+17,Bard,critic,Skill,nonautomatic skill
+17,Bard,demonic,Tongue,tongue
+17,Bard,disguise,Skill,nonautomatic skill
+17,Bard,dodge,Skill,nonautomatic skill
+17,Bard,druidic hymn,Song,song
+17,Bard,drums,Skill,nonautomatic skill
+17,Bard,dual wield,Skill,nonautomatic skill
+17,Bard,dwarven,Tongue,tongue
+17,Bard,dye,Skill,nonautomatic skill
+17,Bard,elven,Tongue,tongue
+17,Bard,evac crescendo,Song,song
+17,Bard,fifth attack,Skill,nonautomatic skill
+17,Bard,flails,Weapon,weapon
+17,Bard,flint fire,Skill,nonautomatic skill
+17,Bard,fourth attack,Skill,nonautomatic skill
+17,Bard,gnomish,Tongue,tongue
+17,Bard,goblic,Tongue,tongue
+17,Bard,harmonic melody,Song,song
+17,Bard,hide,Skill,nonautomatic skill
+17,Bard,hobbit,Tongue,tongue
+17,Bard,infernal,Tongue,tongue
+17,Bard,juggle,Skill,nonautomatic skill
+17,Bard,kick,Skill,nonautomatic skill
+17,Bard,lore,Skill,nonautomatic skill
+17,Bard,morris dance,Skill,nonautomatic skill
+17,Bard,mount,Skill,nonautomatic skill
+17,Bard,ogrian,Tongue,tongue
+17,Bard,orcish,Tongue,tongue
+17,Bard,ottos dance,Song,song
+17,Bard,parry,Skill,nonautomatic skill
+17,Bard,peek,Skill,nonautomatic skill
+17,Bard,pick lock,Skill,nonautomatic skill
+17,Bard,pixish,Tongue,tongue
+17,Bard,play,Skill,nonautomatic skill
+17,Bard,polearms,Weapon,weapon
+17,Bard,pugilism,Weapon,weapon
+17,Bard,punch,Skill,nonautomatic skill
+17,Bard,restring,Skill,nonautomatic skill
+17,Bard,rousing tune,Song,song
+17,Bard,scan,Skill,nonautomatic skill
+17,Bard,second attack,Skill,nonautomatic skill
+17,Bard,seventh attack,Skill,nonautomatic skill
+17,Bard,sharpen,Skill,nonautomatic skill
+17,Bard,shrieking note,Song,song
+17,Bard,silent,Tongue,tongue
+17,Bard,sixth attack,Skill,nonautomatic skill
+17,Bard,slice,Skill,nonautomatic skill
+17,Bard,smuggle,Skill,nonautomatic skill
+17,Bard,sneak,Skill,nonautomatic skill
+17,Bard,sound waves,Song,song
+17,Bard,spears,Weapon,weapon
+17,Bard,staves,Weapon,weapon
+17,Bard,steal,Skill,nonautomatic skill
+17,Bard,stirring ballad,Song,song
+17,Bard,story,Skill,nonautomatic skill
+17,Bard,strings,Skill,nonautomatic skill
+17,Bard,swim,Skill,nonautomatic skill
+17,Bard,talkup,Skill,nonautomatic skill
+17,Bard,third attack,Skill,nonautomatic skill
+17,Bard,thunderous hymn,Song,song
+17,Bard,track,Skill,nonautomatic skill
+17,Bard,trollese,Tongue,tongue
+17,Bard,tumble,Skill,nonautomatic skill
+17,Bard,unholy melody,Song,song
+17,Bard,valtors song,Skill,nonautomatic skill
+17,Bard,vocals,Skill,nonautomatic skill
+17,Bard,whips,Weapon,weapon
+17,Bard,woodwinds,Skill,nonautomatic skill
+18,Shadowknight,1h bludgeons,Weapon,weapon
+18,Shadowknight,1h long blades,Weapon,weapon
+18,Shadowknight,1h short blades,Weapon,weapon
+18,Shadowknight,2h axes,Weapon,weapon
+18,Shadowknight,2h bludgeons,Weapon,weapon
+18,Shadowknight,2h long blades,Weapon,weapon
+18,Shadowknight,aid,Skill,nonautomatic skill
+18,Shadowknight,archery,Weapon,weapon
+18,Shadowknight,assault,Skill,nonautomatic skill
+18,Shadowknight,behead,Skill,nonautomatic skill
+18,Shadowknight,brittle bone,Skill,nonautomatic skill
+18,Shadowknight,celestial,Tongue,tongue
+18,Shadowknight,centaurian,Tongue,tongue
+18,Shadowknight,chilled touch,Skill,nonautomatic skill
+18,Shadowknight,chilled ward,Spell,nonautomatic spell
+18,Shadowknight,climb,Skill,nonautomatic skill
+18,Shadowknight,combo,Skill,nonautomatic skill
+18,Shadowknight,common,Tongue,tongue
+18,Shadowknight,cook,Skill,nonautomatic skill
+18,Shadowknight,dark blessings,Spell,nonautomatic spell
+18,Shadowknight,daze,Skill,nonautomatic skill
+18,Shadowknight,decree decay,Skill,nonautomatic skill
+18,Shadowknight,demonic,Tongue,tongue
+18,Shadowknight,disarm,Skill,nonautomatic skill
+18,Shadowknight,dodge,Skill,nonautomatic skill
+18,Shadowknight,dual wield,Skill,nonautomatic skill
+18,Shadowknight,dwarven,Tongue,tongue
+18,Shadowknight,dye,Skill,nonautomatic skill
+18,Shadowknight,elven,Tongue,tongue
+18,Shadowknight,enrage,Skill,nonautomatic skill
+18,Shadowknight,fifth attack,Skill,nonautomatic skill
+18,Shadowknight,find weakness,Skill,nonautomatic skill
+18,Shadowknight,flails,Weapon,weapon
+18,Shadowknight,flint fire,Skill,nonautomatic skill
+18,Shadowknight,fourth attack,Skill,nonautomatic skill
+18,Shadowknight,frigid touch,Skill,nonautomatic skill
+18,Shadowknight,frigid ward,Spell,nonautomatic spell
+18,Shadowknight,frost touch,Skill,nonautomatic skill
+18,Shadowknight,frost ward,Spell,nonautomatic spell
+18,Shadowknight,gnomish,Tongue,tongue
+18,Shadowknight,goblic,Tongue,tongue
+18,Shadowknight,grip,Skill,nonautomatic skill
+18,Shadowknight,hobbit,Tongue,tongue
+18,Shadowknight,ice ward,Spell,nonautomatic spell
+18,Shadowknight,icy touch,Skill,nonautomatic skill
+18,Shadowknight,inertial barrier,Skill,nonautomatic skill
+18,Shadowknight,infernal,Tongue,tongue
+18,Shadowknight,kick,Skill,nonautomatic skill
+18,Shadowknight,knee,Skill,nonautomatic skill
+18,Shadowknight,lore,Skill,nonautomatic skill
+18,Shadowknight,maintain position,Skill,nonautomatic skill
+18,Shadowknight,mount,Skill,nonautomatic skill
+18,Shadowknight,nosight,Skill,nonautomatic skill
+18,Shadowknight,offensive stance,Skill,nonautomatic skill
+18,Shadowknight,ogrian,Tongue,tongue
+18,Shadowknight,orcish,Tongue,tongue
+18,Shadowknight,parry,Skill,nonautomatic skill
+18,Shadowknight,pixish,Tongue,tongue
+18,Shadowknight,poison weapon,Skill,nonautomatic skill
+18,Shadowknight,polearms,Weapon,weapon
+18,Shadowknight,pugilism,Weapon,weapon
+18,Shadowknight,punch,Skill,nonautomatic skill
+18,Shadowknight,restring,Skill,nonautomatic skill
+18,Shadowknight,scan,Skill,nonautomatic skill
+18,Shadowknight,second attack,Skill,nonautomatic skill
+18,Shadowknight,sharpen,Skill,nonautomatic skill
+18,Shadowknight,silent,Tongue,tongue
+18,Shadowknight,sixth attack,Skill,nonautomatic skill
+18,Shadowknight,slice,Skill,nonautomatic skill
+18,Shadowknight,spears,Weapon,weapon
+18,Shadowknight,staves,Weapon,weapon
+18,Shadowknight,steed,Skill,nonautomatic skill
+18,Shadowknight,swim,Skill,nonautomatic skill
+18,Shadowknight,taunt,Skill,nonautomatic skill
+18,Shadowknight,third attack,Skill,nonautomatic skill
+18,Shadowknight,track,Skill,nonautomatic skill
+18,Shadowknight,trollese,Tongue,tongue
+18,Shadowknight,truesight,Skill,nonautomatic skill
+18,Shadowknight,whips,Weapon,weapon
+19,Psionic,1h bludgeons,Weapon,weapon
+19,Psionic,1h long blades,Weapon,weapon
+19,Psionic,1h short blades,Weapon,weapon
+19,Psionic,aid,Skill,nonautomatic skill
+19,Psionic,archery,Weapon,weapon
+19,Psionic,behead,Skill,nonautomatic skill
+19,Psionic,brain boil,Skill,nonautomatic skill
+19,Psionic,celestial,Tongue,tongue
+19,Psionic,centaurian,Tongue,tongue
+19,Psionic,chameleon,Skill,nonautomatic skill
+19,Psionic,choke,Skill,nonautomatic skill
+19,Psionic,climb,Skill,nonautomatic skill
+19,Psionic,combat mind,Skill,nonautomatic skill
+19,Psionic,combo,Skill,nonautomatic skill
+19,Psionic,common,Tongue,tongue
+19,Psionic,demonic,Tongue,tongue
+19,Psionic,density,Skill,nonautomatic skill
+19,Psionic,disable,Skill,nonautomatic skill
+19,Psionic,dodge,Skill,nonautomatic skill
+19,Psionic,drowsy,Skill,nonautomatic skill
+19,Psionic,dual wield,Skill,nonautomatic skill
+19,Psionic,dwarven,Tongue,tongue
+19,Psionic,dye,Skill,nonautomatic skill
+19,Psionic,elven,Tongue,tongue
+19,Psionic,fear,Skill,nonautomatic skill
+19,Psionic,fifth attack,Skill,nonautomatic skill
+19,Psionic,flails,Weapon,weapon
+19,Psionic,flint fire,Skill,nonautomatic skill
+19,Psionic,fourth attack,Skill,nonautomatic skill
+19,Psionic,gnomish,Tongue,tongue
+19,Psionic,goblic,Tongue,tongue
+19,Psionic,graft weapon,Skill,nonautomatic skill
+19,Psionic,healing thoughts,Skill,nonautomatic skill
+19,Psionic,hobbit,Tongue,tongue
+19,Psionic,infernal,Tongue,tongue
+19,Psionic,kinetic barrier ,Skill,nonautomatic skill
+19,Psionic,know enemy,Skill,nonautomatic skill
+19,Psionic,leech,Skill,nonautomatic skill
+19,Psionic,mechanism,Skill,nonautomatic skill
+19,Psionic,meditate,Skill,nonautomatic skill
+19,Psionic,mental assault,Skill,nonautomatic skill
+19,Psionic,mount,Skill,nonautomatic skill
+19,Psionic,object reading,Skill,nonautomatic skill
+19,Psionic,ogrian,Tongue,tongue
+19,Psionic,orcish,Tongue,tongue
+19,Psionic,parry,Skill,nonautomatic skill
+19,Psionic,phase,Skill,nonautomatic skill
+19,Psionic,pixish,Tongue,tongue
+19,Psionic,polearms,Weapon,weapon
+19,Psionic,psionic blast,Skill,nonautomatic skill
+19,Psionic,pugilism,Weapon,weapon
+19,Psionic,punch,Skill,nonautomatic skill
+19,Psionic,restring,Skill,nonautomatic skill
+19,Psionic,scan,Skill,nonautomatic skill
+19,Psionic,second attack,Skill,nonautomatic skill
+19,Psionic,sharpen,Skill,nonautomatic skill
+19,Psionic,silent,Tongue,tongue
+19,Psionic,slice,Skill,nonautomatic skill
+19,Psionic,spears,Weapon,weapon
+19,Psionic,staves,Weapon,weapon
+19,Psionic,sustenance,Skill,nonautomatic skill
+19,Psionic,swim,Skill,nonautomatic skill
+19,Psionic,takeover,Skill,nonautomatic skill
+19,Psionic,telepathy,Skill,nonautomatic skill
+19,Psionic,thicken skin,Skill,nonautomatic skill
+19,Psionic,third attack,Skill,nonautomatic skill
+19,Psionic,torture mind,Skill,nonautomatic skill
+19,Psionic,touch,Skill,nonautomatic skill
+19,Psionic,trance,Skill,nonautomatic skill
+19,Psionic,travel,Skill,nonautomatic skill
+19,Psionic,trollese,Tongue,tongue
+19,Psionic,truesight,Skill,nonautomatic skill
+19,Psionic,whip of murazor ,Skill,nonautomatic skill
+19,Psionic,whips,Weapon,weapon
+20,Hero,1h axes,Weapon,weapon
+20,Hero,1h bludgeons,Weapon,weapon
+20,Hero,1h long blades,Weapon,weapon
+20,Hero,1h short blades,Weapon,weapon
+20,Hero,2h axes,Weapon,weapon
+20,Hero,2h bludgeons,Weapon,weapon
+20,Hero,2h long blades,Weapon,weapon
+20,Hero,archery,Weapon,weapon
+20,Hero,astral walk,Spell,nonautomatic spell
+20,Hero,aura of courage,Spell,nonautomatic spell
+20,Hero,aura of life,Spell,nonautomatic spell
+20,Hero,behead,Skill,nonautomatic skill
+20,Hero,bestow vitae,Spell,nonautomatic spell
+20,Hero,brew,Skill,nonautomatic skill
+20,Hero,centaurian,Tongue,tongue
+20,Hero,climb,Skill,nonautomatic skill
+20,Hero,combo,Skill,nonautomatic skill
+20,Hero,common,Tongue,tongue
+20,Hero,continual light,Spell,nonautomatic spell
+20,Hero,cook,Skill,nonautomatic skill
+20,Hero,create fire,Spell,nonautomatic spell
+20,Hero,create food,Spell,nonautomatic spell
+20,Hero,create spring,Spell,nonautomatic spell
+20,Hero,demonic,Tongue,tongue
+20,Hero,disarm,Skill,nonautomatic skill
+20,Hero,dispel magic,Spell,nonautomatic spell
+20,Hero,dodge,Skill,nonautomatic skill
+20,Hero,dual wield,Skill,nonautomatic skill
+20,Hero,dwarven,Tongue,tongue
+20,Hero,eighth attack,Skill,nonautomatic skill
+20,Hero,eldritch bolt,Skill,nonautomatic skill
+20,Hero,elven,Tongue,tongue
+20,Hero,elven features,Spell,nonautomatic spell
+20,Hero,enchant weapon,Spell,nonautomatic spell
+20,Hero,farsight,Spell,nonautomatic spell
+20,Hero,feline grace,Spell,nonautomatic spell
+20,Hero,fifth attack,Skill,nonautomatic skill
+20,Hero,flails,Weapon,weapon
+20,Hero,flint fire,Skill,nonautomatic skill
+20,Hero,fly,Spell,nonautomatic spell
+20,Hero,fourth attack,Skill,nonautomatic skill
+20,Hero,gnomish,Tongue,tongue
+20,Hero,greater heal,Spell,nonautomatic spell
+20,Hero,grip,Skill,nonautomatic skill
+20,Hero,heal,Spell,nonautomatic spell
+20,Hero,heroism,Spell,nonautomatic spell
+20,Hero,hide,Skill,nonautomatic skill
+20,Hero,hobbit,Tongue,tongue
+20,Hero,infernal,Tongue,tongue
+20,Hero,judge,Skill,nonautomatic skill
+20,Hero,judo chop,Skill,nonautomatic skill
+20,Hero,kick,Skill,nonautomatic skill
+20,Hero,lances,Weapon,weapon
+20,Hero,lore,Skill,nonautomatic skill
+20,Hero,meditate,Skill,nonautomatic skill
+20,Hero,mortify,Skill,nonautomatic skill
+20,Hero,nosight,Skill,nonautomatic skill
+20,Hero,ogre vitality,Spell,nonautomatic spell
+20,Hero,ogrian,Tongue,tongue
+20,Hero,orcish,Tongue,tongue
+20,Hero,paralyze,Spell,nonautomatic spell
+20,Hero,parry,Skill,nonautomatic skill
+20,Hero,pass door,Spell,nonautomatic spell
+20,Hero,pet companion,Skill,nonautomatic skill
+20,Hero,pixish,Tongue,tongue
+20,Hero,polearms,Weapon,weapon
+20,Hero,portal,Spell,nonautomatic spell
+20,Hero,pugilism,Weapon,weapon
+20,Hero,punch,Skill,nonautomatic skill
+20,Hero,remember,Skill,nonautomatic skill
+20,Hero,restore life,Spell,nonautomatic spell
+20,Hero,sagacity,Spell,nonautomatic spell
+20,Hero,sanctuary,Spell,nonautomatic spell
+20,Hero,scan,Skill,nonautomatic skill
+20,Hero,scribe,Skill,nonautomatic skill
+20,Hero,second attack,Skill,nonautomatic skill
+20,Hero,seventh attack,Skill,nonautomatic skill
+20,Hero,silent,Tongue,tongue
+20,Hero,sixth attack,Skill,nonautomatic skill
+20,Hero,slice,Skill,nonautomatic skill
+20,Hero,spears,Weapon,weapon
+20,Hero,spirits ward,Skill,nonautomatic skill
+20,Hero,staves,Weapon,weapon
+20,Hero,swim,Skill,nonautomatic skill
+20,Hero,third attack,Skill,nonautomatic skill
+20,Hero,track,Skill,nonautomatic skill
+20,Hero,trance,Skill,nonautomatic skill
+20,Hero,transport,Spell,nonautomatic spell
+20,Hero,trollese,Tongue,tongue
+20,Hero,truesight,Skill,nonautomatic skill
+20,Hero,whips,Weapon,weapon
+20,Hero,word of recall,Spell,nonautomatic spell
+21,Two-headed,astral walk,Spell,dragon-form
+21,Two-headed,behead,Skill,dragon-form
+21,Two-headed,bite,Ability,dragon-form
+21,Two-headed,breathe,Skill,dragon-form
+21,Two-headed,brittle bone,Skill,dragon-form
+21,Two-headed,celestial,Tongue,dragon-form
+21,Two-headed,centaurian,Tongue,dragon-form
+21,Two-headed,claw,Ability,dragon-form
+21,Two-headed,climb,Skill,dragon-form
+21,Two-headed,combo,Skill,dragon-form
+21,Two-headed,common,Tongue,dragon-form
+21,Two-headed,cone,Skill,dragon-form
+21,Two-headed,cure affliction,Spell,dragon-form
+21,Two-headed,dark blessings,Spell,dragon-form
+21,Two-headed,death field,Spell,dragon-form
+21,Two-headed,demonic,Tongue,dragon-form
+21,Two-headed,devour,Skill,dragon-form
+21,Two-headed,dispel magic,Spell,dragon-form
+21,Two-headed,dodge,Skill,dragon-form
+21,Two-headed,doorbash,Skill,dragon-form
+21,Two-headed,draconic,Tongue,dragon-form
+21,Two-headed,dwarven,Tongue,dragon-form
+21,Two-headed,elven,Tongue,dragon-form
+21,Two-headed,ethereal shield,Spell,dragon-form
+21,Two-headed,farsight,Spell,dragon-form
+21,Two-headed,fifth attack,Skill,dragon-form
+21,Two-headed,find weakness,Skill,dragon-form
+21,Two-headed,fly home,Skill,dragon-form
+21,Two-headed,fourth attack,Skill,dragon-form
+21,Two-headed,glacial armor,Skill,dragon-form
+21,Two-headed,gnomish,Tongue,dragon-form
+21,Two-headed,goblic,Tongue,dragon-form
+21,Two-headed,gust of wind,Skill,dragon-form
+21,Two-headed,gut,Skill,dragon-form
+21,Two-headed,healing essence,Spell,dragon-form
+21,Two-headed,hobbit,Tongue,dragon-form
+21,Two-headed,human form,Skill,dragon-form
+21,Two-headed,impale,Skill,dragon-form
+21,Two-headed,infernal,Tongue,dragon-form
+21,Two-headed,invis,Spell,dragon-form
+21,Two-headed,lick,Skill,dragon-form
+21,Two-headed,locate object,Spell,dragon-form
+21,Two-headed,lore,Skill,dragon-form
+21,Two-headed,meditate,Skill,dragon-form
+21,Two-headed,ogrian,Tongue,dragon-form
+21,Two-headed,orcish,Tongue,dragon-form
+21,Two-headed,pixish,Tongue,dragon-form
+21,Two-headed,pluck,Skill,dragon-form
+21,Two-headed,pugilism,Weapon,dragon-form
+21,Two-headed,rage,Skill,dragon-form
+21,Two-headed,refresh,Spell,dragon-form
+21,Two-headed,sanctuary,Spell,dragon-form
+21,Two-headed,scan,Skill,dragon-form
+21,Two-headed,second attack,Skill,dragon-form
+21,Two-headed,shadowform,Spell,dragon-form
+21,Two-headed,silent,Tongue,dragon-form
+21,Two-headed,sixth attack,Skill,dragon-form
+21,Two-headed,slice,Skill,dragon-form
+21,Two-headed,slow,Spell,dragon-form
+21,Two-headed,smell,Ability,dragon-form
+21,Two-headed,snatch,Skill,dragon-form
+21,Two-headed,stomp,Skill,dragon-form
+21,Two-headed,swim,Skill,dragon-form
+21,Two-headed,tail swipe,Skill,dragon-form
+21,Two-headed,third attack,Skill,dragon-form
+21,Two-headed,trance,Skill,dragon-form
+21,Two-headed,transport,Spell,dragon-form
+21,Two-headed,trollese,Tongue,dragon-form
+21,Two-headed,truesight,Skill,dragon-form
+21,Two-headed,valiance,Spell,dragon-form
+21,Two-headed,wings,Ability,dragon-form
+22,Balrog,1h axes,Weapon,weapon
+22,Balrog,1h bludgeons,Weapon,weapon
+22,Balrog,1h long blades,Weapon,weapon
+22,Balrog,1h short blades,Weapon,weapon
+22,Balrog,2h axes,Weapon,weapon
+22,Balrog,2h bludgeons,Weapon,weapon
+22,Balrog,2h long blades,Weapon,weapon
+22,Balrog,archery,Weapon,weapon
+22,Balrog,astral walk,Spell,nonautomatic spell
+22,Balrog,behead,Skill,nonautomatic skill
+22,Balrog,blowguns,Weapon,weapon
+22,Balrog,celestial,Tongue,tongue
+22,Balrog,centaurian,Tongue,tongue
+22,Balrog,climb,Skill,nonautomatic skill
+22,Balrog,combo,Skill,nonautomatic skill
+22,Balrog,common,Tongue,tongue
+22,Balrog,demonic,Tongue,tongue
+22,Balrog,dodge,Skill,nonautomatic skill
+22,Balrog,dominate,Skill,nonautomatic skill
+22,Balrog,draconic,Tongue,tongue
+22,Balrog,dual wield,Skill,nonautomatic skill
+22,Balrog,dwarven,Tongue,tongue
+22,Balrog,eighth attack,Skill,nonautomatic skill
+22,Balrog,elven,Tongue,tongue
+22,Balrog,energy drain,Spell,nonautomatic spell
+22,Balrog,ensnare,Skill,nonautomatic skill
+22,Balrog,feed,Skill,nonautomatic skill
+22,Balrog,fifth attack,Skill,nonautomatic skill
+22,Balrog,flails,Weapon,weapon
+22,Balrog,flamebreath,Skill,nonautomatic skill
+22,Balrog,flaming whip,Skill,nonautomatic skill
+22,Balrog,fourth attack,Skill,nonautomatic skill
+22,Balrog,gnomish,Tongue,tongue
+22,Balrog,goblic,Tongue,tongue
+22,Balrog,hellfire,Skill,nonautomatic skill
+22,Balrog,hobbit,Tongue,tongue
+22,Balrog,infernal,Tongue,tongue
+22,Balrog,infravision,Spell,nonautomatic spell
+22,Balrog,kick,Skill,nonautomatic skill
+22,Balrog,lances,Weapon,weapon
+22,Balrog,lore,Skill,nonautomatic skill
+22,Balrog,ogrian,Tongue,tongue
+22,Balrog,orcish,Tongue,tongue
+22,Balrog,paralyze,Spell,nonautomatic spell
+22,Balrog,phase,Skill,nonautomatic skill
+22,Balrog,pixish,Tongue,tongue
+22,Balrog,polearms,Weapon,weapon
+22,Balrog,pugilism,Weapon,weapon
+22,Balrog,punch,Skill,nonautomatic skill
+22,Balrog,sanctuary,Spell,nonautomatic spell
+22,Balrog,second attack,Skill,nonautomatic skill
+22,Balrog,seventh attack,Skill,nonautomatic skill
+22,Balrog,shadowform,Spell,nonautomatic spell
+22,Balrog,silent,Tongue,tongue
+22,Balrog,sixth attack,Skill,nonautomatic skill
+22,Balrog,slice,Skill,nonautomatic skill
+22,Balrog,spears,Weapon,weapon
+22,Balrog,staves,Weapon,weapon
+22,Balrog,swim,Skill,nonautomatic skill
+22,Balrog,talons,Skill,protected
+22,Balrog,third attack,Skill,nonautomatic skill
+22,Balrog,trollese,Tongue,tongue
+22,Balrog,truesight,Skill,nonautomatic skill
+22,Balrog,uncommon,Tongue,tongue
+22,Balrog,unholy shroud,Spell,nonautomatic spell
+22,Balrog,untangle,Skill,nonautomatic skill
+22,Balrog,whips,Weapon,weapon
+22,Balrog,wings,Ability,legacy automatic ability
+23,Sorcerer,1h long blades,Weapon,weapon
+23,Sorcerer,1h short blades,Weapon,weapon
+23,Sorcerer,archery,Weapon,weapon
+23,Sorcerer,armor,Spell,nonautomatic spell
+23,Sorcerer,astral walk,Spell,nonautomatic spell
+23,Sorcerer,aura of courage,Spell,nonautomatic spell
+23,Sorcerer,behead,Skill,nonautomatic skill
+23,Sorcerer,blindness,Spell,nonautomatic spell
+23,Sorcerer,blowguns,Weapon,weapon
+23,Sorcerer,brew,Skill,nonautomatic skill
+23,Sorcerer,brittle bone,Skill,nonautomatic skill
+23,Sorcerer,cause critical,Spell,nonautomatic spell
+23,Sorcerer,cause light,Spell,nonautomatic spell
+23,Sorcerer,celestial,Tongue,tongue
+23,Sorcerer,centaurian,Tongue,tongue
+23,Sorcerer,coalesce,Skill,nonautomatic skill
+23,Sorcerer,common,Tongue,tongue
+23,Sorcerer,conjure elemental,Skill,nonautomatic skill
+23,Sorcerer,continual light,Spell,nonautomatic spell
+23,Sorcerer,create food,Spell,nonautomatic spell
+23,Sorcerer,create spring,Spell,nonautomatic spell
+23,Sorcerer,curse,Spell,nonautomatic spell
+23,Sorcerer,demonic,Tongue,tongue
+23,Sorcerer,detect hidden,Spell,nonautomatic spell
+23,Sorcerer,detect invis,Spell,nonautomatic spell
+23,Sorcerer,detect magic,Spell,nonautomatic spell
+23,Sorcerer,detect poison,Spell,nonautomatic spell
+23,Sorcerer,dispel magic,Spell,nonautomatic spell
+23,Sorcerer,dodge,Skill,nonautomatic skill
+23,Sorcerer,draconic,Tongue,tongue
+23,Sorcerer,dwarven,Tongue,tongue
+23,Sorcerer,elven,Tongue,tongue
+23,Sorcerer,elven features,Spell,nonautomatic spell
+23,Sorcerer,enchant weapon,Spell,nonautomatic spell
+23,Sorcerer,energy containment,Skill,nonautomatic skill
+23,Sorcerer,ethereal shield,Spell,nonautomatic spell
+23,Sorcerer,fatigue,Spell,nonautomatic spell
+23,Sorcerer,fireball,Spell,nonautomatic spell
+23,Sorcerer,flails,Weapon,weapon
+23,Sorcerer,flamestrike,Spell,nonautomatic spell
+23,Sorcerer,fly,Spell,nonautomatic spell
+23,Sorcerer,fourth attack,Skill,nonautomatic skill
+23,Sorcerer,frigid touch,Skill,nonautomatic skill
+23,Sorcerer,frost breath,Spell,nonautomatic spell
+23,Sorcerer,gnomish,Tongue,tongue
+23,Sorcerer,goblic,Tongue,tongue
+23,Sorcerer,harness mana,Skill,nonautomatic skill
+23,Sorcerer,healing essence,Spell,nonautomatic spell
+23,Sorcerer,higher magic,Skill,nonautomatic skill
+23,Sorcerer,hobbit,Tongue,tongue
+23,Sorcerer,identify,Spell,nonautomatic spell
+23,Sorcerer,infernal,Tongue,tongue
+23,Sorcerer,invis,Spell,nonautomatic spell
+23,Sorcerer,katar,Weapon,weapon
+23,Sorcerer,lances,Weapon,weapon
+23,Sorcerer,mass invis,Spell,nonautomatic spell
+23,Sorcerer,meditate,Skill,nonautomatic skill
+23,Sorcerer,ogrian,Tongue,tongue
+23,Sorcerer,orcish,Tongue,tongue
+23,Sorcerer,phase,Skill,nonautomatic skill
+23,Sorcerer,pixish,Tongue,tongue
+23,Sorcerer,polearms,Weapon,weapon
+23,Sorcerer,portal,Spell,nonautomatic spell
+23,Sorcerer,pugilism,Weapon,weapon
+23,Sorcerer,punch,Skill,nonautomatic skill
+23,Sorcerer,remember,Skill,nonautomatic skill
+23,Sorcerer,resilience,Spell,nonautomatic spell
+23,Sorcerer,sagacity,Spell,nonautomatic spell
+23,Sorcerer,sanctuary,Spell,nonautomatic spell
+23,Sorcerer,scribe,Skill,nonautomatic skill
+23,Sorcerer,second attack,Skill,nonautomatic skill
+23,Sorcerer,shadowform,Spell,nonautomatic spell
+23,Sorcerer,shield,Skill,nonautomatic skill
+23,Sorcerer,shrink,Spell,nonautomatic spell
+23,Sorcerer,silence,Spell,nonautomatic spell
+23,Sorcerer,silent,Tongue,tongue
+23,Sorcerer,spears,Weapon,weapon
+23,Sorcerer,spiral blast,Spell,nonautomatic spell
+23,Sorcerer,staves,Weapon,weapon
+23,Sorcerer,swim,Skill,nonautomatic skill
+23,Sorcerer,third attack,Skill,nonautomatic skill
+23,Sorcerer,trance,Skill,nonautomatic skill
+23,Sorcerer,transport,Spell,nonautomatic spell
+23,Sorcerer,trollese,Tongue,tongue
+23,Sorcerer,uncommon,Tongue,tongue
+23,Sorcerer,valiance,Spell,nonautomatic spell
+23,Sorcerer,weaken,Spell,nonautomatic spell
+23,Sorcerer,whips,Weapon,weapon
+23,Sorcerer,wizard eye,Spell,nonautomatic spell
+23,Sorcerer,word of recall,Spell,nonautomatic spell
+24,Rogue,1h axes,Weapon,weapon
+24,Rogue,1h bludgeons,Weapon,weapon
+24,Rogue,1h long blades,Weapon,weapon
+24,Rogue,1h short blades,Weapon,weapon
+24,Rogue,2h axes,Weapon,weapon
+24,Rogue,2h bludgeons,Weapon,weapon
+24,Rogue,2h long blades,Weapon,weapon
+24,Rogue,archery,Weapon,weapon
+24,Rogue,assassinate,Skill,nonautomatic skill
+24,Rogue,backstab,Skill,nonautomatic skill
+24,Rogue,bash,Skill,nonautomatic skill
+24,Rogue,behead,Skill,nonautomatic skill
+24,Rogue,blowguns,Weapon,weapon
+24,Rogue,celestial,Tongue,tongue
+24,Rogue,centaurian,Tongue,tongue
+24,Rogue,circle,Skill,nonautomatic skill
+24,Rogue,combo,Skill,nonautomatic skill
+24,Rogue,common,Tongue,tongue
+24,Rogue,demonic,Tongue,tongue
+24,Rogue,disarm,Skill,nonautomatic skill
+24,Rogue,dodge,Skill,nonautomatic skill
+24,Rogue,dominate,Skill,nonautomatic skill
+24,Rogue,draconic,Tongue,tongue
+24,Rogue,dual wield,Skill,nonautomatic skill
+24,Rogue,dwarven,Tongue,tongue
+24,Rogue,eighth attack,Skill,nonautomatic skill
+24,Rogue,elven,Tongue,tongue
+24,Rogue,ensnare,Skill,nonautomatic skill
+24,Rogue,fifth attack,Skill,nonautomatic skill
+24,Rogue,find weakness,Skill,nonautomatic skill
+24,Rogue,flails,Weapon,weapon
+24,Rogue,fourth attack,Skill,nonautomatic skill
+24,Rogue,gnomish,Tongue,tongue
+24,Rogue,goblic,Tongue,tongue
+24,Rogue,gouge,Skill,nonautomatic skill
+24,Rogue,hide,Skill,nonautomatic skill
+24,Rogue,hobbit,Tongue,tongue
+24,Rogue,infernal,Tongue,tongue
+24,Rogue,katar,Weapon,weapon
+24,Rogue,kick,Skill,nonautomatic skill
+24,Rogue,lances,Weapon,weapon
+24,Rogue,ogrian,Tongue,tongue
+24,Rogue,orcish,Tongue,tongue
+24,Rogue,parry,Skill,nonautomatic skill
+24,Rogue,phase,Skill,nonautomatic skill
+24,Rogue,pixish,Tongue,tongue
+24,Rogue,poison weapon,Skill,nonautomatic skill
+24,Rogue,polearms,Weapon,weapon
+24,Rogue,pugilism,Weapon,weapon
+24,Rogue,punch,Skill,nonautomatic skill
+24,Rogue,rapid healing,Skill,nonautomatic skill
+24,Rogue,second attack,Skill,nonautomatic skill
+24,Rogue,seventh attack,Skill,nonautomatic skill
+24,Rogue,shadowform,Spell,nonautomatic spell
+24,Rogue,silent,Tongue,tongue
+24,Rogue,sixth attack,Skill,nonautomatic skill
+24,Rogue,sneak,Skill,nonautomatic skill
+24,Rogue,spears,Weapon,weapon
+24,Rogue,spirits ward,Skill,nonautomatic skill
+24,Rogue,staves,Weapon,weapon
+24,Rogue,steal,Skill,nonautomatic skill
+24,Rogue,stun,Skill,nonautomatic skill
+24,Rogue,swim,Skill,nonautomatic skill
+24,Rogue,taunt,Skill,nonautomatic skill
+24,Rogue,third attack,Skill,nonautomatic skill
+24,Rogue,track,Skill,nonautomatic skill
+24,Rogue,trollese,Tongue,tongue
+24,Rogue,uncommon,Tongue,tongue
+24,Rogue,untangle,Skill,nonautomatic skill
+24,Rogue,whips,Weapon,weapon
+25,Wolf,animal form,Skill,animal-form
+25,Wolf,bite,Ability,animal-form
+25,Wolf,celestial,Tongue,animal-form
+25,Wolf,centaurian,Tongue,animal-form
+25,Wolf,claw,Ability,animal-form
+25,Wolf,combo,Skill,animal-form
+25,Wolf,common,Tongue,animal-form
+25,Wolf,create food,Spell,animal-form
+25,Wolf,create spring,Spell,animal-form
+25,Wolf,crushing jaw,Skill,animal-form
+25,Wolf,cure affliction,Spell,animal-form
+25,Wolf,demonic,Tongue,animal-form
+25,Wolf,dodge,Skill,animal-form
+25,Wolf,draconic,Tongue,animal-form
+25,Wolf,dwarven,Tongue,animal-form
+25,Wolf,elven,Tongue,animal-form
+25,Wolf,fourth attack,Skill,animal-form
+25,Wolf,gnomish,Tongue,animal-form
+25,Wolf,goblic,Tongue,animal-form
+25,Wolf,hobbit,Tongue,animal-form
+25,Wolf,infernal,Tongue,animal-form
+25,Wolf,infrasion,Skill,animal-form
+25,Wolf,lick,Skill,animal-form
+25,Wolf,lore,Skill,animal-form
+25,Wolf,nettle skin,Spell,animal-form
+25,Wolf,ogrian,Tongue,animal-form
+25,Wolf,orcish,Tongue,animal-form
+25,Wolf,pixish,Tongue,animal-form
+25,Wolf,rage,Skill,animal-form
+25,Wolf,regenerate,Skill,animal-form
+25,Wolf,scan,Skill,animal-form
+25,Wolf,second attack,Skill,animal-form
+25,Wolf,silent,Tongue,animal-form
+25,Wolf,smell,Ability,animal-form
+25,Wolf,solar flight,Spell,animal-form
+25,Wolf,swim,Skill,animal-form
+25,Wolf,thick hide,Skill,animal-form
+25,Wolf,third attack,Skill,animal-form
+25,Wolf,trollese,Tongue,animal-form
+25,Wolf,untangle,Skill,animal-form
+25,Wolf,vines,Skill,animal-form
+25,Wolf,word of recall,Spell,animal-form
+26,Owl,animal form,Skill,animal-form
+26,Owl,bite,Ability,animal-form
+26,Owl,celestial,Tongue,animal-form
+26,Owl,centaurian,Tongue,animal-form
+26,Owl,claw,Ability,animal-form
+26,Owl,climb,Skill,animal-form
+26,Owl,combo,Skill,animal-form
+26,Owl,common,Tongue,animal-form
+26,Owl,cook,Skill,animal-form
+26,Owl,create food,Spell,animal-form
+26,Owl,create spring,Spell,animal-form
+26,Owl,cure affliction,Spell,animal-form
+26,Owl,demonic,Tongue,animal-form
+26,Owl,dodge,Skill,animal-form
+26,Owl,draconic,Tongue,animal-form
+26,Owl,dwarven,Tongue,animal-form
+26,Owl,elven,Tongue,animal-form
+26,Owl,fly home,Skill,animal-form
+26,Owl,fourth attack,Skill,animal-form
+26,Owl,gnomish,Tongue,animal-form
+26,Owl,goblic,Tongue,animal-form
+26,Owl,hobbit,Tongue,animal-form
+26,Owl,infernal,Tongue,animal-form
+26,Owl,infrasion,Skill,animal-form
+26,Owl,lore,Skill,animal-form
+26,Owl,nettle skin,Spell,animal-form
+26,Owl,ogrian,Tongue,animal-form
+26,Owl,orcish,Tongue,animal-form
+26,Owl,pixish,Tongue,animal-form
+26,Owl,rage,Skill,animal-form
+26,Owl,rake,Skill,animal-form
+26,Owl,scan,Skill,animal-form
+26,Owl,second attack,Skill,animal-form
+26,Owl,serenity,Skill,animal-form
+26,Owl,silent,Tongue,animal-form
+26,Owl,slice,Skill,animal-form
+26,Owl,smell,Ability,animal-form
+26,Owl,solar flight,Spell,animal-form
+26,Owl,swim,Skill,animal-form
+26,Owl,thick hide,Skill,animal-form
+26,Owl,third attack,Skill,animal-form
+26,Owl,trollese,Tongue,animal-form
+26,Owl,untangle,Skill,animal-form
+26,Owl,vines,Skill,animal-form
+26,Owl,wings,Ability,animal-form
+26,Owl,word of recall,Spell,animal-form
+27,Fish,animal form,Skill,animal-form
+27,Fish,bite,Ability,animal-form
+27,Fish,celestial,Tongue,animal-form
+27,Fish,centaurian,Tongue,animal-form
+27,Fish,climb,Skill,animal-form
+27,Fish,combo,Skill,animal-form
+27,Fish,common,Tongue,animal-form
+27,Fish,cook,Skill,animal-form
+27,Fish,create food,Spell,animal-form
+27,Fish,create spring,Spell,animal-form
+27,Fish,cure affliction,Spell,animal-form
+27,Fish,demonic,Tongue,animal-form
+27,Fish,dodge,Skill,animal-form
+27,Fish,draconic,Tongue,animal-form
+27,Fish,dwarven,Tongue,animal-form
+27,Fish,elven,Tongue,animal-form
+27,Fish,fourth attack,Skill,animal-form
+27,Fish,gnomish,Tongue,animal-form
+27,Fish,goblic,Tongue,animal-form
+27,Fish,hardened scales,Skill,animal-form
+27,Fish,hobbit,Tongue,animal-form
+27,Fish,infernal,Tongue,animal-form
+27,Fish,infrasion,Skill,animal-form
+27,Fish,lore,Skill,animal-form
+27,Fish,nettle skin,Spell,animal-form
+27,Fish,ogrian,Tongue,animal-form
+27,Fish,orcish,Tongue,animal-form
+27,Fish,pixish,Tongue,animal-form
+27,Fish,rage,Skill,animal-form
+27,Fish,scan,Skill,animal-form
+27,Fish,second attack,Skill,animal-form
+27,Fish,serenity,Skill,animal-form
+27,Fish,silent,Tongue,animal-form
+27,Fish,slice,Skill,animal-form
+27,Fish,smell,Ability,animal-form
+27,Fish,solar flight,Spell,animal-form
+27,Fish,swim,Skill,animal-form
+27,Fish,third attack,Skill,animal-form
+27,Fish,trollese,Tongue,animal-form
+27,Fish,untangle,Skill,animal-form
+27,Fish,vines,Skill,animal-form
+27,Fish,word of recall,Spell,animal-form
+28,Bear,animal form,Skill,animal-form
+28,Bear,bite,Ability,animal-form
+28,Bear,celestial,Tongue,animal-form
+28,Bear,centaurian,Tongue,animal-form
+28,Bear,claw,Ability,animal-form
+28,Bear,climb,Skill,animal-form
+28,Bear,combo,Skill,animal-form
+28,Bear,common,Tongue,animal-form
+28,Bear,cook,Skill,animal-form
+28,Bear,create food,Spell,animal-form
+28,Bear,create spring,Spell,animal-form
+28,Bear,cure affliction,Spell,animal-form
+28,Bear,demonic,Tongue,animal-form
+28,Bear,dodge,Skill,animal-form
+28,Bear,draconic,Tongue,animal-form
+28,Bear,dwarven,Tongue,animal-form
+28,Bear,elven,Tongue,animal-form
+28,Bear,fourth attack,Skill,animal-form
+28,Bear,gnomish,Tongue,animal-form
+28,Bear,goblic,Tongue,animal-form
+28,Bear,hobbit,Tongue,animal-form
+28,Bear,infernal,Tongue,animal-form
+28,Bear,infrasion,Skill,animal-form
+28,Bear,lick,Skill,animal-form
+28,Bear,lore,Skill,animal-form
+28,Bear,maul,Skill,animal-form
+28,Bear,nettle skin,Spell,animal-form
+28,Bear,ogrian,Tongue,animal-form
+28,Bear,orcish,Tongue,animal-form
+28,Bear,pixish,Tongue,animal-form
+28,Bear,rage,Skill,animal-form
+28,Bear,regenerate,Skill,animal-form
+28,Bear,scan,Skill,animal-form
+28,Bear,second attack,Skill,animal-form
+28,Bear,silent,Tongue,animal-form
+28,Bear,slice,Skill,animal-form
+28,Bear,smell,Ability,animal-form
+28,Bear,solar flight,Spell,animal-form
+28,Bear,swim,Skill,animal-form
+28,Bear,thick hide,Skill,animal-form
+28,Bear,third attack,Skill,animal-form
+28,Bear,trollese,Tongue,animal-form
+28,Bear,untangle,Skill,animal-form
+28,Bear,vines,Skill,animal-form
+28,Bear,word of recall,Spell,animal-form
+29,Gryphon,animal form,Skill,animal-form
+29,Gryphon,bite,Ability,animal-form
+29,Gryphon,celestial,Tongue,animal-form
+29,Gryphon,centaurian,Tongue,animal-form
+29,Gryphon,claw,Ability,animal-form
+29,Gryphon,climb,Skill,animal-form
+29,Gryphon,combo,Skill,animal-form
+29,Gryphon,common,Tongue,animal-form
+29,Gryphon,cook,Skill,animal-form
+29,Gryphon,create food,Spell,animal-form
+29,Gryphon,create spring,Spell,animal-form
+29,Gryphon,cure affliction,Spell,animal-form
+29,Gryphon,demonic,Tongue,animal-form
+29,Gryphon,dodge,Skill,animal-form
+29,Gryphon,doorbash,Skill,animal-form
+29,Gryphon,draconic,Tongue,animal-form
+29,Gryphon,dwarven,Tongue,animal-form
+29,Gryphon,elven,Tongue,animal-form
+29,Gryphon,fly home,Skill,animal-form
+29,Gryphon,fourth attack,Skill,animal-form
+29,Gryphon,gnomish,Tongue,animal-form
+29,Gryphon,goblic,Tongue,animal-form
+29,Gryphon,hobbit,Tongue,animal-form
+29,Gryphon,infernal,Tongue,animal-form
+29,Gryphon,infrasion,Skill,animal-form
+29,Gryphon,lore,Skill,animal-form
+29,Gryphon,nettle skin,Spell,animal-form
+29,Gryphon,ogrian,Tongue,animal-form
+29,Gryphon,orcish,Tongue,animal-form
+29,Gryphon,pixish,Tongue,animal-form
+29,Gryphon,rage,Skill,animal-form
+29,Gryphon,rake,Skill,animal-form
+29,Gryphon,regenerate,Skill,animal-form
+29,Gryphon,scan,Skill,animal-form
+29,Gryphon,second attack,Skill,animal-form
+29,Gryphon,silent,Tongue,animal-form
+29,Gryphon,slice,Skill,animal-form
+29,Gryphon,smell,Ability,animal-form
+29,Gryphon,solar flight,Spell,animal-form
+29,Gryphon,swim,Skill,animal-form
+29,Gryphon,thick hide,Skill,animal-form
+29,Gryphon,third attack,Skill,animal-form
+29,Gryphon,trollese,Tongue,animal-form
+29,Gryphon,untangle,Skill,animal-form
+29,Gryphon,vines,Skill,animal-form
+29,Gryphon,wings,Ability,animal-form
+29,Gryphon,word of recall,Spell,animal-form
+30,Treant,animal form,Skill,animal-form
+30,Treant,bark skin,Skill,animal-form
+30,Treant,celestial,Tongue,animal-form
+30,Treant,centaurian,Tongue,animal-form
+30,Treant,climb,Skill,animal-form
+30,Treant,combo,Skill,animal-form
+30,Treant,common,Tongue,animal-form
+30,Treant,cook,Skill,animal-form
+30,Treant,create food,Spell,animal-form
+30,Treant,create spring,Spell,animal-form
+30,Treant,cure affliction,Spell,animal-form
+30,Treant,demonic,Tongue,animal-form
+30,Treant,dodge,Skill,animal-form
+30,Treant,doorbash,Skill,animal-form
+30,Treant,draconic,Tongue,animal-form
+30,Treant,dwarven,Tongue,animal-form
+30,Treant,elven,Tongue,animal-form
+30,Treant,fourth attack,Skill,animal-form
+30,Treant,gnomish,Tongue,animal-form
+30,Treant,goblic,Tongue,animal-form
+30,Treant,hobbit,Tongue,animal-form
+30,Treant,infernal,Tongue,animal-form
+30,Treant,infrasion,Skill,animal-form
+30,Treant,lore,Skill,animal-form
+30,Treant,nettle skin,Spell,animal-form
+30,Treant,ogrian,Tongue,animal-form
+30,Treant,orcish,Tongue,animal-form
+30,Treant,pixish,Tongue,animal-form
+30,Treant,rage,Skill,animal-form
+30,Treant,regenerate,Skill,animal-form
+30,Treant,scan,Skill,animal-form
+30,Treant,second attack,Skill,animal-form
+30,Treant,silent,Tongue,animal-form
+30,Treant,slice,Skill,animal-form
+30,Treant,smell,Ability,animal-form
+30,Treant,solar flight,Spell,animal-form
+30,Treant,swim,Skill,animal-form
+30,Treant,third attack,Skill,animal-form
+30,Treant,trollese,Tongue,animal-form
+30,Treant,untangle,Skill,animal-form
+30,Treant,vines,Skill,animal-form
+30,Treant,word of recall,Spell,animal-form
+31,Beastmaster,1h bludgeons,Weapon,weapon
+31,Beastmaster,1h long blades,Weapon,weapon
+31,Beastmaster,1h short blades,Weapon,weapon
+31,Beastmaster,archery,Weapon,weapon
+31,Beastmaster,backhand,Skill,nonautomatic skill
+31,Beastmaster,bear spirit,Skill,nonautomatic skill
+31,Beastmaster,beast meld,Skill,nonautomatic skill
+31,Beastmaster,bull spirit,Skill,nonautomatic skill
+31,Beastmaster,celestial,Tongue,tongue
+31,Beastmaster,centaurian,Tongue,tongue
+31,Beastmaster,clawed hands,Skill,nonautomatic skill
+31,Beastmaster,climb,Skill,nonautomatic skill
+31,Beastmaster,combo,Skill,nonautomatic skill
+31,Beastmaster,common,Tongue,tongue
+31,Beastmaster,cook,Skill,nonautomatic skill
+31,Beastmaster,demonic,Tongue,tongue
+31,Beastmaster,dodge,Skill,nonautomatic skill
+31,Beastmaster,draconic,Tongue,tongue
+31,Beastmaster,dual wield,Skill,nonautomatic skill
+31,Beastmaster,dwarven,Tongue,tongue
+31,Beastmaster,elbow,Skill,nonautomatic skill
+31,Beastmaster,elven,Tongue,tongue
+31,Beastmaster,ferocious strike,Skill,nonautomatic skill
+31,Beastmaster,fifth attack,Skill,nonautomatic skill
+31,Beastmaster,find water,Skill,nonautomatic skill
+31,Beastmaster,find weakness,Skill,nonautomatic skill
+31,Beastmaster,flails,Weapon,weapon
+31,Beastmaster,flint fire,Skill,nonautomatic skill
+31,Beastmaster,fourth attack,Skill,nonautomatic skill
+31,Beastmaster,gnomish,Tongue,tongue
+31,Beastmaster,goblic,Tongue,tongue
+31,Beastmaster,headbutt,Skill,nonautomatic skill
+31,Beastmaster,hobbit,Tongue,tongue
+31,Beastmaster,hone claws,Skill,nonautomatic skill
+31,Beastmaster,infectious claws,Skill,nonautomatic skill
+31,Beastmaster,infernal,Tongue,tongue
+31,Beastmaster,infrasion,Skill,nonautomatic skill
+31,Beastmaster,join,Skill,nonautomatic skill
+31,Beastmaster,keen eye,Skill,nonautomatic skill
+31,Beastmaster,kick,Skill,nonautomatic skill
+31,Beastmaster,lore,Skill,nonautomatic skill
+31,Beastmaster,net,Skill,nonautomatic skill
+31,Beastmaster,ogrian,Tongue,tongue
+31,Beastmaster,orcish,Tongue,tongue
+31,Beastmaster,parry,Skill,nonautomatic skill
+31,Beastmaster,pixish,Tongue,tongue
+31,Beastmaster,polearms,Weapon,weapon
+31,Beastmaster,pounce,Skill,nonautomatic skill
+31,Beastmaster,pugilism,Weapon,weapon
+31,Beastmaster,punch,Skill,nonautomatic skill
+31,Beastmaster,restring,Skill,nonautomatic skill
+31,Beastmaster,scan,Skill,nonautomatic skill
+31,Beastmaster,second attack,Skill,nonautomatic skill
+31,Beastmaster,share,Skill,nonautomatic skill
+31,Beastmaster,sharpen,Skill,nonautomatic skill
+31,Beastmaster,shroud spirit,Skill,nonautomatic skill
+31,Beastmaster,silent,Tongue,tongue
+31,Beastmaster,sixth attack,Skill,nonautomatic skill
+31,Beastmaster,slice,Skill,nonautomatic skill
+31,Beastmaster,smell,Ability,legacy automatic ability
+31,Beastmaster,spirit travel,Skill,nonautomatic skill
+31,Beastmaster,stalk prey,Skill,nonautomatic skill
+31,Beastmaster,staves,Weapon,weapon
+31,Beastmaster,swim,Skill,nonautomatic skill
+31,Beastmaster,tame,Skill,nonautomatic skill
+31,Beastmaster,third attack,Skill,nonautomatic skill
+31,Beastmaster,trollese,Tongue,tongue
+31,Beastmaster,whips,Weapon,weapon
+31,Beastmaster,wolf spirit,Skill,nonautomatic skill
+32,Necromancer,1h short blades,Weapon,protected
+32,Necromancer,aid,Skill,protected
+32,Necromancer,behead,Skill,protected
+32,Necromancer,black lightning,Spell,protected
+32,Necromancer,bone,Skill,protected
+32,Necromancer,brittle bone,Skill,protected
+32,Necromancer,celestial,Tongue,protected
+32,Necromancer,centaurian,Tongue,protected
+32,Necromancer,climb,Skill,protected
+32,Necromancer,common,Tongue,protected
+32,Necromancer,continual light,Spell,protected
+32,Necromancer,cook,Skill,protected
+32,Necromancer,dark blessings,Spell,protected
+32,Necromancer,dehydrate,Skill,protected
+32,Necromancer,demonic,Tongue,protected
+32,Necromancer,demonskin,Spell,protected
+32,Necromancer,detect hidden,Spell,protected
+32,Necromancer,detect invis,Spell,protected
+32,Necromancer,dodge,Skill,protected
+32,Necromancer,dual wield,Skill,protected
+32,Necromancer,dwarven,Tongue,protected
+32,Necromancer,dye,Skill,protected
+32,Necromancer,elven,Tongue,protected
+32,Necromancer,energy drain,Spell,protected
+32,Necromancer,extract skeleton,Skill,protected
+32,Necromancer,flint fire,Skill,protected
+32,Necromancer,fourth attack,Skill,protected
+32,Necromancer,gnomish,Tongue,protected
+32,Necromancer,goblic,Tongue,protected
+32,Necromancer,gouge,Skill,protected
+32,Necromancer,harness mana,Skill,protected
+32,Necromancer,hobbit,Tongue,protected
+32,Necromancer,identify,Spell,protected
+32,Necromancer,infernal,Tongue,protected
+32,Necromancer,invis,Spell,protected
+32,Necromancer,kick,Skill,protected
+32,Necromancer,lesser skeleton,Skill,protected
+32,Necromancer,lich touch,Spell,protected
+32,Necromancer,locate object,Spell,protected
+32,Necromancer,meditate,Skill,protected
+32,Necromancer,mount,Skill,protected
+32,Necromancer,necromantic touch,Skill,protected
+32,Necromancer,ogrian,Tongue,protected
+32,Necromancer,orcish,Tongue,protected
+32,Necromancer,paralyze,Spell,protected
+32,Necromancer,parry,Skill,protected
+32,Necromancer,phase,Skill,protected
+32,Necromancer,pixish,Tongue,protected
+32,Necromancer,punch,Skill,protected
+32,Necromancer,razorbait,Spell,protected
+32,Necromancer,remove invis,Spell,protected
+32,Necromancer,restring,Skill,protected
+32,Necromancer,scan,Skill,protected
+32,Necromancer,second attack,Skill,protected
+32,Necromancer,shadowform,Spell,protected
+32,Necromancer,silent,Tongue,protected
+32,Necromancer,sleep,Spell,protected
+32,Necromancer,slice,Skill,protected
+32,Necromancer,staves,Weapon,protected
+32,Necromancer,swim,Skill,protected
+32,Necromancer,third attack,Skill,protected
+32,Necromancer,trollese,Tongue,protected
+32,Necromancer,truesight,Skill,protected
+32,Necromancer,unholy strength,Spell,protected
+32,Necromancer,weaken,Spell,protected
+32,Necromancer,wizard sight,Spell,protected
+32,Necromancer,word of recall,Spell,protected

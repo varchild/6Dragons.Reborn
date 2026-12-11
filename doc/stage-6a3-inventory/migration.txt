@@ -1,0 +1,2220 @@
+Shaman: migrate create food (nonautomatic spell)
+Shaman: migrate create spring (nonautomatic spell)
+Shaman: migrate cure affliction (nonautomatic spell)
+Shaman: migrate identify (nonautomatic spell)
+Shaman: migrate poison (nonautomatic spell)
+Shaman: migrate spirit wolf (nonautomatic spell)
+Shaman: migrate torpor (nonautomatic spell)
+Shaman: migrate word of recall (nonautomatic spell)
+Shaman: migrate acid spray (nonautomatic skill)
+Shaman: migrate aid (nonautomatic skill)
+Shaman: migrate behead (nonautomatic skill)
+Shaman: migrate brew (nonautomatic skill)
+Shaman: migrate brittle bone (nonautomatic skill)
+Shaman: migrate climb (nonautomatic skill)
+Shaman: migrate combo (nonautomatic skill)
+Shaman: migrate cook (nonautomatic skill)
+Shaman: migrate corrosive (nonautomatic skill)
+Shaman: migrate dodge (nonautomatic skill)
+Shaman: migrate dream walk (nonautomatic skill)
+Shaman: migrate dual wield (nonautomatic skill)
+Shaman: migrate dye (nonautomatic skill)
+Shaman: migrate flint fire (nonautomatic skill)
+Shaman: migrate fourth attack (nonautomatic skill)
+Shaman: migrate hawk spirit (nonautomatic skill)
+Shaman: migrate hex (nonautomatic skill)
+Shaman: migrate kick (nonautomatic skill)
+Shaman: migrate meditate (nonautomatic skill)
+Shaman: migrate mend (nonautomatic skill)
+Shaman: migrate migraine (nonautomatic skill)
+Shaman: migrate minor restore (nonautomatic skill)
+Shaman: migrate mist acid (nonautomatic skill)
+Shaman: migrate mount (nonautomatic skill)
+Shaman: migrate parry (nonautomatic skill)
+Shaman: migrate punch (nonautomatic skill)
+Shaman: migrate regenerate (nonautomatic skill)
+Shaman: migrate remember (nonautomatic skill)
+Shaman: migrate restring (nonautomatic skill)
+Shaman: migrate scan (nonautomatic skill)
+Shaman: migrate second attack (nonautomatic skill)
+Shaman: migrate sharpen (nonautomatic skill)
+Shaman: migrate slice (nonautomatic skill)
+Shaman: migrate spectral ward (nonautomatic skill)
+Shaman: migrate swim (nonautomatic skill)
+Shaman: migrate third attack (nonautomatic skill)
+Shaman: migrate toxin (nonautomatic skill)
+Shaman: migrate trance (nonautomatic skill)
+Shaman: migrate wailing haze (nonautomatic skill)
+Shaman: exclude 1h bludgeons: catalog type Weapon outside Skill/Spell migration
+Shaman: exclude 1h short blades: catalog type Weapon outside Skill/Spell migration
+Shaman: exclude 2h bludgeons: catalog type Weapon outside Skill/Spell migration
+Shaman: exclude archery: catalog type Weapon outside Skill/Spell migration
+Shaman: exclude blowguns: catalog type Weapon outside Skill/Spell migration
+Shaman: exclude pugilism: catalog type Weapon outside Skill/Spell migration
+Shaman: exclude staves: catalog type Weapon outside Skill/Spell migration
+Shaman: exclude celestial: catalog type Tongue outside Skill/Spell migration
+Shaman: exclude centaurian: catalog type Tongue outside Skill/Spell migration
+Shaman: exclude common: catalog type Tongue outside Skill/Spell migration
+Shaman: exclude demonic: catalog type Tongue outside Skill/Spell migration
+Shaman: exclude dwarven: catalog type Tongue outside Skill/Spell migration
+Shaman: exclude elven: catalog type Tongue outside Skill/Spell migration
+Shaman: exclude gnomish: catalog type Tongue outside Skill/Spell migration
+Shaman: exclude goblic: catalog type Tongue outside Skill/Spell migration
+Shaman: exclude hobbit: catalog type Tongue outside Skill/Spell migration
+Shaman: exclude infernal: catalog type Tongue outside Skill/Spell migration
+Shaman: exclude ogrian: catalog type Tongue outside Skill/Spell migration
+Shaman: exclude orcish: catalog type Tongue outside Skill/Spell migration
+Shaman: exclude pixish: catalog type Tongue outside Skill/Spell migration
+Shaman: exclude silent: catalog type Tongue outside Skill/Spell migration
+Shaman: exclude trollese: catalog type Tongue outside Skill/Spell migration
+Shaman: proposed {'Spell': 8, 'Skill': 39}
+Druid: migrate create food (nonautomatic spell)
+Druid: migrate create spring (nonautomatic spell)
+Druid: migrate create water (nonautomatic spell)
+Druid: migrate cure affliction (nonautomatic spell)
+Druid: migrate nettle skin (nonautomatic spell)
+Druid: migrate sanctuary (nonautomatic spell)
+Druid: migrate solar flight (nonautomatic spell)
+Druid: migrate sylvan wind (nonautomatic spell)
+Druid: migrate word of recall (nonautomatic spell)
+Druid: migrate aid (nonautomatic skill)
+Druid: migrate animal form (nonautomatic skill)
+Druid: migrate bark skin (nonautomatic skill)
+Druid: migrate behead (nonautomatic skill)
+Druid: migrate blizzard (nonautomatic skill)
+Druid: migrate chill (nonautomatic skill)
+Druid: migrate climb (nonautomatic skill)
+Druid: migrate combo (nonautomatic skill)
+Druid: migrate cook (nonautomatic skill)
+Druid: migrate creeping doom (nonautomatic skill)
+Druid: migrate dodge (nonautomatic skill)
+Druid: migrate dual wield (nonautomatic skill)
+Druid: migrate dye (nonautomatic skill)
+Druid: migrate effloresce (nonautomatic skill)
+Druid: migrate flint fire (nonautomatic skill)
+Druid: migrate forest (nonautomatic skill)
+Druid: migrate fourth attack (nonautomatic skill)
+Druid: migrate freeze (nonautomatic skill)
+Druid: migrate frost (nonautomatic skill)
+Druid: migrate hide (nonautomatic skill)
+Druid: migrate kick (nonautomatic skill)
+Druid: migrate lore (nonautomatic skill)
+Druid: migrate meditate (nonautomatic skill)
+Druid: migrate mount (nonautomatic skill)
+Druid: migrate parry (nonautomatic skill)
+Druid: migrate poultice (nonautomatic skill)
+Druid: migrate punch (nonautomatic skill)
+Druid: migrate restring (nonautomatic skill)
+Druid: migrate root (nonautomatic skill)
+Druid: migrate scan (nonautomatic skill)
+Druid: migrate second attack (nonautomatic skill)
+Druid: migrate sharpen (nonautomatic skill)
+Druid: migrate slice (nonautomatic skill)
+Druid: migrate swarm (nonautomatic skill)
+Druid: migrate swim (nonautomatic skill)
+Druid: migrate sylvan touch (nonautomatic skill)
+Druid: migrate third attack (nonautomatic skill)
+Druid: migrate track (nonautomatic skill)
+Druid: migrate trance (nonautomatic skill)
+Druid: migrate untangle (nonautomatic skill)
+Druid: migrate vines (nonautomatic skill)
+Druid: migrate willow skin (nonautomatic skill)
+Druid: exclude 1h bludgeons: catalog type Weapon outside Skill/Spell migration
+Druid: exclude 1h short blades: catalog type Weapon outside Skill/Spell migration
+Druid: exclude 2h bludgeons: catalog type Weapon outside Skill/Spell migration
+Druid: exclude archery: catalog type Weapon outside Skill/Spell migration
+Druid: exclude flails: catalog type Weapon outside Skill/Spell migration
+Druid: exclude pugilism: catalog type Weapon outside Skill/Spell migration
+Druid: exclude staves: catalog type Weapon outside Skill/Spell migration
+Druid: exclude whips: catalog type Weapon outside Skill/Spell migration
+Druid: exclude celestial: catalog type Tongue outside Skill/Spell migration
+Druid: exclude centaurian: catalog type Tongue outside Skill/Spell migration
+Druid: exclude common: catalog type Tongue outside Skill/Spell migration
+Druid: exclude demonic: catalog type Tongue outside Skill/Spell migration
+Druid: exclude dwarven: catalog type Tongue outside Skill/Spell migration
+Druid: exclude elven: catalog type Tongue outside Skill/Spell migration
+Druid: exclude gnomish: catalog type Tongue outside Skill/Spell migration
+Druid: exclude goblic: catalog type Tongue outside Skill/Spell migration
+Druid: exclude hobbit: catalog type Tongue outside Skill/Spell migration
+Druid: exclude infernal: catalog type Tongue outside Skill/Spell migration
+Druid: exclude ogrian: catalog type Tongue outside Skill/Spell migration
+Druid: exclude orcish: catalog type Tongue outside Skill/Spell migration
+Druid: exclude pixish: catalog type Tongue outside Skill/Spell migration
+Druid: exclude silent: catalog type Tongue outside Skill/Spell migration
+Druid: exclude trollese: catalog type Tongue outside Skill/Spell migration
+Druid: proposed {'Spell': 9, 'Skill': 42}
+Mage: retain explicit astral walk
+Mage: retain explicit continual light
+Mage: retain explicit create food
+Mage: retain explicit create spring
+Mage: retain explicit detect hidden
+Mage: retain explicit detect invis
+Mage: retain explicit dispel magic
+Mage: retain explicit elven features
+Mage: retain explicit enlarge
+Mage: retain explicit extradimensional portal
+Mage: retain explicit farsight
+Mage: retain explicit feline grace
+Mage: retain explicit find familiar
+Mage: retain explicit fireball
+Mage: retain explicit fly
+Mage: retain explicit gamblers luck
+Mage: retain explicit giant strength
+Mage: retain explicit goblin cunning
+Mage: retain explicit identify
+Mage: retain explicit imprisonment
+Mage: retain explicit insanity
+Mage: retain explicit invis
+Mage: retain explicit knock
+Mage: retain explicit kolaks stand
+Mage: retain explicit lightning
+Mage: retain explicit locate object
+Mage: retain explicit magic missile
+Mage: retain explicit ogre vitality
+Mage: retain explicit portal
+Mage: retain explicit sage wisdom
+Mage: retain explicit shadowform
+Mage: retain explicit shrink
+Mage: retain explicit slow
+Mage: retain explicit static pulse
+Mage: retain explicit transport
+Mage: retain explicit wind attack
+Mage: retain explicit word of recall
+Mage: retain explicit aid
+Mage: retain explicit astral attack
+Mage: retain explicit behead
+Mage: retain explicit climb
+Mage: retain explicit coalesce
+Mage: retain explicit cook
+Mage: retain explicit dodge
+Mage: retain explicit dual wield
+Mage: retain explicit dye
+Mage: retain explicit eldritch bolt
+Mage: retain explicit flint fire
+Mage: retain explicit fourth attack
+Mage: retain explicit higher magic
+Mage: retain explicit kick
+Mage: retain explicit meditate
+Mage: retain explicit mount
+Mage: retain explicit parry
+Mage: retain explicit punch
+Mage: retain explicit remember
+Mage: retain explicit scan
+Mage: retain explicit scribe
+Mage: retain explicit second attack
+Mage: retain explicit sharpen
+Mage: retain explicit shield
+Mage: retain explicit slice
+Mage: retain explicit swim
+Mage: retain explicit third attack
+Mage: retain explicit trance
+Mage: exclude 1h short blades: catalog type Weapon outside Skill/Spell migration
+Mage: exclude pugilism: catalog type Weapon outside Skill/Spell migration
+Mage: exclude staves: catalog type Weapon outside Skill/Spell migration
+Mage: exclude celestial: catalog type Tongue outside Skill/Spell migration
+Mage: exclude centaurian: catalog type Tongue outside Skill/Spell migration
+Mage: exclude common: catalog type Tongue outside Skill/Spell migration
+Mage: exclude demonic: catalog type Tongue outside Skill/Spell migration
+Mage: exclude dwarven: catalog type Tongue outside Skill/Spell migration
+Mage: exclude elven: catalog type Tongue outside Skill/Spell migration
+Mage: exclude gnomish: catalog type Tongue outside Skill/Spell migration
+Mage: exclude goblic: catalog type Tongue outside Skill/Spell migration
+Mage: exclude hobbit: catalog type Tongue outside Skill/Spell migration
+Mage: exclude infernal: catalog type Tongue outside Skill/Spell migration
+Mage: exclude ogrian: catalog type Tongue outside Skill/Spell migration
+Mage: exclude orcish: catalog type Tongue outside Skill/Spell migration
+Mage: exclude pixish: catalog type Tongue outside Skill/Spell migration
+Mage: exclude silent: catalog type Tongue outside Skill/Spell migration
+Mage: exclude trollese: catalog type Tongue outside Skill/Spell migration
+Mage: proposed {}
+Bat: migrate dark blessings (animal-form)
+Bat: migrate bat form (animal-form)
+Bat: exclude bite: catalog type Ability outside Skill/Spell migration
+Bat: migrate combo (animal-form)
+Bat: migrate dodge (animal-form)
+Bat: migrate feed (animal-form)
+Bat: migrate fifth attack (animal-form)
+Bat: migrate fly home (animal-form)
+Bat: migrate fourth attack (animal-form)
+Bat: migrate gauge (animal-form)
+Bat: migrate gorge (animal-form)
+Bat: migrate marble skin (animal-form)
+Bat: migrate mistwalk (animal-form)
+Bat: migrate rake (animal-form)
+Bat: migrate scan (animal-form)
+Bat: migrate second attack (animal-form)
+Bat: migrate sixth attack (animal-form)
+Bat: exclude smell: catalog type Ability outside Skill/Spell migration
+Bat: migrate swim (animal-form)
+Bat: migrate thaitin (animal-form)
+Bat: migrate third attack (animal-form)
+Bat: migrate truesight (animal-form)
+Bat: exclude wings: catalog type Ability outside Skill/Spell migration
+Bat: exclude celestial: catalog type Tongue outside Skill/Spell migration
+Bat: exclude centaurian: catalog type Tongue outside Skill/Spell migration
+Bat: exclude common: catalog type Tongue outside Skill/Spell migration
+Bat: exclude demonic: catalog type Tongue outside Skill/Spell migration
+Bat: exclude dwarven: catalog type Tongue outside Skill/Spell migration
+Bat: exclude elven: catalog type Tongue outside Skill/Spell migration
+Bat: exclude gnomish: catalog type Tongue outside Skill/Spell migration
+Bat: exclude goblic: catalog type Tongue outside Skill/Spell migration
+Bat: exclude hobbit: catalog type Tongue outside Skill/Spell migration
+Bat: exclude infernal: catalog type Tongue outside Skill/Spell migration
+Bat: exclude ogrian: catalog type Tongue outside Skill/Spell migration
+Bat: exclude orcish: catalog type Tongue outside Skill/Spell migration
+Bat: exclude pixish: catalog type Tongue outside Skill/Spell migration
+Bat: exclude silent: catalog type Tongue outside Skill/Spell migration
+Bat: exclude trollese: catalog type Tongue outside Skill/Spell migration
+Bat: proposed {'Spell': 1, 'Skill': 19}
+Warrior: retain explicit adrenaline rush
+Warrior: retain explicit aid
+Warrior: retain explicit backhand
+Warrior: retain explicit behead
+Warrior: retain explicit body drop
+Warrior: retain explicit climb
+Warrior: retain explicit combo
+Warrior: retain explicit cook
+Warrior: retain explicit disarm
+Warrior: retain explicit dodge
+Warrior: retain explicit doorbash
+Warrior: retain explicit dual wield
+Warrior: retain explicit dye
+Warrior: retain explicit enrage
+Warrior: retain explicit fifth attack
+Warrior: retain explicit find weakness
+Warrior: retain explicit flint fire
+Warrior: retain explicit forward charge
+Warrior: retain explicit fourth attack
+Warrior: retain explicit grendals stance
+Warrior: retain explicit grip
+Warrior: retain explicit headbutt
+Warrior: retain explicit heavy hands
+Warrior: retain explicit hunker down
+Warrior: retain explicit keen eye
+Warrior: retain explicit kick
+Warrior: retain explicit lore
+Warrior: retain explicit maim
+Warrior: retain explicit maintain position
+Warrior: retain explicit mitigate
+Warrior: retain explicit mortify
+Warrior: retain explicit mount
+Warrior: retain explicit parry
+Warrior: retain explicit punch
+Warrior: retain explicit restring
+Warrior: retain explicit scan
+Warrior: retain explicit second attack
+Warrior: retain explicit sharpen
+Warrior: retain explicit slice
+Warrior: retain explicit stun
+Warrior: retain explicit swim
+Warrior: retain explicit taunt
+Warrior: retain explicit third attack
+Warrior: retain explicit track
+Warrior: exclude 1h axes: catalog type Weapon outside Skill/Spell migration
+Warrior: exclude 1h bludgeons: catalog type Weapon outside Skill/Spell migration
+Warrior: exclude 1h long blades: catalog type Weapon outside Skill/Spell migration
+Warrior: exclude 1h short blades: catalog type Weapon outside Skill/Spell migration
+Warrior: exclude 2h axes: catalog type Weapon outside Skill/Spell migration
+Warrior: exclude 2h bludgeons: catalog type Weapon outside Skill/Spell migration
+Warrior: exclude 2h long blades: catalog type Weapon outside Skill/Spell migration
+Warrior: exclude archery: catalog type Weapon outside Skill/Spell migration
+Warrior: exclude flails: catalog type Weapon outside Skill/Spell migration
+Warrior: exclude lances: catalog type Weapon outside Skill/Spell migration
+Warrior: exclude polearms: catalog type Weapon outside Skill/Spell migration
+Warrior: exclude pugilism: catalog type Weapon outside Skill/Spell migration
+Warrior: exclude spears: catalog type Weapon outside Skill/Spell migration
+Warrior: exclude staves: catalog type Weapon outside Skill/Spell migration
+Warrior: exclude whips: catalog type Weapon outside Skill/Spell migration
+Warrior: exclude celestial: catalog type Tongue outside Skill/Spell migration
+Warrior: exclude centaurian: catalog type Tongue outside Skill/Spell migration
+Warrior: exclude common: catalog type Tongue outside Skill/Spell migration
+Warrior: exclude demonic: catalog type Tongue outside Skill/Spell migration
+Warrior: exclude dwarven: catalog type Tongue outside Skill/Spell migration
+Warrior: exclude elven: catalog type Tongue outside Skill/Spell migration
+Warrior: exclude gnomish: catalog type Tongue outside Skill/Spell migration
+Warrior: exclude goblic: catalog type Tongue outside Skill/Spell migration
+Warrior: exclude hobbit: catalog type Tongue outside Skill/Spell migration
+Warrior: exclude infernal: catalog type Tongue outside Skill/Spell migration
+Warrior: exclude ogrian: catalog type Tongue outside Skill/Spell migration
+Warrior: exclude orcish: catalog type Tongue outside Skill/Spell migration
+Warrior: exclude pixish: catalog type Tongue outside Skill/Spell migration
+Warrior: exclude silent: catalog type Tongue outside Skill/Spell migration
+Warrior: exclude trollese: catalog type Tongue outside Skill/Spell migration
+Warrior: proposed {}
+Crusader: migrate bestow vitae (nonautomatic spell)
+Crusader: migrate downward slash (nonautomatic spell)
+Crusader: migrate energy ward (nonautomatic spell)
+Crusader: migrate lightning ward (nonautomatic spell)
+Crusader: migrate shocking ward (nonautomatic spell)
+Crusader: migrate static ward (nonautomatic spell)
+Crusader: migrate aid (nonautomatic skill)
+Crusader: migrate assault (nonautomatic skill)
+Crusader: migrate behead (nonautomatic skill)
+Crusader: migrate break (nonautomatic skill)
+Crusader: migrate charge (nonautomatic skill)
+Crusader: migrate climb (nonautomatic skill)
+Crusader: migrate combo (nonautomatic skill)
+Crusader: migrate cook (nonautomatic skill)
+Crusader: migrate daze (nonautomatic skill)
+Crusader: migrate disarm (nonautomatic skill)
+Crusader: migrate dodge (nonautomatic skill)
+Crusader: migrate doorbash (nonautomatic skill)
+Crusader: migrate double slash (nonautomatic skill)
+Crusader: migrate dual wield (nonautomatic skill)
+Crusader: migrate dye (nonautomatic skill)
+Crusader: migrate enrage (nonautomatic skill)
+Crusader: migrate fifth attack (nonautomatic skill)
+Crusader: migrate find weakness (nonautomatic skill)
+Crusader: migrate flint fire (nonautomatic skill)
+Crusader: migrate fourth attack (nonautomatic skill)
+Crusader: migrate kick (nonautomatic skill)
+Crusader: migrate knee (nonautomatic skill)
+Crusader: migrate lore (nonautomatic skill)
+Crusader: migrate maintain position (nonautomatic skill)
+Crusader: migrate mount (nonautomatic skill)
+Crusader: migrate nosight (nonautomatic skill)
+Crusader: migrate offensive stance (nonautomatic skill)
+Crusader: migrate overhead slash (nonautomatic skill)
+Crusader: migrate parry (nonautomatic skill)
+Crusader: migrate punch (nonautomatic skill)
+Crusader: migrate rallying cry (nonautomatic skill)
+Crusader: migrate restring (nonautomatic skill)
+Crusader: migrate righteous blow (nonautomatic skill)
+Crusader: migrate scan (nonautomatic skill)
+Crusader: migrate second attack (nonautomatic skill)
+Crusader: migrate seventh attack (nonautomatic skill)
+Crusader: migrate sharpen (nonautomatic skill)
+Crusader: migrate sixth attack (nonautomatic skill)
+Crusader: migrate slice (nonautomatic skill)
+Crusader: migrate steed (nonautomatic skill)
+Crusader: migrate swim (nonautomatic skill)
+Crusader: migrate taunt (nonautomatic skill)
+Crusader: migrate third attack (nonautomatic skill)
+Crusader: migrate track (nonautomatic skill)
+Crusader: exclude 1h axes: catalog type Weapon outside Skill/Spell migration
+Crusader: exclude 1h bludgeons: catalog type Weapon outside Skill/Spell migration
+Crusader: exclude 1h long blades: catalog type Weapon outside Skill/Spell migration
+Crusader: exclude 2h axes: catalog type Weapon outside Skill/Spell migration
+Crusader: exclude 2h long blades: catalog type Weapon outside Skill/Spell migration
+Crusader: exclude archery: catalog type Weapon outside Skill/Spell migration
+Crusader: exclude lances: catalog type Weapon outside Skill/Spell migration
+Crusader: exclude pugilism: catalog type Weapon outside Skill/Spell migration
+Crusader: exclude spears: catalog type Weapon outside Skill/Spell migration
+Crusader: exclude celestial: catalog type Tongue outside Skill/Spell migration
+Crusader: exclude centaurian: catalog type Tongue outside Skill/Spell migration
+Crusader: exclude common: catalog type Tongue outside Skill/Spell migration
+Crusader: exclude demonic: catalog type Tongue outside Skill/Spell migration
+Crusader: exclude dwarven: catalog type Tongue outside Skill/Spell migration
+Crusader: exclude elven: catalog type Tongue outside Skill/Spell migration
+Crusader: exclude gnomish: catalog type Tongue outside Skill/Spell migration
+Crusader: exclude goblic: catalog type Tongue outside Skill/Spell migration
+Crusader: exclude hobbit: catalog type Tongue outside Skill/Spell migration
+Crusader: exclude infernal: catalog type Tongue outside Skill/Spell migration
+Crusader: exclude ogrian: catalog type Tongue outside Skill/Spell migration
+Crusader: exclude orcish: catalog type Tongue outside Skill/Spell migration
+Crusader: exclude pixish: catalog type Tongue outside Skill/Spell migration
+Crusader: exclude silent: catalog type Tongue outside Skill/Spell migration
+Crusader: exclude trollese: catalog type Tongue outside Skill/Spell migration
+Crusader: proposed {'Spell': 6, 'Skill': 44}
+Thief: migrate aid (nonautomatic skill)
+Thief: migrate arteries (nonautomatic skill)
+Thief: migrate backstab (nonautomatic skill)
+Thief: migrate behead (nonautomatic skill)
+Thief: migrate climb (nonautomatic skill)
+Thief: migrate combo (nonautomatic skill)
+Thief: migrate cook (nonautomatic skill)
+Thief: migrate disguise (nonautomatic skill)
+Thief: migrate dodge (nonautomatic skill)
+Thief: migrate dual wield (nonautomatic skill)
+Thief: migrate dye (nonautomatic skill)
+Thief: migrate eighth attack (nonautomatic skill)
+Thief: migrate feign death (nonautomatic skill)
+Thief: migrate fifth attack (nonautomatic skill)
+Thief: migrate flint fire (nonautomatic skill)
+Thief: migrate fourth attack (nonautomatic skill)
+Thief: migrate hide (nonautomatic skill)
+Thief: migrate keen eye (nonautomatic skill)
+Thief: migrate kick (nonautomatic skill)
+Thief: migrate leg sweep (nonautomatic skill)
+Thief: migrate lore (nonautomatic skill)
+Thief: migrate low blow (nonautomatic skill)
+Thief: migrate mount (nonautomatic skill)
+Thief: migrate nosight (nonautomatic skill)
+Thief: migrate parry (nonautomatic skill)
+Thief: migrate peek (nonautomatic skill)
+Thief: migrate pick lock (nonautomatic skill)
+Thief: migrate poison weapon (nonautomatic skill)
+Thief: migrate punch (nonautomatic skill)
+Thief: migrate quick blade (nonautomatic skill)
+Thief: migrate restring (nonautomatic skill)
+Thief: migrate scan (nonautomatic skill)
+Thief: migrate second attack (nonautomatic skill)
+Thief: migrate seventh attack (nonautomatic skill)
+Thief: migrate sharpen (nonautomatic skill)
+Thief: migrate sixth attack (nonautomatic skill)
+Thief: migrate slice (nonautomatic skill)
+Thief: migrate smuggle (nonautomatic skill)
+Thief: migrate sneak (nonautomatic skill)
+Thief: migrate steal (nonautomatic skill)
+Thief: migrate swim (nonautomatic skill)
+Thief: migrate target (nonautomatic skill)
+Thief: migrate third attack (nonautomatic skill)
+Thief: migrate throat punch (nonautomatic skill)
+Thief: migrate track (nonautomatic skill)
+Thief: migrate tumble (nonautomatic skill)
+Thief: exclude 1h axes: catalog type Weapon outside Skill/Spell migration
+Thief: exclude 1h long blades: catalog type Weapon outside Skill/Spell migration
+Thief: exclude 1h short blades: catalog type Weapon outside Skill/Spell migration
+Thief: exclude archery: catalog type Weapon outside Skill/Spell migration
+Thief: exclude blowguns: catalog type Weapon outside Skill/Spell migration
+Thief: exclude flails: catalog type Weapon outside Skill/Spell migration
+Thief: exclude pugilism: catalog type Weapon outside Skill/Spell migration
+Thief: exclude centaurian: catalog type Tongue outside Skill/Spell migration
+Thief: exclude common: catalog type Tongue outside Skill/Spell migration
+Thief: exclude demonic: catalog type Tongue outside Skill/Spell migration
+Thief: exclude dwarven: catalog type Tongue outside Skill/Spell migration
+Thief: exclude elven: catalog type Tongue outside Skill/Spell migration
+Thief: exclude gnomish: catalog type Tongue outside Skill/Spell migration
+Thief: exclude goblic: catalog type Tongue outside Skill/Spell migration
+Thief: exclude hobbit: catalog type Tongue outside Skill/Spell migration
+Thief: exclude infernal: catalog type Tongue outside Skill/Spell migration
+Thief: exclude ogrian: catalog type Tongue outside Skill/Spell migration
+Thief: exclude orcish: catalog type Tongue outside Skill/Spell migration
+Thief: exclude pixish: catalog type Tongue outside Skill/Spell migration
+Thief: exclude silent: catalog type Tongue outside Skill/Spell migration
+Thief: exclude trollese: catalog type Tongue outside Skill/Spell migration
+Thief: proposed {'Skill': 46}
+Dragon Lord: migrate astral walk (dragon-form)
+Dragon Lord: migrate continual light (dragon-form)
+Dragon Lord: migrate create food (dragon-form)
+Dragon Lord: migrate create spring (dragon-form)
+Dragon Lord: migrate dispel magic (dragon-form)
+Dragon Lord: migrate dragon wit (dragon-form)
+Dragon Lord: migrate dragonskin (dragon-form)
+Dragon Lord: migrate ethereal shield (dragon-form)
+Dragon Lord: migrate fly (dragon-form)
+Dragon Lord: migrate identify (dragon-form)
+Dragon Lord: migrate kindred strength (dragon-form)
+Dragon Lord: migrate locate object (dragon-form)
+Dragon Lord: migrate word of recall (dragon-form)
+Dragon Lord: migrate aid (dragon-form)
+Dragon Lord: migrate behead (dragon-form)
+Dragon Lord: migrate climb (dragon-form)
+Dragon Lord: migrate combo (dragon-form)
+Dragon Lord: migrate cone (dragon-form)
+Dragon Lord: migrate cook (dragon-form)
+Dragon Lord: migrate defend (dragon-form)
+Dragon Lord: migrate dodge (dragon-form)
+Dragon Lord: migrate doorbash (dragon-form)
+Dragon Lord: migrate dual wield (dragon-form)
+Dragon Lord: migrate fade (dragon-form)
+Dragon Lord: migrate fifth attack (dragon-form)
+Dragon Lord: migrate fourth attack (dragon-form)
+Dragon Lord: migrate human form (dragon-form)
+Dragon Lord: migrate kick (dragon-form)
+Dragon Lord: migrate lick (dragon-form)
+Dragon Lord: migrate parry (dragon-form)
+Dragon Lord: migrate rage (dragon-form)
+Dragon Lord: migrate scan (dragon-form)
+Dragon Lord: migrate second attack (dragon-form)
+Dragon Lord: migrate sharpen (dragon-form)
+Dragon Lord: migrate slice (dragon-form)
+Dragon Lord: exclude smell: catalog type Ability outside Skill/Spell migration
+Dragon Lord: migrate swim (dragon-form)
+Dragon Lord: migrate telepathy (dragon-form)
+Dragon Lord: migrate third attack (dragon-form)
+Dragon Lord: migrate truesight (dragon-form)
+Dragon Lord: exclude pugilism: catalog type Weapon outside Skill/Spell migration
+Dragon Lord: exclude celestial: catalog type Tongue outside Skill/Spell migration
+Dragon Lord: exclude centaurian: catalog type Tongue outside Skill/Spell migration
+Dragon Lord: exclude common: catalog type Tongue outside Skill/Spell migration
+Dragon Lord: exclude demonic: catalog type Tongue outside Skill/Spell migration
+Dragon Lord: exclude draconic: catalog type Tongue outside Skill/Spell migration
+Dragon Lord: exclude dwarven: catalog type Tongue outside Skill/Spell migration
+Dragon Lord: exclude elven: catalog type Tongue outside Skill/Spell migration
+Dragon Lord: exclude gnomish: catalog type Tongue outside Skill/Spell migration
+Dragon Lord: exclude goblic: catalog type Tongue outside Skill/Spell migration
+Dragon Lord: exclude hobbit: catalog type Tongue outside Skill/Spell migration
+Dragon Lord: exclude infernal: catalog type Tongue outside Skill/Spell migration
+Dragon Lord: exclude ogrian: catalog type Tongue outside Skill/Spell migration
+Dragon Lord: exclude orcish: catalog type Tongue outside Skill/Spell migration
+Dragon Lord: exclude pixish: catalog type Tongue outside Skill/Spell migration
+Dragon Lord: exclude silent: catalog type Tongue outside Skill/Spell migration
+Dragon Lord: exclude trollese: catalog type Tongue outside Skill/Spell migration
+Dragon Lord: proposed {'Spell': 13, 'Skill': 26}
+Black: migrate death field (dragon-form)
+Black: migrate dispel magic (dragon-form)
+Black: migrate ethereal shield (dragon-form)
+Black: migrate faerie fog (dragon-form)
+Black: migrate locate object (dragon-form)
+Black: migrate shadowform (dragon-form)
+Black: migrate slow (dragon-form)
+Black: migrate aid (dragon-form)
+Black: exclude bite: catalog type Ability outside Skill/Spell migration
+Black: migrate breathe (dragon-form)
+Black: migrate breech (dragon-form)
+Black: exclude claw: catalog type Ability outside Skill/Spell migration
+Black: migrate climb (dragon-form)
+Black: migrate combo (dragon-form)
+Black: migrate devour (dragon-form)
+Black: migrate dodge (dragon-form)
+Black: migrate dominate (dragon-form)
+Black: migrate doorbash (dragon-form)
+Black: migrate dye (dragon-form)
+Black: migrate fade (dragon-form)
+Black: migrate fifth attack (dragon-form)
+Black: migrate fly home (dragon-form)
+Black: migrate flyby (dragon-form)
+Black: migrate fourth attack (dragon-form)
+Black: migrate gust of wind (dragon-form)
+Black: migrate gut (dragon-form)
+Black: migrate hardened scales (dragon-form)
+Black: migrate human form (dragon-form)
+Black: migrate lick (dragon-form)
+Black: migrate lore (dragon-form)
+Black: migrate pluck (dragon-form)
+Black: migrate rage (dragon-form)
+Black: migrate scan (dragon-form)
+Black: migrate second attack (dragon-form)
+Black: migrate slice (dragon-form)
+Black: exclude smell: catalog type Ability outside Skill/Spell migration
+Black: migrate snatch (dragon-form)
+Black: migrate stomp (dragon-form)
+Black: migrate swim (dragon-form)
+Black: migrate tail swipe (dragon-form)
+Black: migrate telepathy (dragon-form)
+Black: migrate third attack (dragon-form)
+Black: migrate truesight (dragon-form)
+Black: migrate whiplash (dragon-form)
+Black: exclude wings: catalog type Ability outside Skill/Spell migration
+Black: exclude celestial: catalog type Tongue outside Skill/Spell migration
+Black: exclude centaurian: catalog type Tongue outside Skill/Spell migration
+Black: exclude common: catalog type Tongue outside Skill/Spell migration
+Black: exclude demonic: catalog type Tongue outside Skill/Spell migration
+Black: exclude draconic: catalog type Tongue outside Skill/Spell migration
+Black: exclude dwarven: catalog type Tongue outside Skill/Spell migration
+Black: exclude elven: catalog type Tongue outside Skill/Spell migration
+Black: exclude gnomish: catalog type Tongue outside Skill/Spell migration
+Black: exclude goblic: catalog type Tongue outside Skill/Spell migration
+Black: exclude hobbit: catalog type Tongue outside Skill/Spell migration
+Black: exclude infernal: catalog type Tongue outside Skill/Spell migration
+Black: exclude ogrian: catalog type Tongue outside Skill/Spell migration
+Black: exclude orcish: catalog type Tongue outside Skill/Spell migration
+Black: exclude pixish: catalog type Tongue outside Skill/Spell migration
+Black: exclude silent: catalog type Tongue outside Skill/Spell migration
+Black: exclude trollese: catalog type Tongue outside Skill/Spell migration
+Black: proposed {'Spell': 7, 'Skill': 34}
+Gold: migrate continual light (dragon-form)
+Gold: migrate cure affliction (dragon-form)
+Gold: migrate dispel magic (dragon-form)
+Gold: migrate elven features (dragon-form)
+Gold: migrate faerie fog (dragon-form)
+Gold: migrate farsight (dragon-form)
+Gold: migrate feline grace (dragon-form)
+Gold: migrate gamblers luck (dragon-form)
+Gold: migrate giant strength (dragon-form)
+Gold: migrate goblin cunning (dragon-form)
+Gold: migrate lend health (dragon-form)
+Gold: migrate locate object (dragon-form)
+Gold: migrate ogre vitality (dragon-form)
+Gold: migrate sage wisdom (dragon-form)
+Gold: migrate shadowform (dragon-form)
+Gold: migrate slow (dragon-form)
+Gold: migrate transport (dragon-form)
+Gold: migrate aid (dragon-form)
+Gold: exclude bite: catalog type Ability outside Skill/Spell migration
+Gold: migrate breathe (dragon-form)
+Gold: migrate breech (dragon-form)
+Gold: exclude claw: catalog type Ability outside Skill/Spell migration
+Gold: migrate climb (dragon-form)
+Gold: migrate combo (dragon-form)
+Gold: migrate devour (dragon-form)
+Gold: migrate dodge (dragon-form)
+Gold: migrate doorbash (dragon-form)
+Gold: migrate dye (dragon-form)
+Gold: migrate fade (dragon-form)
+Gold: migrate fifth attack (dragon-form)
+Gold: migrate fly home (dragon-form)
+Gold: migrate flyby (dragon-form)
+Gold: migrate fourth attack (dragon-form)
+Gold: migrate gust of wind (dragon-form)
+Gold: migrate gut (dragon-form)
+Gold: migrate hardened scales (dragon-form)
+Gold: migrate human form (dragon-form)
+Gold: migrate lick (dragon-form)
+Gold: migrate lore (dragon-form)
+Gold: migrate meditate (dragon-form)
+Gold: migrate pluck (dragon-form)
+Gold: migrate rage (dragon-form)
+Gold: migrate rake (dragon-form)
+Gold: migrate scan (dragon-form)
+Gold: migrate second attack (dragon-form)
+Gold: migrate shield (dragon-form)
+Gold: migrate slice (dragon-form)
+Gold: exclude smell: catalog type Ability outside Skill/Spell migration
+Gold: migrate snatch (dragon-form)
+Gold: migrate stomp (dragon-form)
+Gold: migrate swim (dragon-form)
+Gold: migrate tail swipe (dragon-form)
+Gold: migrate telepathy (dragon-form)
+Gold: migrate third attack (dragon-form)
+Gold: migrate trance (dragon-form)
+Gold: migrate truesight (dragon-form)
+Gold: exclude wings: catalog type Ability outside Skill/Spell migration
+Gold: exclude celestial: catalog type Tongue outside Skill/Spell migration
+Gold: exclude centaurian: catalog type Tongue outside Skill/Spell migration
+Gold: exclude common: catalog type Tongue outside Skill/Spell migration
+Gold: exclude demonic: catalog type Tongue outside Skill/Spell migration
+Gold: exclude draconic: catalog type Tongue outside Skill/Spell migration
+Gold: exclude dwarven: catalog type Tongue outside Skill/Spell migration
+Gold: exclude elven: catalog type Tongue outside Skill/Spell migration
+Gold: exclude gnomish: catalog type Tongue outside Skill/Spell migration
+Gold: exclude goblic: catalog type Tongue outside Skill/Spell migration
+Gold: exclude hobbit: catalog type Tongue outside Skill/Spell migration
+Gold: exclude infernal: catalog type Tongue outside Skill/Spell migration
+Gold: exclude ogrian: catalog type Tongue outside Skill/Spell migration
+Gold: exclude orcish: catalog type Tongue outside Skill/Spell migration
+Gold: exclude pixish: catalog type Tongue outside Skill/Spell migration
+Gold: exclude silent: catalog type Tongue outside Skill/Spell migration
+Gold: exclude trollese: catalog type Tongue outside Skill/Spell migration
+Gold: proposed {'Spell': 17, 'Skill': 36}
+Silver: migrate clavus (dragon-form)
+Silver: migrate dispel magic (dragon-form)
+Silver: migrate ethereal shield (dragon-form)
+Silver: migrate faerie fog (dragon-form)
+Silver: migrate locate object (dragon-form)
+Silver: migrate slow (dragon-form)
+Silver: migrate aid (dragon-form)
+Silver: migrate ballistic (dragon-form)
+Silver: exclude bite: catalog type Ability outside Skill/Spell migration
+Silver: migrate breathe (dragon-form)
+Silver: migrate breech (dragon-form)
+Silver: exclude claw: catalog type Ability outside Skill/Spell migration
+Silver: migrate climb (dragon-form)
+Silver: migrate combo (dragon-form)
+Silver: migrate devour (dragon-form)
+Silver: migrate dodge (dragon-form)
+Silver: migrate doorbash (dragon-form)
+Silver: migrate dye (dragon-form)
+Silver: migrate fade (dragon-form)
+Silver: migrate fifth attack (dragon-form)
+Silver: migrate fly home (dragon-form)
+Silver: migrate fourth attack (dragon-form)
+Silver: migrate gust of wind (dragon-form)
+Silver: migrate gut (dragon-form)
+Silver: migrate hardened scales (dragon-form)
+Silver: migrate human form (dragon-form)
+Silver: migrate impale (dragon-form)
+Silver: migrate lick (dragon-form)
+Silver: migrate lore (dragon-form)
+Silver: migrate pluck (dragon-form)
+Silver: migrate rage (dragon-form)
+Silver: migrate rake (dragon-form)
+Silver: migrate scan (dragon-form)
+Silver: migrate second attack (dragon-form)
+Silver: migrate slice (dragon-form)
+Silver: exclude smell: catalog type Ability outside Skill/Spell migration
+Silver: migrate sprout spikes (dragon-form)
+Silver: migrate steel flex (dragon-form)
+Silver: migrate stomp (dragon-form)
+Silver: migrate swim (dragon-form)
+Silver: migrate tail swipe (dragon-form)
+Silver: migrate telepathy (dragon-form)
+Silver: migrate third attack (dragon-form)
+Silver: migrate truesight (dragon-form)
+Silver: exclude wings: catalog type Ability outside Skill/Spell migration
+Silver: exclude celestial: catalog type Tongue outside Skill/Spell migration
+Silver: exclude centaurian: catalog type Tongue outside Skill/Spell migration
+Silver: exclude common: catalog type Tongue outside Skill/Spell migration
+Silver: exclude demonic: catalog type Tongue outside Skill/Spell migration
+Silver: exclude draconic: catalog type Tongue outside Skill/Spell migration
+Silver: exclude dwarven: catalog type Tongue outside Skill/Spell migration
+Silver: exclude elven: catalog type Tongue outside Skill/Spell migration
+Silver: exclude gnomish: catalog type Tongue outside Skill/Spell migration
+Silver: exclude goblic: catalog type Tongue outside Skill/Spell migration
+Silver: exclude hobbit: catalog type Tongue outside Skill/Spell migration
+Silver: exclude infernal: catalog type Tongue outside Skill/Spell migration
+Silver: exclude ogrian: catalog type Tongue outside Skill/Spell migration
+Silver: exclude orcish: catalog type Tongue outside Skill/Spell migration
+Silver: exclude pixish: catalog type Tongue outside Skill/Spell migration
+Silver: exclude silent: catalog type Tongue outside Skill/Spell migration
+Silver: exclude trollese: catalog type Tongue outside Skill/Spell migration
+Silver: proposed {'Spell': 6, 'Skill': 35}
+Red: migrate dispel magic (dragon-form)
+Red: migrate ethereal shield (dragon-form)
+Red: migrate faerie fog (dragon-form)
+Red: migrate locate object (dragon-form)
+Red: migrate shadowform (dragon-form)
+Red: migrate slow (dragon-form)
+Red: migrate aid (dragon-form)
+Red: exclude bite: catalog type Ability outside Skill/Spell migration
+Red: migrate breathe (dragon-form)
+Red: migrate breech (dragon-form)
+Red: exclude claw: catalog type Ability outside Skill/Spell migration
+Red: migrate climb (dragon-form)
+Red: migrate combo (dragon-form)
+Red: migrate devour (dragon-form)
+Red: migrate dodge (dragon-form)
+Red: migrate doorbash (dragon-form)
+Red: migrate dye (dragon-form)
+Red: migrate fade (dragon-form)
+Red: migrate fifth attack (dragon-form)
+Red: migrate fly home (dragon-form)
+Red: migrate fourth attack (dragon-form)
+Red: migrate fumes (dragon-form)
+Red: migrate gust of wind (dragon-form)
+Red: migrate gut (dragon-form)
+Red: migrate hardened scales (dragon-form)
+Red: migrate hellfire (dragon-form)
+Red: migrate human form (dragon-form)
+Red: migrate lick (dragon-form)
+Red: migrate lore (dragon-form)
+Red: migrate pluck (dragon-form)
+Red: migrate rage (dragon-form)
+Red: migrate rake (dragon-form)
+Red: migrate scan (dragon-form)
+Red: migrate second attack (dragon-form)
+Red: migrate slice (dragon-form)
+Red: exclude smell: catalog type Ability outside Skill/Spell migration
+Red: migrate snatch (dragon-form)
+Red: migrate stomp (dragon-form)
+Red: migrate swim (dragon-form)
+Red: migrate tail swipe (dragon-form)
+Red: migrate telepathy (dragon-form)
+Red: migrate third attack (dragon-form)
+Red: migrate truesight (dragon-form)
+Red: exclude wings: catalog type Ability outside Skill/Spell migration
+Red: exclude celestial: catalog type Tongue outside Skill/Spell migration
+Red: exclude centaurian: catalog type Tongue outside Skill/Spell migration
+Red: exclude common: catalog type Tongue outside Skill/Spell migration
+Red: exclude demonic: catalog type Tongue outside Skill/Spell migration
+Red: exclude draconic: catalog type Tongue outside Skill/Spell migration
+Red: exclude dwarven: catalog type Tongue outside Skill/Spell migration
+Red: exclude elven: catalog type Tongue outside Skill/Spell migration
+Red: exclude gnomish: catalog type Tongue outside Skill/Spell migration
+Red: exclude goblic: catalog type Tongue outside Skill/Spell migration
+Red: exclude hobbit: catalog type Tongue outside Skill/Spell migration
+Red: exclude infernal: catalog type Tongue outside Skill/Spell migration
+Red: exclude ogrian: catalog type Tongue outside Skill/Spell migration
+Red: exclude orcish: catalog type Tongue outside Skill/Spell migration
+Red: exclude pixish: catalog type Tongue outside Skill/Spell migration
+Red: exclude silent: catalog type Tongue outside Skill/Spell migration
+Red: exclude trollese: catalog type Tongue outside Skill/Spell migration
+Red: proposed {'Spell': 6, 'Skill': 34}
+Blue: migrate dispel magic (dragon-form)
+Blue: migrate ethereal shield (dragon-form)
+Blue: migrate faerie fog (dragon-form)
+Blue: migrate locate object (dragon-form)
+Blue: migrate shadowform (dragon-form)
+Blue: migrate slow (dragon-form)
+Blue: migrate aid (dragon-form)
+Blue: exclude bite: catalog type Ability outside Skill/Spell migration
+Blue: migrate blizzard (dragon-form)
+Blue: migrate breathe (dragon-form)
+Blue: migrate breech (dragon-form)
+Blue: exclude claw: catalog type Ability outside Skill/Spell migration
+Blue: migrate climb (dragon-form)
+Blue: migrate combo (dragon-form)
+Blue: migrate deathroll (dragon-form)
+Blue: migrate devour (dragon-form)
+Blue: migrate dodge (dragon-form)
+Blue: migrate doorbash (dragon-form)
+Blue: migrate dye (dragon-form)
+Blue: migrate fade (dragon-form)
+Blue: migrate fifth attack (dragon-form)
+Blue: migrate fly home (dragon-form)
+Blue: migrate flyby (dragon-form)
+Blue: migrate fourth attack (dragon-form)
+Blue: migrate glacial armor (dragon-form)
+Blue: migrate gust of wind (dragon-form)
+Blue: migrate gut (dragon-form)
+Blue: migrate hardened scales (dragon-form)
+Blue: migrate human form (dragon-form)
+Blue: migrate lick (dragon-form)
+Blue: migrate lore (dragon-form)
+Blue: migrate pluck (dragon-form)
+Blue: migrate rage (dragon-form)
+Blue: migrate rake (dragon-form)
+Blue: migrate scan (dragon-form)
+Blue: migrate second attack (dragon-form)
+Blue: migrate slice (dragon-form)
+Blue: exclude smell: catalog type Ability outside Skill/Spell migration
+Blue: migrate snatch (dragon-form)
+Blue: migrate stomp (dragon-form)
+Blue: migrate tail swipe (dragon-form)
+Blue: migrate telepathy (dragon-form)
+Blue: migrate third attack (dragon-form)
+Blue: migrate truesight (dragon-form)
+Blue: exclude wings: catalog type Ability outside Skill/Spell migration
+Blue: exclude celestial: catalog type Tongue outside Skill/Spell migration
+Blue: exclude centaurian: catalog type Tongue outside Skill/Spell migration
+Blue: exclude common: catalog type Tongue outside Skill/Spell migration
+Blue: exclude demonic: catalog type Tongue outside Skill/Spell migration
+Blue: exclude draconic: catalog type Tongue outside Skill/Spell migration
+Blue: exclude dwarven: catalog type Tongue outside Skill/Spell migration
+Blue: exclude elven: catalog type Tongue outside Skill/Spell migration
+Blue: exclude gnomish: catalog type Tongue outside Skill/Spell migration
+Blue: exclude goblic: catalog type Tongue outside Skill/Spell migration
+Blue: exclude hobbit: catalog type Tongue outside Skill/Spell migration
+Blue: exclude infernal: catalog type Tongue outside Skill/Spell migration
+Blue: exclude ogrian: catalog type Tongue outside Skill/Spell migration
+Blue: exclude orcish: catalog type Tongue outside Skill/Spell migration
+Blue: exclude pixish: catalog type Tongue outside Skill/Spell migration
+Blue: exclude silent: catalog type Tongue outside Skill/Spell migration
+Blue: exclude trollese: catalog type Tongue outside Skill/Spell migration
+Blue: proposed {'Spell': 6, 'Skill': 35}
+Hellspawn: migrate dark blessings (nonautomatic spell)
+Hellspawn: migrate farsight (nonautomatic spell)
+Hellspawn: migrate identify (nonautomatic spell)
+Hellspawn: migrate paralyze (nonautomatic spell)
+Hellspawn: migrate shadowform (nonautomatic spell)
+Hellspawn: migrate aid (nonautomatic skill)
+Hellspawn: migrate ball of fire (nonautomatic skill)
+Hellspawn: migrate behead (nonautomatic skill)
+Hellspawn: migrate biofeedback (nonautomatic skill)
+Hellspawn: migrate breech (nonautomatic skill)
+Hellspawn: migrate brittle bone (nonautomatic skill)
+Hellspawn: migrate climb (nonautomatic skill)
+Hellspawn: migrate combo (nonautomatic skill)
+Hellspawn: migrate cook (nonautomatic skill)
+Hellspawn: migrate dodge (nonautomatic skill)
+Hellspawn: migrate dual wield (nonautomatic skill)
+Hellspawn: migrate dye (nonautomatic skill)
+Hellspawn: migrate ethereal body (nonautomatic skill)
+Hellspawn: migrate fade (nonautomatic skill)
+Hellspawn: migrate feed (nonautomatic skill)
+Hellspawn: migrate fifth attack (nonautomatic skill)
+Hellspawn: migrate find weakness (nonautomatic skill)
+Hellspawn: migrate fly home (nonautomatic skill)
+Hellspawn: migrate flyby (nonautomatic skill)
+Hellspawn: migrate fourth attack (nonautomatic skill)
+Hellspawn: migrate impale (nonautomatic skill)
+Hellspawn: migrate inferno (nonautomatic skill)
+Hellspawn: migrate kick (nonautomatic skill)
+Hellspawn: migrate mount (nonautomatic skill)
+Hellspawn: migrate parry (nonautomatic skill)
+Hellspawn: migrate punch (nonautomatic skill)
+Hellspawn: migrate rake (nonautomatic skill)
+Hellspawn: migrate scan (nonautomatic skill)
+Hellspawn: migrate second attack (nonautomatic skill)
+Hellspawn: migrate sharpen (nonautomatic skill)
+Hellspawn: migrate sixth attack (nonautomatic skill)
+Hellspawn: migrate slice (nonautomatic skill)
+Hellspawn: exclude smell: catalog type Ability outside Skill/Spell migration
+Hellspawn: migrate spike (nonautomatic skill)
+Hellspawn: migrate sprout spikes (nonautomatic skill)
+Hellspawn: migrate swim (nonautomatic skill)
+Hellspawn: migrate telepathy (nonautomatic skill)
+Hellspawn: migrate third attack (nonautomatic skill)
+Hellspawn: migrate truesight (nonautomatic skill)
+Hellspawn: migrate unholy sphere (nonautomatic skill)
+Hellspawn: exclude wings: catalog type Ability outside Skill/Spell migration
+Hellspawn: exclude 1h axes: catalog type Weapon outside Skill/Spell migration
+Hellspawn: exclude 1h bludgeons: catalog type Weapon outside Skill/Spell migration
+Hellspawn: exclude 1h long blades: catalog type Weapon outside Skill/Spell migration
+Hellspawn: exclude 1h short blades: catalog type Weapon outside Skill/Spell migration
+Hellspawn: exclude 2h bludgeons: catalog type Weapon outside Skill/Spell migration
+Hellspawn: exclude flails: catalog type Weapon outside Skill/Spell migration
+Hellspawn: exclude pugilism: catalog type Weapon outside Skill/Spell migration
+Hellspawn: exclude spears: catalog type Weapon outside Skill/Spell migration
+Hellspawn: migrate talons (protected)
+Hellspawn: exclude whips: catalog type Weapon outside Skill/Spell migration
+Hellspawn: exclude celestial: catalog type Tongue outside Skill/Spell migration
+Hellspawn: exclude centaurian: catalog type Tongue outside Skill/Spell migration
+Hellspawn: exclude common: catalog type Tongue outside Skill/Spell migration
+Hellspawn: exclude demonic: catalog type Tongue outside Skill/Spell migration
+Hellspawn: exclude dwarven: catalog type Tongue outside Skill/Spell migration
+Hellspawn: exclude elven: catalog type Tongue outside Skill/Spell migration
+Hellspawn: exclude gnomish: catalog type Tongue outside Skill/Spell migration
+Hellspawn: exclude goblic: catalog type Tongue outside Skill/Spell migration
+Hellspawn: exclude hobbit: catalog type Tongue outside Skill/Spell migration
+Hellspawn: exclude infernal: catalog type Tongue outside Skill/Spell migration
+Hellspawn: exclude ogrian: catalog type Tongue outside Skill/Spell migration
+Hellspawn: exclude orcish: catalog type Tongue outside Skill/Spell migration
+Hellspawn: exclude pixish: catalog type Tongue outside Skill/Spell migration
+Hellspawn: exclude silent: catalog type Tongue outside Skill/Spell migration
+Hellspawn: exclude trollese: catalog type Tongue outside Skill/Spell migration
+Hellspawn: proposed {'Spell': 5, 'Skill': 40}
+Angel: migrate create food (nonautomatic spell)
+Angel: migrate create water (nonautomatic spell)
+Angel: migrate cure affliction (nonautomatic spell)
+Angel: migrate cure blindness (nonautomatic spell)
+Angel: migrate farsight (nonautomatic spell)
+Angel: migrate identify (nonautomatic spell)
+Angel: migrate locate object (nonautomatic spell)
+Angel: migrate sanctuary (nonautomatic spell)
+Angel: migrate slow (nonautomatic spell)
+Angel: migrate transport (nonautomatic spell)
+Angel: migrate aid (nonautomatic skill)
+Angel: migrate angelfire (nonautomatic skill)
+Angel: migrate angelic being (nonautomatic skill)
+Angel: migrate behead (nonautomatic skill)
+Angel: migrate biofeedback (nonautomatic skill)
+Angel: migrate breech (nonautomatic skill)
+Angel: migrate climb (nonautomatic skill)
+Angel: migrate combo (nonautomatic skill)
+Angel: migrate confidence (nonautomatic skill)
+Angel: migrate cook (nonautomatic skill)
+Angel: migrate dodge (nonautomatic skill)
+Angel: migrate dual wield (nonautomatic skill)
+Angel: migrate dye (nonautomatic skill)
+Angel: migrate ethereal attack (nonautomatic skill)
+Angel: migrate ethereal body (nonautomatic skill)
+Angel: migrate fade (nonautomatic skill)
+Angel: migrate fifth attack (nonautomatic skill)
+Angel: migrate find weakness (nonautomatic skill)
+Angel: migrate fly home (nonautomatic skill)
+Angel: migrate flyby (nonautomatic skill)
+Angel: migrate fourth attack (nonautomatic skill)
+Angel: migrate hurl (nonautomatic skill)
+Angel: migrate judge (nonautomatic skill)
+Angel: migrate kick (nonautomatic skill)
+Angel: migrate meditate (nonautomatic skill)
+Angel: migrate minor restore (nonautomatic skill)
+Angel: migrate mount (nonautomatic skill)
+Angel: migrate parry (nonautomatic skill)
+Angel: migrate punch (nonautomatic skill)
+Angel: migrate rake (nonautomatic skill)
+Angel: migrate scan (nonautomatic skill)
+Angel: migrate second attack (nonautomatic skill)
+Angel: migrate sharpen (nonautomatic skill)
+Angel: migrate sixth attack (nonautomatic skill)
+Angel: migrate slice (nonautomatic skill)
+Angel: migrate swim (nonautomatic skill)
+Angel: migrate telepathy (nonautomatic skill)
+Angel: migrate tend (nonautomatic skill)
+Angel: migrate third attack (nonautomatic skill)
+Angel: migrate trance (nonautomatic skill)
+Angel: migrate truesight (nonautomatic skill)
+Angel: migrate ward of ethereal (nonautomatic skill)
+Angel: exclude wings: catalog type Ability outside Skill/Spell migration
+Angel: exclude 1h long blades: catalog type Weapon outside Skill/Spell migration
+Angel: exclude 1h short blades: catalog type Weapon outside Skill/Spell migration
+Angel: exclude pugilism: catalog type Weapon outside Skill/Spell migration
+Angel: exclude spears: catalog type Weapon outside Skill/Spell migration
+Angel: exclude whips: catalog type Weapon outside Skill/Spell migration
+Angel: exclude celestial: catalog type Tongue outside Skill/Spell migration
+Angel: exclude centaurian: catalog type Tongue outside Skill/Spell migration
+Angel: exclude common: catalog type Tongue outside Skill/Spell migration
+Angel: exclude demonic: catalog type Tongue outside Skill/Spell migration
+Angel: exclude draconic: catalog type Tongue outside Skill/Spell migration
+Angel: exclude dwarven: catalog type Tongue outside Skill/Spell migration
+Angel: exclude elven: catalog type Tongue outside Skill/Spell migration
+Angel: exclude gnomish: catalog type Tongue outside Skill/Spell migration
+Angel: exclude goblic: catalog type Tongue outside Skill/Spell migration
+Angel: exclude hobbit: catalog type Tongue outside Skill/Spell migration
+Angel: exclude infernal: catalog type Tongue outside Skill/Spell migration
+Angel: exclude ogrian: catalog type Tongue outside Skill/Spell migration
+Angel: exclude orcish: catalog type Tongue outside Skill/Spell migration
+Angel: exclude pixish: catalog type Tongue outside Skill/Spell migration
+Angel: exclude silent: catalog type Tongue outside Skill/Spell migration
+Angel: exclude trollese: catalog type Tongue outside Skill/Spell migration
+Angel: proposed {'Spell': 10, 'Skill': 42}
+Vampire: migrate black lightning (nonautomatic spell)
+Vampire: migrate dark blessings (nonautomatic spell)
+Vampire: migrate farsight (nonautomatic spell)
+Vampire: migrate identify (nonautomatic spell)
+Vampire: migrate paralyze (nonautomatic spell)
+Vampire: migrate bat form (nonautomatic skill)
+Vampire: migrate behead (nonautomatic skill)
+Vampire: migrate blinding speed (nonautomatic skill)
+Vampire: migrate blur attack (nonautomatic skill)
+Vampire: migrate burrow (nonautomatic skill)
+Vampire: migrate cannibalize (nonautomatic skill)
+Vampire: migrate climb (nonautomatic skill)
+Vampire: migrate combo (nonautomatic skill)
+Vampire: migrate dodge (nonautomatic skill)
+Vampire: migrate dual wield (nonautomatic skill)
+Vampire: migrate dye (nonautomatic skill)
+Vampire: migrate fade (nonautomatic skill)
+Vampire: migrate feed (nonautomatic skill)
+Vampire: migrate fifth attack (nonautomatic skill)
+Vampire: migrate fly home (nonautomatic skill)
+Vampire: migrate fourth attack (nonautomatic skill)
+Vampire: migrate gauge (nonautomatic skill)
+Vampire: migrate gorge (nonautomatic skill)
+Vampire: migrate hypnotize (nonautomatic skill)
+Vampire: migrate impale (nonautomatic skill)
+Vampire: migrate kick (nonautomatic skill)
+Vampire: migrate marble skin (nonautomatic skill)
+Vampire: migrate mistform (nonautomatic skill)
+Vampire: migrate mistwalk (nonautomatic skill)
+Vampire: migrate mount (nonautomatic skill)
+Vampire: migrate parry (nonautomatic skill)
+Vampire: migrate punch (nonautomatic skill)
+Vampire: migrate scan (nonautomatic skill)
+Vampire: migrate second attack (nonautomatic skill)
+Vampire: migrate sharpen (nonautomatic skill)
+Vampire: migrate sixth attack (nonautomatic skill)
+Vampire: migrate slice (nonautomatic skill)
+Vampire: exclude smell: catalog type Ability outside Skill/Spell migration
+Vampire: migrate surreal speed (nonautomatic skill)
+Vampire: migrate swim (nonautomatic skill)
+Vampire: migrate telepathy (nonautomatic skill)
+Vampire: migrate thaitin (nonautomatic skill)
+Vampire: migrate third attack (nonautomatic skill)
+Vampire: migrate truesight (nonautomatic skill)
+Vampire: exclude wings: catalog type Ability outside Skill/Spell migration
+Vampire: exclude 1h bludgeons: catalog type Weapon outside Skill/Spell migration
+Vampire: exclude 1h long blades: catalog type Weapon outside Skill/Spell migration
+Vampire: exclude 1h short blades: catalog type Weapon outside Skill/Spell migration
+Vampire: exclude 2h bludgeons: catalog type Weapon outside Skill/Spell migration
+Vampire: exclude 2h long blades: catalog type Weapon outside Skill/Spell migration
+Vampire: exclude pugilism: catalog type Weapon outside Skill/Spell migration
+Vampire: migrate talons (protected)
+Vampire: exclude whips: catalog type Weapon outside Skill/Spell migration
+Vampire: exclude celestial: catalog type Tongue outside Skill/Spell migration
+Vampire: exclude centaurian: catalog type Tongue outside Skill/Spell migration
+Vampire: exclude common: catalog type Tongue outside Skill/Spell migration
+Vampire: exclude demonic: catalog type Tongue outside Skill/Spell migration
+Vampire: exclude dwarven: catalog type Tongue outside Skill/Spell migration
+Vampire: exclude elven: catalog type Tongue outside Skill/Spell migration
+Vampire: exclude gnomish: catalog type Tongue outside Skill/Spell migration
+Vampire: exclude goblic: catalog type Tongue outside Skill/Spell migration
+Vampire: exclude hobbit: catalog type Tongue outside Skill/Spell migration
+Vampire: exclude infernal: catalog type Tongue outside Skill/Spell migration
+Vampire: exclude ogrian: catalog type Tongue outside Skill/Spell migration
+Vampire: exclude orcish: catalog type Tongue outside Skill/Spell migration
+Vampire: exclude pixish: catalog type Tongue outside Skill/Spell migration
+Vampire: exclude silent: catalog type Tongue outside Skill/Spell migration
+Vampire: exclude trollese: catalog type Tongue outside Skill/Spell migration
+Vampire: proposed {'Spell': 5, 'Skill': 39}
+Monk: migrate aid (nonautomatic skill)
+Monk: migrate behead (nonautomatic skill)
+Monk: migrate butterfly kick (nonautomatic skill)
+Monk: migrate climb (nonautomatic skill)
+Monk: migrate combo (nonautomatic skill)
+Monk: migrate cook (nonautomatic skill)
+Monk: migrate crane kick (nonautomatic skill)
+Monk: migrate disarm (nonautomatic skill)
+Monk: migrate dodge (nonautomatic skill)
+Monk: migrate dual wield (nonautomatic skill)
+Monk: migrate dye (nonautomatic skill)
+Monk: migrate elbow (nonautomatic skill)
+Monk: migrate fifth attack (nonautomatic skill)
+Monk: migrate flint fire (nonautomatic skill)
+Monk: migrate fourth attack (nonautomatic skill)
+Monk: migrate grapple (nonautomatic skill)
+Monk: migrate grip (nonautomatic skill)
+Monk: migrate inner strength (nonautomatic skill)
+Monk: migrate iron skin (nonautomatic skill)
+Monk: migrate judo chop (nonautomatic skill)
+Monk: migrate keen eye (nonautomatic skill)
+Monk: migrate kick (nonautomatic skill)
+Monk: migrate knee (nonautomatic skill)
+Monk: migrate leg sweep (nonautomatic skill)
+Monk: migrate lore (nonautomatic skill)
+Monk: migrate martial arts (nonautomatic skill)
+Monk: migrate masters eye (nonautomatic skill)
+Monk: migrate mount (nonautomatic skill)
+Monk: migrate nosight (nonautomatic skill)
+Monk: migrate parry (nonautomatic skill)
+Monk: migrate punch (nonautomatic skill)
+Monk: migrate quivering palm (nonautomatic skill)
+Monk: migrate scan (nonautomatic skill)
+Monk: migrate second attack (nonautomatic skill)
+Monk: migrate sharpen (nonautomatic skill)
+Monk: migrate sixth attack (nonautomatic skill)
+Monk: migrate slice (nonautomatic skill)
+Monk: migrate swim (nonautomatic skill)
+Monk: migrate taunt (nonautomatic skill)
+Monk: migrate third attack (nonautomatic skill)
+Monk: migrate track (nonautomatic skill)
+Monk: exclude 1h bludgeons: catalog type Weapon outside Skill/Spell migration
+Monk: exclude 1h long blades: catalog type Weapon outside Skill/Spell migration
+Monk: exclude 1h short blades: catalog type Weapon outside Skill/Spell migration
+Monk: exclude flails: catalog type Weapon outside Skill/Spell migration
+Monk: exclude polearms: catalog type Weapon outside Skill/Spell migration
+Monk: exclude pugilism: catalog type Weapon outside Skill/Spell migration
+Monk: exclude spears: catalog type Weapon outside Skill/Spell migration
+Monk: exclude staves: catalog type Weapon outside Skill/Spell migration
+Monk: exclude katar: catalog type Weapon outside Skill/Spell migration
+Monk: exclude whips: catalog type Weapon outside Skill/Spell migration
+Monk: exclude celestial: catalog type Tongue outside Skill/Spell migration
+Monk: exclude centaurian: catalog type Tongue outside Skill/Spell migration
+Monk: exclude common: catalog type Tongue outside Skill/Spell migration
+Monk: exclude demonic: catalog type Tongue outside Skill/Spell migration
+Monk: exclude dwarven: catalog type Tongue outside Skill/Spell migration
+Monk: exclude elven: catalog type Tongue outside Skill/Spell migration
+Monk: exclude gnomish: catalog type Tongue outside Skill/Spell migration
+Monk: exclude goblic: catalog type Tongue outside Skill/Spell migration
+Monk: exclude hobbit: catalog type Tongue outside Skill/Spell migration
+Monk: exclude infernal: catalog type Tongue outside Skill/Spell migration
+Monk: exclude ogrian: catalog type Tongue outside Skill/Spell migration
+Monk: exclude orcish: catalog type Tongue outside Skill/Spell migration
+Monk: exclude pixish: catalog type Tongue outside Skill/Spell migration
+Monk: exclude silent: catalog type Tongue outside Skill/Spell migration
+Monk: exclude trollese: catalog type Tongue outside Skill/Spell migration
+Monk: proposed {'Skill': 41}
+Bard: migrate aid (nonautomatic skill)
+Bard: migrate behead (nonautomatic skill)
+Bard: migrate brass (nonautomatic skill)
+Bard: migrate climb (nonautomatic skill)
+Bard: migrate combo (nonautomatic skill)
+Bard: migrate cook (nonautomatic skill)
+Bard: migrate critic (nonautomatic skill)
+Bard: migrate disguise (nonautomatic skill)
+Bard: migrate dodge (nonautomatic skill)
+Bard: migrate drums (nonautomatic skill)
+Bard: migrate dual wield (nonautomatic skill)
+Bard: migrate dye (nonautomatic skill)
+Bard: migrate fifth attack (nonautomatic skill)
+Bard: migrate flint fire (nonautomatic skill)
+Bard: migrate fourth attack (nonautomatic skill)
+Bard: migrate hide (nonautomatic skill)
+Bard: migrate juggle (nonautomatic skill)
+Bard: migrate kick (nonautomatic skill)
+Bard: migrate lore (nonautomatic skill)
+Bard: migrate morris dance (nonautomatic skill)
+Bard: migrate mount (nonautomatic skill)
+Bard: migrate parry (nonautomatic skill)
+Bard: migrate peek (nonautomatic skill)
+Bard: migrate pick lock (nonautomatic skill)
+Bard: migrate play (nonautomatic skill)
+Bard: migrate punch (nonautomatic skill)
+Bard: migrate restring (nonautomatic skill)
+Bard: migrate scan (nonautomatic skill)
+Bard: migrate second attack (nonautomatic skill)
+Bard: migrate seventh attack (nonautomatic skill)
+Bard: migrate sharpen (nonautomatic skill)
+Bard: migrate sixth attack (nonautomatic skill)
+Bard: migrate slice (nonautomatic skill)
+Bard: migrate smuggle (nonautomatic skill)
+Bard: migrate sneak (nonautomatic skill)
+Bard: migrate steal (nonautomatic skill)
+Bard: migrate story (nonautomatic skill)
+Bard: migrate strings (nonautomatic skill)
+Bard: migrate swim (nonautomatic skill)
+Bard: migrate talkup (nonautomatic skill)
+Bard: migrate third attack (nonautomatic skill)
+Bard: migrate track (nonautomatic skill)
+Bard: migrate tumble (nonautomatic skill)
+Bard: migrate valtors song (nonautomatic skill)
+Bard: migrate vocals (nonautomatic skill)
+Bard: migrate woodwinds (nonautomatic skill)
+Bard: exclude 1h bludgeons: catalog type Weapon outside Skill/Spell migration
+Bard: exclude 1h long blades: catalog type Weapon outside Skill/Spell migration
+Bard: exclude 1h short blades: catalog type Weapon outside Skill/Spell migration
+Bard: exclude archery: catalog type Weapon outside Skill/Spell migration
+Bard: exclude flails: catalog type Weapon outside Skill/Spell migration
+Bard: exclude polearms: catalog type Weapon outside Skill/Spell migration
+Bard: exclude pugilism: catalog type Weapon outside Skill/Spell migration
+Bard: exclude spears: catalog type Weapon outside Skill/Spell migration
+Bard: exclude staves: catalog type Weapon outside Skill/Spell migration
+Bard: exclude whips: catalog type Weapon outside Skill/Spell migration
+Bard: exclude celestial: catalog type Tongue outside Skill/Spell migration
+Bard: exclude centaurian: catalog type Tongue outside Skill/Spell migration
+Bard: exclude common: catalog type Tongue outside Skill/Spell migration
+Bard: exclude demonic: catalog type Tongue outside Skill/Spell migration
+Bard: exclude dwarven: catalog type Tongue outside Skill/Spell migration
+Bard: exclude elven: catalog type Tongue outside Skill/Spell migration
+Bard: exclude gnomish: catalog type Tongue outside Skill/Spell migration
+Bard: exclude goblic: catalog type Tongue outside Skill/Spell migration
+Bard: exclude hobbit: catalog type Tongue outside Skill/Spell migration
+Bard: exclude infernal: catalog type Tongue outside Skill/Spell migration
+Bard: exclude ogrian: catalog type Tongue outside Skill/Spell migration
+Bard: exclude orcish: catalog type Tongue outside Skill/Spell migration
+Bard: exclude pixish: catalog type Tongue outside Skill/Spell migration
+Bard: exclude silent: catalog type Tongue outside Skill/Spell migration
+Bard: exclude trollese: catalog type Tongue outside Skill/Spell migration
+Bard: exclude druidic hymn: catalog type Song outside Skill/Spell migration
+Bard: exclude evac crescendo: catalog type Song outside Skill/Spell migration
+Bard: exclude harmonic melody: catalog type Song outside Skill/Spell migration
+Bard: exclude ottos dance: catalog type Song outside Skill/Spell migration
+Bard: exclude rousing tune: catalog type Song outside Skill/Spell migration
+Bard: exclude shrieking note: catalog type Song outside Skill/Spell migration
+Bard: exclude sound waves: catalog type Song outside Skill/Spell migration
+Bard: exclude stirring ballad: catalog type Song outside Skill/Spell migration
+Bard: exclude thunderous hymn: catalog type Song outside Skill/Spell migration
+Bard: exclude unholy melody: catalog type Song outside Skill/Spell migration
+Bard: proposed {'Skill': 46}
+Shadowknight: migrate chilled ward (nonautomatic spell)
+Shadowknight: migrate dark blessings (nonautomatic spell)
+Shadowknight: migrate frigid ward (nonautomatic spell)
+Shadowknight: migrate frost ward (nonautomatic spell)
+Shadowknight: migrate ice ward (nonautomatic spell)
+Shadowknight: migrate aid (nonautomatic skill)
+Shadowknight: migrate assault (nonautomatic skill)
+Shadowknight: migrate behead (nonautomatic skill)
+Shadowknight: migrate brittle bone (nonautomatic skill)
+Shadowknight: migrate chilled touch (nonautomatic skill)
+Shadowknight: migrate climb (nonautomatic skill)
+Shadowknight: migrate combo (nonautomatic skill)
+Shadowknight: migrate cook (nonautomatic skill)
+Shadowknight: migrate daze (nonautomatic skill)
+Shadowknight: migrate decree decay (nonautomatic skill)
+Shadowknight: migrate disarm (nonautomatic skill)
+Shadowknight: migrate dodge (nonautomatic skill)
+Shadowknight: migrate dual wield (nonautomatic skill)
+Shadowknight: migrate dye (nonautomatic skill)
+Shadowknight: migrate enrage (nonautomatic skill)
+Shadowknight: migrate fifth attack (nonautomatic skill)
+Shadowknight: migrate find weakness (nonautomatic skill)
+Shadowknight: migrate flint fire (nonautomatic skill)
+Shadowknight: migrate fourth attack (nonautomatic skill)
+Shadowknight: migrate frigid touch (nonautomatic skill)
+Shadowknight: migrate frost touch (nonautomatic skill)
+Shadowknight: migrate grip (nonautomatic skill)
+Shadowknight: migrate icy touch (nonautomatic skill)
+Shadowknight: migrate inertial barrier (nonautomatic skill)
+Shadowknight: migrate kick (nonautomatic skill)
+Shadowknight: migrate knee (nonautomatic skill)
+Shadowknight: migrate lore (nonautomatic skill)
+Shadowknight: migrate maintain position (nonautomatic skill)
+Shadowknight: migrate mount (nonautomatic skill)
+Shadowknight: migrate nosight (nonautomatic skill)
+Shadowknight: migrate offensive stance (nonautomatic skill)
+Shadowknight: migrate parry (nonautomatic skill)
+Shadowknight: migrate poison weapon (nonautomatic skill)
+Shadowknight: migrate punch (nonautomatic skill)
+Shadowknight: migrate restring (nonautomatic skill)
+Shadowknight: migrate scan (nonautomatic skill)
+Shadowknight: migrate second attack (nonautomatic skill)
+Shadowknight: migrate sharpen (nonautomatic skill)
+Shadowknight: migrate sixth attack (nonautomatic skill)
+Shadowknight: migrate slice (nonautomatic skill)
+Shadowknight: migrate steed (nonautomatic skill)
+Shadowknight: migrate swim (nonautomatic skill)
+Shadowknight: migrate taunt (nonautomatic skill)
+Shadowknight: migrate third attack (nonautomatic skill)
+Shadowknight: migrate track (nonautomatic skill)
+Shadowknight: migrate truesight (nonautomatic skill)
+Shadowknight: exclude 1h bludgeons: catalog type Weapon outside Skill/Spell migration
+Shadowknight: exclude 1h long blades: catalog type Weapon outside Skill/Spell migration
+Shadowknight: exclude 1h short blades: catalog type Weapon outside Skill/Spell migration
+Shadowknight: exclude 2h axes: catalog type Weapon outside Skill/Spell migration
+Shadowknight: exclude 2h bludgeons: catalog type Weapon outside Skill/Spell migration
+Shadowknight: exclude 2h long blades: catalog type Weapon outside Skill/Spell migration
+Shadowknight: exclude archery: catalog type Weapon outside Skill/Spell migration
+Shadowknight: exclude flails: catalog type Weapon outside Skill/Spell migration
+Shadowknight: exclude polearms: catalog type Weapon outside Skill/Spell migration
+Shadowknight: exclude pugilism: catalog type Weapon outside Skill/Spell migration
+Shadowknight: exclude spears: catalog type Weapon outside Skill/Spell migration
+Shadowknight: exclude staves: catalog type Weapon outside Skill/Spell migration
+Shadowknight: exclude whips: catalog type Weapon outside Skill/Spell migration
+Shadowknight: exclude celestial: catalog type Tongue outside Skill/Spell migration
+Shadowknight: exclude centaurian: catalog type Tongue outside Skill/Spell migration
+Shadowknight: exclude common: catalog type Tongue outside Skill/Spell migration
+Shadowknight: exclude demonic: catalog type Tongue outside Skill/Spell migration
+Shadowknight: exclude dwarven: catalog type Tongue outside Skill/Spell migration
+Shadowknight: exclude elven: catalog type Tongue outside Skill/Spell migration
+Shadowknight: exclude gnomish: catalog type Tongue outside Skill/Spell migration
+Shadowknight: exclude goblic: catalog type Tongue outside Skill/Spell migration
+Shadowknight: exclude hobbit: catalog type Tongue outside Skill/Spell migration
+Shadowknight: exclude infernal: catalog type Tongue outside Skill/Spell migration
+Shadowknight: exclude ogrian: catalog type Tongue outside Skill/Spell migration
+Shadowknight: exclude orcish: catalog type Tongue outside Skill/Spell migration
+Shadowknight: exclude pixish: catalog type Tongue outside Skill/Spell migration
+Shadowknight: exclude silent: catalog type Tongue outside Skill/Spell migration
+Shadowknight: exclude trollese: catalog type Tongue outside Skill/Spell migration
+Shadowknight: proposed {'Spell': 5, 'Skill': 46}
+Psionic: migrate aid (nonautomatic skill)
+Psionic: migrate behead (nonautomatic skill)
+Psionic: migrate brain boil (nonautomatic skill)
+Psionic: migrate chameleon (nonautomatic skill)
+Psionic: migrate choke (nonautomatic skill)
+Psionic: migrate climb (nonautomatic skill)
+Psionic: migrate combat mind (nonautomatic skill)
+Psionic: migrate combo (nonautomatic skill)
+Psionic: migrate density (nonautomatic skill)
+Psionic: migrate disable (nonautomatic skill)
+Psionic: migrate dodge (nonautomatic skill)
+Psionic: migrate drowsy (nonautomatic skill)
+Psionic: migrate dual wield (nonautomatic skill)
+Psionic: migrate dye (nonautomatic skill)
+Psionic: migrate fear (nonautomatic skill)
+Psionic: migrate fifth attack (nonautomatic skill)
+Psionic: migrate flint fire (nonautomatic skill)
+Psionic: migrate fourth attack (nonautomatic skill)
+Psionic: migrate graft weapon (nonautomatic skill)
+Psionic: migrate healing thoughts (nonautomatic skill)
+Psionic: migrate kinetic barrier  (nonautomatic skill)
+Psionic: migrate know enemy (nonautomatic skill)
+Psionic: migrate leech (nonautomatic skill)
+Psionic: migrate mechanism (nonautomatic skill)
+Psionic: migrate meditate (nonautomatic skill)
+Psionic: migrate mental assault (nonautomatic skill)
+Psionic: migrate mount (nonautomatic skill)
+Psionic: migrate object reading (nonautomatic skill)
+Psionic: migrate parry (nonautomatic skill)
+Psionic: migrate phase (nonautomatic skill)
+Psionic: migrate psionic blast (nonautomatic skill)
+Psionic: migrate punch (nonautomatic skill)
+Psionic: migrate restring (nonautomatic skill)
+Psionic: migrate scan (nonautomatic skill)
+Psionic: migrate second attack (nonautomatic skill)
+Psionic: migrate sharpen (nonautomatic skill)
+Psionic: migrate slice (nonautomatic skill)
+Psionic: migrate sustenance (nonautomatic skill)
+Psionic: migrate swim (nonautomatic skill)
+Psionic: migrate takeover (nonautomatic skill)
+Psionic: migrate telepathy (nonautomatic skill)
+Psionic: migrate thicken skin (nonautomatic skill)
+Psionic: migrate third attack (nonautomatic skill)
+Psionic: migrate torture mind (nonautomatic skill)
+Psionic: migrate touch (nonautomatic skill)
+Psionic: migrate trance (nonautomatic skill)
+Psionic: migrate travel (nonautomatic skill)
+Psionic: migrate truesight (nonautomatic skill)
+Psionic: migrate whip of murazor  (nonautomatic skill)
+Psionic: exclude 1h bludgeons: catalog type Weapon outside Skill/Spell migration
+Psionic: exclude 1h long blades: catalog type Weapon outside Skill/Spell migration
+Psionic: exclude 1h short blades: catalog type Weapon outside Skill/Spell migration
+Psionic: exclude archery: catalog type Weapon outside Skill/Spell migration
+Psionic: exclude flails: catalog type Weapon outside Skill/Spell migration
+Psionic: exclude polearms: catalog type Weapon outside Skill/Spell migration
+Psionic: exclude pugilism: catalog type Weapon outside Skill/Spell migration
+Psionic: exclude spears: catalog type Weapon outside Skill/Spell migration
+Psionic: exclude staves: catalog type Weapon outside Skill/Spell migration
+Psionic: exclude whips: catalog type Weapon outside Skill/Spell migration
+Psionic: exclude celestial: catalog type Tongue outside Skill/Spell migration
+Psionic: exclude centaurian: catalog type Tongue outside Skill/Spell migration
+Psionic: exclude common: catalog type Tongue outside Skill/Spell migration
+Psionic: exclude demonic: catalog type Tongue outside Skill/Spell migration
+Psionic: exclude dwarven: catalog type Tongue outside Skill/Spell migration
+Psionic: exclude elven: catalog type Tongue outside Skill/Spell migration
+Psionic: exclude gnomish: catalog type Tongue outside Skill/Spell migration
+Psionic: exclude goblic: catalog type Tongue outside Skill/Spell migration
+Psionic: exclude hobbit: catalog type Tongue outside Skill/Spell migration
+Psionic: exclude infernal: catalog type Tongue outside Skill/Spell migration
+Psionic: exclude ogrian: catalog type Tongue outside Skill/Spell migration
+Psionic: exclude orcish: catalog type Tongue outside Skill/Spell migration
+Psionic: exclude pixish: catalog type Tongue outside Skill/Spell migration
+Psionic: exclude silent: catalog type Tongue outside Skill/Spell migration
+Psionic: exclude trollese: catalog type Tongue outside Skill/Spell migration
+Psionic: proposed {'Skill': 49}
+Hero: migrate astral walk (nonautomatic spell)
+Hero: migrate aura of courage (nonautomatic spell)
+Hero: migrate aura of life (nonautomatic spell)
+Hero: migrate bestow vitae (nonautomatic spell)
+Hero: migrate continual light (nonautomatic spell)
+Hero: migrate create fire (nonautomatic spell)
+Hero: migrate create food (nonautomatic spell)
+Hero: migrate create spring (nonautomatic spell)
+Hero: migrate dispel magic (nonautomatic spell)
+Hero: migrate elven features (nonautomatic spell)
+Hero: migrate enchant weapon (nonautomatic spell)
+Hero: migrate farsight (nonautomatic spell)
+Hero: migrate feline grace (nonautomatic spell)
+Hero: migrate fly (nonautomatic spell)
+Hero: migrate greater heal (nonautomatic spell)
+Hero: migrate heal (nonautomatic spell)
+Hero: migrate heroism (nonautomatic spell)
+Hero: migrate ogre vitality (nonautomatic spell)
+Hero: migrate paralyze (nonautomatic spell)
+Hero: migrate pass door (nonautomatic spell)
+Hero: migrate portal (nonautomatic spell)
+Hero: migrate restore life (nonautomatic spell)
+Hero: migrate sagacity (nonautomatic spell)
+Hero: migrate sanctuary (nonautomatic spell)
+Hero: migrate transport (nonautomatic spell)
+Hero: migrate word of recall (nonautomatic spell)
+Hero: migrate behead (nonautomatic skill)
+Hero: migrate brew (nonautomatic skill)
+Hero: migrate climb (nonautomatic skill)
+Hero: migrate combo (nonautomatic skill)
+Hero: migrate cook (nonautomatic skill)
+Hero: migrate disarm (nonautomatic skill)
+Hero: migrate dodge (nonautomatic skill)
+Hero: migrate dual wield (nonautomatic skill)
+Hero: migrate eighth attack (nonautomatic skill)
+Hero: migrate eldritch bolt (nonautomatic skill)
+Hero: migrate fifth attack (nonautomatic skill)
+Hero: migrate flint fire (nonautomatic skill)
+Hero: migrate fourth attack (nonautomatic skill)
+Hero: migrate grip (nonautomatic skill)
+Hero: migrate hide (nonautomatic skill)
+Hero: migrate judge (nonautomatic skill)
+Hero: migrate judo chop (nonautomatic skill)
+Hero: migrate kick (nonautomatic skill)
+Hero: migrate lore (nonautomatic skill)
+Hero: migrate meditate (nonautomatic skill)
+Hero: migrate mortify (nonautomatic skill)
+Hero: migrate nosight (nonautomatic skill)
+Hero: migrate parry (nonautomatic skill)
+Hero: migrate pet companion (nonautomatic skill)
+Hero: migrate punch (nonautomatic skill)
+Hero: migrate remember (nonautomatic skill)
+Hero: migrate scan (nonautomatic skill)
+Hero: migrate scribe (nonautomatic skill)
+Hero: migrate second attack (nonautomatic skill)
+Hero: migrate seventh attack (nonautomatic skill)
+Hero: migrate sixth attack (nonautomatic skill)
+Hero: migrate slice (nonautomatic skill)
+Hero: migrate spirits ward (nonautomatic skill)
+Hero: migrate swim (nonautomatic skill)
+Hero: migrate third attack (nonautomatic skill)
+Hero: migrate track (nonautomatic skill)
+Hero: migrate trance (nonautomatic skill)
+Hero: migrate truesight (nonautomatic skill)
+Hero: exclude 1h axes: catalog type Weapon outside Skill/Spell migration
+Hero: exclude 1h bludgeons: catalog type Weapon outside Skill/Spell migration
+Hero: exclude 1h long blades: catalog type Weapon outside Skill/Spell migration
+Hero: exclude 1h short blades: catalog type Weapon outside Skill/Spell migration
+Hero: exclude 2h axes: catalog type Weapon outside Skill/Spell migration
+Hero: exclude 2h bludgeons: catalog type Weapon outside Skill/Spell migration
+Hero: exclude 2h long blades: catalog type Weapon outside Skill/Spell migration
+Hero: exclude archery: catalog type Weapon outside Skill/Spell migration
+Hero: exclude flails: catalog type Weapon outside Skill/Spell migration
+Hero: exclude lances: catalog type Weapon outside Skill/Spell migration
+Hero: exclude polearms: catalog type Weapon outside Skill/Spell migration
+Hero: exclude pugilism: catalog type Weapon outside Skill/Spell migration
+Hero: exclude spears: catalog type Weapon outside Skill/Spell migration
+Hero: exclude staves: catalog type Weapon outside Skill/Spell migration
+Hero: exclude whips: catalog type Weapon outside Skill/Spell migration
+Hero: exclude centaurian: catalog type Tongue outside Skill/Spell migration
+Hero: exclude common: catalog type Tongue outside Skill/Spell migration
+Hero: exclude demonic: catalog type Tongue outside Skill/Spell migration
+Hero: exclude dwarven: catalog type Tongue outside Skill/Spell migration
+Hero: exclude elven: catalog type Tongue outside Skill/Spell migration
+Hero: exclude gnomish: catalog type Tongue outside Skill/Spell migration
+Hero: exclude hobbit: catalog type Tongue outside Skill/Spell migration
+Hero: exclude infernal: catalog type Tongue outside Skill/Spell migration
+Hero: exclude ogrian: catalog type Tongue outside Skill/Spell migration
+Hero: exclude orcish: catalog type Tongue outside Skill/Spell migration
+Hero: exclude pixish: catalog type Tongue outside Skill/Spell migration
+Hero: exclude silent: catalog type Tongue outside Skill/Spell migration
+Hero: exclude trollese: catalog type Tongue outside Skill/Spell migration
+Hero: proposed {'Spell': 26, 'Skill': 38}
+Two-headed: migrate astral walk (dragon-form)
+Two-headed: migrate cure affliction (dragon-form)
+Two-headed: migrate dark blessings (dragon-form)
+Two-headed: migrate death field (dragon-form)
+Two-headed: migrate dispel magic (dragon-form)
+Two-headed: migrate ethereal shield (dragon-form)
+Two-headed: migrate farsight (dragon-form)
+Two-headed: migrate healing essence (dragon-form)
+Two-headed: migrate invis (dragon-form)
+Two-headed: migrate locate object (dragon-form)
+Two-headed: migrate refresh (dragon-form)
+Two-headed: migrate sanctuary (dragon-form)
+Two-headed: migrate shadowform (dragon-form)
+Two-headed: migrate slow (dragon-form)
+Two-headed: migrate transport (dragon-form)
+Two-headed: migrate valiance (dragon-form)
+Two-headed: migrate behead (dragon-form)
+Two-headed: exclude bite: catalog type Ability outside Skill/Spell migration
+Two-headed: migrate breathe (dragon-form)
+Two-headed: migrate brittle bone (dragon-form)
+Two-headed: exclude claw: catalog type Ability outside Skill/Spell migration
+Two-headed: migrate climb (dragon-form)
+Two-headed: migrate combo (dragon-form)
+Two-headed: migrate cone (dragon-form)
+Two-headed: migrate devour (dragon-form)
+Two-headed: migrate dodge (dragon-form)
+Two-headed: migrate doorbash (dragon-form)
+Two-headed: migrate fifth attack (dragon-form)
+Two-headed: migrate find weakness (dragon-form)
+Two-headed: migrate fly home (dragon-form)
+Two-headed: migrate fourth attack (dragon-form)
+Two-headed: migrate glacial armor (dragon-form)
+Two-headed: migrate gust of wind (dragon-form)
+Two-headed: migrate gut (dragon-form)
+Two-headed: migrate human form (dragon-form)
+Two-headed: migrate impale (dragon-form)
+Two-headed: migrate lick (dragon-form)
+Two-headed: migrate lore (dragon-form)
+Two-headed: migrate meditate (dragon-form)
+Two-headed: migrate pluck (dragon-form)
+Two-headed: migrate rage (dragon-form)
+Two-headed: migrate scan (dragon-form)
+Two-headed: migrate second attack (dragon-form)
+Two-headed: migrate sixth attack (dragon-form)
+Two-headed: migrate slice (dragon-form)
+Two-headed: exclude smell: catalog type Ability outside Skill/Spell migration
+Two-headed: migrate snatch (dragon-form)
+Two-headed: migrate stomp (dragon-form)
+Two-headed: migrate swim (dragon-form)
+Two-headed: migrate tail swipe (dragon-form)
+Two-headed: migrate third attack (dragon-form)
+Two-headed: migrate trance (dragon-form)
+Two-headed: migrate truesight (dragon-form)
+Two-headed: exclude wings: catalog type Ability outside Skill/Spell migration
+Two-headed: exclude pugilism: catalog type Weapon outside Skill/Spell migration
+Two-headed: exclude celestial: catalog type Tongue outside Skill/Spell migration
+Two-headed: exclude centaurian: catalog type Tongue outside Skill/Spell migration
+Two-headed: exclude common: catalog type Tongue outside Skill/Spell migration
+Two-headed: exclude demonic: catalog type Tongue outside Skill/Spell migration
+Two-headed: exclude draconic: catalog type Tongue outside Skill/Spell migration
+Two-headed: exclude dwarven: catalog type Tongue outside Skill/Spell migration
+Two-headed: exclude elven: catalog type Tongue outside Skill/Spell migration
+Two-headed: exclude gnomish: catalog type Tongue outside Skill/Spell migration
+Two-headed: exclude goblic: catalog type Tongue outside Skill/Spell migration
+Two-headed: exclude hobbit: catalog type Tongue outside Skill/Spell migration
+Two-headed: exclude infernal: catalog type Tongue outside Skill/Spell migration
+Two-headed: exclude ogrian: catalog type Tongue outside Skill/Spell migration
+Two-headed: exclude orcish: catalog type Tongue outside Skill/Spell migration
+Two-headed: exclude pixish: catalog type Tongue outside Skill/Spell migration
+Two-headed: exclude silent: catalog type Tongue outside Skill/Spell migration
+Two-headed: exclude trollese: catalog type Tongue outside Skill/Spell migration
+Two-headed: proposed {'Spell': 16, 'Skill': 34}
+Balrog: migrate astral walk (nonautomatic spell)
+Balrog: migrate energy drain (nonautomatic spell)
+Balrog: migrate infravision (nonautomatic spell)
+Balrog: migrate paralyze (nonautomatic spell)
+Balrog: migrate sanctuary (nonautomatic spell)
+Balrog: migrate shadowform (nonautomatic spell)
+Balrog: migrate unholy shroud (nonautomatic spell)
+Balrog: migrate behead (nonautomatic skill)
+Balrog: migrate climb (nonautomatic skill)
+Balrog: migrate combo (nonautomatic skill)
+Balrog: migrate dodge (nonautomatic skill)
+Balrog: migrate dominate (nonautomatic skill)
+Balrog: migrate dual wield (nonautomatic skill)
+Balrog: migrate eighth attack (nonautomatic skill)
+Balrog: migrate ensnare (nonautomatic skill)
+Balrog: migrate feed (nonautomatic skill)
+Balrog: migrate fifth attack (nonautomatic skill)
+Balrog: migrate flamebreath (nonautomatic skill)
+Balrog: migrate flaming whip (nonautomatic skill)
+Balrog: migrate fourth attack (nonautomatic skill)
+Balrog: migrate hellfire (nonautomatic skill)
+Balrog: migrate kick (nonautomatic skill)
+Balrog: migrate lore (nonautomatic skill)
+Balrog: migrate phase (nonautomatic skill)
+Balrog: migrate punch (nonautomatic skill)
+Balrog: migrate second attack (nonautomatic skill)
+Balrog: migrate seventh attack (nonautomatic skill)
+Balrog: migrate sixth attack (nonautomatic skill)
+Balrog: migrate slice (nonautomatic skill)
+Balrog: migrate swim (nonautomatic skill)
+Balrog: migrate third attack (nonautomatic skill)
+Balrog: migrate truesight (nonautomatic skill)
+Balrog: migrate untangle (nonautomatic skill)
+Balrog: exclude wings: catalog type Ability outside Skill/Spell migration
+Balrog: exclude 1h axes: catalog type Weapon outside Skill/Spell migration
+Balrog: exclude 1h bludgeons: catalog type Weapon outside Skill/Spell migration
+Balrog: exclude 1h long blades: catalog type Weapon outside Skill/Spell migration
+Balrog: exclude 1h short blades: catalog type Weapon outside Skill/Spell migration
+Balrog: exclude 2h axes: catalog type Weapon outside Skill/Spell migration
+Balrog: exclude 2h bludgeons: catalog type Weapon outside Skill/Spell migration
+Balrog: exclude 2h long blades: catalog type Weapon outside Skill/Spell migration
+Balrog: exclude archery: catalog type Weapon outside Skill/Spell migration
+Balrog: exclude blowguns: catalog type Weapon outside Skill/Spell migration
+Balrog: exclude flails: catalog type Weapon outside Skill/Spell migration
+Balrog: exclude lances: catalog type Weapon outside Skill/Spell migration
+Balrog: exclude polearms: catalog type Weapon outside Skill/Spell migration
+Balrog: exclude pugilism: catalog type Weapon outside Skill/Spell migration
+Balrog: exclude spears: catalog type Weapon outside Skill/Spell migration
+Balrog: exclude staves: catalog type Weapon outside Skill/Spell migration
+Balrog: migrate talons (protected)
+Balrog: exclude whips: catalog type Weapon outside Skill/Spell migration
+Balrog: exclude celestial: catalog type Tongue outside Skill/Spell migration
+Balrog: exclude centaurian: catalog type Tongue outside Skill/Spell migration
+Balrog: exclude common: catalog type Tongue outside Skill/Spell migration
+Balrog: exclude demonic: catalog type Tongue outside Skill/Spell migration
+Balrog: exclude draconic: catalog type Tongue outside Skill/Spell migration
+Balrog: exclude dwarven: catalog type Tongue outside Skill/Spell migration
+Balrog: exclude elven: catalog type Tongue outside Skill/Spell migration
+Balrog: exclude gnomish: catalog type Tongue outside Skill/Spell migration
+Balrog: exclude goblic: catalog type Tongue outside Skill/Spell migration
+Balrog: exclude hobbit: catalog type Tongue outside Skill/Spell migration
+Balrog: exclude infernal: catalog type Tongue outside Skill/Spell migration
+Balrog: exclude ogrian: catalog type Tongue outside Skill/Spell migration
+Balrog: exclude orcish: catalog type Tongue outside Skill/Spell migration
+Balrog: exclude pixish: catalog type Tongue outside Skill/Spell migration
+Balrog: exclude silent: catalog type Tongue outside Skill/Spell migration
+Balrog: exclude trollese: catalog type Tongue outside Skill/Spell migration
+Balrog: exclude uncommon: catalog type Tongue outside Skill/Spell migration
+Balrog: proposed {'Spell': 7, 'Skill': 27}
+Sorcerer: migrate armor (nonautomatic spell)
+Sorcerer: migrate astral walk (nonautomatic spell)
+Sorcerer: migrate aura of courage (nonautomatic spell)
+Sorcerer: migrate blindness (nonautomatic spell)
+Sorcerer: migrate cause critical (nonautomatic spell)
+Sorcerer: migrate cause light (nonautomatic spell)
+Sorcerer: migrate continual light (nonautomatic spell)
+Sorcerer: migrate create food (nonautomatic spell)
+Sorcerer: migrate create spring (nonautomatic spell)
+Sorcerer: migrate curse (nonautomatic spell)
+Sorcerer: migrate detect hidden (nonautomatic spell)
+Sorcerer: migrate detect invis (nonautomatic spell)
+Sorcerer: migrate detect magic (nonautomatic spell)
+Sorcerer: migrate detect poison (nonautomatic spell)
+Sorcerer: migrate dispel magic (nonautomatic spell)
+Sorcerer: migrate elven features (nonautomatic spell)
+Sorcerer: migrate enchant weapon (nonautomatic spell)
+Sorcerer: migrate ethereal shield (nonautomatic spell)
+Sorcerer: migrate fatigue (nonautomatic spell)
+Sorcerer: migrate fireball (nonautomatic spell)
+Sorcerer: migrate flamestrike (nonautomatic spell)
+Sorcerer: migrate fly (nonautomatic spell)
+Sorcerer: migrate frost breath (nonautomatic spell)
+Sorcerer: migrate healing essence (nonautomatic spell)
+Sorcerer: migrate identify (nonautomatic spell)
+Sorcerer: migrate invis (nonautomatic spell)
+Sorcerer: migrate mass invis (nonautomatic spell)
+Sorcerer: migrate portal (nonautomatic spell)
+Sorcerer: migrate resilience (nonautomatic spell)
+Sorcerer: migrate sagacity (nonautomatic spell)
+Sorcerer: migrate sanctuary (nonautomatic spell)
+Sorcerer: migrate shadowform (nonautomatic spell)
+Sorcerer: migrate shrink (nonautomatic spell)
+Sorcerer: migrate silence (nonautomatic spell)
+Sorcerer: migrate spiral blast (nonautomatic spell)
+Sorcerer: migrate transport (nonautomatic spell)
+Sorcerer: migrate valiance (nonautomatic spell)
+Sorcerer: migrate weaken (nonautomatic spell)
+Sorcerer: migrate wizard eye (nonautomatic spell)
+Sorcerer: migrate word of recall (nonautomatic spell)
+Sorcerer: migrate behead (nonautomatic skill)
+Sorcerer: migrate brew (nonautomatic skill)
+Sorcerer: migrate brittle bone (nonautomatic skill)
+Sorcerer: migrate coalesce (nonautomatic skill)
+Sorcerer: migrate conjure elemental (nonautomatic skill)
+Sorcerer: migrate dodge (nonautomatic skill)
+Sorcerer: migrate energy containment (nonautomatic skill)
+Sorcerer: migrate fourth attack (nonautomatic skill)
+Sorcerer: migrate frigid touch (nonautomatic skill)
+Sorcerer: migrate harness mana (nonautomatic skill)
+Sorcerer: migrate higher magic (nonautomatic skill)
+Sorcerer: migrate meditate (nonautomatic skill)
+Sorcerer: migrate phase (nonautomatic skill)
+Sorcerer: migrate punch (nonautomatic skill)
+Sorcerer: migrate remember (nonautomatic skill)
+Sorcerer: migrate scribe (nonautomatic skill)
+Sorcerer: migrate second attack (nonautomatic skill)
+Sorcerer: migrate shield (nonautomatic skill)
+Sorcerer: migrate swim (nonautomatic skill)
+Sorcerer: migrate third attack (nonautomatic skill)
+Sorcerer: migrate trance (nonautomatic skill)
+Sorcerer: exclude 1h long blades: catalog type Weapon outside Skill/Spell migration
+Sorcerer: exclude 1h short blades: catalog type Weapon outside Skill/Spell migration
+Sorcerer: exclude archery: catalog type Weapon outside Skill/Spell migration
+Sorcerer: exclude blowguns: catalog type Weapon outside Skill/Spell migration
+Sorcerer: exclude flails: catalog type Weapon outside Skill/Spell migration
+Sorcerer: exclude lances: catalog type Weapon outside Skill/Spell migration
+Sorcerer: exclude polearms: catalog type Weapon outside Skill/Spell migration
+Sorcerer: exclude pugilism: catalog type Weapon outside Skill/Spell migration
+Sorcerer: exclude spears: catalog type Weapon outside Skill/Spell migration
+Sorcerer: exclude staves: catalog type Weapon outside Skill/Spell migration
+Sorcerer: exclude katar: catalog type Weapon outside Skill/Spell migration
+Sorcerer: exclude whips: catalog type Weapon outside Skill/Spell migration
+Sorcerer: exclude celestial: catalog type Tongue outside Skill/Spell migration
+Sorcerer: exclude centaurian: catalog type Tongue outside Skill/Spell migration
+Sorcerer: exclude common: catalog type Tongue outside Skill/Spell migration
+Sorcerer: exclude demonic: catalog type Tongue outside Skill/Spell migration
+Sorcerer: exclude draconic: catalog type Tongue outside Skill/Spell migration
+Sorcerer: exclude dwarven: catalog type Tongue outside Skill/Spell migration
+Sorcerer: exclude elven: catalog type Tongue outside Skill/Spell migration
+Sorcerer: exclude gnomish: catalog type Tongue outside Skill/Spell migration
+Sorcerer: exclude goblic: catalog type Tongue outside Skill/Spell migration
+Sorcerer: exclude hobbit: catalog type Tongue outside Skill/Spell migration
+Sorcerer: exclude infernal: catalog type Tongue outside Skill/Spell migration
+Sorcerer: exclude ogrian: catalog type Tongue outside Skill/Spell migration
+Sorcerer: exclude orcish: catalog type Tongue outside Skill/Spell migration
+Sorcerer: exclude pixish: catalog type Tongue outside Skill/Spell migration
+Sorcerer: exclude silent: catalog type Tongue outside Skill/Spell migration
+Sorcerer: exclude trollese: catalog type Tongue outside Skill/Spell migration
+Sorcerer: exclude uncommon: catalog type Tongue outside Skill/Spell migration
+Sorcerer: proposed {'Spell': 40, 'Skill': 21}
+Rogue: migrate shadowform (nonautomatic spell)
+Rogue: migrate assassinate (nonautomatic skill)
+Rogue: migrate backstab (nonautomatic skill)
+Rogue: migrate bash (nonautomatic skill)
+Rogue: migrate behead (nonautomatic skill)
+Rogue: migrate circle (nonautomatic skill)
+Rogue: migrate combo (nonautomatic skill)
+Rogue: migrate disarm (nonautomatic skill)
+Rogue: migrate dodge (nonautomatic skill)
+Rogue: migrate dominate (nonautomatic skill)
+Rogue: migrate dual wield (nonautomatic skill)
+Rogue: migrate eighth attack (nonautomatic skill)
+Rogue: migrate ensnare (nonautomatic skill)
+Rogue: migrate fifth attack (nonautomatic skill)
+Rogue: migrate find weakness (nonautomatic skill)
+Rogue: migrate fourth attack (nonautomatic skill)
+Rogue: migrate gouge (nonautomatic skill)
+Rogue: migrate hide (nonautomatic skill)
+Rogue: migrate kick (nonautomatic skill)
+Rogue: migrate parry (nonautomatic skill)
+Rogue: migrate phase (nonautomatic skill)
+Rogue: migrate poison weapon (nonautomatic skill)
+Rogue: migrate punch (nonautomatic skill)
+Rogue: migrate rapid healing (nonautomatic skill)
+Rogue: migrate second attack (nonautomatic skill)
+Rogue: migrate seventh attack (nonautomatic skill)
+Rogue: migrate sixth attack (nonautomatic skill)
+Rogue: migrate sneak (nonautomatic skill)
+Rogue: migrate spirits ward (nonautomatic skill)
+Rogue: migrate steal (nonautomatic skill)
+Rogue: migrate stun (nonautomatic skill)
+Rogue: migrate swim (nonautomatic skill)
+Rogue: migrate taunt (nonautomatic skill)
+Rogue: migrate third attack (nonautomatic skill)
+Rogue: migrate track (nonautomatic skill)
+Rogue: migrate untangle (nonautomatic skill)
+Rogue: exclude 1h axes: catalog type Weapon outside Skill/Spell migration
+Rogue: exclude 1h bludgeons: catalog type Weapon outside Skill/Spell migration
+Rogue: exclude 1h long blades: catalog type Weapon outside Skill/Spell migration
+Rogue: exclude 1h short blades: catalog type Weapon outside Skill/Spell migration
+Rogue: exclude 2h axes: catalog type Weapon outside Skill/Spell migration
+Rogue: exclude 2h bludgeons: catalog type Weapon outside Skill/Spell migration
+Rogue: exclude 2h long blades: catalog type Weapon outside Skill/Spell migration
+Rogue: exclude archery: catalog type Weapon outside Skill/Spell migration
+Rogue: exclude blowguns: catalog type Weapon outside Skill/Spell migration
+Rogue: exclude flails: catalog type Weapon outside Skill/Spell migration
+Rogue: exclude lances: catalog type Weapon outside Skill/Spell migration
+Rogue: exclude polearms: catalog type Weapon outside Skill/Spell migration
+Rogue: exclude pugilism: catalog type Weapon outside Skill/Spell migration
+Rogue: exclude spears: catalog type Weapon outside Skill/Spell migration
+Rogue: exclude staves: catalog type Weapon outside Skill/Spell migration
+Rogue: exclude katar: catalog type Weapon outside Skill/Spell migration
+Rogue: exclude whips: catalog type Weapon outside Skill/Spell migration
+Rogue: exclude celestial: catalog type Tongue outside Skill/Spell migration
+Rogue: exclude centaurian: catalog type Tongue outside Skill/Spell migration
+Rogue: exclude common: catalog type Tongue outside Skill/Spell migration
+Rogue: exclude demonic: catalog type Tongue outside Skill/Spell migration
+Rogue: exclude draconic: catalog type Tongue outside Skill/Spell migration
+Rogue: exclude dwarven: catalog type Tongue outside Skill/Spell migration
+Rogue: exclude elven: catalog type Tongue outside Skill/Spell migration
+Rogue: exclude gnomish: catalog type Tongue outside Skill/Spell migration
+Rogue: exclude goblic: catalog type Tongue outside Skill/Spell migration
+Rogue: exclude hobbit: catalog type Tongue outside Skill/Spell migration
+Rogue: exclude infernal: catalog type Tongue outside Skill/Spell migration
+Rogue: exclude ogrian: catalog type Tongue outside Skill/Spell migration
+Rogue: exclude orcish: catalog type Tongue outside Skill/Spell migration
+Rogue: exclude pixish: catalog type Tongue outside Skill/Spell migration
+Rogue: exclude silent: catalog type Tongue outside Skill/Spell migration
+Rogue: exclude trollese: catalog type Tongue outside Skill/Spell migration
+Rogue: exclude uncommon: catalog type Tongue outside Skill/Spell migration
+Rogue: proposed {'Spell': 1, 'Skill': 35}
+Wolf: migrate create food (animal-form)
+Wolf: migrate create spring (animal-form)
+Wolf: migrate cure affliction (animal-form)
+Wolf: migrate nettle skin (animal-form)
+Wolf: migrate solar flight (animal-form)
+Wolf: migrate word of recall (animal-form)
+Wolf: migrate animal form (animal-form)
+Wolf: exclude bite: catalog type Ability outside Skill/Spell migration
+Wolf: exclude claw: catalog type Ability outside Skill/Spell migration
+Wolf: migrate combo (animal-form)
+Wolf: migrate crushing jaw (animal-form)
+Wolf: migrate dodge (animal-form)
+Wolf: migrate fourth attack (animal-form)
+Wolf: migrate infrasion (animal-form)
+Wolf: migrate lick (animal-form)
+Wolf: migrate lore (animal-form)
+Wolf: migrate rage (animal-form)
+Wolf: migrate regenerate (animal-form)
+Wolf: migrate scan (animal-form)
+Wolf: migrate second attack (animal-form)
+Wolf: exclude smell: catalog type Ability outside Skill/Spell migration
+Wolf: migrate swim (animal-form)
+Wolf: migrate thick hide (animal-form)
+Wolf: migrate third attack (animal-form)
+Wolf: migrate untangle (animal-form)
+Wolf: migrate vines (animal-form)
+Wolf: exclude celestial: catalog type Tongue outside Skill/Spell migration
+Wolf: exclude centaurian: catalog type Tongue outside Skill/Spell migration
+Wolf: exclude common: catalog type Tongue outside Skill/Spell migration
+Wolf: exclude demonic: catalog type Tongue outside Skill/Spell migration
+Wolf: exclude draconic: catalog type Tongue outside Skill/Spell migration
+Wolf: exclude dwarven: catalog type Tongue outside Skill/Spell migration
+Wolf: exclude elven: catalog type Tongue outside Skill/Spell migration
+Wolf: exclude gnomish: catalog type Tongue outside Skill/Spell migration
+Wolf: exclude goblic: catalog type Tongue outside Skill/Spell migration
+Wolf: exclude hobbit: catalog type Tongue outside Skill/Spell migration
+Wolf: exclude infernal: catalog type Tongue outside Skill/Spell migration
+Wolf: exclude ogrian: catalog type Tongue outside Skill/Spell migration
+Wolf: exclude orcish: catalog type Tongue outside Skill/Spell migration
+Wolf: exclude pixish: catalog type Tongue outside Skill/Spell migration
+Wolf: exclude silent: catalog type Tongue outside Skill/Spell migration
+Wolf: exclude trollese: catalog type Tongue outside Skill/Spell migration
+Wolf: proposed {'Spell': 6, 'Skill': 17}
+Owl: migrate create food (animal-form)
+Owl: migrate create spring (animal-form)
+Owl: migrate cure affliction (animal-form)
+Owl: migrate nettle skin (animal-form)
+Owl: migrate solar flight (animal-form)
+Owl: migrate word of recall (animal-form)
+Owl: migrate animal form (animal-form)
+Owl: exclude bite: catalog type Ability outside Skill/Spell migration
+Owl: exclude claw: catalog type Ability outside Skill/Spell migration
+Owl: migrate climb (animal-form)
+Owl: migrate combo (animal-form)
+Owl: migrate cook (animal-form)
+Owl: migrate dodge (animal-form)
+Owl: migrate fly home (animal-form)
+Owl: migrate fourth attack (animal-form)
+Owl: migrate infrasion (animal-form)
+Owl: migrate lore (animal-form)
+Owl: migrate rage (animal-form)
+Owl: migrate rake (animal-form)
+Owl: migrate scan (animal-form)
+Owl: migrate second attack (animal-form)
+Owl: migrate serenity (animal-form)
+Owl: migrate slice (animal-form)
+Owl: exclude smell: catalog type Ability outside Skill/Spell migration
+Owl: migrate swim (animal-form)
+Owl: migrate thick hide (animal-form)
+Owl: migrate third attack (animal-form)
+Owl: migrate untangle (animal-form)
+Owl: migrate vines (animal-form)
+Owl: exclude wings: catalog type Ability outside Skill/Spell migration
+Owl: exclude celestial: catalog type Tongue outside Skill/Spell migration
+Owl: exclude centaurian: catalog type Tongue outside Skill/Spell migration
+Owl: exclude common: catalog type Tongue outside Skill/Spell migration
+Owl: exclude demonic: catalog type Tongue outside Skill/Spell migration
+Owl: exclude draconic: catalog type Tongue outside Skill/Spell migration
+Owl: exclude dwarven: catalog type Tongue outside Skill/Spell migration
+Owl: exclude elven: catalog type Tongue outside Skill/Spell migration
+Owl: exclude gnomish: catalog type Tongue outside Skill/Spell migration
+Owl: exclude goblic: catalog type Tongue outside Skill/Spell migration
+Owl: exclude hobbit: catalog type Tongue outside Skill/Spell migration
+Owl: exclude infernal: catalog type Tongue outside Skill/Spell migration
+Owl: exclude ogrian: catalog type Tongue outside Skill/Spell migration
+Owl: exclude orcish: catalog type Tongue outside Skill/Spell migration
+Owl: exclude pixish: catalog type Tongue outside Skill/Spell migration
+Owl: exclude silent: catalog type Tongue outside Skill/Spell migration
+Owl: exclude trollese: catalog type Tongue outside Skill/Spell migration
+Owl: proposed {'Spell': 6, 'Skill': 20}
+Fish: migrate create food (animal-form)
+Fish: migrate create spring (animal-form)
+Fish: migrate cure affliction (animal-form)
+Fish: migrate nettle skin (animal-form)
+Fish: migrate solar flight (animal-form)
+Fish: migrate word of recall (animal-form)
+Fish: migrate animal form (animal-form)
+Fish: exclude bite: catalog type Ability outside Skill/Spell migration
+Fish: migrate climb (animal-form)
+Fish: migrate combo (animal-form)
+Fish: migrate cook (animal-form)
+Fish: migrate dodge (animal-form)
+Fish: migrate fourth attack (animal-form)
+Fish: migrate hardened scales (animal-form)
+Fish: migrate infrasion (animal-form)
+Fish: migrate lore (animal-form)
+Fish: migrate rage (animal-form)
+Fish: migrate scan (animal-form)
+Fish: migrate second attack (animal-form)
+Fish: migrate serenity (animal-form)
+Fish: migrate slice (animal-form)
+Fish: exclude smell: catalog type Ability outside Skill/Spell migration
+Fish: migrate swim (animal-form)
+Fish: migrate third attack (animal-form)
+Fish: migrate untangle (animal-form)
+Fish: migrate vines (animal-form)
+Fish: exclude celestial: catalog type Tongue outside Skill/Spell migration
+Fish: exclude centaurian: catalog type Tongue outside Skill/Spell migration
+Fish: exclude common: catalog type Tongue outside Skill/Spell migration
+Fish: exclude demonic: catalog type Tongue outside Skill/Spell migration
+Fish: exclude draconic: catalog type Tongue outside Skill/Spell migration
+Fish: exclude dwarven: catalog type Tongue outside Skill/Spell migration
+Fish: exclude elven: catalog type Tongue outside Skill/Spell migration
+Fish: exclude gnomish: catalog type Tongue outside Skill/Spell migration
+Fish: exclude goblic: catalog type Tongue outside Skill/Spell migration
+Fish: exclude hobbit: catalog type Tongue outside Skill/Spell migration
+Fish: exclude infernal: catalog type Tongue outside Skill/Spell migration
+Fish: exclude ogrian: catalog type Tongue outside Skill/Spell migration
+Fish: exclude orcish: catalog type Tongue outside Skill/Spell migration
+Fish: exclude pixish: catalog type Tongue outside Skill/Spell migration
+Fish: exclude silent: catalog type Tongue outside Skill/Spell migration
+Fish: exclude trollese: catalog type Tongue outside Skill/Spell migration
+Fish: proposed {'Spell': 6, 'Skill': 18}
+Bear: migrate create food (animal-form)
+Bear: migrate create spring (animal-form)
+Bear: migrate cure affliction (animal-form)
+Bear: migrate nettle skin (animal-form)
+Bear: migrate solar flight (animal-form)
+Bear: migrate word of recall (animal-form)
+Bear: migrate animal form (animal-form)
+Bear: exclude bite: catalog type Ability outside Skill/Spell migration
+Bear: exclude claw: catalog type Ability outside Skill/Spell migration
+Bear: migrate climb (animal-form)
+Bear: migrate combo (animal-form)
+Bear: migrate cook (animal-form)
+Bear: migrate dodge (animal-form)
+Bear: migrate fourth attack (animal-form)
+Bear: migrate infrasion (animal-form)
+Bear: migrate lick (animal-form)
+Bear: migrate lore (animal-form)
+Bear: migrate maul (animal-form)
+Bear: migrate rage (animal-form)
+Bear: migrate regenerate (animal-form)
+Bear: migrate scan (animal-form)
+Bear: migrate second attack (animal-form)
+Bear: migrate slice (animal-form)
+Bear: exclude smell: catalog type Ability outside Skill/Spell migration
+Bear: migrate swim (animal-form)
+Bear: migrate thick hide (animal-form)
+Bear: migrate third attack (animal-form)
+Bear: migrate untangle (animal-form)
+Bear: migrate vines (animal-form)
+Bear: exclude celestial: catalog type Tongue outside Skill/Spell migration
+Bear: exclude centaurian: catalog type Tongue outside Skill/Spell migration
+Bear: exclude common: catalog type Tongue outside Skill/Spell migration
+Bear: exclude demonic: catalog type Tongue outside Skill/Spell migration
+Bear: exclude draconic: catalog type Tongue outside Skill/Spell migration
+Bear: exclude dwarven: catalog type Tongue outside Skill/Spell migration
+Bear: exclude elven: catalog type Tongue outside Skill/Spell migration
+Bear: exclude gnomish: catalog type Tongue outside Skill/Spell migration
+Bear: exclude goblic: catalog type Tongue outside Skill/Spell migration
+Bear: exclude hobbit: catalog type Tongue outside Skill/Spell migration
+Bear: exclude infernal: catalog type Tongue outside Skill/Spell migration
+Bear: exclude ogrian: catalog type Tongue outside Skill/Spell migration
+Bear: exclude orcish: catalog type Tongue outside Skill/Spell migration
+Bear: exclude pixish: catalog type Tongue outside Skill/Spell migration
+Bear: exclude silent: catalog type Tongue outside Skill/Spell migration
+Bear: exclude trollese: catalog type Tongue outside Skill/Spell migration
+Bear: proposed {'Spell': 6, 'Skill': 20}
+Gryphon: migrate create food (animal-form)
+Gryphon: migrate create spring (animal-form)
+Gryphon: migrate cure affliction (animal-form)
+Gryphon: migrate nettle skin (animal-form)
+Gryphon: migrate solar flight (animal-form)
+Gryphon: migrate word of recall (animal-form)
+Gryphon: migrate animal form (animal-form)
+Gryphon: exclude bite: catalog type Ability outside Skill/Spell migration
+Gryphon: exclude claw: catalog type Ability outside Skill/Spell migration
+Gryphon: migrate climb (animal-form)
+Gryphon: migrate combo (animal-form)
+Gryphon: migrate cook (animal-form)
+Gryphon: migrate dodge (animal-form)
+Gryphon: migrate doorbash (animal-form)
+Gryphon: migrate fly home (animal-form)
+Gryphon: migrate fourth attack (animal-form)
+Gryphon: migrate infrasion (animal-form)
+Gryphon: migrate lore (animal-form)
+Gryphon: migrate rage (animal-form)
+Gryphon: migrate rake (animal-form)
+Gryphon: migrate regenerate (animal-form)
+Gryphon: migrate scan (animal-form)
+Gryphon: migrate second attack (animal-form)
+Gryphon: migrate slice (animal-form)
+Gryphon: exclude smell: catalog type Ability outside Skill/Spell migration
+Gryphon: migrate swim (animal-form)
+Gryphon: migrate thick hide (animal-form)
+Gryphon: migrate third attack (animal-form)
+Gryphon: migrate untangle (animal-form)
+Gryphon: migrate vines (animal-form)
+Gryphon: exclude wings: catalog type Ability outside Skill/Spell migration
+Gryphon: exclude celestial: catalog type Tongue outside Skill/Spell migration
+Gryphon: exclude centaurian: catalog type Tongue outside Skill/Spell migration
+Gryphon: exclude common: catalog type Tongue outside Skill/Spell migration
+Gryphon: exclude demonic: catalog type Tongue outside Skill/Spell migration
+Gryphon: exclude draconic: catalog type Tongue outside Skill/Spell migration
+Gryphon: exclude dwarven: catalog type Tongue outside Skill/Spell migration
+Gryphon: exclude elven: catalog type Tongue outside Skill/Spell migration
+Gryphon: exclude gnomish: catalog type Tongue outside Skill/Spell migration
+Gryphon: exclude goblic: catalog type Tongue outside Skill/Spell migration
+Gryphon: exclude hobbit: catalog type Tongue outside Skill/Spell migration
+Gryphon: exclude infernal: catalog type Tongue outside Skill/Spell migration
+Gryphon: exclude ogrian: catalog type Tongue outside Skill/Spell migration
+Gryphon: exclude orcish: catalog type Tongue outside Skill/Spell migration
+Gryphon: exclude pixish: catalog type Tongue outside Skill/Spell migration
+Gryphon: exclude silent: catalog type Tongue outside Skill/Spell migration
+Gryphon: exclude trollese: catalog type Tongue outside Skill/Spell migration
+Gryphon: proposed {'Spell': 6, 'Skill': 21}
+Treant: migrate create food (animal-form)
+Treant: migrate create spring (animal-form)
+Treant: migrate cure affliction (animal-form)
+Treant: migrate nettle skin (animal-form)
+Treant: migrate solar flight (animal-form)
+Treant: migrate word of recall (animal-form)
+Treant: migrate animal form (animal-form)
+Treant: migrate bark skin (animal-form)
+Treant: migrate climb (animal-form)
+Treant: migrate combo (animal-form)
+Treant: migrate cook (animal-form)
+Treant: migrate dodge (animal-form)
+Treant: migrate doorbash (animal-form)
+Treant: migrate fourth attack (animal-form)
+Treant: migrate infrasion (animal-form)
+Treant: migrate lore (animal-form)
+Treant: migrate rage (animal-form)
+Treant: migrate regenerate (animal-form)
+Treant: migrate scan (animal-form)
+Treant: migrate second attack (animal-form)
+Treant: migrate slice (animal-form)
+Treant: exclude smell: catalog type Ability outside Skill/Spell migration
+Treant: migrate swim (animal-form)
+Treant: migrate third attack (animal-form)
+Treant: migrate untangle (animal-form)
+Treant: migrate vines (animal-form)
+Treant: exclude celestial: catalog type Tongue outside Skill/Spell migration
+Treant: exclude centaurian: catalog type Tongue outside Skill/Spell migration
+Treant: exclude common: catalog type Tongue outside Skill/Spell migration
+Treant: exclude demonic: catalog type Tongue outside Skill/Spell migration
+Treant: exclude draconic: catalog type Tongue outside Skill/Spell migration
+Treant: exclude dwarven: catalog type Tongue outside Skill/Spell migration
+Treant: exclude elven: catalog type Tongue outside Skill/Spell migration
+Treant: exclude gnomish: catalog type Tongue outside Skill/Spell migration
+Treant: exclude goblic: catalog type Tongue outside Skill/Spell migration
+Treant: exclude hobbit: catalog type Tongue outside Skill/Spell migration
+Treant: exclude infernal: catalog type Tongue outside Skill/Spell migration
+Treant: exclude ogrian: catalog type Tongue outside Skill/Spell migration
+Treant: exclude orcish: catalog type Tongue outside Skill/Spell migration
+Treant: exclude pixish: catalog type Tongue outside Skill/Spell migration
+Treant: exclude silent: catalog type Tongue outside Skill/Spell migration
+Treant: exclude trollese: catalog type Tongue outside Skill/Spell migration
+Treant: proposed {'Spell': 6, 'Skill': 19}
+Beastmaster: migrate backhand (nonautomatic skill)
+Beastmaster: migrate bear spirit (nonautomatic skill)
+Beastmaster: migrate beast meld (nonautomatic skill)
+Beastmaster: migrate bull spirit (nonautomatic skill)
+Beastmaster: migrate clawed hands (nonautomatic skill)
+Beastmaster: migrate climb (nonautomatic skill)
+Beastmaster: migrate combo (nonautomatic skill)
+Beastmaster: migrate cook (nonautomatic skill)
+Beastmaster: migrate dodge (nonautomatic skill)
+Beastmaster: migrate dual wield (nonautomatic skill)
+Beastmaster: migrate elbow (nonautomatic skill)
+Beastmaster: migrate ferocious strike (nonautomatic skill)
+Beastmaster: migrate fifth attack (nonautomatic skill)
+Beastmaster: migrate find water (nonautomatic skill)
+Beastmaster: migrate find weakness (nonautomatic skill)
+Beastmaster: migrate flint fire (nonautomatic skill)
+Beastmaster: migrate fourth attack (nonautomatic skill)
+Beastmaster: migrate headbutt (nonautomatic skill)
+Beastmaster: migrate hone claws (nonautomatic skill)
+Beastmaster: migrate infectious claws (nonautomatic skill)
+Beastmaster: migrate infrasion (nonautomatic skill)
+Beastmaster: migrate join (nonautomatic skill)
+Beastmaster: migrate keen eye (nonautomatic skill)
+Beastmaster: migrate kick (nonautomatic skill)
+Beastmaster: migrate lore (nonautomatic skill)
+Beastmaster: migrate net (nonautomatic skill)
+Beastmaster: migrate parry (nonautomatic skill)
+Beastmaster: migrate pounce (nonautomatic skill)
+Beastmaster: migrate punch (nonautomatic skill)
+Beastmaster: migrate restring (nonautomatic skill)
+Beastmaster: migrate scan (nonautomatic skill)
+Beastmaster: migrate second attack (nonautomatic skill)
+Beastmaster: migrate share (nonautomatic skill)
+Beastmaster: migrate sharpen (nonautomatic skill)
+Beastmaster: migrate shroud spirit (nonautomatic skill)
+Beastmaster: migrate sixth attack (nonautomatic skill)
+Beastmaster: migrate slice (nonautomatic skill)
+Beastmaster: exclude smell: catalog type Ability outside Skill/Spell migration
+Beastmaster: migrate spirit travel (nonautomatic skill)
+Beastmaster: migrate stalk prey (nonautomatic skill)
+Beastmaster: migrate swim (nonautomatic skill)
+Beastmaster: migrate tame (nonautomatic skill)
+Beastmaster: migrate third attack (nonautomatic skill)
+Beastmaster: migrate wolf spirit (nonautomatic skill)
+Beastmaster: exclude 1h bludgeons: catalog type Weapon outside Skill/Spell migration
+Beastmaster: exclude 1h long blades: catalog type Weapon outside Skill/Spell migration
+Beastmaster: exclude 1h short blades: catalog type Weapon outside Skill/Spell migration
+Beastmaster: exclude archery: catalog type Weapon outside Skill/Spell migration
+Beastmaster: exclude flails: catalog type Weapon outside Skill/Spell migration
+Beastmaster: exclude polearms: catalog type Weapon outside Skill/Spell migration
+Beastmaster: exclude pugilism: catalog type Weapon outside Skill/Spell migration
+Beastmaster: exclude staves: catalog type Weapon outside Skill/Spell migration
+Beastmaster: exclude whips: catalog type Weapon outside Skill/Spell migration
+Beastmaster: exclude celestial: catalog type Tongue outside Skill/Spell migration
+Beastmaster: exclude centaurian: catalog type Tongue outside Skill/Spell migration
+Beastmaster: exclude common: catalog type Tongue outside Skill/Spell migration
+Beastmaster: exclude demonic: catalog type Tongue outside Skill/Spell migration
+Beastmaster: exclude draconic: catalog type Tongue outside Skill/Spell migration
+Beastmaster: exclude dwarven: catalog type Tongue outside Skill/Spell migration
+Beastmaster: exclude elven: catalog type Tongue outside Skill/Spell migration
+Beastmaster: exclude gnomish: catalog type Tongue outside Skill/Spell migration
+Beastmaster: exclude goblic: catalog type Tongue outside Skill/Spell migration
+Beastmaster: exclude hobbit: catalog type Tongue outside Skill/Spell migration
+Beastmaster: exclude infernal: catalog type Tongue outside Skill/Spell migration
+Beastmaster: exclude ogrian: catalog type Tongue outside Skill/Spell migration
+Beastmaster: exclude orcish: catalog type Tongue outside Skill/Spell migration
+Beastmaster: exclude pixish: catalog type Tongue outside Skill/Spell migration
+Beastmaster: exclude silent: catalog type Tongue outside Skill/Spell migration
+Beastmaster: exclude trollese: catalog type Tongue outside Skill/Spell migration
+Beastmaster: proposed {'Skill': 43}
+Necromancer: migrate black lightning (protected)
+Necromancer: migrate continual light (protected)
+Necromancer: migrate dark blessings (protected)
+Necromancer: migrate demonskin (protected)
+Necromancer: migrate detect hidden (protected)
+Necromancer: migrate detect invis (protected)
+Necromancer: migrate energy drain (protected)
+Necromancer: migrate identify (protected)
+Necromancer: migrate invis (protected)
+Necromancer: migrate lich touch (protected)
+Necromancer: migrate locate object (protected)
+Necromancer: migrate paralyze (protected)
+Necromancer: migrate razorbait (protected)
+Necromancer: migrate remove invis (protected)
+Necromancer: migrate shadowform (protected)
+Necromancer: migrate sleep (protected)
+Necromancer: migrate unholy strength (protected)
+Necromancer: migrate weaken (protected)
+Necromancer: migrate wizard sight (protected)
+Necromancer: migrate word of recall (protected)
+Necromancer: migrate aid (protected)
+Necromancer: migrate behead (protected)
+Necromancer: migrate bone (protected)
+Necromancer: migrate brittle bone (protected)
+Necromancer: migrate climb (protected)
+Necromancer: migrate cook (protected)
+Necromancer: migrate dehydrate (protected)
+Necromancer: migrate dodge (protected)
+Necromancer: migrate dual wield (protected)
+Necromancer: migrate dye (protected)
+Necromancer: migrate extract skeleton (protected)
+Necromancer: migrate flint fire (protected)
+Necromancer: migrate fourth attack (protected)
+Necromancer: migrate gouge (protected)
+Necromancer: migrate harness mana (protected)
+Necromancer: migrate kick (protected)
+Necromancer: migrate lesser skeleton (protected)
+Necromancer: migrate meditate (protected)
+Necromancer: migrate mount (protected)
+Necromancer: migrate necromantic touch (protected)
+Necromancer: migrate parry (protected)
+Necromancer: migrate phase (protected)
+Necromancer: migrate punch (protected)
+Necromancer: migrate restring (protected)
+Necromancer: migrate scan (protected)
+Necromancer: migrate second attack (protected)
+Necromancer: migrate slice (protected)
+Necromancer: migrate swim (protected)
+Necromancer: migrate third attack (protected)
+Necromancer: migrate truesight (protected)
+Necromancer: exclude 1h short blades: catalog type Weapon outside Skill/Spell migration
+Necromancer: exclude staves: catalog type Weapon outside Skill/Spell migration
+Necromancer: exclude celestial: catalog type Tongue outside Skill/Spell migration
+Necromancer: exclude centaurian: catalog type Tongue outside Skill/Spell migration
+Necromancer: exclude common: catalog type Tongue outside Skill/Spell migration
+Necromancer: exclude demonic: catalog type Tongue outside Skill/Spell migration
+Necromancer: exclude dwarven: catalog type Tongue outside Skill/Spell migration
+Necromancer: exclude elven: catalog type Tongue outside Skill/Spell migration
+Necromancer: exclude gnomish: catalog type Tongue outside Skill/Spell migration
+Necromancer: exclude goblic: catalog type Tongue outside Skill/Spell migration
+Necromancer: exclude hobbit: catalog type Tongue outside Skill/Spell migration
+Necromancer: exclude infernal: catalog type Tongue outside Skill/Spell migration
+Necromancer: exclude ogrian: catalog type Tongue outside Skill/Spell migration
+Necromancer: exclude orcish: catalog type Tongue outside Skill/Spell migration
+Necromancer: exclude pixish: catalog type Tongue outside Skill/Spell migration
+Necromancer: exclude silent: catalog type Tongue outside Skill/Spell migration
+Necromancer: exclude trollese: catalog type Tongue outside Skill/Spell migration
+Necromancer: proposed {'Spell': 20, 'Skill': 30}
+Shaman.class: applied 47
+Druid.class: applied 51
+Bat.class: applied 20
+Crusader.class: applied 50
+Thief.class: applied 46
+DragonLord.class: applied 39
+Black.class: applied 41
+Gold.class: applied 53
+Silver.class: applied 41
+Red.class: applied 40
+Blue.class: applied 41
+Hellspawn.class: applied 45
+Angel.class: applied 52
+Vampire.class: applied 44
+Monk.class: applied 41
+Bard.class: applied 46
+Shadowknight.class: applied 51
+Psionic.class: applied 49
+Hero.class: applied 64
+Two-headed.class: applied 50
+Balrog.class: applied 34
+Magi.class: applied 61
+Rogue.class: applied 36
+Wolf.class: applied 23
+Owl.class: applied 26
+Fish.class: applied 24
+Bear.class: applied 26
+Gryphon.class: applied 27
+Treant.class: applied 25
+Beast.class: applied 43
+Necromancer.class: applied 50

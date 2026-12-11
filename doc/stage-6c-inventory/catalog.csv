@@ -1,0 +1,570 @@
+name,type,handler_symbol,slot,known_role,verification
+1h axes,Weapon,spell_null,0,,definition only
+1h bludgeons,Weapon,spell_null,0,,definition only
+1h long blades,Weapon,spell_null,0,,definition only
+1h short blades,Weapon,spell_null,0,,definition only
+2h axes,Weapon,spell_null,0,,definition only
+2h bludgeons,Weapon,spell_null,0,,definition only
+2h long blades,Weapon,spell_null,0,,definition only
+acid breath,Spell,spell_null,200,,definition only
+acid spray,Skill,do_acid_spray,0,,definition only
+acidic touch,Spell,spell_acidic_touch,0,,definition only
+admonishing smite,Spell,spell_smaug,0,,definition only
+adrenaline rush,Skill,do_adrenaline_rush,0,,definition only
+aid,Skill,do_aid,0,,definition only
+alertness,Spell,spell_smaug,102,,definition only
+angelfire,Skill,do_angelfire,0,,definition only
+angelic being,Skill,do_angelic_being,0,,definition only
+animal form,Skill,do_animal_form,0,,definition only
+animate corpse,Spell,spell_animate_corpse,0,,definition only
+animate skeleton,Spell,spell_animate_skeleton,231,,definition only
+anoint,Skill,spell_null,0,,definition only
+antimagic shell,Spell,spell_smaug,224,,definition only
+aqua breath,Spell,spell_smaug,236,,definition only
+arch healing,Spell,spell_smaug,0,,definition only
+archery,Weapon,spell_null,0,,definition only
+armor,Spell,spell_armor,1,,definition only
+arteries,Skill,do_arteries,0,,definition only
+assassinate,Skill,do_assassinate,0,,definition only
+assault,Skill,do_assault,0,,definition only
+astral attack,Skill,do_astral_attack,0,,definition only
+astral walk,Spell,spell_astral_walk,90,,definition only
+aura of courage,Spell,spell_smaug,0,,definition only
+aura of life,Spell,spell_aura_of_life,0,,definition only
+backhand,Skill,do_backhand,0,,definition only
+backstab,Skill,do_backstab,0,,definition only
+bake,Skill,do_bake,0,,definition only
+ball of fire,Skill,do_ball_of_fire,0,,definition only
+ballistic,Skill,do_ballistic,0,,definition only
+barbs,Spell,spell_barbs,0,,definition only
+bark skin,Skill,spell_null,0,,definition only
+bash,Skill,do_bash,0,,definition only
+bat form,Skill,do_bat_form,0,,definition only
+bear spirit,Skill,do_bear_spirit,0,,definition only
+beast meld,Skill,do_beast_meld,0,,definition only
+behead,Skill,do_behead,0,,definition only
+benefic aura,Spell,spell_smaug,342,,definition only
+berserk,Skill,spell_smaug,0,,definition only
+bestow vitae,Spell,spell_bestow_vitae,0,,definition only
+biofeedback,Skill,spell_null,0,,definition only
+bite,Ability,do_bite,0,,definition only
+black fist,Spell,spell_black_fist,310,,definition only
+black lightning,Spell,spell_black_lightning,303,,definition only
+blaze,Spell,spell_smaug,216,,definition only
+blazeward,Skill,spell_null,215,,definition only
+blinding speed,Skill,do_blinding_speed,0,,definition only
+blindness,Spell,spell_blindness,4,,definition only
+blizzard,Skill,do_blizzard,0,,definition only
+blowguns,Weapon,spell_null,0,,definition only
+blur attack,Skill,do_blur_attack,0,,definition only
+body drop,Skill,do_body_drop,0,,definition only
+bone,Skill,do_bone,0,,definition only
+boost,Spell,do_boost,0,,definition only
+brain boil,Skill,do_brain_boil,0,,definition only
+brass,Skill,spell_null,0,,definition only
+break,Skill,do_break,0,,definition only
+breathe,Skill,do_breathe,0,,definition only
+breech,Skill,do_breech,0,,definition only
+brew,Skill,do_brew,0,,definition only
+brittle bone,Skill,do_brittle_bone,0,,definition only
+bull spirit,Skill,do_bull_spirit,0,,definition only
+burrow,Skill,do_burrow,0,,definition only
+butterfly kick,Skill,do_butterfly_kick,0,,definition only
+cannibalize,Skill,do_cannibalize,51,,definition only
+cause critical,Spell,spell_cause_critical,63,,definition only
+cause light,Spell,spell_cause_light,62,,definition only
+celestial,Tongue,spell_null,0,,definition only
+centaurian,Tongue,spell_null,0,,definition only
+chameleon,Skill,do_chameleon,0,,definition only
+charge,Skill,do_charge,0,,definition only
+charged beacon,Skill,spell_smaug,105,,definition only
+chill,Skill,do_chill,8,,definition only
+chilled touch,Skill,do_chilled_touch,0,,definition only
+chilled ward,Spell,spell_chilled_ward,302,,definition only
+choke,Skill,do_choke,0,,definition only
+circle,Skill,do_circle,0,,definition only
+clanrecall,Spell,spell_smaug,0,,definition only
+clavus,Spell,spell_clavus,0,,definition only
+claw,Ability,do_claw,0,,definition only
+clawed hands,Skill,do_clawed_hands,0,,definition only
+climb,Skill,do_climb,0,,definition only
+coalesce,Skill,do_coalesce,0,,definition only
+collect,Skill,spell_null,0,,definition only
+colour spray,Spell,spell_colour_spray,10,,definition only
+combat mind,Skill,spell_null,0,,definition only
+combo,Skill,do_combo,221,,definition only
+common,Tongue,spell_null,0,,definition only
+cone,Skill,do_cone,0,,definition only
+confidence,Skill,do_confidence,3,,definition only
+conjure elemental,Skill,do_conjure_elemental,0,,definition only
+continual light,Spell,spell_continual_light,57,,definition only
+control weather,Spell,spell_control_weather,11,,definition only
+cook,Skill,do_cook,100,,definition only
+corrosive,Skill,do_corrosive,0,,definition only
+courage,Skill,do_courage,0,,definition only
+crafted_drink1,Skill,spell_smaug,404,,definition only
+crafted_drink2,Skill,spell_smaug,0,,definition only
+crafted_drink3,Skill,spell_smaug,0,,definition only
+crafted_food1,Skill,spell_smaug,0,,definition only
+crafted_food2,Skill,spell_smaug,401,,definition only
+crafted_food3,Skill,spell_smaug,0,,definition only
+crane kick,Skill,do_crane_kick,0,,definition only
+create fire,Spell,spell_smaug,85,,definition only
+create food,Spell,spell_create_food,12,,definition only
+create spring,Spell,spell_create_spring,80,,definition only
+create symbol,Spell,spell_smaug,101,,definition only
+create water,Spell,spell_create_water,13,,definition only
+creeping doom,Skill,do_creeping_doom,0,,definition only
+critic,Skill,do_critic,0,,definition only
+crushing jaw,Skill,spell_null,0,,definition only
+cure affliction,Spell,spell_cure_affliction,0,,definition only
+cure blindness,Spell,spell_cure_blindness,0,,definition only
+cure critical,Spell,spell_cure_critical,15,,definition only
+cure poison,Spell,spell_cure_poison,0,,definition only
+curse,Spell,spell_curse,17,,definition only
+dark blessings,Spell,spell_dark_blessings,0,,definition only
+daze,Skill,do_daze,0,,definition only
+death field,Spell,spell_death_field,0,,definition only
+deathroll,Skill,do_deathroll,0,,definition only
+decree decay,Skill,do_decree_decay,0,,definition only
+defend,Skill,do_defend,0,,definition only
+dehydrate,Skill,do_dehydrate,0,,definition only
+demonic,Tongue,spell_null,0,,definition only
+demonskin,Spell,spell_smaug,210,,definition only
+density,Skill,spell_null,0,,definition only
+detect evil,Spell,spell_smaug,18,,definition only
+detect hidden,Spell,spell_detect_hidden,44,,definition only
+detect invis,Spell,spell_detect_invis,19,,definition only
+detect magic,Spell,spell_smaug,20,,definition only
+detect poison,Spell,spell_detect_poison,21,,definition only
+detect sneaking,Spell,spell_smaug,0,,definition only
+detect traps,Spell,spell_smaug,86,,definition only
+detrap,Skill,do_detrap,0,,definition only
+devour,Skill,do_devour,0,,definition only
+disable,Skill,do_disable,233,,definition only
+disarm,Skill,do_disarm,0,,definition only
+disgrace,Skill,spell_smaug,0,,definition only
+disguise,Skill,do_disguise,0,,definition only
+dispel evil,Spell,spell_dispel_evil,22,,definition only
+dispel magic,Spell,spell_dispel_magic,59,,definition only
+displacement,Skill,spell_null,0,,definition only
+disruption,Spell,spell_disruption,305,,definition only
+divinity,Spell,spell_smaug,112,,definition only
+dodge,Skill,spell_null,0,,definition only
+dominate,Skill,do_dominate,0,,definition only
+doorbash,Skill,do_bashdoor,0,,definition only
+double slash,Skill,do_double_slash,0,,definition only
+downward slash,Spell,spell_smaug,7,,definition only
+draconic,Tongue,spell_null,0,,definition only
+dragon wit,Spell,spell_smaug,227,,definition only
+dragonskin,Spell,spell_smaug,212,,definition only
+drain,Spell,spell_energy_drain,346,bone dagger proc (src/skills.c::do_bone),definition only
+draw mana,Spell,spell_draw_mana,0,,definition only
+dream walk,Skill,do_dream_walk,0,,definition only
+drowsy,Skill,do_drowsy,0,,definition only
+druidic hymn,Song,do_druidic_hymn,0,,definition only
+drums,Skill,spell_null,0,,definition only
+dual wield,Skill,spell_null,0,,definition only
+dwarven,Tongue,spell_null,0,,definition only
+dye,Skill,do_dye,104,,definition only
+earthquake,Spell,spell_earthquake,23,,definition only
+earthspeak,Skill,spell_null,0,,definition only
+easy victim,Spell,spell_smaug,0,,definition only
+effloresce,Skill,do_effloresce,0,,definition only
+eighth attack,Skill,spell_null,0,,definition only
+elbow,Skill,do_elbow,0,,definition only
+eldritch bolt,Skill,do_eldritch_bolt,0,,definition only
+eldritch sphere,Spell,spell_smaug,207,,definition only
+elven,Tongue,spell_null,0,,definition only
+elven beauty,Spell,spell_smaug,226,,definition only
+elven features,Spell,spell_elven_features,0,,definition only
+enchant weapon,Spell,spell_enchant_weapon,24,,definition only
+energy containment,Skill,do_energy_containment,0,,definition only
+energy drain,Spell,spell_energy_drain,25,,definition only
+energy ward,Spell,spell_energy_ward,0,,definition only
+enlarge,Spell,spell_enlarge,0,,definition only
+enlightenment,Skill,spell_smaug,0,,definition only
+enrage,Skill,do_enrage,0,,definition only
+ensnare,Skill,do_ensnare,0,,definition only
+entangle,Skill,do_entangle,0,,definition only
+ethereal attack,Skill,do_ethereal_attack,0,,definition only
+ethereal body,Skill,spell_null,0,,definition only
+ethereal shield,Spell,spell_smaug,217,,definition only
+evac crescendo,Song,do_evac_crescendo,0,,definition only
+extract skeleton,Skill,do_extract_skeleton,0,,definition only
+extradimensional portal,Spell,spell_extradimensional_portal,95,,definition only
+fade,Skill,do_fade,0,,definition only
+faerie fire,Spell,spell_faerie_fire,72,,definition only
+faerie fog,Spell,spell_faerie_fog,73,,definition only
+farsight,Spell,spell_farsight,222,,definition only
+fatigue,Spell,spell_smaug,103,,definition only
+fear,Skill,do_fear,0,,definition only
+feed,Skill,do_feed,0,,definition only
+feign death,Skill,do_feign_death,0,,definition only
+feline grace,Spell,spell_feline_grace,0,,definition only
+fell,Skill,do_fell,294,,definition only
+ferocious strike,Skill,do_ferocious_strike,0,,definition only
+festering wound,Skill,do_festering_wound,0,,definition only
+fifth attack,Skill,spell_null,0,,definition only
+find familiar,Spell,spell_find_familiar,0,,definition only
+find water,Skill,do_find_water,0,,definition only
+find weakness,Skill,spell_null,0,,definition only
+fire breath,Spell,spell_fire_breath,201,,definition only
+fireball,Spell,spell_fireball,26,,definition only
+fireshield,Spell,spell_smaug,88,,definition only
+flails,Weapon,spell_null,0,,definition only
+flamebreath,Skill,do_flamebreath,0,,definition only
+flamestrike,Spell,spell_flamestrike,65,,definition only
+flaming shield,Spell,spell_flaming_shield,0,,definition only
+flaming whip,Skill,do_flaming_whip,0,,definition only
+flare,Spell,spell_smaug,60,,definition only
+fletch,Spell,spell_smaug,95,,definition only
+flint fire,Skill,do_flint_fire,0,,definition only
+float,Spell,spell_smaug,292,,definition only
+flurry,Skill,spell_smaug,0,,definition only
+fly,Spell,spell_fly,56,,definition only
+fly home,Skill,do_fly_home,0,,definition only
+flyby,Skill,do_flyby,0,,definition only
+forest,Skill,do_forest,0,,definition only
+forge,Skill,do_forge,313,,definition only
+fortify,Spell,spell_smaug,95,,definition only
+forward charge,Skill,do_forward_charge,0,,definition only
+fourth attack,Skill,spell_null,0,,definition only
+freeze,Skill,do_freeze,0,,definition only
+frenzy,Skill,spell_smaug,0,,definition only
+frigid touch,Skill,do_frigid_touch,0,,definition only
+frigid ward,Spell,spell_frigid_ward,0,,definition only
+frost,Skill,do_frost,0,,definition only
+frost breath,Spell,spell_frost_breath,202,,definition only
+frost touch,Skill,do_frost_touch,5,,definition only
+frost ward,Spell,spell_frost_ward,0,,definition only
+fumes,Skill,do_fumes,0,,definition only
+fury,Skill,do_fury,0,,definition only
+galvanic whip,Spell,spell_galvanic_whip,304,,definition only
+gamblers luck,Spell,spell_gamblers_luck,0,,definition only
+gas breath,Spell,spell_gas_breath,203,,definition only
+gather,Skill,do_gather,0,,definition only
+gauge,Skill,do_gauge,0,,definition only
+giant strength,Spell,spell_giant_strength,0,,definition only
+glacial armor,Skill,spell_null,0,,definition only
+gnomish,Tongue,spell_null,0,,definition only
+goblic,Tongue,spell_null,0,,definition only
+goblin cunning,Spell,spell_goblin_cunning,0,,definition only
+gorge,Skill,do_gorge,0,,definition only
+gouge,Skill,do_gouge,0,,definition only
+graft weapon,Skill,do_graft_weapon,0,,definition only
+grapple,Skill,do_grapple,0,,definition only
+greater heal,Spell,spell_greater_heal,0,,definition only
+greater restore,Spell,spell_greater_restore,0,,definition only
+greater smite,Spell,spell_greater_smite,0,,definition only
+grendals stance,Skill,do_grendals_stance,0,,definition only
+grip,Skill,spell_null,0,,definition only
+gust of wind,Skill,do_gust_of_wind,0,,definition only
+gut,Skill,do_gut,0,,definition only
+hardened scales,Skill,spell_null,0,,definition only
+harm,Spell,spell_harm,27,,definition only
+harmonic melody,Song,do_harmonic_melody,0,,definition only
+harness mana,Skill,spell_smaug,0,,definition only
+hawk spirit,Skill,do_hawk_spirit,83,,definition only
+headbutt,Skill,do_headbutt,0,,definition only
+heal,Spell,spell_heal,28,,definition only
+healing essence,Spell,spell_healing_essence,0,,definition only
+healing thoughts,Skill,do_healing_thoughts,0,,definition only
+heavy hands,Skill,do_heavy_hands,0,,definition only
+helical flow,Spell,spell_helical_flow,298,,definition only
+hellfire,Skill,do_hellfire,0,,definition only
+heroism,Spell,spell_smaug,0,,definition only
+hex,Skill,do_hex,0,,definition only
+hezekiahs cure,Spell,spell_smaug,341,,definition only
+hide,Skill,do_hide,0,,definition only
+higher magic,Skill,do_higher_magic,0,,definition only
+hobbit,Tongue,spell_null,0,,definition only
+holy sanctity,Spell,spell_smaug,111,,definition only
+holy word,Spell,spell_smaug,0,,definition only
+hone claws,Skill,do_hone_claws,0,,definition only
+human form,Skill,do_human_form,0,,definition only
+hunker down,Skill,do_hunker_down,312,,definition only
+hunt,Skill,do_hunt,0,,definition only
+hurl,Skill,do_hurl,0,,definition only
+hypnotize,Skill,do_hypnotize,0,,definition only
+ice ward,Spell,spell_ice_ward,0,,definition only
+iceshard,Spell,spell_iceshard,299,,definition only
+icy touch,Skill,do_icy_touch,82,,definition only
+identify,Spell,spell_identify,53,,definition only
+immortal inertial barrier,Skill,spell_smaug,0,,definition only
+immortal leg sweep,Skill,do_leg_sweep,0,,definition only
+immortal wolf spirit,Skill,do_wolf_spirit,0,,definition only
+impale,Skill,do_impale,0,,definition only
+imprisonment,Spell,spell_imprisonment,0,,definition only
+incinerate,Spell,spell_smaug,0,,definition only
+indignation,Spell,spell_smaug,95,,definition only
+inertial barrier,Skill,spell_smaug,0,,definition only
+infectious claws,Skill,do_infectious_claws,0,,definition only
+infernal,Tongue,spell_null,0,,definition only
+inferno,Skill,do_inferno,0,,definition only
+infrasion,Skill,do_infrasion,0,,definition only
+infravision,Spell,spell_smaug,77,,definition only
+inner strength,Skill,do_inner_strength,0,,definition only
+insanity,Spell,spell_insanity,0,,definition only
+invis,Spell,spell_invis,29,,definition only
+iron skin,Skill,do_iron_skin,0,,definition only
+jewelry,Skill,do_jewelry,0,,definition only
+join,Skill,do_join,0,,definition only
+judge,Skill,do_judge,0,,definition only
+judo chop,Skill,do_judo,0,,definition only
+juggle,Skill,do_juggle,0,,definition only
+katar,Weapon,spell_null,0,,definition only
+keen eye,Skill,do_keen_eye,0,,definition only
+kick,Skill,do_kick,0,,definition only
+kindred strength,Spell,spell_smaug,39,,definition only
+kinetic barrier ,Skill,do_kinetic_barrier,0,,definition only
+knee,Skill,do_knee,0,,definition only
+knifehand strike,Skill,spell_smaug,0,,definition only
+knock,Spell,spell_knock,234,,definition only
+know alignment,Spell,spell_know_alignment,58,,definition only
+know enemy,Skill,do_know_enemy,0,,definition only
+kolaks stand,Spell,spell_kolaks_stand,64,,definition only
+lady luck,Spell,spell_smaug,39,,definition only
+lances,Weapon,spell_null,0,,definition only
+leech,Skill,do_leech,0,,definition only
+leg sweep,Skill,do_leg_sweep,0,,definition only
+lend health,Spell,spell_lend_health,0,,definition only
+lesser skeleton,Skill,do_lesser_skeleton,0,,definition only
+lethargy,Spell,spell_smaug,109,,definition only
+lich touch,Spell,spell_smaug,0,,definition only
+lick,Skill,do_lick,0,,definition only
+lightning,Spell,spell_lightning,30,,definition only
+lightning breath,Spell,spell_lightning_breath,204,,definition only
+lightning ward,Spell,spell_lightning_ward,344,,definition only
+locate object,Spell,spell_locate_object,31,,definition only
+lore,Skill,do_lore,0,,definition only
+lorox mist,Spell,spell_smaug,6,,definition only
+low blow,Skill,do_low_blow,0,,definition only
+magic missile,Spell,spell_magic_missile,32,,definition only
+magnetic thrust,Spell,spell_magnetic_thrust,311,,definition only
+maim,Skill,do_maim,0,,definition only
+maintain position,Skill,do_maintain_position,0,,definition only
+manufacture,Skill,spell_null,0,,definition only
+marble skin,Skill,spell_null,0,,definition only
+martial arts,Skill,spell_null,0,,definition only
+mass invis,Spell,spell_mass_invis,69,,definition only
+masters eye,Skill,spell_null,0,,definition only
+maul,Skill,do_maul,0,,definition only
+mechanism,Skill,do_mechanism,235,,definition only
+meditate,Skill,do_meditate,0,,definition only
+mend,Skill,do_mend,16,,definition only
+mental assault,Skill,do_mental_assault,213,,definition only
+migraine,Skill,do_migraine,0,,definition only
+mill,Skill,do_mill,0,,definition only
+mind assault,Spell,spell_smaug,0,,definition only
+mine,Skill,do_mine,95,,definition only
+minor restore,Skill,do_minor_restore,0,,definition only
+mist acid,Skill,do_mist_acid,0,,definition only
+mistform,Skill,do_mistform,0,,definition only
+mistwalk,Skill,do_mistwalk,290,,definition only
+mitigate,Skill,spell_null,0,,definition only
+mix,Skill,do_mix,0,,definition only
+morris dance,Skill,do_morris_dance,0,,definition only
+mortify,Skill,do_mortify,0,,definition only
+mount,Skill,do_mount,0,,definition only
+necromantic touch,Skill,spell_smaug,114,,definition only
+net,Skill,do_net,0,,definition only
+nettle skin,Spell,spell_nettle_skin,0,,definition only
+noscent,Spell,spell_smaug,0,,definition only
+nosight,Skill,spell_smaug,0,,definition only
+object reading,Skill,do_object_reading,0,,definition only
+offensive stance,Skill,spell_smaug,0,,definition only
+ogre vitality,Spell,spell_ogre_vitality,0,,definition only
+ogrian,Tongue,spell_null,0,,definition only
+orcish,Tongue,spell_null,0,,definition only
+ottos dance,Song,do_ottos_dance,343,,definition only
+overhead slash,Skill,do_overhead_slash,340,,definition only
+paralyze,Spell,spell_paralyze,0,,definition only
+parry,Skill,spell_null,0,,definition only
+pass door,Spell,spell_pass_door,74,,definition only
+passage,Skill,do_passage,0,,definition only
+pawn mark,Skill,do_pawn,0,,definition only
+peek,Skill,spell_null,0,,definition only
+pet companion,Skill,do_pet_companion,0,,definition only
+phase,Skill,do_phase,0,,definition only
+pick lock,Skill,do_pick,0,,definition only
+pixish,Tongue,spell_null,0,,definition only
+plant pass,Spell,spell_plant_pass,291,,definition only
+play,Skill,do_play,0,,definition only
+pluck,Skill,do_pluck,0,,definition only
+poison,Spell,spell_poison,33,,definition only
+poison weapon,Skill,do_poison_weapon,0,,definition only
+polearms,Weapon,spell_null,0,,definition only
+portal,Spell,spell_portal,220,,definition only
+possess,Spell,spell_null,232,,definition only
+poultice,Skill,do_poultice,297,,definition only
+pounce,Skill,do_pounce,0,,definition only
+produce,Skill,do_produce,180,,definition only
+protection,Spell,spell_smaug,34,,definition only
+psionic blast,Skill,do_psionic_blast,0,,definition only
+pugilism,Weapon,spell_null,0,,definition only
+punch,Skill,do_punch,0,,definition only
+quantum spike,Spell,spell_quantum_spike,314,,definition only
+quick blade,Skill,do_quick_blade,218,,definition only
+quivering palm,Skill,do_quivering_palm,0,,definition only
+rage,Skill,do_rage,0,,definition only
+ragefire,Spell,spell_smaug,0,,definition only
+rake,Skill,do_rake,0,,definition only
+rallying cry,Skill,spell_smaug,0,,definition only
+rapid healing,Skill,spell_null,0,,definition only
+razorbait,Spell,spell_smaug,211,,definition only
+recharge,Spell,spell_recharge,229,,definition only
+recoil,Skill,do_recoil,0,,definition only
+refresh,Spell,spell_refresh,81,,definition only
+regenerate,Skill,spell_null,0,,definition only
+remember,Skill,do_remember,246,,definition only
+remove curse,Spell,spell_remove_curse,35,,definition only
+remove invis,Spell,spell_remove_invis,230,,definition only
+remove silence,Spell,spell_remove_silence,0,,definition only
+remove trap,Spell,spell_remove_trap,87,,definition only
+reserved,unknown,spell_null,95,,definition only
+resilience,Spell,spell_smaug,106,,definition only
+restoration,Spell,spell_smaug,113,,definition only
+restore life,Spell,spell_smaug,95,,definition only
+restore mana,Spell,spell_smaug,84,,definition only
+restring,Skill,spell_null,0,,definition only
+righteous blow,Skill,do_righteous_blow,0,,definition only
+root,Skill,do_root,0,,definition only
+rousing tune,Song,do_rousing_tune,0,,definition only
+sacral divinity,Spell,spell_sacral_divinity,345,,definition only
+sagacity,Spell,spell_smaug,228,,definition only
+sage wisdom,Spell,spell_sage_wisdom,0,,definition only
+sanctuary,Spell,spell_sanctuary,36,,definition only
+scan,Skill,do_scan,0,,definition only
+scorching surge,Spell,spell_scorching_surge,296,,definition only
+scribe,Skill,do_scribe,0,,definition only
+scry,Spell,spell_smaug,91,,definition only
+searing light,Spell,spell_searing_light,0,,definition only
+second attack,Skill,spell_null,0,,definition only
+serenity,Skill,spell_null,0,,definition only
+seventh attack,Skill,spell_null,0,,definition only
+shadow bolt,Spell,spell_shadow_bolt,0,,definition only
+shadowform,Spell,spell_shadowform,225,,definition only
+shapeshift,Skill,do_shapeshift,0,,definition only
+share,Skill,do_share,0,,definition only
+sharpen,Skill,do_sharpen,0,,definition only
+shield,Skill,do_shield,67,,definition only
+shocking ward,Spell,spell_shocking_ward,0,,definition only
+shriek,Skill,do_shriek,0,,definition only
+shrieking note,Song,do_shrieking_note,0,,definition only
+shrink,Spell,spell_shrink,0,,definition only
+shroud spirit,Skill,do_shroud_spirit,0,,definition only
+silence,Spell,spell_silence,0,,definition only
+silent,Tongue,spell_null,0,,definition only
+siphon strength,Skill,do_siphon_strength,0,,definition only
+sixth attack,Skill,spell_null,0,,definition only
+sleep,Spell,spell_sleep,38,,definition only
+slice,Skill,do_slice,0,,definition only
+slink,Spell,spell_smaug,205,,definition only
+slow,Spell,spell_slow,0,,definition only
+smell,Ability,do_smell,0,,definition only
+smuggle,Skill,do_smuggle,0,,definition only
+snatch,Skill,do_snatch,0,,definition only
+sneak,Skill,do_sneak,0,,definition only
+solar flight,Spell,spell_solar_flight,293,,definition only
+sonic resonance,Spell,spell_sonic_resonance,309,,definition only
+sound waves,Song,do_sound_waves,0,,definition only
+spears,Weapon,spell_null,0,,definition only
+spectral furor,Spell,spell_spectral_furor,306,,definition only
+spectral ward,Skill,do_spectral_ward,0,,definition only
+spike,Skill,do_spike,0,,definition only
+spinkick,Skill,spell_smaug,0,,definition only
+spiral blast,Spell,spell_spiral_blast,295,,definition only
+spirit travel,Skill,do_spirit_travel,0,,definition only
+spirit wolf,Spell,spell_spirit_wolf,0,,definition only
+spirits ward,Skill,do_spirits,0,,definition only
+spiritual wrath,Spell,spell_smaug,115,,definition only
+sprout spikes,Skill,do_sprout_spikes,0,,definition only
+stalk prey,Skill,do_stalk_prey,0,,definition only
+static pulse,Spell,spell_static_pulse,0,,definition only
+static ward,Spell,spell_static_ward,0,,definition only
+staves,Weapon,spell_null,0,,definition only
+steal,Skill,do_steal,0,,definition only
+steed,Skill,do_steed,0,,definition only
+steel flex,Skill,do_steel_flex,0,,definition only
+stick,Spell,spell_stick,0,,definition only
+sting,Spell,spell_smaug,95,,definition only
+stirring ballad,Song,do_stirring_ballad,0,,definition only
+stomp,Skill,do_stomp,0,,definition only
+stone skin,Spell,spell_smaug,66,,definition only
+story,Skill,do_story,0,,definition only
+strings,Skill,spell_null,0,,definition only
+stun,Skill,do_stun,0,,definition only
+submerged,Skill,do_submerged,0,,definition only
+sulfurous spray,Spell,spell_sulfurous_spray,308,,definition only
+summon,Spell,spell_summon,40,,definition only
+summon strength,Spell,spell_smaug,301,,definition only
+surreal speed,Skill,do_surreal_speed,0,,definition only
+sustain self,Skill,do_sustain_self,0,,definition only
+sustenance,Skill,do_sustenance,0,,definition only
+swarm,Skill,do_swarm,0,,definition only
+swim,Skill,spell_null,0,,definition only
+swordbait,Spell,spell_smaug,209,,definition only
+sylvan touch,Skill,do_sylvan_touch,0,,definition only
+sylvan wind,Spell,spell_sylvan_wind,0,,definition only
+tail swipe,Skill,do_tail_swipe,0,,definition only
+takeover,Skill,do_takeover,0,,definition only
+talkup,Skill,do_talkup,0,,definition only
+talons,Skill,do_talons,0,,definition only
+tame,Skill,do_tame,0,,definition only
+tan,Skill,do_tan,0,,definition only
+target,Skill,do_target,0,,definition only
+taunt,Skill,do_taunt,0,,definition only
+telepathy,Skill,do_telepathy,0,,definition only
+teleport,Spell,spell_teleport,2,,definition only
+tend,Skill,do_tend,61,,definition only
+thaitin,Skill,do_thaitin,0,,definition only
+thick hide,Skill,spell_null,0,,definition only
+thicken skin,Skill,do_thicken_skin,0,,definition only
+third attack,Skill,spell_null,0,,definition only
+thorns,Spell,spell_smaug,0,,definition only
+throat punch,Skill,do_throat_punch,95,,definition only
+thunderous hymn,Song,do_thunderous_hymn,0,,definition only
+torpor,Spell,spell_torpor,0,,definition only
+torrent,Spell,spell_smaug,300,,definition only
+torture mind,Skill,do_torture_mind,0,,definition only
+touch,Skill,do_touch,0,,definition only
+toxin,Skill,do_toxin,14,,definition only
+track,Skill,do_track,0,,definition only
+trance,Skill,do_trance,0,,definition only
+transport,Spell,spell_transport,219,,definition only
+travel,Skill,do_travel,0,,definition only
+trollese,Tongue,spell_null,0,,definition only
+trollish vigor,Spell,spell_smaug,206,,definition only
+truesight,Skill,do_truesight,0,,definition only
+tumble,Skill,spell_null,0,,definition only
+uncommon,Tongue,spell_null,0,,definition only
+unearth,Skill,do_unearth,89,,definition only
+unholy melody,Song,do_unholy_melody,95,,definition only
+unholy shroud,Spell,spell_smaug,0,,definition only
+unholy sphere,Skill,do_unholy_sphere,0,,definition only
+unholy strength,Spell,spell_smaug,0,,definition only
+unravel defense,Spell,spell_smaug,110,,definition only
+untangle,Skill,do_untangle,0,,definition only
+uplift,Spell,spell_smaug,95,,definition only
+valiance,Spell,spell_smaug,208,,definition only
+valtors song,Skill,do_valtors_song,0,,definition only
+ventriloquate,Spell,spell_ventriloquate,41,,definition only
+vines,Skill,do_vines,70,,definition only
+vocals,Skill,spell_null,0,,definition only
+vomica pravus,Skill,spell_smaug,0,,definition only
+wailing haze,Skill,do_wailing,0,,definition only
+ward of ethereal,Skill,do_ward_of_ethereal,0,,definition only
+weaken,Spell,spell_weaken,68,,definition only
+whip of murazor ,Skill,do_whip_of_murazor,0,,definition only
+whiplash,Skill,do_whiplash,0,,definition only
+whips,Weapon,spell_null,0,,definition only
+willow skin,Skill,do_willow_skin,0,,definition only
+wind attack,Spell,spell_wind_attack,0,,definition only
+wings,Ability,do_wings,0,natural ability; also race/class assignments,definition only
+winter mist,Spell,spell_smaug,214,,definition only
+wizard eye,Spell,spell_wizard_eye,0,,definition only
+wizard sight,Spell,spell_wizard_sight,0,,definition only
+wolf spirit,Skill,do_wolf_spirit,0,,definition only
+woodwinds,Skill,spell_null,0,,definition only
+word of recall,Spell,spell_word_of_recall,42,,definition only

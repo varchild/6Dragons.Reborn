@@ -366,10 +366,9 @@ def audit(root):
     class_pilots = [row for row in rows['class'] if tuple(row[5:]) != DEFAULT_GRANT]
     classifications = [(i, owner, name, defs[name]['type'], acquisition_category(owner, name, defs[name]))
                        for i, owner, name, *_ in rows['class']]
-    selected = {(i, name) for i, owner, name, _, category in classifications if owner in {'Warrior', 'Mage'}
-                and category in {'nonautomatic skill', 'nonautomatic spell'}}
+    selected = {(i, name) for i, owner, name, kind, category in classifications if kind in {'Skill', 'Spell'}}
     if {(r[0], r[2]) for r in class_pilots} != selected or any(r[5:] != (0, -1, -1) for r in class_pilots):
-        errors.append('class acquisition metadata differs from the Warrior/Mage migration')
+        errors.append('class acquisition metadata differs from the complete Skill/Spell migration')
     starts = {ident for ident, d in classes.items() if d.get('starting') == '1'}
     cls = {r[2] for r in rows['class']}
     start = {r[2] for r in rows['class'] if r[0] in starts}
@@ -391,6 +390,11 @@ def audit(root):
         tables[kind + '_assignments'] = (['owner_id', 'owner_name', 'skill', 'level', 'adept',
                                           'automatic', 'starting', 'advancement'], data)
     tables['named_restrictions'] = (['owner_id', 'family', 'allowlist', 'member_ids'], named)
+    # SF_SECRETSKILL is extended bit 16 (src/h/mud.h).
+    tables['advanced_progression'] = (['id', 'class', 'skill', 'level', 'adept', 'type'],
+        [(i, owner, name, level, adept, defs[name]['type']) for i, owner, name, level, adept, *_ in rows['class']
+         if i in (20, 21, 22) and defs[name]['type'] in ('Skill', 'Spell')
+         and defs[name].get('adminonly', '0') == '0' and not masks(defs[name].get('flags', '0')) & (1 << 16)])
     tables['class_acquisition_categories'] = (['id', 'owner', 'name', 'type', 'category'], classifications)
     tables['class_grant_policies'] = (tables['class_assignments'][0], class_pilots)
     tables['race_capabilities'] = (['race_id', 'race_name', 'capability'],

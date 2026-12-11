@@ -83,6 +83,20 @@ class DefinitionFixtures(unittest.TestCase):
         self.assertEqual(sorted(actual), expected)
         self.assertEqual(len(actual), 2156)
 
+    def test_complete_skill_spell_migration(self):
+        root = Path(__file__).resolve().parents[2]
+        catalog = {dict(f)['name'].casefold(): dict(f)['type'] for f in records(root / 'system/skills.dat', catalog=True)}
+        errors = []
+        counts = {'Skill': 0, 'Spell': 0}
+        for definition in registry(root, 'classes', 'class', errors).values():
+            for raw in definition['assignments']:
+                name, _, _, grant = parse_assignment(raw)
+                if catalog[name] in counts:
+                    self.assertEqual(grant, (0, -1, -1))
+                    counts[catalog[name]] += 1
+        self.assertEqual(errors, [])
+        self.assertEqual(counts, {'Skill': 1108, 'Spell': 287})
+
     def test_practice_policy(self):
         row = "'aid' 1 95 grant 1 25 0 practice 0"
         self.assertEqual(parse_assignment(row)[3], (1, 25, 0))

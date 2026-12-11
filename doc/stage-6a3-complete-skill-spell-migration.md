@@ -1,0 +1,5 @@
+# Complete assignment migration
+
+All 1,108 Skill and 287 Spell assignment rows now have explicit acquisition metadata. Previously 72 Skill and 37 Spell rows did. The 1,286 new rows append `grant 0 -1 -1`; for example Balrog `Skill 'talons' 1 95` retains its identity, level, adept, use advancement and practice policy. The rule describes assignment acquisition, not permission to use a separate transformation or remort grant. Every registered class participates, including Necromancer. No catalog or racial definition changed. No extra assignment was created for the 145 indirectly supplied or unassigned definitions.
+
+The migration journal and tables in `stage-6a3-inventory` distinguish catalog identities from assignments. 186 Weapon, 513 Tongue, 10 Song and 52 Ability rows retain their respective legacy behavior; in particular an explicit Ability start need not match the legacy combined-cap calculation. The fixture compares all 2,156 tuples to the pre-migration inventory; the migration preview reports zero changes for all 33 classes after application.

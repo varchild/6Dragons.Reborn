@@ -21,67 +21,67 @@ Expbase        5000
 Craftbase        50
 Resist         0
 Suscept        0
-Skill 'armor' 5 95
-Skill 'astral walk' 14 95
-Skill 'aura of courage' 51 95
-Skill 'blindness' 6 95
-Skill 'cause critical' 10 95
-Skill 'cause light' 1 95
-Skill 'continual light' 1 95
-Skill 'create food' 7 95
-Skill 'create spring' 3 95
-Skill 'curse' 14 95
-Skill 'detect hidden' 5 95
-Skill 'detect invis' 3 95
-Skill 'detect magic' 7 95
-Skill 'detect poison' 3 95
-Skill 'dispel magic' 16 95
-Skill 'elven features' 34 95
-Skill 'enchant weapon' 41 95
-Skill 'ethereal shield' 38 95
-Skill 'fatigue' 4 95
-Skill 'fireball' 7 95
-Skill 'flamestrike' 24 95
-Skill 'fly' 4 95
-Skill 'frost breath' 35 95
-Skill 'healing essence' 14 95
-Skill 'identify' 5 95
-Skill 'invis' 2 95
-Skill 'mass invis' 17 95
-Skill 'portal' 31 95
-Skill 'resilience' 46 95
-Skill 'sagacity' 14 95
-Skill 'sanctuary' 15 95
-Skill 'shadowform' 55 95
-Skill 'shrink' 12 95
-Skill 'silence' 65 95
-Skill 'spiral blast' 37 95
-Skill 'transport' 11 95
-Skill 'valiance' 30 95
-Skill 'weaken' 21 95
-Skill 'wizard eye' 6 95
-Skill 'word of recall' 8 95
-Skill 'behead' 1 95
-Skill 'brew' 27 95
-Skill 'brittle bone' 70 95
-Skill 'coalesce' 21 95
-Skill 'conjure elemental' 16 95
-Skill 'dodge' 2 95
-Skill 'energy containment' 85 95
-Skill 'fourth attack' 50 95
-Skill 'frigid touch' 20 95
-Skill 'harness mana' 12 95
-Skill 'higher magic' 20 95
-Skill 'meditate' 5 95
-Skill 'phase' 75 95
-Skill 'punch' 1 95
-Skill 'remember' 60 95
-Skill 'scribe' 54 95
-Skill 'second attack' 13 95
-Skill 'shield' 2 95
-Skill 'swim' 1 95
-Skill 'third attack' 26 95
-Skill 'trance' 40 95
+Skill 'armor' 5 95 grant 0 -1 -1
+Skill 'astral walk' 14 95 grant 0 -1 -1
+Skill 'aura of courage' 51 95 grant 0 -1 -1
+Skill 'blindness' 6 95 grant 0 -1 -1
+Skill 'cause critical' 10 95 grant 0 -1 -1
+Skill 'cause light' 1 95 grant 0 -1 -1
+Skill 'continual light' 1 95 grant 0 -1 -1
+Skill 'create food' 7 95 grant 0 -1 -1
+Skill 'create spring' 3 95 grant 0 -1 -1
+Skill 'curse' 14 95 grant 0 -1 -1
+Skill 'detect hidden' 5 95 grant 0 -1 -1
+Skill 'detect invis' 3 95 grant 0 -1 -1
+Skill 'detect magic' 7 95 grant 0 -1 -1
+Skill 'detect poison' 3 95 grant 0 -1 -1
+Skill 'dispel magic' 16 95 grant 0 -1 -1
+Skill 'elven features' 34 95 grant 0 -1 -1
+Skill 'enchant weapon' 41 95 grant 0 -1 -1
+Skill 'ethereal shield' 38 95 grant 0 -1 -1
+Skill 'fatigue' 4 95 grant 0 -1 -1
+Skill 'fireball' 7 95 grant 0 -1 -1
+Skill 'flamestrike' 24 95 grant 0 -1 -1
+Skill 'fly' 4 95 grant 0 -1 -1
+Skill 'frost breath' 35 95 grant 0 -1 -1
+Skill 'healing essence' 14 95 grant 0 -1 -1
+Skill 'identify' 5 95 grant 0 -1 -1
+Skill 'invis' 2 95 grant 0 -1 -1
+Skill 'mass invis' 17 95 grant 0 -1 -1
+Skill 'portal' 31 95 grant 0 -1 -1
+Skill 'resilience' 46 95 grant 0 -1 -1
+Skill 'sagacity' 14 95 grant 0 -1 -1
+Skill 'sanctuary' 15 95 grant 0 -1 -1
+Skill 'shadowform' 55 95 grant 0 -1 -1
+Skill 'shrink' 12 95 grant 0 -1 -1
+Skill 'silence' 65 95 grant 0 -1 -1
+Skill 'spiral blast' 37 95 grant 0 -1 -1
+Skill 'transport' 11 95 grant 0 -1 -1
+Skill 'valiance' 30 95 grant 0 -1 -1
+Skill 'weaken' 21 95 grant 0 -1 -1
+Skill 'wizard eye' 6 95 grant 0 -1 -1
+Skill 'word of recall' 8 95 grant 0 -1 -1
+Skill 'behead' 1 95 grant 0 -1 -1
+Skill 'brew' 27 95 grant 0 -1 -1
+Skill 'brittle bone' 70 95 grant 0 -1 -1
+Skill 'coalesce' 21 95 grant 0 -1 -1
+Skill 'conjure elemental' 16 95 grant 0 -1 -1
+Skill 'dodge' 2 95 grant 0 -1 -1
+Skill 'energy containment' 85 95 grant 0 -1 -1
+Skill 'fourth attack' 50 95 grant 0 -1 -1
+Skill 'frigid touch' 20 95 grant 0 -1 -1
+Skill 'harness mana' 12 95 grant 0 -1 -1
+Skill 'higher magic' 20 95 grant 0 -1 -1
+Skill 'meditate' 5 95 grant 0 -1 -1
+Skill 'phase' 75 95 grant 0 -1 -1
+Skill 'punch' 1 95 grant 0 -1 -1
+Skill 'remember' 60 95 grant 0 -1 -1
+Skill 'scribe' 54 95 grant 0 -1 -1
+Skill 'second attack' 13 95 grant 0 -1 -1
+Skill 'shield' 2 95 grant 0 -1 -1
+Skill 'swim' 1 95 grant 0 -1 -1
+Skill 'third attack' 26 95 grant 0 -1 -1
+Skill 'trance' 40 95 grant 0 -1 -1
 Skill '1h long blades' 1 95
 Skill '1h short blades' 1 95
 Skill 'archery' 1 95

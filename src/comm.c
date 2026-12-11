@@ -2928,6 +2928,8 @@ char                   *act_string(const char *format, CHAR_DATA *to, CHAR_DATA 
   OBJ_DATA               *obj1 = (OBJ_DATA *)arg1;
   OBJ_DATA               *obj2 = (OBJ_DATA *)arg2;
 
+  const char *payload_end = buf + sizeof(buf) - 3;
+  if(!str || !ch) return strcpy(buf, "\r\n");
   if(str[0] == '$')
     DONT_UPPER = false;
 /*
@@ -2949,16 +2951,18 @@ char                   *act_string(const char *format, CHAR_DATA *to, CHAR_DATA 
   {
     if(*str == '.' || *str == '?' || *str == '!')
       should_upper = true;
-    else if(should_upper == true && !isspace(*str) && *str != '$')
+    else if(should_upper == true && !isspace(static_cast<unsigned char>(*str)) && *str != '$')
       should_upper = false;
 
     if(*str != '$')
     {
+      if(point == payload_end) return strcpy(buf, "[message too long]\r\n");
       *point++ = *str++;
       continue;
     }
     ++str;
-    if(!arg2 && *str >= 'A' && *str <= 'Z')
+    if(!*str) { *point = '\0'; break; }
+    if(!arg2 && ((*str >= 'A' && *str <= 'Z') || *str == 'i'))
     {
       bug("Act: missing arg2 for code %c:", *str);
       bug("%s", format);
@@ -2978,6 +2982,7 @@ char                   *act_string(const char *format, CHAR_DATA *to, CHAR_DATA 
             i = "door";
           else
           {
+            if(strlen(static_cast<const char *>(arg2)) >= sizeof(fname)) return strcpy(buf, "[message too long]\r\n");
             one_argument((char *)arg2, fname);
             i = fname;
           }
@@ -3064,7 +3069,8 @@ char                   *act_string(const char *format, CHAR_DATA *to, CHAR_DATA 
           break;
 
         case 'p':
-          if(!to || can_see_obj(to, obj1))
+          if(!obj1) i = "something";
+          else if(!to || can_see_obj(to, obj1))
           {
             /*
              * Prevents act programs from triggering off note shorts 
@@ -3142,10 +3148,13 @@ char                   *act_string(const char *format, CHAR_DATA *to, CHAR_DATA 
       }
     }
     ++str;
-    while((*point = *i) != '\0')
-      ++point, ++i;
+    while(i && *i)
+    {
+      if(point == payload_end) return strcpy(buf, "[message too long]\r\n");
+      *point++ = *i++;
+    }
   }
-  mudstrlcpy(point, "\r\n", MSL);
+  memcpy(point, "\r\n", 3);
   if(!DONT_UPPER)
     buf[0] = UPPER(buf[0]);
 

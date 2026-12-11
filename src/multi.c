@@ -531,6 +531,13 @@ void grant_abilities(CHAR_DATA *ch, bool silent, bool allow_admin)
       if(!skill_learning_source(ch, sn, position, source) || !skill_source_is_eligible(source, position))
         continue;
       const SkillGrant &grant = source.assignment.grant;
+      /* Permanent advanced primary identity supplies a separate progression grant.
+       * The assignment itself remains nonautomatic for all other sources/forms. */
+      if(position == LEARNING_PRIMARY && (ch->Class == CLASS_HERO || ch->Class == CLASS_TWOHEADED || ch->Class == CLASS_BALROG)
+         && !ch->morph && !is_animal_form(ch) && !is_dragon_human_form(ch)
+         && (skill_table[sn]->type == SKILL_SKILL || skill_table[sn]->type == SKILL_SPELL)
+         && !skill_table[sn]->admin_only && !SPELL_FLAG(skill_table[sn], SF_SECRETSKILL))
+        explicit_start = UMAX(explicit_start, UMIN(5, skill_source_adept_cap(source, position)));
       if(grant.automatic == 1)
       {
         const int requested = grant.starting >= 0 ? grant.starting

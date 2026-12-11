@@ -21,57 +21,57 @@ Expbase        1500
 Craftbase        0
 Resist         0
 Suscept        0
-Skill 'chilled ward' 9 95
-Skill 'dark blessings' 33 95
-Skill 'frigid ward' 70 95
-Skill 'frost ward' 30 95
-Skill 'ice ward' 50 95
-Skill 'aid' 1 95
-Skill 'assault' 16 95
-Skill 'behead' 1 95
-Skill 'brittle bone' 88 95
-Skill 'chilled touch' 20 95
-Skill 'climb' 1 95
-Skill 'combo' 9 95
-Skill 'cook' 1 95
-Skill 'daze' 18 80
-Skill 'decree decay' 22 95
-Skill 'disarm' 7 85
-Skill 'dodge' 2 95
-Skill 'dual wield' 15 95
-Skill 'dye' 1 95
-Skill 'enrage' 12 95
-Skill 'fifth attack' 42 95
-Skill 'find weakness' 45 65
-Skill 'flint fire' 1 95
-Skill 'fourth attack' 32 95
-Skill 'frigid touch' 80 95
-Skill 'frost touch' 40 95
-Skill 'grip' 68 75
-Skill 'icy touch' 60 95
-Skill 'inertial barrier' 44 95
-Skill 'kick' 10 85
-Skill 'knee' 10 95
-Skill 'lore' 21 25
-Skill 'maintain position' 41 95
-Skill 'mount' 1 85
-Skill 'nosight' 55 95
-Skill 'offensive stance' 47 95
-Skill 'parry' 3 95
-Skill 'poison weapon' 100 25
-Skill 'punch' 1 90
-Skill 'restring' 1 95
-Skill 'scan' 1 95
-Skill 'second attack' 8 95
-Skill 'sharpen' 1 95
-Skill 'sixth attack' 62 95
-Skill 'slice' 1 95
-Skill 'steed' 14 95
-Skill 'swim' 1 95
-Skill 'taunt' 3 95
-Skill 'third attack' 17 95
-Skill 'track' 26 85
-Skill 'truesight' 19 95
+Skill 'chilled ward' 9 95 grant 0 -1 -1
+Skill 'dark blessings' 33 95 grant 0 -1 -1
+Skill 'frigid ward' 70 95 grant 0 -1 -1
+Skill 'frost ward' 30 95 grant 0 -1 -1
+Skill 'ice ward' 50 95 grant 0 -1 -1
+Skill 'aid' 1 95 grant 0 -1 -1
+Skill 'assault' 16 95 grant 0 -1 -1
+Skill 'behead' 1 95 grant 0 -1 -1
+Skill 'brittle bone' 88 95 grant 0 -1 -1
+Skill 'chilled touch' 20 95 grant 0 -1 -1
+Skill 'climb' 1 95 grant 0 -1 -1
+Skill 'combo' 9 95 grant 0 -1 -1
+Skill 'cook' 1 95 grant 0 -1 -1
+Skill 'daze' 18 80 grant 0 -1 -1
+Skill 'decree decay' 22 95 grant 0 -1 -1
+Skill 'disarm' 7 85 grant 0 -1 -1
+Skill 'dodge' 2 95 grant 0 -1 -1
+Skill 'dual wield' 15 95 grant 0 -1 -1
+Skill 'dye' 1 95 grant 0 -1 -1
+Skill 'enrage' 12 95 grant 0 -1 -1
+Skill 'fifth attack' 42 95 grant 0 -1 -1
+Skill 'find weakness' 45 65 grant 0 -1 -1
+Skill 'flint fire' 1 95 grant 0 -1 -1
+Skill 'fourth attack' 32 95 grant 0 -1 -1
+Skill 'frigid touch' 80 95 grant 0 -1 -1
+Skill 'frost touch' 40 95 grant 0 -1 -1
+Skill 'grip' 68 75 grant 0 -1 -1
+Skill 'icy touch' 60 95 grant 0 -1 -1
+Skill 'inertial barrier' 44 95 grant 0 -1 -1
+Skill 'kick' 10 85 grant 0 -1 -1
+Skill 'knee' 10 95 grant 0 -1 -1
+Skill 'lore' 21 25 grant 0 -1 -1
+Skill 'maintain position' 41 95 grant 0 -1 -1
+Skill 'mount' 1 85 grant 0 -1 -1
+Skill 'nosight' 55 95 grant 0 -1 -1
+Skill 'offensive stance' 47 95 grant 0 -1 -1
+Skill 'parry' 3 95 grant 0 -1 -1
+Skill 'poison weapon' 100 25 grant 0 -1 -1
+Skill 'punch' 1 90 grant 0 -1 -1
+Skill 'restring' 1 95 grant 0 -1 -1
+Skill 'scan' 1 95 grant 0 -1 -1
+Skill 'second attack' 8 95 grant 0 -1 -1
+Skill 'sharpen' 1 95 grant 0 -1 -1
+Skill 'sixth attack' 62 95 grant 0 -1 -1
+Skill 'slice' 1 95 grant 0 -1 -1
+Skill 'steed' 14 95 grant 0 -1 -1
+Skill 'swim' 1 95 grant 0 -1 -1
+Skill 'taunt' 3 95 grant 0 -1 -1
+Skill 'third attack' 17 95 grant 0 -1 -1
+Skill 'track' 26 85 grant 0 -1 -1
+Skill 'truesight' 19 95 grant 0 -1 -1
 Skill '1h bludgeons' 1 95
 Skill '1h long blades' 1 95
 Skill '1h short blades' 1 95
