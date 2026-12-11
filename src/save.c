@@ -1545,7 +1545,19 @@ if ( ch->race != RACE_ANIMAL && ch->Class != CLASS_DRAGONLORD )
       else if(!str_cmp(word, "OBJECT")) /* Objects */
         fread_obj(ch, NULL, fp, OS_CARRY);
       else if(!str_cmp(word, "MorphData"))  /* Morphs */
+      {
+        if(!player_seen || ch->morph)
+        {
+          identity_valid = false;
+          break;
+        }
         fread_morph_data(ch, fp);
+        if(!ch->morph) /* Never publish transformed stats without the resolved template. */
+        {
+          identity_valid = false;
+          break;
+        }
+      }
       else if(!strcmp(word, "MOBILE"))
       {
         CHAR_DATA              *mob;

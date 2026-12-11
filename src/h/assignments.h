@@ -11,9 +11,10 @@ struct SkillGrant
   signed char automatic;
   signed char starting;
   signed char advancement;
+  signed char practice;
 };
 
-constexpr SkillGrant NO_SKILL_GRANT = {-1, -1, -1};
+constexpr SkillGrant NO_SKILL_GRANT = {-1, -1, -1, -1};
 
 struct SkillAssignment
 {

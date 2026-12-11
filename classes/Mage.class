@@ -21,71 +21,71 @@ Expbase        1500
 Craftbase        0
 Resist         0
 Suscept        0
-Skill 'astral walk' 45 95
-Skill 'continual light' 3 95
-Skill 'create food' 7 95
-Skill 'create spring' 7 95
-Skill 'detect hidden' 4 95
-Skill 'detect invis' 9 95
-Skill 'dispel magic' 19 95
-Skill 'elven features' 68 95
-Skill 'enlarge' 4 95
-Skill 'extradimensional portal' 18 95
-Skill 'farsight' 43 95
-Skill 'feline grace' 31 95
-Skill 'find familiar' 2 95
-Skill 'fireball' 42 95
-Skill 'fly' 22 95
-Skill 'gamblers luck' 78 95
-Skill 'giant strength' 12 95
-Skill 'goblin cunning' 62 95
-Skill 'identify' 5 95
-Skill 'imprisonment' 65 95
-Skill 'insanity' 82 95
-Skill 'invis' 8 95
-Skill 'knock' 27 95
-Skill 'kolaks stand' 35 95
-Skill 'lightning' 20 95
-Skill 'locate object' 75 95
-Skill 'magic missile' 32 95
-Skill 'ogre vitality' 47 95
-Skill 'portal' 54 95
-Skill 'sage wisdom' 57 95
-Skill 'shadowform' 88 95
-Skill 'shrink' 30 95
-Skill 'slow' 37 95
-Skill 'static pulse' 2 95
-Skill 'transport' 50 95
-Skill 'wind attack' 51 95
-Skill 'word of recall' 16 95
-Skill 'aid' 1 95
-Skill 'astral attack' 70 95
-Skill 'behead' 1 95
-Skill 'climb' 1 95
-Skill 'coalesce' 21 95
-Skill 'cook' 1 95
-Skill 'dodge' 1 95
-Skill 'dual wield' 17 50
-Skill 'dye' 1 95
-Skill 'eldritch bolt' 92 50
-Skill 'flint fire' 1 95
-Skill 'fourth attack' 40 95
-Skill 'higher magic' 50 95
-Skill 'kick' 10 95
-Skill 'meditate' 6 95
-Skill 'mount' 1 95
-Skill 'parry' 3 95
-Skill 'punch' 1 95
-Skill 'remember' 34 95
-Skill 'scan' 1 95
-Skill 'scribe' 49 100
-Skill 'second attack' 10 95
-Skill 'sharpen' 1 95
-Skill 'shield' 14 95
-Skill 'slice' 1 95
-Skill 'swim' 1 95
-Skill 'third attack' 25 95
-Skill 'trance' 29 95
+Skill 'astral walk' 45 95 grant 0 -1 -1
+Skill 'continual light' 3 95 grant 0 -1 -1
+Skill 'create food' 7 95 grant 0 -1 -1
+Skill 'create spring' 7 95 grant 0 -1 -1
+Skill 'detect hidden' 4 95 grant 0 -1 -1
+Skill 'detect invis' 9 95 grant 0 -1 -1
+Skill 'dispel magic' 19 95 grant 0 -1 -1
+Skill 'elven features' 68 95 grant 0 -1 -1
+Skill 'enlarge' 4 95 grant 0 -1 -1
+Skill 'extradimensional portal' 18 95 grant 0 -1 -1
+Skill 'farsight' 43 95 grant 0 -1 -1
+Skill 'feline grace' 31 95 grant 0 -1 -1
+Skill 'find familiar' 2 95 grant 0 -1 -1
+Skill 'fireball' 42 95 grant 0 -1 -1
+Skill 'fly' 22 95 grant 0 -1 -1
+Skill 'gamblers luck' 78 95 grant 0 -1 -1
+Skill 'giant strength' 12 95 grant 0 -1 -1
+Skill 'goblin cunning' 62 95 grant 0 -1 -1
+Skill 'identify' 5 95 grant 0 -1 -1
+Skill 'imprisonment' 65 95 grant 0 -1 -1
+Skill 'insanity' 82 95 grant 0 -1 -1
+Skill 'invis' 8 95 grant 0 -1 -1
+Skill 'knock' 27 95 grant 0 -1 -1
+Skill 'kolaks stand' 35 95 grant 0 -1 -1
+Skill 'lightning' 20 95 grant 0 -1 -1
+Skill 'locate object' 75 95 grant 0 -1 -1
+Skill 'magic missile' 32 95 grant 0 -1 -1
+Skill 'ogre vitality' 47 95 grant 0 -1 -1
+Skill 'portal' 54 95 grant 0 -1 -1
+Skill 'sage wisdom' 57 95 grant 0 -1 -1
+Skill 'shadowform' 88 95 grant 0 -1 -1
+Skill 'shrink' 30 95 grant 0 -1 -1
+Skill 'slow' 37 95 grant 0 -1 -1
+Skill 'static pulse' 2 95 grant 0 -1 -1
+Skill 'transport' 50 95 grant 0 -1 -1
+Skill 'wind attack' 51 95 grant 0 -1 -1
+Skill 'word of recall' 16 95 grant 0 -1 -1
+Skill 'aid' 1 95 grant 0 -1 -1
+Skill 'astral attack' 70 95 grant 0 -1 -1
+Skill 'behead' 1 95 grant 0 -1 -1
+Skill 'climb' 1 95 grant 0 -1 -1
+Skill 'coalesce' 21 95 grant 0 -1 -1
+Skill 'cook' 1 95 grant 0 -1 -1
+Skill 'dodge' 1 95 grant 0 -1 -1
+Skill 'dual wield' 17 50 grant 0 -1 -1
+Skill 'dye' 1 95 grant 0 -1 -1
+Skill 'eldritch bolt' 92 50 grant 0 -1 -1
+Skill 'flint fire' 1 95 grant 0 -1 -1
+Skill 'fourth attack' 40 95 grant 0 -1 -1
+Skill 'higher magic' 50 95 grant 0 -1 -1
+Skill 'kick' 10 95 grant 0 -1 -1
+Skill 'meditate' 6 95 grant 0 -1 -1
+Skill 'mount' 1 95 grant 0 -1 -1
+Skill 'parry' 3 95 grant 0 -1 -1
+Skill 'punch' 1 95 grant 0 -1 -1
+Skill 'remember' 34 95 grant 0 -1 -1
+Skill 'scan' 1 95 grant 0 -1 -1
+Skill 'scribe' 49 100 grant 0 -1 -1
+Skill 'second attack' 10 95 grant 0 -1 -1
+Skill 'sharpen' 1 95 grant 0 -1 -1
+Skill 'shield' 14 95 grant 0 -1 -1
+Skill 'slice' 1 95 grant 0 -1 -1
+Skill 'swim' 1 95 grant 0 -1 -1
+Skill 'third attack' 25 95 grant 0 -1 -1
+Skill 'trance' 29 95 grant 0 -1 -1
 Skill '1h short blades' 1 95
 Skill 'pugilism' 1 95
 Skill 'staves' 1 95

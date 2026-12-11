@@ -62,7 +62,7 @@ SkillAssignment skill_assignment(const SKILLTYPE *skill, AssignmentOwner kind, i
 
 bool has_explicit_skill_grant(const SkillGrant &grant)
 {
-  return grant.automatic != -1 || grant.starting != -1 || grant.advancement != -1;
+  return grant.automatic != -1 || grant.starting != -1 || grant.advancement != -1 || grant.practice != -1;
 }
 
 bool set_skill_assignment(SKILLTYPE *skill, AssignmentOwner kind, int owner, int level, int adept,
@@ -76,6 +76,7 @@ bool set_skill_assignment(SKILLTYPE *skill, AssignmentOwner kind, int owner, int
   const SkillGrant metadata = grant ? *grant : (replacing ? list.entries[at].grant : NO_SKILL_GRANT);
   if(has_explicit_skill_grant(metadata) && (adept < 0 || adept > 100 || metadata.automatic < -1 || metadata.automatic > 1
       || metadata.starting < -1 || metadata.starting > 100 || metadata.advancement < -1 || metadata.advancement > 1
+      || metadata.practice < -1 || metadata.practice > 1
       || (metadata.starting >= 0 && metadata.automatic != 1) || metadata.starting > adept))
     return false;
   if(!replacing)
@@ -198,7 +199,7 @@ bool read_definition_assignment(FILE *fp, char *name, size_t name_size, SkillAss
     return false;
   SkillGrant grant = NO_SKILL_GRANT;
   char *suffix = horizontal_space(numbers);
-  if(*suffix)
+  if(!strncmp(suffix, "grant", 5))
   {
     int automatic, starting, advancement;
     if(suffix == numbers || strncmp(suffix, "grant", 5) || maximum < 0 || maximum > 100)
@@ -206,10 +207,19 @@ bool read_definition_assignment(FILE *fp, char *name, size_t name_size, SkillAss
     numbers = suffix + 5;
     if(!read_assignment_number(numbers, -1, 1, automatic)
         || !read_assignment_number(numbers, -1, 100, starting)
-        || !read_assignment_number(numbers, -1, 1, advancement) || *horizontal_space(numbers)
+        || !read_assignment_number(numbers, -1, 1, advancement)
         || (starting >= 0 && automatic != 1) || starting > maximum)
       return false;
-    grant = {static_cast<signed char>(automatic), static_cast<signed char>(starting), static_cast<signed char>(advancement)};
+    grant = {static_cast<signed char>(automatic), static_cast<signed char>(starting), static_cast<signed char>(advancement), -1};
+    suffix = horizontal_space(numbers);
+  }
+  if(*suffix)
+  {
+    if(suffix == numbers || strncmp(suffix, "practice", 8) || maximum < 0 || maximum > 100) return false;
+    numbers = suffix + 8;
+    int practice_value;
+    if(!read_assignment_number(numbers, -1, 1, practice_value) || *horizontal_space(numbers)) return false;
+    grant.practice = static_cast<signed char>(practice_value);
   }
   *end = '\0';
   strcpy(name, start);
@@ -223,8 +233,9 @@ void write_definition_assignment(FILE *fp, const char *name, const SkillAssignme
   const char quote = strchr(name, '\'') ? '"' : '\'';
   fprintf(fp, "Skill %c%s%c %d %d", quote, name, quote, assignment.level, assignment.adept);
   const SkillGrant &grant = assignment.grant;
-  if(has_explicit_skill_grant(grant))
+  if(grant.automatic != -1 || grant.starting != -1 || grant.advancement != -1)
     fprintf(fp, " grant %d %d %d", grant.automatic, grant.starting, grant.advancement);
+  if(grant.practice != -1) fprintf(fp, " practice %d", grant.practice);
   fputc('\n', fp);
 }
 

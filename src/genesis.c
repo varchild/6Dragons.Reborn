@@ -156,6 +156,12 @@ char                   *all_classes(DESCRIPTOR_DATA *d)
 /* Check character to see if they can use the iClass with current classes */
 bool can_use_class_multi(CHAR_DATA *ch, int iClass, bool silent)
 {
+  if(named_race_denied(iClass, ch->race) || named_combo_denied(ch->Class, iClass)
+     || named_combo_denied(ch->secondclass, iClass))
+  {
+    if(!silent) send_to_char("Please select a compatible class.\r\n", ch);
+    return FALSE;
+  }
   if(iClass == CLASS_PRIEST && (ch->Class == CLASS_DRUID || ch->secondclass == CLASS_DRUID))
   {
     if(!silent)
@@ -548,7 +554,8 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
           }
 
         }
-          mudstrlcat(buf, " Druid ]\r\n: ", MSL);
+          mudstrlcat(buf, !named_race_denied(CLASS_DRUID, ch->race) && !named_combo_denied(ch->Class, CLASS_DRUID)
+                        ? " Druid ]\r\n: " : " ]\r\n: ", MSL);
           write_to_buffer(d, buf, 0);
           buf[0] = '\0';
           d->connected = CON_GET_SECOND_CLASS;
@@ -610,7 +617,7 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
         return;
       }
 
-      if(!str_cmp(arg, "Druid"))
+      if(!str_cmp(arg, "Druid") && !named_race_denied(CLASS_DRUID, ch->race) && !named_combo_denied(ch->Class, CLASS_DRUID))
       {
         ch->secondclass = 1;
         write_to_buffer(d, "\r\nWould you like a third class? Y/N?\r\n", 0);

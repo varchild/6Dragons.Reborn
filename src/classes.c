@@ -1,5 +1,9 @@
 //
 
+#include <bitset>
+#include <iomanip>
+#include <sstream>
+#include <string>
 #include <vector>
 #include "h/mud.h"
 #include "h/files.h"
@@ -25,10 +29,75 @@ bool valid_race_id(int id)
       && VLD_STR(race_table[id]->race_name) && str_cmp(race_table[id]->race_name, "unused");
 }
 
+/* Kept outside calloc-allocated class_type: these members have constructors. */
+struct NamedRestriction
+{
+  int list_mode = 0; // 0 legacy, 1 allow, 2 exclude
+  std::string pending_names;
+  std::bitset<MAX_BITS> members;
+};
+static NamedRestriction named_rules[MAX_CLASS][2]; // races, class combinations
+static bool named_rules_ready;
+
+static const char *restriction_identity(int family, int id)
+{
+  if(family == 0) return valid_race_id(id) ? race_table[id]->race_name : NULL;
+  return valid_class_id(id) ? class_table[id]->who_name : NULL;
+}
+
+bool resolve_named_restrictions()
+{
+  for(int cl = 0; cl < MAX_CLASS; ++cl)
+    for(int family = 0; family < 2; ++family)
+    {
+      NamedRestriction &rule = named_rules[cl][family];
+      std::istringstream input(rule.pending_names);
+      std::string token;
+      while(input >> std::ws && !input.eof())
+      {
+        if(!(input >> std::quoted(token))) return false;
+        int found = -1;
+        for(int id = 0; id < (family ? MAX_CLASS : MAX_RACE); ++id)
+        {
+          const char *name = restriction_identity(family, id);
+          if(name && !str_cmp(token.c_str(), name))
+          {
+            if(found != -1) return false;
+            found = id;
+          }
+        }
+        if(found < 0 || rule.members.test(found))
+        {
+          bug("Unknown or duplicate restriction name '%s' for class %d", token.c_str(), cl);
+          return false;
+        }
+        rule.members.set(found);
+      }
+    }
+  named_rules_ready = true;
+  return true;
+}
+
+static void write_named_rule(FILE *fp, int cl, int family)
+{
+  const NamedRestriction &rule = named_rules[cl][family];
+  fprintf(fp, "%s%s", rule.list_mode == 1 ? "Allowed" : "Excluded", family ? "Classes" : "Races");
+  for(int id = 0; id < (family ? MAX_CLASS : MAX_RACE); ++id)
+    if(rule.members.test(id))
+    {
+      std::ostringstream text;
+      text << std::quoted(restriction_identity(family, id));
+      fprintf(fp, " %s", text.str().c_str());
+    }
+  fputc('\n', fp);
+}
+
 bool class_restricts_race(int class_id, int race_id)
 {
   if(!valid_class_id(class_id) || race_id < 0 || race_id >= MAX_RACE)
     return TRUE;
+  const NamedRestriction &rule = named_rules[class_id][0];
+  if(rule.list_mode) return !named_rules_ready || !valid_race_id(race_id) || (rule.members.test(race_id) != (rule.list_mode == 1));
   if(race_id < 64 && IS_SET(class_table[class_id]->race_restriction, BIT64(race_id)))
     return TRUE;
   return xIS_SET(class_table[class_id]->race_restrictions, race_id);
@@ -38,9 +107,23 @@ bool class_restricts_combo(int class_id, int other_class_id)
 {
   if(!valid_class_id(class_id) || other_class_id < 0 || other_class_id >= MAX_CLASS)
     return TRUE;
+  const NamedRestriction &rule = named_rules[class_id][1];
+  if(rule.list_mode) return !named_rules_ready || !valid_class_id(other_class_id) || (rule.members.test(other_class_id) != (rule.list_mode == 1));
   if(other_class_id < 64 && IS_SET(class_table[class_id]->combo_restriction, BIT64(other_class_id)))
     return TRUE;
   return xIS_SET(class_table[class_id]->combo_restrictions, other_class_id);
+}
+
+bool named_race_denied(int cl, int race)
+{
+  return valid_class_id(cl) && named_rules[cl][0].list_mode && class_restricts_race(cl, race);
+}
+
+bool named_combo_denied(int first, int second)
+{
+  if(!valid_class_id(first) || !valid_class_id(second) || first == second) return false;
+  return (named_rules[first][1].list_mode && class_restricts_combo(first, second))
+      || (named_rules[second][1].list_mode && class_restricts_combo(second, first));
 }
 
 const char             *const npc_class[MAX_NPC_CLASS] = {
@@ -261,6 +344,11 @@ void do_setclass(CHAR_DATA *ch, char *argument)
 
   if(!str_cmp(arg2, "nocombo"))
   {
+    if(named_rules[cl][1].list_mode)
+    {
+      send_to_char("Edit the named class list in the definition instead.\r\n", ch);
+      return;
+    }
     for(i = 0; i < MAX_PC_CLASS; i++)
     {
       if(class_table[i] && VLD_STR(class_table[i]->who_name))
@@ -279,6 +367,11 @@ void do_setclass(CHAR_DATA *ch, char *argument)
   }
   if(!str_cmp(arg2, "race"))
   {
+    if(named_rules[cl][0].list_mode)
+    {
+      send_to_char("Edit the named race list in the definition instead.\r\n", ch);
+      return;
+    }
     for(i = 0; i < MAX_RACE; i++)
     {
       if(race_table[i] && VLD_STR(race_table[i]->race_name) && !str_cmp(argument, race_table[i]->race_name))
@@ -683,6 +776,8 @@ static bool load_class_file(const char *fname)
   Class->suscept = 0;
   std::vector<SkillAssignment> pending(static_cast<unsigned>(top_sn));
   bool invalid = false;
+  NamedRestriction staged_rules[2];
+  bool legacy_seen[2] = {};
 
   for(;;)
   {
@@ -693,6 +788,18 @@ static bool load_class_file(const char *fname)
       word = "End";
     }
     fMatch = FALSE;
+    const bool named_races = !str_cmp(word, "AllowedRaces") || !str_cmp(word, "ExcludedRaces");
+    if(named_races || !str_cmp(word, "AllowedClasses") || !str_cmp(word, "ExcludedClasses"))
+    {
+      char names[MSL] = {};
+      NamedRestriction &rule = staged_rules[named_races ? 0 : 1];
+      if(!read_definition_line(fp, names, sizeof(names)) || rule.list_mode) invalid = true;
+      rule.list_mode = UPPER(word[0]) == 'A' ? 1 : 2;
+      rule.pending_names = names;
+      continue;
+    }
+    if(!str_cmp(word, "Races") || !str_cmp(word, "RaceRestrictions")) legacy_seen[0] = true;
+    if(!str_cmp(word, "Nocombo") || !str_cmp(word, "ComboRestrictions")) legacy_seen[1] = true;
     switch (UPPER(word[0]))
     {
       case '*':
@@ -729,6 +836,7 @@ static bool load_class_file(const char *fname)
           if(!str_cmp(word, "End"))
           {
             FileClose(fp);
+            if((legacy_seen[0] && staged_rules[0].list_mode) || (legacy_seen[1] && staged_rules[1].list_mode)) invalid = true;
             if(invalid || cl < 0 || cl >= MAX_CLASS || !VLD_STR(Class->who_name))
             {
               bug("Load_class_file: Class (%s) bad/not found (%d)", Class->who_name ? Class->who_name : "name not found", cl);
@@ -780,6 +888,8 @@ static bool load_class_file(const char *fname)
               if(IS_SET(Class->race_restriction, BIT64(id))) xSET_BIT(Class->race_restrictions, id);
               if(IS_SET(Class->combo_restriction, BIT64(id))) xSET_BIT(Class->combo_restrictions, id);
             }
+            named_rules[cl][0] = staged_rules[0];
+            named_rules[cl][1] = staged_rules[1];
             class_table[cl] = Class;
             MAX_PC_CLASS = UMAX(MAX_PC_CLASS, cl + 1);
             return TRUE;
@@ -948,10 +1058,18 @@ void write_class_file(int cl)
   fprintf(fpout, "AttrPrime      %d\n", Class->attr_prime);
   fprintf(fpout, "AttrSecond     %d\n", Class->attr_second);
   fprintf(fpout, "AttrDeficient  %d\n", Class->attr_deficient);
-  fprintf(fpout, "Races          %" PRIu64 "\n", Class->race_restriction);
-  fprintf(fpout, "Nocombo        %" PRIu64 "\n", Class->combo_restriction);
-  fprintf(fpout, "RaceRestrictions %s\n", print_bitvector(&Class->race_restrictions));
-  fprintf(fpout, "ComboRestrictions %s\n", print_bitvector(&Class->combo_restrictions));
+  if(named_rules[cl][0].list_mode) write_named_rule(fpout, cl, 0);
+  else
+  {
+    fprintf(fpout, "Races          %" PRIu64 "\n", Class->race_restriction);
+    fprintf(fpout, "RaceRestrictions %s\n", print_bitvector(&Class->race_restrictions));
+  }
+  if(named_rules[cl][1].list_mode) write_named_rule(fpout, cl, 1);
+  else
+  {
+    fprintf(fpout, "Nocombo        %" PRIu64 "\n", Class->combo_restriction);
+    fprintf(fpout, "ComboRestrictions %s\n", print_bitvector(&Class->combo_restrictions));
+  }
   fprintf(fpout, "Reclass        %d %d %d\n", Class->reclass1, Class->reclass2, Class->reclass3);
   fprintf(fpout, "Skilladept     %d\n", Class->skill_adept);
   fprintf(fpout, "Thac0          %d\n", Class->thac0_00);

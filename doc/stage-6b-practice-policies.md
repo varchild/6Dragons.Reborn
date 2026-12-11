@@ -1,0 +1,9 @@
+# Ordinary practice
+
+No production assignment sets a practice policy. Add `practice 0` to deny this source, `practice 1` to permit it subject to normal training requirements, or omit the suffix for legacy behavior. If present, the `grant` triple goes first. Example for a synthetic fixed skill: `Skill 'example' 5 80 grant 1 25 0 practice 0`. This gives a stored start of 25; it does not prevent staff correction or override another eligible source. It is not the temporary nonstored anatomy fallback.
+
+`src/multi.c::ordinary_trainer_limits` supplies the threshold used by both the proficiency list and ordinary `practice <skill>`. A dash in the list means the category or current proficiency prevents further ordinary practice, not that the skill is unusable. The list is available away from teachers: availability there does not promise a particular NPC can teach it.
+
+With legacy policies, an attempt is allowed below 50 and at or below primary assignment adept minus six; the final gain can overshoot that latter threshold but never 50. With an eligible explicit practice policy, take the best eligible, non-denying source adept after positional limits; use it for the threshold and also bound the result. Ignore an ineligible high cap. Refusal doesn't reduce the stored value. Teacher flags, special teacher vnums, newbie exceptions, class-level checks, sessions, intelligence and random gains remain in `do_practice` and `can_teach`. Tongues and natural Abilities are still not ordinarily practiceable.
+
+`do_languages` spends its own lesson cost and caps learned at 99. Mob-program `do_mp_practice` applies its script limit and adept. Staff `sset`, form proficiency exchange/initialization, positive-use learning, and `grant_abilities` are not ordinary lessons. Grouped healing mastery still compares with `get_maxadept(ch, sn, TRUE)`. This stage does not change the ownership of those writes.

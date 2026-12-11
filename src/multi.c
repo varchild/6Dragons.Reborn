@@ -120,6 +120,27 @@ int skill_source_adept_cap(const SkillLearningSource &source, SkillLearningPosit
   }
 }
 
+TrainerLimits ordinary_trainer_limits(CHAR_DATA *ch, int sn)
+{
+  if(!ch || IS_NPC(ch) || !CAN_LEARN(ch, sn, TRUE) || skill_table[sn]->type == SKILL_ABILITY
+     || skill_table[sn]->type == SKILL_TONGUE) return {0, 0};
+  bool explicit_practice = false;
+  int trainer_adept = 0;
+  const SkillLearningPosition positions[] = {LEARNING_PRIMARY, LEARNING_SECONDARY, LEARNING_TERTIARY, LEARNING_RACE};
+  for(SkillLearningPosition pos : positions)
+  {
+    SkillLearningSource source;
+    if(!skill_learning_source(ch, sn, pos, source) || !skill_source_is_eligible(source, pos)) continue;
+    if(source.assignment.grant.practice != -1) explicit_practice = true;
+    if(source.assignment.grant.practice != 0)
+      trainer_adept = UMAX(trainer_adept, skill_source_adept_cap(source, pos));
+  }
+  if(!explicit_practice)
+    trainer_adept = skill_assignment(skill_table[sn], ASSIGN_CLASS, ch->Class).adept;
+  /* Historically an attempt at adept-6 is legal; its gain may pass that threshold. */
+  return {UMIN(50, trainer_adept - 5), explicit_practice ? UMIN(50, trainer_adept) : 50};
+}
+
 SkillAdvancementPolicy skill_advancement_policy(CHAR_DATA *ch, int sn)
 {
   if(!ch || IS_NPC(ch) || !ch->pcdata || sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn)

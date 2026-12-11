@@ -3,6 +3,7 @@ import argparse
 import csv
 import json
 import re
+import shlex
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -19,7 +20,13 @@ CAPABILITY_ORDER = ('natural-flight', 'natural-claws', 'natural-bite', 'function
 CAPABILITY_LIMIT = 159  # capacity minus the terminating NUL
 
 
+def split_practice(raw):
+    match = re.fullmatch(r'(.*?)[ \t]+practice[ \t]+(-1|0|1)', raw)
+    return (match[1], int(match[2])) if match else (raw, -1)
+
+
 def parse_assignment(raw, catalog=None):
+    raw, practice = split_practice(raw)
     match = ASSIGN.fullmatch(raw)
     if not match:
         raise ValueError('malformed assignment')
@@ -29,6 +36,8 @@ def parse_assignment(raw, catalog=None):
     level, adept = map(int, match.groups()[3:5])
     if not all(-32768 <= n <= 32767 for n in (level, adept)):
         raise ValueError('assignment outside signed short range')
+    if practice != -1 and not 0 <= adept <= 100:
+        raise ValueError('invalid practice assignment adept')
     grant = DEFAULT_GRANT
     if match[6] is not None:
         grant = tuple(map(int, match.groups()[5:]))
@@ -138,6 +147,25 @@ def records(path, catalog=False):
         raise ValueError(f'{path}: missing terminator or unfinished field')
 
 
+def named_members(d, family, identities):
+    keys = ('allowed' + family, 'excluded' + family)
+    present = [key for key in keys if key in d]
+    if not present:
+        return None
+    legacy = ('races', 'racerestrictions') if family == 'races' else ('nocombo', 'comborestrictions')
+    if len(present) != 1 or any(key in d for key in legacy):
+        raise ValueError('conflicting restriction declarations')
+    names = {name.casefold(): i for i, name in identities.items()}
+    if len(names) != len(identities) or any(not 0 <= i < LIMIT for i in identities):
+        raise ValueError('invalid restriction registry')
+    members = set()
+    for token in shlex.split(d[present[0]].casefold()):
+        if token not in names or names[token] in members:
+            raise ValueError('unknown or duplicate restriction name: ' + token)
+        members.add(names[token])
+    return present[0] == keys[0], members
+
+
 def registry(root, folder, kind, errors):
     directory = root / folder
     tokens = (directory / (kind + '.lst')).read_text(encoding='latin-1').split()
@@ -155,7 +183,8 @@ def registry(root, folder, kind, errors):
         if not 0 <= ident < LIMIT or ident in result or not name or name.casefold() in seen_names:
             errors.append(f'invalid or duplicate {kind} identity: {entry} ({ident}, {name})')
             continue
-        if any(sum(k == key for k, _ in fields) > 1 for key in (kind, 'name', 'races', 'racerestrictions', 'nocombo', 'comborestrictions', 'starting')):
+        if any(sum(k == key for k, _ in fields) > 1 for key in (kind, 'name', 'races', 'racerestrictions', 'nocombo', 'comborestrictions', 'starting',
+                                                                    'allowedraces', 'excludedraces', 'allowedclasses', 'excludedclasses')):
             errors.append(f'{entry}: repeated identity or restriction field')
         seen_names.add(name.casefold())
         legacy = int(d.get('races', '0'))
@@ -201,6 +230,21 @@ def animal_relationships(root, classes):
     return sorted(rows)
 
 
+def acquisition_category(owner, name, definition):
+    # Ownership exceptions take precedence over catalog type (also exported).
+    if owner == 'Necromancer' or name == 'talons' or definition.get('adminonly') == '1':
+        return 'protected'
+    if owner in {'Wolf', 'Owl', 'Fish', 'Bear', 'Gryphon', 'Treant', 'Bat'}:
+        return 'animal-form'
+    if owner in {'Dragon Lord', 'Black', 'Blue', 'Gold', 'Red', 'Silver', 'Two-headed'}:
+        return 'dragon-form'
+    # trade_supplies_skill and learn_from_failure's trade exceptions
+    if name in {'mine', 'forge', 'gather', 'bake', 'mix', 'tan', 'hunt', 'jewelry', 'mill', 'fell', 'unearth', 'produce'}:
+        return 'trade'
+    return {'Skill': 'nonautomatic skill', 'Spell': 'nonautomatic spell', 'Ability': 'legacy automatic ability',
+            'Weapon': 'weapon', 'Tongue': 'tongue', 'Song': 'song'}.get(definition['type'], 'unresolved')
+
+
 def audit(root):
     errors, warnings = [], []
     defs, slots, inline = {}, defaultdict(list), []
@@ -231,6 +275,7 @@ def audit(root):
     classes = registry(root, 'classes', 'class', errors)
     races = registry(root, 'races', 'race', errors)
     rows = {'class': [], 'race': []}
+    practice_policies = {}
     persistent_roles = {'drain': 'bone dagger proc (src/skills.c::do_bone)', 'wings': 'natural ability; also race/class assignments'}
     if inline:
         warnings.append(f'{len(inline)} inline catalog grants found; report counts registry-file direct grants only')
@@ -243,17 +288,37 @@ def audit(root):
                 except ValueError as exc:
                     errors.append(f'{d["filename"]}: {exc}: {raw!r}')
                     continue
-                if name in supplied and (grant != DEFAULT_GRANT or supplied[name][5:] != DEFAULT_GRANT):
+                key = (kind, ident, name)
+                practice = split_practice(raw)[1]
+                if name in supplied and (grant != DEFAULT_GRANT or supplied[name][5:] != DEFAULT_GRANT
+                                         or practice != -1 or key in practice_policies):
                     errors.append(f'{d["filename"]}: repeated explicit grant: {name}')
                     continue
                 if name in supplied or not (0 <= level <= 101 and 0 <= adept <= 100):
                     warnings.append(f'{d["filename"]}: repeated or unusual assignment {raw!r}')
+                if practice != -1:
+                    practice_policies[key] = practice
                 supplied[name] = (ident, d['name'], name, level, adept, *grant)
             rows[kind].extend(supplied[name] for name in sorted(supplied))
+    named = []
+    for i, definition in classes.items():
+        for family, identities in [('races', races), ('classes', classes)]:
+            try:
+                rule = named_members(definition, family, {j: entry['name'] for j, entry in identities.items()})
+                if rule is not None:
+                    allow, members = rule
+                    named.append((i, family, allow, ' '.join(str(j) for j in sorted(members))))
+            except ValueError as exc:
+                errors.append(f'{definition["name"]}: {exc}')
+    if named != [(32, 'races', True, '0 1 2 3 4 6 8 9 10 11 12')]:
+        errors.append('named policy differs from approved Necromancer allowlist')
     necro = classes.get(32, {})
     if not (necro.get('filename') == 'Necromancer.class' and necro.get('name') == 'Necromancer'
-            and necro.get('starting') == '1' and necro.get('races') == str(MASK) and necro.get('mask') == MASK):
+            and necro.get('starting') == '1' and 'allowedraces' in necro
+            and sum(1 << i for i, race in races.items() if race['name'].casefold() not in shlex.split(necro['allowedraces'].casefold())) == MASK):
         errors.append('Necromancer registration, starting status or effective race mask differs')
+    if not classes.get(24, {}).get('mask', 0) & (1 << 13):
+        errors.append('Rogue definition does not exclude Dragon')
     balance = dict(attrprime='1', attrsecond='0', attrdeficient='0', nocombo='0', reclass='0 0 0',
                    skilladept='90', thac0='18', thac32='6', hpmin='10', hpmax='15', manamin='16', manamax='20',
                    movemin='50', movemax='80', expbase='1150', craftbase='0', resist='0', suscept='0')
@@ -296,9 +361,15 @@ def audit(root):
            for ident, _, name, level, adept, automatic, starting, advancement in rows['race']
            if (ident, name) in approved_racial_grants):
         errors.append('approved racial grants must remain level 1, adept 95, grant 1 3 1')
+    if practice_policies:
+        errors.append('explicit practice policies are not approved for production')
     class_pilots = [row for row in rows['class'] if tuple(row[5:]) != DEFAULT_GRANT]
-    if class_pilots != [(4, 'Warrior', 'aid', 1, 95, 0, -1, -1)] or defs.get('aid', {}).get('type') != 'Skill':
-        errors.append('class grant pilot differs from the approved nonautomatic Warrior Aid row')
+    classifications = [(i, owner, name, defs[name]['type'], acquisition_category(owner, name, defs[name]))
+                       for i, owner, name, *_ in rows['class']]
+    selected = {(i, name) for i, owner, name, _, category in classifications if owner in {'Warrior', 'Mage'}
+                and category in {'nonautomatic skill', 'nonautomatic spell'}}
+    if {(r[0], r[2]) for r in class_pilots} != selected or any(r[5:] != (0, -1, -1) for r in class_pilots):
+        errors.append('class acquisition metadata differs from the Warrior/Mage migration')
     starts = {ident for ident, d in classes.items() if d.get('starting') == '1'}
     cls = {r[2] for r in rows['class']}
     start = {r[2] for r in rows['class'] if r[0] in starts}
@@ -311,6 +382,7 @@ def audit(root):
                     registered_classes=len(classes), starting_classes=len(starts), registered_races=len(races),
                     class_coverage=len(cls), starting_coverage=len(start), race_coverage=len(race),
                     combined_coverage=len(cls | race), without_direct_assignment=sorted(set(defs) - cls - race),
+                    explicit_practice_policies=len(practice_policies),
                     explicit_racial_grants=len(actual_explicit_racial), explicit_class_grants=len(class_pilots),
                     new_class_coverage=sorted(set(grants) - pre_cls), new_starting_coverage=sorted(set(grants) - pre_start))
     tables = {'catalog': (['name', 'type', 'handler_symbol', 'slot', 'known_role', 'verification'],
@@ -318,6 +390,8 @@ def audit(root):
     for kind, data in rows.items():
         tables[kind + '_assignments'] = (['owner_id', 'owner_name', 'skill', 'level', 'adept',
                                           'automatic', 'starting', 'advancement'], data)
+    tables['named_restrictions'] = (['owner_id', 'family', 'allowlist', 'member_ids'], named)
+    tables['class_acquisition_categories'] = (['id', 'owner', 'name', 'type', 'category'], classifications)
     tables['class_grant_policies'] = (tables['class_assignments'][0], class_pilots)
     tables['race_capabilities'] = (['race_id', 'race_name', 'capability'],
                                    [(ident, d['name'], capability)

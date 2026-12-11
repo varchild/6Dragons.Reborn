@@ -1446,6 +1446,13 @@ void do_sset(CHAR_DATA *ch, char *argument)
 
       argument = one_argument(argument, arg3);
 
+      const auto edit_group_level = [&](int owner) {
+        if(set_skill_assignment(skill, ASSIGN_CLASS, owner, URANGE(0, atoi(argument), MAX_LEVEL),
+                                skill_assignment(skill, ASSIGN_CLASS, owner).adept))
+          ch_printf(ch, "%s ", class_table[owner]->who_name);
+        else
+          ch_printf(ch, "[%s unchanged] ", class_table[owner]->who_name);
+      };
       if(!str_cmp(arg3, "reset"))
       {
         for(Class = 0; Class < MAX_PC_CLASS; Class++)
@@ -1459,10 +1466,7 @@ void do_sset(CHAR_DATA *ch, char *argument)
         for(Class = 0; Class < MAX_PC_CLASS; Class++)
         {
           if(ch->Class == CLASS_PRIEST)
-          {
-            set_skill_assignment(skill, ASSIGN_CLASS, Class, URANGE(0, atoi(argument), MAX_LEVEL), 95);
-            ch_printf(ch, "%s ", class_table[Class]->who_name);
-          }
+            edit_group_level(Class);
         }
         send_to_char("\r\nDone.\r\n", ch);
         return;
@@ -1473,10 +1477,7 @@ void do_sset(CHAR_DATA *ch, char *argument)
         for(Class = 0; Class < MAX_PC_CLASS; Class++)
         {
           if(ch->Class == CLASS_MAGE)
-          {
-            set_skill_assignment(skill, ASSIGN_CLASS, Class, URANGE(0, atoi(argument), MAX_LEVEL), 95);
-            ch_printf(ch, "%s ", class_table[Class]->who_name);
-          }
+            edit_group_level(Class);
         }
         send_to_char("\r\nDone.\r\n", ch);
         return;
@@ -1487,10 +1488,7 @@ void do_sset(CHAR_DATA *ch, char *argument)
         for(Class = 0; Class < MAX_PC_CLASS; Class++)
         {
           if(ch->Class == CLASS_THIEF)
-          {
-            set_skill_assignment(skill, ASSIGN_CLASS, Class, URANGE(0, atoi(argument), MAX_LEVEL), 95);
-            ch_printf(ch, "%s ", class_table[Class]->who_name);
-          }
+            edit_group_level(Class);
         }
         send_to_char("\r\nDone.\r\n", ch);
         return;
@@ -1501,10 +1499,7 @@ void do_sset(CHAR_DATA *ch, char *argument)
         for(Class = 0; Class < MAX_PC_CLASS; Class++)
         {
           if(ch->Class == CLASS_WARRIOR)
-          {
-            set_skill_assignment(skill, ASSIGN_CLASS, Class, URANGE(0, atoi(argument), MAX_LEVEL), 95);
-            ch_printf(ch, "%s ", class_table[Class]->who_name);
-          }
+            edit_group_level(Class);
         }
         send_to_char("\r\nDone.\r\n", ch);
         return;
@@ -1512,8 +1507,8 @@ void do_sset(CHAR_DATA *ch, char *argument)
 
       if(!parse_assignment_owner(arg3, ASSIGN_CLASS, Class) || Class >= MAX_PC_CLASS)
         send_to_char("Not a valid class.\r\n", ch);
-      else
-        set_skill_assignment(skill, ASSIGN_CLASS, Class, URANGE(0, atoi(argument), MAX_LEVEL), skill_assignment(skill, ASSIGN_CLASS, Class).adept);
+      else if(!set_skill_assignment(skill, ASSIGN_CLASS, Class, URANGE(0, atoi(argument), MAX_LEVEL), skill_assignment(skill, ASSIGN_CLASS, Class).adept))
+        send_to_char("Class level was not changed.\r\n", ch);
       return;
     }
     if(!str_cmp(arg2, "racelevel"))
@@ -1524,8 +1519,8 @@ void do_sset(CHAR_DATA *ch, char *argument)
       argument = one_argument(argument, arg3);
       if(!parse_assignment_owner(arg3, ASSIGN_RACE, race) || race >= MAX_PC_RACE)
         send_to_char("Not a valid race.\r\n", ch);
-      else
-        set_skill_assignment(skill, ASSIGN_RACE, race, URANGE(0, atoi(argument), MAX_LEVEL), skill_assignment(skill, ASSIGN_RACE, race).adept);
+      else if(!set_skill_assignment(skill, ASSIGN_RACE, race, URANGE(0, atoi(argument), MAX_LEVEL), skill_assignment(skill, ASSIGN_RACE, race).adept))
+        send_to_char("Race level was not changed.\r\n", ch);
       return;
     }
     if(!str_cmp(arg2, "adept"))
@@ -1548,8 +1543,8 @@ void do_sset(CHAR_DATA *ch, char *argument)
       argument = one_argument(argument, arg3);
       if(!parse_assignment_owner(arg3, ASSIGN_RACE, race) || race >= MAX_PC_RACE)
         send_to_char("Not a valid race.\r\n", ch);
-      else
-        set_skill_assignment(skill, ASSIGN_RACE, race, skill_assignment(skill, ASSIGN_RACE, race).level, URANGE(0, atoi(argument), 100));
+      else if(!set_skill_assignment(skill, ASSIGN_RACE, race, skill_assignment(skill, ASSIGN_RACE, race).level, URANGE(0, atoi(argument), 100)))
+        send_to_char("Race adept was not changed; check the assignment's starting proficiency.\r\n", ch);
       return;
     }
     if(!str_cmp(arg2, "name"))

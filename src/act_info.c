@@ -4393,7 +4393,9 @@ void do_practice(CHAR_DATA *ch, char *argument)
         send_to_pager("&w", ch);
       else
         send_to_pager("&z", ch);
-      pager_printf(ch, " %3d%%%s&D ", ch->pcdata->learned[sn], (ch->pcdata->learned[sn] <= 0 && VLD_STR(skill_table[sn]->teachers)) ? "&R*" : " ");
+      const TrainerLimits limits = ordinary_trainer_limits(ch, sn);
+      pager_printf(ch, " %3d%%%s&D ", ch->pcdata->learned[sn], ch->pcdata->learned[sn] >= limits.stop_at ? "-" :
+                   (ch->pcdata->learned[sn] <= 0 && VLD_STR(skill_table[sn]->teachers)) ? "&R*" : " ");
       if(++col % 3 == 0)
         send_to_pager("\r\n", ch);
     }
@@ -4547,19 +4549,8 @@ void do_practice(CHAR_DATA *ch, char *argument)
       }
     }
 
-    if(ch->pcdata->learned[sn] > (skill_assignment(skill_table[sn], ASSIGN_CLASS, ch->Class).adept - 6)  /* Anyone
-                                                                                 * can 
-                                                                                 * train 
-                                                                                 * to 
-                                                                                 * 50%, 
-                                                                                 * or 
-                                                                                 * within 
-                                                                                 * 6% 
-                                                                                 * of 
-                                                                                 * their 
-                                                                                 * adept 
-                                                                                 */
-       || ch->pcdata->learned[sn] >= 50)
+    const TrainerLimits limits = ordinary_trainer_limits(ch, sn);
+    if(ch->pcdata->learned[sn] >= limits.stop_at)
     {
       act_printf(AT_TELL, mob, NULL, ch, TO_VICT, "$n tells you, 'I've taught you everything I can about %s.'", skill_table[sn]->name);
       act(AT_TELL, "$n tells you, 'You'll have to practice it on your own now...'", mob, NULL, ch, TO_VICT);
@@ -4608,10 +4599,10 @@ void do_practice(CHAR_DATA *ch, char *argument)
         ch->pcdata->learned[sn] = 5;
       }
 
-      if(ch->pcdata->learned[sn] > 50)
-        ch->pcdata->learned[sn] = 50;
+      if(ch->pcdata->learned[sn] > limits.result_cap)
+        ch->pcdata->learned[sn] = limits.result_cap;
 
-      if(ch->pcdata->learned[sn] > (skill_assignment(skill_table[sn], ASSIGN_CLASS, ch->Class).adept - 6) || ch->pcdata->learned[sn] >= 50)
+      if(ch->pcdata->learned[sn] >= limits.stop_at)
         act(AT_TELL, "$n tells you, 'You'll have to practice it on your own now...'", mob, NULL, ch, TO_VICT);
 
     }

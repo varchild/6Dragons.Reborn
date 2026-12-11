@@ -1,0 +1,110 @@
+owner_id,owner_name,skill,level,adept,automatic,starting,advancement
+2,Mage,aid,1,95,0,-1,-1
+2,Mage,astral attack,70,95,0,-1,-1
+2,Mage,astral walk,45,95,0,-1,-1
+2,Mage,behead,1,95,0,-1,-1
+2,Mage,climb,1,95,0,-1,-1
+2,Mage,coalesce,21,95,0,-1,-1
+2,Mage,continual light,3,95,0,-1,-1
+2,Mage,cook,1,95,0,-1,-1
+2,Mage,create food,7,95,0,-1,-1
+2,Mage,create spring,7,95,0,-1,-1
+2,Mage,detect hidden,4,95,0,-1,-1
+2,Mage,detect invis,9,95,0,-1,-1
+2,Mage,dispel magic,19,95,0,-1,-1
+2,Mage,dodge,1,95,0,-1,-1
+2,Mage,dual wield,17,50,0,-1,-1
+2,Mage,dye,1,95,0,-1,-1
+2,Mage,eldritch bolt,92,50,0,-1,-1
+2,Mage,elven features,68,95,0,-1,-1
+2,Mage,enlarge,4,95,0,-1,-1
+2,Mage,extradimensional portal,18,95,0,-1,-1
+2,Mage,farsight,43,95,0,-1,-1
+2,Mage,feline grace,31,95,0,-1,-1
+2,Mage,find familiar,2,95,0,-1,-1
+2,Mage,fireball,42,95,0,-1,-1
+2,Mage,flint fire,1,95,0,-1,-1
+2,Mage,fly,22,95,0,-1,-1
+2,Mage,fourth attack,40,95,0,-1,-1
+2,Mage,gamblers luck,78,95,0,-1,-1
+2,Mage,giant strength,12,95,0,-1,-1
+2,Mage,goblin cunning,62,95,0,-1,-1
+2,Mage,higher magic,50,95,0,-1,-1
+2,Mage,identify,5,95,0,-1,-1
+2,Mage,imprisonment,65,95,0,-1,-1
+2,Mage,insanity,82,95,0,-1,-1
+2,Mage,invis,8,95,0,-1,-1
+2,Mage,kick,10,95,0,-1,-1
+2,Mage,knock,27,95,0,-1,-1
+2,Mage,kolaks stand,35,95,0,-1,-1
+2,Mage,lightning,20,95,0,-1,-1
+2,Mage,locate object,75,95,0,-1,-1
+2,Mage,magic missile,32,95,0,-1,-1
+2,Mage,meditate,6,95,0,-1,-1
+2,Mage,mount,1,95,0,-1,-1
+2,Mage,ogre vitality,47,95,0,-1,-1
+2,Mage,parry,3,95,0,-1,-1
+2,Mage,portal,54,95,0,-1,-1
+2,Mage,punch,1,95,0,-1,-1
+2,Mage,remember,34,95,0,-1,-1
+2,Mage,sage wisdom,57,95,0,-1,-1
+2,Mage,scan,1,95,0,-1,-1
+2,Mage,scribe,49,100,0,-1,-1
+2,Mage,second attack,10,95,0,-1,-1
+2,Mage,shadowform,88,95,0,-1,-1
+2,Mage,sharpen,1,95,0,-1,-1
+2,Mage,shield,14,95,0,-1,-1
+2,Mage,shrink,30,95,0,-1,-1
+2,Mage,slice,1,95,0,-1,-1
+2,Mage,slow,37,95,0,-1,-1
+2,Mage,static pulse,2,95,0,-1,-1
+2,Mage,swim,1,95,0,-1,-1
+2,Mage,third attack,25,95,0,-1,-1
+2,Mage,trance,29,95,0,-1,-1
+2,Mage,transport,50,95,0,-1,-1
+2,Mage,wind attack,51,95,0,-1,-1
+2,Mage,word of recall,16,95,0,-1,-1
+4,Warrior,adrenaline rush,6,95,0,-1,-1
+4,Warrior,aid,1,95,0,-1,-1
+4,Warrior,backhand,20,95,0,-1,-1
+4,Warrior,behead,1,95,0,-1,-1
+4,Warrior,body drop,80,95,0,-1,-1
+4,Warrior,climb,1,95,0,-1,-1
+4,Warrior,combo,9,95,0,-1,-1
+4,Warrior,cook,1,95,0,-1,-1
+4,Warrior,disarm,7,85,0,-1,-1
+4,Warrior,dodge,2,95,0,-1,-1
+4,Warrior,doorbash,9,85,0,-1,-1
+4,Warrior,dual wield,17,95,0,-1,-1
+4,Warrior,dye,1,95,0,-1,-1
+4,Warrior,enrage,16,95,0,-1,-1
+4,Warrior,fifth attack,63,95,0,-1,-1
+4,Warrior,find weakness,75,95,0,-1,-1
+4,Warrior,flint fire,1,95,0,-1,-1
+4,Warrior,forward charge,30,95,0,-1,-1
+4,Warrior,fourth attack,38,95,0,-1,-1
+4,Warrior,grendals stance,28,95,0,-1,-1
+4,Warrior,grip,70,95,0,-1,-1
+4,Warrior,headbutt,45,95,0,-1,-1
+4,Warrior,heavy hands,67,95,0,-1,-1
+4,Warrior,hunker down,65,95,0,-1,-1
+4,Warrior,keen eye,60,95,0,-1,-1
+4,Warrior,kick,10,95,0,-1,-1
+4,Warrior,lore,13,25,0,-1,-1
+4,Warrior,maim,56,90,0,-1,-1
+4,Warrior,maintain position,52,95,0,-1,-1
+4,Warrior,mitigate,15,95,0,-1,-1
+4,Warrior,mortify,35,95,0,-1,-1
+4,Warrior,mount,1,85,0,-1,-1
+4,Warrior,parry,3,85,0,-1,-1
+4,Warrior,punch,1,90,0,-1,-1
+4,Warrior,restring,1,95,0,-1,-1
+4,Warrior,scan,1,95,0,-1,-1
+4,Warrior,second attack,10,95,0,-1,-1
+4,Warrior,sharpen,1,95,0,-1,-1
+4,Warrior,slice,1,95,0,-1,-1
+4,Warrior,stun,95,95,0,-1,-1
+4,Warrior,swim,1,95,0,-1,-1
+4,Warrior,taunt,5,95,0,-1,-1
+4,Warrior,third attack,25,95,0,-1,-1
+4,Warrior,track,23,85,0,-1,-1

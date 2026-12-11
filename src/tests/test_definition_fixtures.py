@@ -1,11 +1,12 @@
 """Synthetic fixtures for the definition audit; does not start or load the game."""
+import csv
 import unittest
 from unittest.mock import patch
 from pathlib import Path
 
 from validate_definitions import (APPROVED, CAPABILITY_ORDER, DEFAULT_GRANT, EXCLUDED, LIMIT, MASK,
                                   animal_relationships, masks, parse_assignment, race_options, records, registry,
-                                  resolve_advancement)
+                                  resolve_advancement, split_practice, named_members)
 
 
 class DefinitionFixtures(unittest.TestCase):
@@ -17,6 +18,23 @@ class DefinitionFixtures(unittest.TestCase):
         for bad in ('1&&0', '0&0&0&0&0&1', '2147483648', 'bogus'):
             with self.assertRaises(ValueError):
                 masks(bad)
+
+    def test_named_policy_resolution(self):
+        ids = {0: 'Human', 80: 'Dragon Lord'}
+        for family in ('classes', 'races'):
+            allow = 'allowed' + family
+            exclude = 'excluded' + family
+            self.assertIsNone(named_members({}, family, ids))
+            for key, mode in ((allow, True), (exclude, False)):
+                self.assertEqual(named_members({key: ''}, family, ids), (mode, set()))
+                self.assertEqual(named_members({key: '"Dragon Lord"'}, family, ids), (mode, {80}))
+                for bad in ('Human human', 'absent'):
+                    with self.assertRaises(ValueError):
+                        named_members({key: bad}, family, ids)
+            with self.assertRaises(ValueError):
+                named_members({allow: '', exclude: ''}, family, ids)
+            with self.assertRaises(ValueError):
+                named_members({allow: ''}, family, {-1: 'invalid'})
 
     def test_current_races(self):
         self.assertEqual(sum(1 << ident for ident in EXCLUDED), MASK)
@@ -52,6 +70,44 @@ class DefinitionFixtures(unittest.TestCase):
                       '1 40 grant 0 25 -1', '1 40 grant -1 25 -1', '1 40 grant 1 41 1'):
             with self.assertRaises(ValueError):
                 parse_assignment('wings ' + value)
+
+    def test_all_class_assignments_match_pre_migration_inventory(self):
+        root = Path(__file__).resolve().parents[2]
+        with (root / 'doc/stage-6a1-inventory/class_assignments.csv').open(newline='') as fp:
+            expected = sorted((int(r['owner_id']), r['owner_name'], r['skill'], int(r['level']), int(r['adept']))
+                              for r in csv.DictReader(fp))
+        errors = []
+        classes = registry(root, 'classes', 'class', errors)
+        actual = [(i, d['name'], *parse_assignment(raw)[:3]) for i, d in classes.items() for raw in d['assignments']]
+        self.assertEqual(errors, [])
+        self.assertEqual(sorted(actual), expected)
+        self.assertEqual(len(actual), 2156)
+
+    def test_practice_policy(self):
+        row = "'aid' 1 95 grant 1 25 0 practice 0"
+        self.assertEqual(parse_assignment(row)[3], (1, 25, 0))
+        self.assertEqual(split_practice(row)[1], 0)
+        self.assertEqual(parse_assignment("'aid' 1 95 practice 1")[3], DEFAULT_GRANT)
+        for bad in ('practice 2', 'practice 0 practice 1', 'practice', 'practice 0 junk'):
+            with self.assertRaises(ValueError):
+                parse_assignment("'aid' 1 95 " + bad)
+        # Explicit mode: ignore the denying high cap and the ineligible source.
+        sources = [(True, 0, 95), (True, -1, 35), (False, 1, 80)]
+        adept = max(cap for eligible, practice, cap in sources if eligible and practice != 0)
+        self.assertEqual((min(50, adept - 5), min(50, adept)), (30, 35))
+
+    def test_nonautomatic_source_model(self):
+        # Model the positive learned guard and source-local explicit initialization.
+        def initialize(stored, sources):
+            return stored or max((min(start, cap) for eligible, automatic, start, cap in sources
+                                  if eligible and automatic == 1), default=0)
+        no = (True, 0, -1, 95)
+        other = (True, 1, 3, 2)
+        self.assertEqual(initialize(0, [no]), 0)
+        self.assertEqual(initialize(0, [no, no]), 0)
+        self.assertEqual(initialize(0, [no, other]), 2)
+        self.assertEqual(initialize(0, [no, (False, 1, 3, 95)]), 0)
+        self.assertEqual(initialize(80, [other]), 80)
 
     def test_advancement_metadata_and_resolution_model(self):
         self.assertEqual(parse_assignment("'claw' 1 95 grant 1 3 0")[3], (1, 3, 0))

@@ -4251,6 +4251,8 @@ bool character_has_racial_capability(const CHAR_DATA *ch, RaceCapability capabil
 bool race_allows_ordinary_creation(int id);
 bool class_restricts_race(int class_id, int race_id);
 bool class_restricts_combo(int class_id, int other_class_id);
+bool named_combo_denied(int first, int second);
+bool named_race_denied(int cl, int race);
 extern char            *title_table[MAX_CLASS][MAX_LEVEL + 1][2];
 
 extern SKILLTYPE       *skill_table[MAX_SKILL];
@@ -5934,6 +5936,12 @@ struct SkillLearningSource
 bool skill_learning_source(const CHAR_DATA *ch, int sn, SkillLearningPosition position, SkillLearningSource &source);
 bool skill_source_is_eligible(const SkillLearningSource &source, SkillLearningPosition position);
 int skill_source_adept_cap(const SkillLearningSource &source, SkillLearningPosition position);
+struct TrainerLimits
+{
+  int stop_at, result_cap;
+};
+TrainerLimits ordinary_trainer_limits(CHAR_DATA *ch, int sn);
+
 struct SkillAdvancementPolicy
 {
   bool permitted;
@@ -6190,6 +6198,7 @@ DO_FUN                 *skill_function args((char *name));
 void write_class_file   args((int cl));
 void save_classes       args((void));
 void                    load_classes(void);
+bool                    resolve_named_restrictions(void);
 void load_herb_table    args((void));
 void save_herb_table    args((void));
 void load_races         args((void));

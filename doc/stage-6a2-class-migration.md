@@ -1,0 +1,9 @@
+# Class acquisition checkpoint
+
+The per-assignment inventory is `class_acquisition_categories.csv`; the type column always describes the catalog entry, even when the owner makes it exceptional. This batch covers two ordinary classes, not the entire catalog. Mage: 28 Skills and 37 Spells; Warrior: 43 additional Skills. Warrior Aid already had this policy. Of 2,156 class rows, 109 now have acquisition metadata and 2,047 remain legacy.
+
+`Skill 'astral walk' 45 95` became `Skill 'astral walk' 45 95 grant 0 -1 -1`. Mage still supplies the spell at level 45, adept 95; this source does not initially teach the spell. The final -1 leaves use-based improvement alone. `grant_abilities` only supplies a default start for Ability, not Skill or Spell. Eligibility via a different source and positive learned values remain intact. No explicit class advancement rules were added.
+
+Abilities were not converted: the legacy minimum-of-3 start uses combined adept, not just the assignment's positional cap. Animal and dragon banks, trades, Weapons, Songs and Tongues were not candidates for this batch. Protected rows include Necromancer and Talons. Other ordinary owners are held for a later migration, not classified as inherently unsafe. Staff availability, scripted rewards and trainer accessibility are not implied solely by catalog type. The per-row label is about the assignment as an acquisition source, not every way a proficiency can change.
+
+`python3 -B src/tests/migrate_class_acquisition.py` previews the selected changes against the committed 6A.1 inventory. `--apply` is for reproducing that migration on the old definitions, not for updating unrelated classes. The fixtures compare every current class/skill/level/adept tuple with 6A.1. The scoped byte comparison with HEAD additionally checked ordering and non-skill content in Mage and Warrior.

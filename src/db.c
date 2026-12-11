@@ -769,6 +769,11 @@ void boot_db(bool fCopyOver)
 
   log_string("Loading races");
   load_races();
+  if(!resolve_named_restrictions())
+  {
+    bug("Cannot resolve named class eligibility policies");
+    exit(1);
+  }
 
   log_string("Loading herb table");
   load_herb_table();
