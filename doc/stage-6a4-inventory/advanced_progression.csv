@@ -1,0 +1,149 @@
+id,class,skill,level,adept,type
+20,Hero,astral walk,26,95,Spell
+20,Hero,aura of courage,62,95,Spell
+20,Hero,aura of life,54,95,Spell
+20,Hero,behead,1,95,Skill
+20,Hero,bestow vitae,14,95,Spell
+20,Hero,brew,38,95,Skill
+20,Hero,climb,1,95,Skill
+20,Hero,combo,9,95,Skill
+20,Hero,continual light,3,95,Spell
+20,Hero,cook,1,95,Skill
+20,Hero,create fire,15,95,Spell
+20,Hero,create food,3,95,Spell
+20,Hero,create spring,3,95,Spell
+20,Hero,disarm,7,95,Skill
+20,Hero,dispel magic,19,95,Spell
+20,Hero,dodge,2,95,Skill
+20,Hero,dual wield,15,95,Skill
+20,Hero,eighth attack,98,95,Skill
+20,Hero,eldritch bolt,90,65,Skill
+20,Hero,elven features,27,95,Spell
+20,Hero,enchant weapon,18,95,Spell
+20,Hero,farsight,21,95,Spell
+20,Hero,feline grace,6,95,Spell
+20,Hero,fifth attack,50,95,Skill
+20,Hero,flint fire,1,95,Skill
+20,Hero,fly,7,95,Spell
+20,Hero,fourth attack,30,95,Skill
+20,Hero,greater heal,33,95,Spell
+20,Hero,grip,8,95,Skill
+20,Hero,heal,13,95,Spell
+20,Hero,heroism,9,95,Spell
+20,Hero,hide,2,95,Skill
+20,Hero,judge,10,95,Skill
+20,Hero,judo chop,20,95,Skill
+20,Hero,kick,5,95,Skill
+20,Hero,lore,9,95,Skill
+20,Hero,meditate,8,95,Skill
+20,Hero,mortify,16,95,Skill
+20,Hero,nosight,7,95,Skill
+20,Hero,ogre vitality,13,95,Spell
+20,Hero,paralyze,88,50,Spell
+20,Hero,parry,1,95,Skill
+20,Hero,pass door,22,95,Spell
+20,Hero,pet companion,6,95,Skill
+20,Hero,portal,28,95,Spell
+20,Hero,punch,1,95,Skill
+20,Hero,remember,55,95,Skill
+20,Hero,restore life,60,95,Spell
+20,Hero,sagacity,14,95,Spell
+20,Hero,sanctuary,17,95,Spell
+20,Hero,scan,1,95,Skill
+20,Hero,scribe,47,95,Skill
+20,Hero,second attack,5,95,Skill
+20,Hero,seventh attack,86,95,Skill
+20,Hero,sixth attack,70,95,Skill
+20,Hero,slice,1,95,Skill
+20,Hero,spirits ward,42,95,Skill
+20,Hero,swim,1,95,Skill
+20,Hero,third attack,15,95,Skill
+20,Hero,track,11,95,Skill
+20,Hero,trance,37,95,Skill
+20,Hero,transport,23,95,Spell
+20,Hero,truesight,12,95,Skill
+20,Hero,word of recall,7,95,Spell
+21,Two-headed,astral walk,14,95,Spell
+21,Two-headed,behead,1,95,Skill
+21,Two-headed,breathe,2,99,Skill
+21,Two-headed,brittle bone,82,95,Skill
+21,Two-headed,climb,1,95,Skill
+21,Two-headed,combo,9,95,Skill
+21,Two-headed,cone,9,95,Skill
+21,Two-headed,cure affliction,45,95,Spell
+21,Two-headed,dark blessings,48,95,Spell
+21,Two-headed,death field,42,95,Spell
+21,Two-headed,devour,2,95,Skill
+21,Two-headed,dispel magic,25,95,Spell
+21,Two-headed,dodge,2,95,Skill
+21,Two-headed,doorbash,8,99,Skill
+21,Two-headed,ethereal shield,65,95,Spell
+21,Two-headed,farsight,64,95,Spell
+21,Two-headed,fifth attack,52,95,Skill
+21,Two-headed,find weakness,56,95,Skill
+21,Two-headed,fly home,2,95,Skill
+21,Two-headed,fourth attack,40,95,Skill
+21,Two-headed,glacial armor,28,95,Skill
+21,Two-headed,gust of wind,26,95,Skill
+21,Two-headed,gut,3,95,Skill
+21,Two-headed,healing essence,12,95,Spell
+21,Two-headed,human form,5,95,Skill
+21,Two-headed,impale,54,95,Skill
+21,Two-headed,invis,1,95,Spell
+21,Two-headed,lick,2,95,Skill
+21,Two-headed,locate object,16,95,Spell
+21,Two-headed,lore,11,95,Skill
+21,Two-headed,meditate,10,95,Skill
+21,Two-headed,pluck,22,95,Skill
+21,Two-headed,rage,10,95,Skill
+21,Two-headed,refresh,4,95,Spell
+21,Two-headed,sanctuary,13,95,Spell
+21,Two-headed,scan,1,95,Skill
+21,Two-headed,second attack,5,95,Skill
+21,Two-headed,shadowform,44,95,Spell
+21,Two-headed,sixth attack,75,95,Skill
+21,Two-headed,slice,1,95,Skill
+21,Two-headed,slow,37,95,Spell
+21,Two-headed,snatch,5,95,Skill
+21,Two-headed,stomp,15,95,Skill
+21,Two-headed,swim,1,95,Skill
+21,Two-headed,tail swipe,8,95,Skill
+21,Two-headed,third attack,20,95,Skill
+21,Two-headed,trance,58,95,Skill
+21,Two-headed,transport,66,95,Spell
+21,Two-headed,truesight,2,95,Skill
+21,Two-headed,valiance,32,95,Spell
+22,Balrog,astral walk,17,95,Spell
+22,Balrog,behead,1,95,Skill
+22,Balrog,climb,1,95,Skill
+22,Balrog,combo,9,95,Skill
+22,Balrog,dodge,2,95,Skill
+22,Balrog,dominate,37,95,Skill
+22,Balrog,dual wield,8,95,Skill
+22,Balrog,eighth attack,95,95,Skill
+22,Balrog,energy drain,8,95,Spell
+22,Balrog,ensnare,40,95,Skill
+22,Balrog,feed,2,95,Skill
+22,Balrog,fifth attack,50,95,Skill
+22,Balrog,flamebreath,27,95,Skill
+22,Balrog,flaming whip,10,95,Skill
+22,Balrog,fourth attack,30,95,Skill
+22,Balrog,hellfire,65,95,Skill
+22,Balrog,infravision,4,95,Spell
+22,Balrog,kick,5,95,Skill
+22,Balrog,lore,5,50,Skill
+22,Balrog,paralyze,90,50,Spell
+22,Balrog,phase,25,95,Skill
+22,Balrog,punch,1,95,Skill
+22,Balrog,sanctuary,20,95,Spell
+22,Balrog,second attack,5,95,Skill
+22,Balrog,seventh attack,86,95,Skill
+22,Balrog,shadowform,60,95,Spell
+22,Balrog,sixth attack,70,95,Skill
+22,Balrog,slice,1,95,Skill
+22,Balrog,swim,1,95,Skill
+22,Balrog,talons,1,95,Skill
+22,Balrog,third attack,15,95,Skill
+22,Balrog,truesight,12,95,Skill
+22,Balrog,unholy shroud,23,95,Spell
+22,Balrog,untangle,40,95,Skill

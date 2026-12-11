@@ -67,25 +67,25 @@ Skill 'third attack' 25 95 grant 0 -1 -1
 Skill 'throat punch' 30 95 grant 0 -1 -1
 Skill 'track' 14 95 grant 0 -1 -1
 Skill 'tumble' 15 60 grant 0 -1 -1
-Skill '1h axes' 1 95
-Skill '1h long blades' 1 95
-Skill '1h short blades' 1 95
-Skill 'archery' 1 95
-Skill 'blowguns' 1 95
-Skill 'flails' 1 95
-Skill 'pugilism' 1 95
-Skill 'centaurian' 1 95
-Skill 'common' 1 95
-Skill 'demonic' 1 95
-Skill 'dwarven' 1 95
-Skill 'elven' 1 95
-Skill 'gnomish' 1 95
-Skill 'goblic' 1 95
-Skill 'hobbit' 1 95
-Skill 'infernal' 1 95
-Skill 'ogrian' 1 95
-Skill 'orcish' 1 95
-Skill 'pixish' 1 95
-Skill 'silent' 1 95
-Skill 'trollese' 1 95
+Skill '1h axes' 1 95 grant 0 -1 -1
+Skill '1h long blades' 1 95 grant 0 -1 -1
+Skill '1h short blades' 1 95 grant 0 -1 -1
+Skill 'archery' 1 95 grant 0 -1 -1
+Skill 'blowguns' 1 95 grant 0 -1 -1
+Skill 'flails' 1 95 grant 0 -1 -1
+Skill 'pugilism' 1 95 grant 0 -1 -1
+Skill 'centaurian' 1 95 grant 0 -1 -1
+Skill 'common' 1 95 grant 0 -1 -1
+Skill 'demonic' 1 95 grant 0 -1 -1
+Skill 'dwarven' 1 95 grant 0 -1 -1
+Skill 'elven' 1 95 grant 0 -1 -1
+Skill 'gnomish' 1 95 grant 0 -1 -1
+Skill 'goblic' 1 95 grant 0 -1 -1
+Skill 'hobbit' 1 95 grant 0 -1 -1
+Skill 'infernal' 1 95 grant 0 -1 -1
+Skill 'ogrian' 1 95 grant 0 -1 -1
+Skill 'orcish' 1 95 grant 0 -1 -1
+Skill 'pixish' 1 95 grant 0 -1 -1
+Skill 'silent' 1 95 grant 0 -1 -1
+Skill 'trollese' 1 95 grant 0 -1 -1
 End

@@ -4,7 +4,8 @@ import unittest
 from unittest.mock import patch
 from pathlib import Path
 
-from validate_definitions import (APPROVED, CAPABILITY_ORDER, DEFAULT_GRANT, EXCLUDED, LIMIT, MASK,
+from validate_socials import validate as validate_socials, expansion
+from validate_definitions import (acquisition_policy, audit, APPROVED, CAPABILITY_ORDER, DEFAULT_GRANT, EXCLUDED, LIMIT, MASK,
                                   animal_relationships, masks, parse_assignment, race_options, records, registry,
                                   resolve_advancement, split_practice, named_members)
 
@@ -96,6 +97,72 @@ class DefinitionFixtures(unittest.TestCase):
                     counts[catalog[name]] += 1
         self.assertEqual(errors, [])
         self.assertEqual(counts, {'Skill': 1108, 'Spell': 287})
+
+    def test_complete_acquisition(self):
+        from collections import Counter
+        coverage, tables, errors, _ = audit(Path(__file__).resolve().parents[2])
+        self.assertFalse(errors)
+        self.assertEqual(coverage['explicit_class_grants'], 2156)
+        self.assertEqual(len(tables['advanced_progression'][1]), 148)
+        categories = tables['class_acquisition_categories'][1]
+        self.assertEqual(Counter(row[3] for row in categories), dict(Skill=1108, Spell=287, Weapon=186, Tongue=513, Ability=52, Song=10))
+        for kind in ('Weapon', 'Tongue', 'Song'):
+            self.assertEqual(acquisition_policy(kind), (0, -1, -1))
+            with self.assertRaises(ValueError):
+                parse_assignment('mock 1 95 grant 2 -1 -1', {'mock': {'type': kind}})
+        self.assertEqual(parse_assignment('bite 1 2 grant 2 -1 -1')[3], (2, -1, -1))
+        with self.assertRaises(ValueError):
+            parse_assignment('bite 1 95 grant 2 -1 1')
+
+    def test_combined_grant_model(self):
+        def initial(learned, combined, classes, racial, allowed=True):
+            if learned or not allowed:
+                return learned
+            return max(min(3, combined) if any(classes) else 0, min(3, racial))
+        self.assertEqual(initial(0, 5, [1, 2], 0), 3)
+        self.assertEqual(initial(0, 1, [1], 2), 2)
+        self.assertEqual(initial(0, 2, [1], 0), 2)
+        self.assertEqual(initial(80, 2, [1], 1), 80)
+        self.assertEqual(initial(0, 95, [50], 95, False), 0)
+
+    def test_progression_model(self):
+        def grant(kind, level=2, required=2, cap=95, stored=0, policy=5, primary=True,
+                  admin=False, secret=False, morph=False, animal=False, dragon_human=False):
+            if (stored or not primary or admin or secret or morph or animal or dragon_human
+                    or required > level or kind not in ('Skill', 'Spell')):
+                return stored
+            return min(policy, cap)
+        for kind in ('Skill', 'Spell'):
+            self.assertEqual(grant(kind), 5)
+            self.assertEqual(grant(kind, policy=0), 0)
+            self.assertEqual(grant(kind, required=3), 0)
+            self.assertEqual(grant(kind, level=3, required=3), 5)
+            self.assertEqual(grant(kind, stored=80, cap=3), 80)
+            self.assertEqual(grant(kind, cap=2), 2)
+            for exclusion in ('admin', 'secret', 'morph', 'animal', 'dragon_human'):
+                self.assertEqual(grant(kind, **{exclusion: True}), 0)
+            self.assertEqual(grant(kind, primary=False), 0)
+            self.assertEqual(grant(kind, stored=grant(kind)), 5)
+        self.assertEqual(grant('Tongue'), 0)
+        self.assertEqual(grant('Trade', stored=80), 80)
+
+    def test_social_parser(self):
+        def record(message):
+            return (b'#SOCIAL\nName greet~\nCharNoArg ' + message + b'~\nOthersNoArg $n waves.~\n'
+                    b'CharFound You wave at $N.~\nOthersFound $n waves at $N.~\nVictFound $n waves.~\n'
+                    b'CharAuto You nod.~\nOthersAuto $n nods.~\nEnd\n')
+        for value in (b'You wave.', b'Hello\nthere.', b'x' * 8192, b'&R' * 4096, b'<>"' * 2700):
+            self.assertFalse(validate_socials(record(value) + b'#END')[1])
+        for value in (b'x' * 8193, b'$N', b'$z', b'$', b'$n' * 257):
+            self.assertTrue(validate_socials(record(value) + b'#END')[1])
+        good = record(b'Hello')
+        for bad in (good + good, good.replace(b'Hello~', b'Hello'), good.replace(b'End', b''),
+                    good.replace(b'Name greet~', b'Name greet~\nName greet~')):
+            self.assertTrue(validate_socials(bad + b'#END')[1])
+        self.assertEqual(expansion('$n' * 256, False), 16384)
+        self.assertEqual(expansion('$n' * 256 + '!', False), 16385)
+        self.assertTrue(validate_socials(good + b'#END', {'greet'})[1])
+        self.assertTrue(validate_socials(good + b'#END', commands={'greet'})[1])
 
     def test_practice_policy(self):
         row = "'aid' 1 95 grant 1 25 0 practice 0"

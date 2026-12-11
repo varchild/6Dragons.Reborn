@@ -1,0 +1,9 @@
+# 6C.2 — Advanced primary progression
+
+`classes.c::load_class_file` accepts one optional `ProgressionGrant 0..100`; absent or zero disables it. Starting classes cannot enable it. The writer persists nonzero values. Only Hero (20), Two-headed (21), Balrog (22) declare `ProgressionGrant 5`; Magi.class (Sorcerer) and other nonstarting classes do not inherit it. An additional permanent route requires owner approval, explicit destination logic, an appropriate nonstarting definition and validator updates. This field does not create a remort route.
+
+`multi.c::grant_abilities` now reads the registered primary class instead of testing three constants. Only eligible Skill/Spell sources participate. Morph, Animal, Dragon human form, admin-only and secret entries are excluded. A newly available cap 2 yields 2; cap 95 yields 5; positive learned values are skipped. No inactive bank is filled. Login (`genesis.c`), advancement (`update.c`, `multi.c`) and `player.c::do_remort` retain their calls. The 148 rows in `stage-6a4-inventory/advanced_progression.csv` match Stage 6C byte for byte; they are candidates across levels, not guaranteed immediate grants.
+
+`do_remort` checks named race policy against the destination body before mutations (Demon for Balrog). The established reset still clears nonexempt proficiencies and secondary/tertiary classes; the ten trade exceptions remain. Preserving positive proficiency during grants does not bypass that deliberate reset. No new historical remort flag: the permanent primary identity is still the criterion.
+
+Historical 4.4 `src/player.c:1116,1184` and Reborn say level 1 but set level 2. Experience is not explicitly reset. Retained experience may accelerate subsequent advancement. No balance change made. Owner tested the prior implementation only; rebuild and retest this version.

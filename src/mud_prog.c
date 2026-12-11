@@ -12,6 +12,7 @@
 #include <ctype.h>
 #include <string.h>
 #include <math.h>
+#include "h/social_limits.h"
 #include "h/mud.h"
 #include "h/clans.h"
 #include "h/polymorph.h"
@@ -2754,22 +2755,12 @@ int mprog_do_command(char *cmnd, CHAR_DATA *mob, CHAR_DATA *actor, OBJ_DATA *obj
 
 bool mprog_keyword_check(const char *argu, const char *argl)
 {
-  char                    word[MIL];
-  char                    arg1[MIL];
-  char                    arg2[MIL];
-  unsigned int            i;
-  char                   *arg, *arglist;
-  char                   *start, *end;
-
-  strcpy(arg1, strlower(argu));
-  arg = arg1;
-  strcpy(arg2, strlower(argl));
-  arglist = arg2;
-
-  for(i = 0; i < strlen(arglist); i++)
-    arglist[i] = LOWER(arglist[i]);
-  for(i = 0; i < strlen(arg); i++)
-    arg[i] = LOWER(arg[i]);
+  auto message = social_text::folded(argu);
+  auto pattern = social_text::folded(argl);
+  if(pattern == "p ") return false;
+  std::string token(pattern.size() + 1, 0);
+  char *word = token.data(), *arg = message.data(), *arglist = pattern.data();
+  char *start, *end;
   if((arglist[0] == 'p') && (arglist[1] == ' '))
   {
     arglist += 2;
@@ -2881,27 +2872,24 @@ void mppause_update()
 void mprog_wordlist_check(char *arg, CHAR_DATA *mob, CHAR_DATA *actor, OBJ_DATA *obj, void *vo, int type)
 {
 
-  char                    temp1[MSL];
-  char                    temp2[MIL];
-  char                    word[MIL];
+
   MPROG_DATA             *mprg;
   char                   *list;
   char                   *start;
   char                   *dupl;
   char                   *end;
-  unsigned int            i;
+
 
   for(mprg = mob->pIndexData->mudprogs; mprg; mprg = mprg->next)
     if(mprg->type == type)
     {
-      strcpy(temp1, mprg->arglist);
-      list = temp1;
-      for(i = 0; i < strlen(list); i++)
-        list[i] = LOWER(list[i]);
-      strcpy(temp2, arg);
-      dupl = temp2;
-      for(i = 0; i < strlen(dupl); i++)
-        dupl[i] = LOWER(dupl[i]);
+      auto pattern = social_text::folded(mprg->arglist);
+      auto message = social_text::folded(arg);
+      std::string token(pattern.size() + 1, 0);
+      char *word = token.data();
+      list = pattern.data();
+      dupl = message.data();
+      if(pattern == "p ") continue;
       if((list[0] == 'p') && (list[1] == ' '))
       {
         list += 2;
@@ -3700,27 +3688,24 @@ void oprog_act_trigger(char *buf, OBJ_DATA *mobj, CHAR_DATA *ch, OBJ_DATA *obj, 
 
 void oprog_wordlist_check(char *arg, CHAR_DATA *mob, CHAR_DATA *actor, OBJ_DATA *obj, void *vo, int type, OBJ_DATA *iobj)
 {
-  char                    temp1[MSL];
-  char                    temp2[MIL];
-  char                    word[MIL];
+
   MPROG_DATA             *mprg;
   char                   *list;
   char                   *start;
   char                   *dupl;
   char                   *end;
-  unsigned int            i;
+
 
   for(mprg = iobj->pIndexData->mudprogs; mprg; mprg = mprg->next)
     if(mprg->type == type)
     {
-      strcpy(temp1, mprg->arglist);
-      list = temp1;
-      for(i = 0; i < strlen(list); i++)
-        list[i] = LOWER(list[i]);
-      strcpy(temp2, arg);
-      dupl = temp2;
-      for(i = 0; i < strlen(dupl); i++)
-        dupl[i] = LOWER(dupl[i]);
+      auto pattern = social_text::folded(mprg->arglist);
+      auto message = social_text::folded(arg);
+      std::string token(pattern.size() + 1, 0);
+      char *word = token.data();
+      list = pattern.data();
+      dupl = message.data();
+      if(pattern == "p ") continue;
       if((list[0] == 'p') && (list[1] == ' '))
       {
         list += 2;
@@ -3936,24 +3921,23 @@ void rprog_random_trigger(CHAR_DATA *ch)
 
 void rprog_wordlist_check(char *arg, CHAR_DATA *mob, CHAR_DATA *actor, OBJ_DATA *obj, void *vo, int type, ROOM_INDEX_DATA *room)
 {
-  char                    temp1[MSL], temp2[MIL], word[MIL];
+
   MPROG_DATA             *mprg;
   char                   *list, *start, *dupl, *end;
-  unsigned int            i;
+
 
   if(actor && !char_died(actor) && actor->in_room)
     room = actor->in_room;
   for(mprg = room->mudprogs; mprg; mprg = mprg->next)
     if(mprg->type == type)
     {
-      strcpy(temp1, mprg->arglist);
-      list = temp1;
-      for(i = 0; i < strlen(list); i++)
-        list[i] = LOWER(list[i]);
-      strcpy(temp2, arg);
-      dupl = temp2;
-      for(i = 0; i < strlen(dupl); i++)
-        dupl[i] = LOWER(dupl[i]);
+      auto pattern = social_text::folded(mprg->arglist);
+      auto message = social_text::folded(arg);
+      std::string token(pattern.size() + 1, 0);
+      char *word = token.data();
+      list = pattern.data();
+      dupl = message.data();
+      if(pattern == "p ") continue;
       if((list[0] == 'p') && (list[1] == ' '))
       {
         list += 2;

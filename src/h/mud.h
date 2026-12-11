@@ -797,6 +797,7 @@ struct descriptor_data
   char                    inlast[MIL];
   int                     repeat;
   char                   *outbuf;
+  struct SocialDraft     *social_draft;
   unsigned long           outsize;
   int                     outtop;
   char                   *pagebuf;
@@ -980,6 +981,7 @@ struct class_type
   short                   exp_base; /* Class base exp */
   short                   craft_base; /* Craft base exp */
   bool                    starting; /* Starting class or not */
+  int                     progression_grant; /* zero unless explicitly configured */
 };
 
 struct at_color_type
@@ -3718,12 +3720,12 @@ void                    ext_remove_bits(EXT_BV * var, EXT_BV * bits);
 void                    ext_toggle_bits(EXT_BV * var, EXT_BV * bits);
 
 /* Here are the extended bitvector macros: */
-#define xIS_SET(var, bit)  ((var).bits[(bit) >> RSV] & 1 << ((bit) & XBM))
-#define xSET_BIT(var, bit)  ((var).bits[(bit) >> RSV] |= 1 << ((bit) & XBM))
+#define xIS_SET(var, bit)  ((var).bits[(bit) >> RSV] & 1U << ((bit) & XBM))
+#define xSET_BIT(var, bit)  ((var).bits[(bit) >> RSV] |= 1U << ((bit) & XBM))
 #define xSET_BITS(var, bit)  (ext_set_bits(&(var), &(bit)))
-#define xREMOVE_BIT(var, bit)  ((var).bits[(bit) >> RSV] &= ~(1 << ((bit) & XBM)))
+#define xREMOVE_BIT(var, bit)  ((var).bits[(bit) >> RSV] &= ~(1U << ((bit) & XBM)))
 #define xREMOVE_BITS(var, bit)  (ext_remove_bits(&(var), &(bit)))
-#define xTOGGLE_BIT(var, bit)  ((var).bits[(bit) >> RSV] ^= 1 << ((bit) & XBM))
+#define xTOGGLE_BIT(var, bit)  ((var).bits[(bit) >> RSV] ^= 1U << ((bit) & XBM))
 #define xTOGGLE_BITS(var, bit)  (ext_toggle_bits(&(var), &(bit)))
 #define xCLEAR_BITS(var)  (ext_clear_bits(&(var)))
 #define xIS_EMPTY(var)  (ext_is_empty(&(var)))
@@ -4245,6 +4247,7 @@ extern CMDTYPE         *command_hash[126];
 
 extern struct class_type *class_table[MAX_CLASS];
 bool valid_class_id(int id);
+bool registry_name_available(bool race, int id, const char *name);
 bool valid_race_id(int id);
 bool race_has_capability(int id, RaceCapability capability);
 bool character_has_racial_capability(const CHAR_DATA *ch, RaceCapability capability, int related_sn);
@@ -5649,6 +5652,7 @@ void                    write_to_pager(DESCRIPTOR_DATA *d, const char *txt, unsi
 
 void                    send_to_desc_color(const char *txt, DESCRIPTOR_DATA *d);
 void                    pager_printf_color(CHAR_DATA *ch, const char *fmt, ...);
+void social_act(short color, const char *format, CHAR_DATA *ch, const void *arg1, const void *arg2, int type);
 void                    act(short AType, const char *format, CHAR_DATA *ch, const void *arg1, const void *arg2, int type);
 
 char                   *myobj args((OBJ_DATA *obj));

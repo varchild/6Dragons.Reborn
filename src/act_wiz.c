@@ -22,6 +22,7 @@
 #endif
 #include <stdlib.h>
 
+#include "h/social_limits.h"
 #include "h/mud.h"
 #include "h/new_auth.h"
 #include "h/files.h"
@@ -7069,6 +7070,7 @@ void do_sedit(CHAR_DATA *ch, char *argument)
   if(arg1[0] == '\0')
   {
     send_to_char("Syntax: sedit <social> [field]\r\n", ch);
+    send_to_char("Multiline: sedit <social> <field> /begin | /line text | /append text | /commit | /cancel\r\n", ch);
     send_to_char("Syntax: sedit <social> create\r\n", ch);
     if(get_trust(ch) > LEVEL_AJ_CPL)
       send_to_char("Syntax: sedit <social> delete\r\n", ch);
@@ -7109,13 +7111,77 @@ void do_sedit(CHAR_DATA *ch, char *argument)
     return;
   }
 
+  struct SocialField { const char *key; char **slot; };
+  SocialField fields[] = {{"cnoarg", &social->char_no_arg}, {"onoarg", &social->others_no_arg},
+                          {"cfound", &social->char_found}, {"ofound", &social->others_found},
+                          {"vfound", &social->vict_found}, {"cauto", &social->char_auto}, {"oauto", &social->others_auto}};
+  for(const auto &field : fields)
+  {
+    if(str_cmp(arg2, field.key)) continue;
+    const bool target = field.slot != &social->char_no_arg && field.slot != &social->others_no_arg;
+    const std::string command(argument);
+    const bool line = command == "/line" || command.compare(0, 6, "/line ") == 0;
+    const bool append = command.compare(0, 8, "/append ") == 0;
+    if(command != "/begin" && command != "/cancel" && command != "/commit" && !line && !append)
+    {
+      if(!command.empty() && !social_text::valid_template(command, target))
+      {
+        send_to_char("Invalid social template.\r\n", ch);
+        return;
+      }
+      break; // existing single-line syntax
+    }
+    if(!ch->desc) return;
+    SocialDraft *&draft = ch->desc->social_draft;
+    const char *current = *field.slot ? *field.slot : "";
+    if(command == "/cancel")
+    {
+      delete draft;
+      draft = nullptr;
+      send_to_char("Draft cancelled.\r\n", ch);
+    }
+    else if(command == "/begin")
+    {
+      if(draft) { send_to_char("Commit or cancel your existing draft first.\r\n", ch); return; }
+      draft = new SocialDraft{social->name, field.key, current, ""};
+      send_to_char("Empty replacement draft started. Use /line or /append.\r\n", ch);
+    }
+    else if(!draft || draft->name != social->name || draft->field != field.key)
+      send_to_char("Start a draft for this field first.\r\n", ch);
+    else if(command == "/commit")
+    {
+      if(draft->original != current || !social_text::valid_template(draft->text, target))
+      {
+        send_to_char("Field changed or draft invalid. Original preserved.\r\n", ch);
+        return;
+      }
+      char *replacement = STRALLOC(draft->text.c_str());
+      if(!replacement) return;
+      if(*field.slot) STRFREE(*field.slot);
+      *field.slot = replacement;
+      delete draft;
+      draft = nullptr;
+      send_to_char("Field updated in memory. Use sedit save to persist.\r\n", ch);
+    }
+    else
+    {
+      std::string addition = command.size() == 5 ? "" : command.substr(line ? 6 : 8);
+      if(line && !draft->text.empty()) addition.insert(0, "\n\r");
+      if(addition.size() > MAX_SOCIAL_TEMPLATE_BYTES - draft->text.size())
+        send_to_char("Draft limit exceeded. Line not added.\r\n", ch);
+      else
+      {
+        draft->text += addition;
+        ch_printf(ch, "Draft: %zu bytes.\r\n", draft->text.size());
+      }
+    }
+    return;
+  }
   if(arg2[0] == '\0' || !str_cmp(arg2, "show"))
   {
-    ch_printf(ch, "Social: %s\r\n\r\nCNoArg: %s\r\n", social->name, social->char_no_arg);
-    ch_printf(ch, "ONoArg: %s\r\nCFound: %s\r\nOFound: %s\r\n",
-              social->others_no_arg ? social->others_no_arg : "(not set)", social->char_found ? social->char_found : "(not set)", social->others_found ? social->others_found : "(not set)");
-    ch_printf(ch, "VFound: %s\r\nCAuto : %s\r\nOAuto : %s\r\n",
-              social->vict_found ? social->vict_found : "(not set)", social->char_auto ? social->char_auto : "(not set)", social->others_auto ? social->others_auto : "(not set)");
+    ch_printf(ch, "Social: %s\r\n", social->name);
+    for(const auto &field : fields)
+      ch_printf(ch, "%s: %s\r\n", field.key, *field.slot ? *field.slot : "(not set)");
     return;
   }
   if(get_trust(ch) >= LEVEL_AJ_CPL && !str_cmp(arg2, "delete"))

@@ -127,7 +127,7 @@ bool create_new_race(int race, char *argument)
 
   if(!VLD_STR(argument))
     return FALSE;
-  if(race < 0 || race >= MAX_RACE || race_table[race] == NULL)
+  if(!registry_name_available(true, race, argument) || valid_race_id(race) || !race_table[race])
     return FALSE;
   for(i = 0; i < MAX_WHERE_NAME; i++)
     race_table[race]->where_name[i] = STRALLOC(where_name[i]);
@@ -222,7 +222,7 @@ void load_races()
   return;
 }
 
-void write_race_file(int ra)
+static bool try_write_race_file(int ra)
 {
   FILE                   *fpout;
   char                    filename[MIL];
@@ -230,29 +230,23 @@ void write_race_file(int ra)
   int                     i;
   int                     x;
 
-  if(ra < 0 || ra >= MAX_RACE || race_table[ra] == NULL)
+  if(!valid_race_id(ra) || !resolve_named_restrictions())
   {
-    bug("write_race_file: invalid race index [%d].", ra);
-    return;
+    bug("write_race_file: invalid race index or unresolved restrictions [%d].", ra);
+    return false;
   }
   race = race_table[ra];
-
-  if(!race->race_name)
-  {
-    bug("Race %d has null name, not writing .race file.", ra);
-    return;
-  }
 
   if(race->capabilities & ~supported_race_capabilities)
   {
     bug("write_race_file: unsupported capabilities for race %d: %u", ra, race->capabilities);
-    return;
+    return false;
   }
   snprintf(filename, MIL, "%s%s.race", RACEDIR, race->race_name);
   if((fpout = FileOpen(filename, "w+")) == NULL)
   {
     bug("Cannot open: %s for writing", filename);
-    return;
+    return false;
   }
 
   if(VLD_STR(race->race_name))
@@ -308,7 +302,14 @@ void write_race_file(int ra)
     write_definition_assignment(fpout, skill_table[x]->name, assignment);
   }
   fprintf(fpout, "End\n");
+  const bool ok = fflush(fpout) == 0 && !ferror(fpout);
   FileClose(fpout);
+  return ok;
+}
+
+void write_race_file(int ra)
+{
+  if(!try_write_race_file(ra)) bug("Failed to save race %d", ra);
 }
 
 static bool load_race_file(const char *fname)
@@ -430,7 +431,7 @@ static bool load_race_file(const char *fname)
         if(!str_cmp(word, "End"))
         {
           FileClose(fp);
-          if(invalid || ra < 0 || ra >= MAX_RACE || !VLD_STR(race_name))
+          if(invalid || ra < 0 || ra >= MAX_RACE || !VLD_STR(race_name) || strlen(race_name) >= sizeof(race->race_name) || !str_cmp(race_name, "unused"))
           {
             bug("Load_race_file: invalid definition %s (%d)", fname, ra);
             if(race_name)
@@ -603,7 +604,7 @@ void do_races(CHAR_DATA *ch, char *argument)
   send_to_pager("\r\n", ch);
   for(iRace = 0; iRace < MAX_PC_RACE; iRace++)
   {
-    if(!IS_IMMORTAL(ch) && !VLD_STR(race_table[iRace]->race_name))
+    if(!valid_race_id(iRace))
       continue;
     pager_printf(ch, "&g[&G%2d&g]&W %-10s", counter, race_table[iRace]->race_name);
     if(IS_IMMORTAL(ch))
@@ -627,7 +628,7 @@ void update_racelist(void)
     return;
   }
   for(i = 0; i < MAX_PC_RACE; i++)
-    fprintf(fpList, "%s.race\n", race_table[i]->race_name);
+    if(valid_race_id(i)) fprintf(fpList, "%s.race\n", race_table[i]->race_name);
   fprintf(fpList, "%s", "$\n");
   FileClose(fpList);
   return;
@@ -669,9 +670,9 @@ void do_setrace(CHAR_DATA *ch, char *argument)
   else
   {
     race = NULL;
-    for(ra = 0; ra < MAX_RACE && race_table[ra]; ra++)
+    for(ra = 0; ra < MAX_RACE; ra++)
     {
-      if(!race_table[ra]->race_name)
+      if(!valid_race_id(ra))
         continue;
 
       if(!str_cmp(race_table[ra]->race_name, arg1))
@@ -682,6 +683,7 @@ void do_setrace(CHAR_DATA *ch, char *argument)
     }
   }
 
+  if(!valid_race_id(ra)) race = NULL;
   if(!str_cmp(arg2, "create") && race)
   {
     send_to_char("That race already exists!\r\n", ch);
@@ -728,9 +730,21 @@ void do_setrace(CHAR_DATA *ch, char *argument)
 
   if(!str_cmp(arg2, "name"))
   {
+    if(!registry_name_available(true, ra, argument))
+    {
+      send_to_char("Invalid, duplicate or referenced identity. Update definitions offline.\r\n", ch);
+      return;
+    }
     snprintf(buf, MSL, "%s%s.race", RACEDIR, race->race_name);
+    char previous[sizeof(race->race_name)];
+    memcpy(previous, race->race_name, sizeof(previous));
     snprintf(race->race_name, 16, "%-.16s", capitalize(argument));
-    write_race_file(ra);
+    if(!try_write_race_file(ra))
+    {
+      memcpy(race->race_name, previous, sizeof(previous));
+      send_to_char("Race not saved; original retained.\r\n", ch);
+      return;
+    }
     unlink(buf);
     update_racelist();
     send_to_char("Race name set.\r\n", ch);
@@ -741,7 +755,7 @@ void do_setrace(CHAR_DATA *ch, char *argument)
   {
     value = get_raceflag(argument);
 
-    if(value < 0 || value > MAX_BITS)
+    if(value < 0 || value >= MAX_BITS)
       ch_printf(ch, "Unknown flag: %s\r\n", argument);
     else
     {
@@ -783,7 +797,7 @@ void do_setrace(CHAR_DATA *ch, char *argument)
     {
       argument = one_argument(argument, arg3);
       value = get_aflag(arg3);
-      if(value < 0 || value > MAX_BITS)
+      if(value < 0 || value >= MAX_BITS)
         ch_printf(ch, "Unknown flag: %s\r\n", arg3);
       else
         xTOGGLE_BIT(race->affected, value);
@@ -803,7 +817,7 @@ void do_setrace(CHAR_DATA *ch, char *argument)
       if(value < 0 || value > 31)
         ch_printf(ch, "Unknown flag: %s\r\n", arg3);
       else
-        TOGGLE_BIT(race->resist, 1 << value);
+        TOGGLE_BIT(race->resist, 1U << value);
     }
   }
   else if(!str_cmp(arg2, "suscept"))
@@ -820,7 +834,7 @@ void do_setrace(CHAR_DATA *ch, char *argument)
       if(value < 0 || value > 31)
         ch_printf(ch, "Unknown flag: %s\r\n", arg3);
       else
-        TOGGLE_BIT(race->suscept, 1 << value);
+        TOGGLE_BIT(race->suscept, 1U << value);
     }
   }
   else if(!str_cmp(arg2, "language"))
@@ -838,10 +852,10 @@ void do_setrace(CHAR_DATA *ch, char *argument)
         ch_printf(ch, "Player races may not speak %s.\r\n", arg3);
     }
     v2 = get_langnum(arg3);
-    if(v2 == -1)
+    if(v2 < 0 || v2 >= INTBITS)
       ch_printf(ch, "Unknown language: %s\r\n", arg3);
     else
-      TOGGLE_BIT(race->language, 1 << v2);
+      TOGGLE_BIT(race->language, 1U << v2);
   }
   else if(!str_cmp(arg2, "acplus"))
     race->ac_plus = atoi(argument);
@@ -858,7 +872,7 @@ void do_setrace(CHAR_DATA *ch, char *argument)
     {
       argument = one_argument(argument, arg3);
       value = get_defenseflag(arg3);
-      if(value < 0 || value > MAX_BITS)
+      if(value < 0 || value >= MAX_BITS)
         ch_printf(ch, "Unknown flag: %s\r\n", arg3);
       else
         xTOGGLE_BIT(race->defenses, value);
@@ -875,7 +889,7 @@ void do_setrace(CHAR_DATA *ch, char *argument)
     {
       argument = one_argument(argument, arg3);
       value = get_attackflag(arg3);
-      if(value < 0 || value > MAX_BITS)
+      if(value < 0 || value >= MAX_BITS)
         ch_printf(ch, "Unknown flag: %s\r\n", arg3);
       else
         xTOGGLE_BIT(race->attacks, value);
@@ -945,14 +959,14 @@ void do_showrace(CHAR_DATA *ch, char *argument)
   else
   {
     race = NULL;
-    for(ra = 0; ra < MAX_RACE && race_table[ra]; ra++)
-      if(!str_cmp(race_table[ra]->race_name, arg1))
+    for(ra = 0; ra < MAX_RACE; ra++)
+      if(valid_race_id(ra) && !str_cmp(race_table[ra]->race_name, arg1))
       {
         race = race_table[ra];
         break;
       }
   }
-  if(!race)
+  if(!race || !valid_race_id(ra))
   {
     send_to_char("No such race.\r\n", ch);
     return;

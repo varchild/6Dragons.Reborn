@@ -74,7 +74,8 @@ bool set_skill_assignment(SKILLTYPE *skill, AssignmentOwner kind, int owner, int
   unsigned at = lower_bound(list, owner);
   const bool replacing = at < list.count && list.entries[at].owner == owner;
   const SkillGrant metadata = grant ? *grant : (replacing ? list.entries[at].grant : NO_SKILL_GRANT);
-  if(has_explicit_skill_grant(metadata) && (adept < 0 || adept > 100 || metadata.automatic < -1 || metadata.automatic > 1
+  if(has_explicit_skill_grant(metadata) && (adept < 0 || adept > 100 || metadata.automatic < -1 || metadata.automatic > 2
+      || (metadata.automatic == 2 && (kind != ASSIGN_CLASS || skill->type != SKILL_ABILITY || metadata.advancement != -1))
       || metadata.starting < -1 || metadata.starting > 100 || metadata.advancement < -1 || metadata.advancement > 1
       || metadata.practice < -1 || metadata.practice > 1
       || (metadata.starting >= 0 && metadata.automatic != 1) || metadata.starting > adept))
@@ -205,10 +206,10 @@ bool read_definition_assignment(FILE *fp, char *name, size_t name_size, SkillAss
     if(suffix == numbers || strncmp(suffix, "grant", 5) || maximum < 0 || maximum > 100)
       return false;
     numbers = suffix + 5;
-    if(!read_assignment_number(numbers, -1, 1, automatic)
+    if(!read_assignment_number(numbers, -1, 2, automatic)
         || !read_assignment_number(numbers, -1, 100, starting)
         || !read_assignment_number(numbers, -1, 1, advancement)
-        || (starting >= 0 && automatic != 1) || starting > maximum)
+        || (starting >= 0 && automatic != 1) || starting > maximum || (automatic == 2 && advancement != -1))
       return false;
     grant = {static_cast<signed char>(automatic), static_cast<signed char>(starting), static_cast<signed char>(advancement), -1};
     suffix = horizontal_space(numbers);

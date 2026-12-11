@@ -28,6 +28,7 @@
 #if defined(__has_include) && __has_include(<zlib.h>)
 #include <zlib.h>
 #endif
+#include "h/social_limits.h"
 #include "h/mud.h"
 #include "h/account_menu.h"
 #include "h/channels.h"
@@ -1665,6 +1666,7 @@ bool admit_login_account_session(DESCRIPTOR_DATA *d, LOGIN_ACCOUNT_SESSION *&can
 
 void free_desc(DESCRIPTOR_DATA *d)
 {
+  delete d->social_draft;
   clear_account_prompt(d);
   free_login_account_session(d->login_account_session);
   d->login_account_session = NULL;
@@ -2093,13 +2095,14 @@ bool flush_buffer(DESCRIPTOR_DATA *d, bool fPrompt)
   if(!mud_down && d->outtop > client_speed(d->speed))
   {
     memcpy(buf, d->outbuf, client_speed(d->speed));
+    buf[client_speed(d->speed)] = '\0';
     d->outtop -= client_speed(d->speed);
     memmove(d->outbuf, d->outbuf + client_speed(d->speed), d->outtop);
+    d->outbuf[d->outtop] = '\0';
     if(d->snoop_by)
     {
       char                    snoopbuf[MIL];
 
-      buf[client_speed(d->speed)] = '\0';
       if(d->character && d->character->name)
       {
         if((d->original && d->original->name))
@@ -2382,15 +2385,22 @@ void write_to_buffer(DESCRIPTOR_DATA *d, const char *txt, unsigned int length)
   /*
    * Find length in case caller didn't. 
    */
-  if(length <= 0)
-    length = strlen(txt);
-
-  origlength = length;
+  constexpr unsigned queue_limit = 512000;
+  if(!txt || d->outtop < 0 || !d->outsize) return;
+  const size_t input = length ? length : strlen(txt);
+  if(input >= queue_limit) return;
+  origlength = static_cast<int>(input);
 
   /*
    * work out how much we need to expand/contract it 
    */
-  length += count_mxp_tags(d->mxp, txt, length);
+  const int encoded = origlength + count_mxp_tags(d->mxp, txt, origlength);
+  if(encoded < 0 || d->outtop + static_cast<unsigned>(encoded) + 3 > queue_limit)
+  {
+    bug("Write_to_buffer: descriptor queue full; refusing new message");
+    return;
+  }
+  length = static_cast<unsigned>(encoded);
 
   /*
    * Initial \r\n if needed. 
@@ -2406,19 +2416,7 @@ void write_to_buffer(DESCRIPTOR_DATA *d, const char *txt, unsigned int length)
    */
   while(d->outtop + length >= d->outsize)
   {
-    if(d->outsize > 32000)
-    {
-      /*
-       * empty buffer 
-       */
-      d->outtop = 0;
-      if(!d->character)
-        write_to_buffer(d, "\r\nBuffer overflowed and some of it was cleared.\r\n", 0);
-      else
-        send_to_char("\r\n&RBuffer overflowed and some of it was cleared.&D\r\n", d->character);
-      return;
-    }
-    d->outsize *= 2;
+    d->outsize = UMIN(queue_limit, d->outsize * 2);
     RECREATE(d->outbuf, char, d->outsize);
   }
   /*
@@ -2484,11 +2482,7 @@ bool write_to_descriptor( DESCRIPTOR_DATA * d, const char *txt, int length )
    {
       size_t mccpsaved = length;
 
-      /*
-       * Won't send more then it has to so make sure we check if its under length 
-       */
-      if( mccpsaved > strlen( txt ) )
-         mccpsaved = strlen( txt );
+      // Explicit-length client-speed slices need not be NUL terminated.
 
       d->mccp->out_compress->next_in = ( unsigned char * )txt;
       d->mccp->out_compress->avail_in = length;
@@ -2517,7 +2511,7 @@ bool write_to_descriptor( DESCRIPTOR_DATA * d, const char *txt, int length )
                if( nWrite > 0 )
                {
                   update_transfer( 3, nWrite );
-                  mccpsaved -= nWrite;
+                  mccpsaved -= UMIN(mccpsaved, static_cast<size_t>(nWrite));
                }
 
                if(nWrite <= 0)
@@ -2912,12 +2906,12 @@ char                   *obj_short(OBJ_DATA *obj)
   return obj->short_descr;
 }
 
-char                   *act_string(const char *format, CHAR_DATA *to, CHAR_DATA *ch, const void *arg1, const void *arg2, int flags)
+static char *act_string(const char *format, CHAR_DATA *to, CHAR_DATA *ch, const void *arg1, const void *arg2, int flags, bool social)
 {
   static const char      *const he_she[] = { "it", "he", "she" };
   static const char      *const him_her[] = { "it", "him", "her" };
   static const char      *const his_her[] = { "its", "his", "her" };
-  static char             buf[MAX_STRING_LENGTH];
+  static char             buf[MAX_SOCIAL_OUTPUT_BYTES + 3];
   char                    fname[MAX_INPUT_LENGTH];
   char                   *point = buf;
   char                    temp[MSL];
@@ -2928,7 +2922,7 @@ char                   *act_string(const char *format, CHAR_DATA *to, CHAR_DATA 
   OBJ_DATA               *obj1 = (OBJ_DATA *)arg1;
   OBJ_DATA               *obj2 = (OBJ_DATA *)arg2;
 
-  const char *payload_end = buf + sizeof(buf) - 3;
+  const char *payload_end = buf + (social ? MAX_SOCIAL_OUTPUT_BYTES : MAX_STRING_LENGTH - 3);
   if(!str || !ch) return strcpy(buf, "\r\n");
   if(str[0] == '$')
     DONT_UPPER = false;
@@ -3148,11 +3142,7 @@ char                   *act_string(const char *format, CHAR_DATA *to, CHAR_DATA 
       }
     }
     ++str;
-    while(i && *i)
-    {
-      if(point == payload_end) return strcpy(buf, "[message too long]\r\n");
-      *point++ = *i++;
-    }
+    if(i && !social_text::append(point, payload_end, i)) return strcpy(buf, "[message too long]\r\n");
   }
   memcpy(point, "\r\n", 3);
   if(!DONT_UPPER)
@@ -3163,7 +3153,7 @@ char                   *act_string(const char *format, CHAR_DATA *to, CHAR_DATA 
 
 #undef NAME
 
-void act(short AType, const char *format, CHAR_DATA *ch, const void *arg1, const void *arg2, int type)
+static void deliver_act(short AType, const char *format, CHAR_DATA *ch, const void *arg1, const void *arg2, int type, bool social)
 {
   char                   *txt;
   CHAR_DATA              *to;
@@ -3241,13 +3231,13 @@ void act(short AType, const char *format, CHAR_DATA *ch, const void *arg1, const
     if(type == TO_CANSEE && (to == ch || (!IS_IMMORTAL(to) && !IS_NPC(ch) && (xIS_SET(ch->act, PLR_WIZINVIS) && (get_trust(to) < (ch->pcdata ? ch->pcdata->wizinvis : 0))))))
       continue;
     if(IS_IMMORTAL(to))
-      txt = act_string(format, to, ch, arg1, arg2, STRING_IMM);
+      txt = act_string(format, to, ch, arg1, arg2, STRING_IMM, social);
     else
-      txt = act_string(format, to, ch, arg1, arg2, STRING_NONE);
+      txt = act_string(format, to, ch, arg1, arg2, STRING_NONE, social);
 
 /*  Puppet code - Volk  */
     if(IS_PUPPET(to) && to->redirect)
-      ch_printf(to->redirect, "[%s] %s", to->name, txt);
+      send_to_char((std::string("[") + to->name + "] " + txt).c_str(), to->redirect);
 
     if(to->desc)
     {
@@ -3279,6 +3269,16 @@ void act(short AType, const char *format, CHAR_DATA *ch, const void *arg1, const
   }
   MOBtrigger = TRUE;
   return;
+}
+
+void act(short color, const char *format, CHAR_DATA *ch, const void *arg1, const void *arg2, int type)
+{
+  deliver_act(color, format, ch, arg1, arg2, type, false);
+}
+
+void social_act(short color, const char *format, CHAR_DATA *ch, const void *arg1, const void *arg2, int type)
+{
+  deliver_act(color, format, ch, arg1, arg2, type, true);
 }
 
 /*

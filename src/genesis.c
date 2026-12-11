@@ -84,7 +84,7 @@ char                   *all_races(DESCRIPTOR_DATA *d)
 {
   int                     iRace;
   char                   *buf;
-  char                    thebuf[MSL];
+  static char             thebuf[MSL];
 
   buf = thebuf;
   buf[0] = '\0';
@@ -117,7 +117,7 @@ char                   *all_classes(DESCRIPTOR_DATA *d)
 {
   int                     iClass;
   char                   *buf;
-  char                    thebuf[MSL];
+  static char             thebuf[MSL];
   bool                    fclass = TRUE;
 
   buf = thebuf;
@@ -125,7 +125,14 @@ char                   *all_classes(DESCRIPTOR_DATA *d)
 
   if(d->character->race == RACE_DRAGON)
   {
-    mudstrlcat(buf, "Red Black Blue Silver Gold]\r\n: ", MSL);
+    const int colors[] = {CLASS_RED, CLASS_BLACK, CLASS_BLUE, CLASS_SILVER, CLASS_GOLD};
+    for(int cl : colors)
+      if(valid_class_id(cl) && class_table[cl]->starting && !class_restricts_race(cl, RACE_DRAGON))
+      {
+        if(*buf) mudstrlcat(buf, " ", MSL);
+        mudstrlcat(buf, class_table[cl]->who_name, MSL);
+      }
+    mudstrlcat(buf, "]\r\n: ", MSL);
     return buf;
   }
 
@@ -156,6 +163,7 @@ char                   *all_classes(DESCRIPTOR_DATA *d)
 /* Check character to see if they can use the iClass with current classes */
 bool can_use_class_multi(CHAR_DATA *ch, int iClass, bool silent)
 {
+  if(!ch || !valid_class_id(iClass)) return false;
   if(named_race_denied(iClass, ch->race) || named_combo_denied(ch->Class, iClass)
      || named_combo_denied(ch->secondclass, iClass))
   {
@@ -421,7 +429,7 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
       if(xIS_SET(race_table[ch->race]->flags, RACE_ADVANCED) && ch->race != RACE_DRAGON)
       {
         ch->Class = get_adv_class(ch->race);
-        if(ch->Class == -1)
+        if(!valid_class_id(ch->Class) || named_race_denied(ch->Class, ch->race))
         {
           write_to_buffer(d, "Unknown error! Please choose new race/class and report to immortals ASAP.\r\n [ ", 0);
           write_to_buffer(d, all_races(d), 0);
@@ -554,7 +562,7 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
           }
 
         }
-          mudstrlcat(buf, !named_race_denied(CLASS_DRUID, ch->race) && !named_combo_denied(ch->Class, CLASS_DRUID)
+          mudstrlcat(buf, valid_class_id(CLASS_DRUID) && !named_race_denied(CLASS_DRUID, ch->race) && !named_combo_denied(ch->Class, CLASS_DRUID)
                         ? " Druid ]\r\n: " : " ]\r\n: ", MSL);
           write_to_buffer(d, buf, 0);
           buf[0] = '\0';
@@ -617,9 +625,9 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
         return;
       }
 
-      if(!str_cmp(arg, "Druid") && !named_race_denied(CLASS_DRUID, ch->race) && !named_combo_denied(ch->Class, CLASS_DRUID))
+      if(!str_cmp(arg, "Druid") && valid_class_id(CLASS_DRUID) && !named_race_denied(CLASS_DRUID, ch->race) && !named_combo_denied(ch->Class, CLASS_DRUID))
       {
-        ch->secondclass = 1;
+        ch->secondclass = CLASS_DRUID;
         write_to_buffer(d, "\r\nWould you like a third class? Y/N?\r\n", 0);
         d->connected = CON_GET_SECOND_CHOICE;
         return;
@@ -1018,7 +1026,7 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
 
           for(iLang = 0; lang_array[iLang] != LANG_UNKNOWN; iLang++)
           {
-            if(IS_SET(race_table[ch->race]->language, 1 << iLang))
+            if(iLang < INTBITS && IS_SET(race_table[ch->race]->language, 1U << iLang))
             {
               if((uLang = skill_lookup(lang_names[iLang])) < 0)
                 bug("%s: cannot find racial language [%s].", __FUNCTION__, lang_names[iLang]);

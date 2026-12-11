@@ -66,6 +66,7 @@
 #include <stdarg.h>
 #include <string.h>
 #include <dirent.h>
+#include "h/social_limits.h"
 #include "h/mud.h"
 
 int                     count_mxp_tags(const int bMXP, const char *txt, int length);
@@ -1408,8 +1409,20 @@ void colorize_equipment(OBJ_DATA *obj, CHAR_DATA *ch)
  */
 char                   *colorize(const char *txt, DESCRIPTOR_DATA *d)
 {
-  static char             result[MAX_STRING_LENGTH * 10];
-
+  // At most 19 output bytes per two-byte color token, including puppet prefix space.
+  static char result[(MAX_SOCIAL_OUTPUT_BYTES + MIL + 8) * 10];
+  size_t used = 0;
+  auto append = [&](const char *s, size_t n) {
+    if(n >= sizeof(result) - used)
+    {
+      memcpy(result, "[message too long]\r\n", sizeof("[message too long]\r\n"));
+      return false;
+    }
+    memcpy(result + used, s, n);
+    used += n;
+    result[used] = '\0';
+    return true;
+  };
   *result = '\0';
 
   if(txt && *txt && d)
@@ -1421,20 +1434,11 @@ char                   *colorize(const char *txt, DESCRIPTOR_DATA *d)
 
     while((colstr = strpbrk(prevstr, "&^}hH")) != NULL)
     {
-      register int            reslen = 0;
-
-      if(colstr > prevstr)
+      if(!append(prevstr, colstr - prevstr)) return result;
+      if(!colstr[1])
       {
-        if((MAX_STRING_LENGTH * 10 - (reslen = strlen(result))) <= (colstr - prevstr))
-        {
-          bug("%s: OVERFLOW in internal MAX_STRING_LENGTH buffer!", __PRETTY_FUNCTION__);
-          break;
-        }
-        strncat(result, prevstr, (colstr - prevstr)); /* Leave this one alone! BAD
-                                                       * THINGS(TM) will happen if you
-                                                       * don't! */
-        result[reslen + (colstr - prevstr)] = '\0'; /* strncat will NOT NULL terminate
-                                                     * this! */
+        append(colstr, 1);
+        return result;
       }
 
       if(colstr[0] == 'h' || colstr[0] == 'H')
@@ -1442,26 +1446,23 @@ char                   *colorize(const char *txt, DESCRIPTOR_DATA *d)
           if(colstr[2] == 't' || colstr[2] == 'T')
             if(colstr[3] == 'p' || colstr[3] == 'P')
             {
-              char                    http[MAX_INPUT_LENGTH];
-
-              one_http_argument((char *)colstr, http);
-              mudstrlcat(result, http, sizeof(result));
-              ln = strlen(http);
-              prevstr = colstr + ln;
+              const size_t span = strcspn(colstr, " ");
+              if(!append(colstr, span)) return result;
+              prevstr = colstr + span;
               continue;
             }
 
       ln = colorcode(colstr, colbuf, d, 20, NULL);
       if(ln > 0)
       {
-        mudstrlcat(result, colbuf, MAX_STRING_LENGTH * 10);
+        if(!append(colbuf, strlen(colbuf))) return result;
         prevstr = colstr + ln;
       }
       else
         prevstr = colstr + 1;
     }
     if(*prevstr)
-      mudstrlcat(result, prevstr, MAX_STRING_LENGTH * 10);
+      append(prevstr, strlen(prevstr));
   }
   return result;
 }

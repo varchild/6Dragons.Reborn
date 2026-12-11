@@ -42,25 +42,25 @@ Skill 'regenerate' 15 95 grant 0 -1 -1
 Skill 'scan' 1 95 grant 0 -1 -1
 Skill 'second attack' 7 95 grant 0 -1 -1
 Skill 'slice' 1 95 grant 0 -1 -1
-Skill 'smell' 8 95
+Skill 'smell' 8 95 grant 2 -1 -1
 Skill 'swim' 1 95 grant 0 -1 -1
 Skill 'third attack' 25 95 grant 0 -1 -1
 Skill 'untangle' 28 95 grant 0 -1 -1
 Skill 'vines' 28 95 grant 0 -1 -1
-Skill 'celestial' 1 95
-Skill 'centaurian' 1 95
-Skill 'common' 1 95
-Skill 'demonic' 1 95
-Skill 'draconic' 1 95
-Skill 'dwarven' 1 95
-Skill 'elven' 1 95
-Skill 'gnomish' 1 95
-Skill 'goblic' 1 95
-Skill 'hobbit' 1 95
-Skill 'infernal' 1 95
-Skill 'ogrian' 1 95
-Skill 'orcish' 1 95
-Skill 'pixish' 1 95
-Skill 'silent' 1 95
-Skill 'trollese' 1 95
+Skill 'celestial' 1 95 grant 0 -1 -1
+Skill 'centaurian' 1 95 grant 0 -1 -1
+Skill 'common' 1 95 grant 0 -1 -1
+Skill 'demonic' 1 95 grant 0 -1 -1
+Skill 'draconic' 1 95 grant 0 -1 -1
+Skill 'dwarven' 1 95 grant 0 -1 -1
+Skill 'elven' 1 95 grant 0 -1 -1
+Skill 'gnomish' 1 95 grant 0 -1 -1
+Skill 'goblic' 1 95 grant 0 -1 -1
+Skill 'hobbit' 1 95 grant 0 -1 -1
+Skill 'infernal' 1 95 grant 0 -1 -1
+Skill 'ogrian' 1 95 grant 0 -1 -1
+Skill 'orcish' 1 95 grant 0 -1 -1
+Skill 'pixish' 1 95 grant 0 -1 -1
+Skill 'silent' 1 95 grant 0 -1 -1
+Skill 'trollese' 1 95 grant 0 -1 -1
 End

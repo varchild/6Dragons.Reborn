@@ -20,6 +20,14 @@ CAPABILITY_ORDER = ('natural-flight', 'natural-claws', 'natural-bite', 'function
 CAPABILITY_LIMIT = 159  # capacity minus the terminating NUL
 
 
+def acquisition_policy(kind):
+    if kind == 'Ability':
+        return (2, -1, -1)
+    if kind in ('Skill', 'Spell', 'Weapon', 'Tongue', 'Song'):
+        return (0, -1, -1)
+    raise ValueError(f'unsupported assignment type {kind}')
+
+
 def split_practice(raw):
     match = re.fullmatch(r'(.*?)[ \t]+practice[ \t]+(-1|0|1)', raw)
     return (match[1], int(match[2])) if match else (raw, -1)
@@ -42,7 +50,8 @@ def parse_assignment(raw, catalog=None):
     if match[6] is not None:
         grant = tuple(map(int, match.groups()[5:]))
         automatic, starting, advancement = grant
-        if not (0 <= adept <= 100 and -1 <= automatic <= 1 and -1 <= starting <= 100 and -1 <= advancement <= 1
+        if not (0 <= adept <= 100 and -1 <= automatic <= 2
+                and (automatic != 2 or (advancement == -1 and (catalog is None or catalog[name]['type'] == 'Ability'))) and -1 <= starting <= 100 and -1 <= advancement <= 1
                 and (starting < 0 or automatic == 1) and starting <= adept):
             raise ValueError('invalid or inconsistent grant metadata')
     return name, level, adept, grant
@@ -180,10 +189,11 @@ def registry(root, folder, kind, errors):
         fields, = records(directory / entry)
         d = dict(fields)
         ident, name = int(d[kind]), d['name'].strip()
-        if not 0 <= ident < LIMIT or ident in result or not name or name.casefold() in seen_names:
+        if (not 0 <= ident < LIMIT or ident in result or not name or name.casefold() in seen_names
+                or name.casefold() == 'unused' or (kind == 'race' and len(name.encode('latin1')) >= 16)):
             errors.append(f'invalid or duplicate {kind} identity: {entry} ({ident}, {name})')
             continue
-        if any(sum(k == key for k, _ in fields) > 1 for key in (kind, 'name', 'races', 'racerestrictions', 'nocombo', 'comborestrictions', 'starting',
+        if any(sum(k == key for k, _ in fields) > 1 for key in (kind, 'name', 'races', 'racerestrictions', 'nocombo', 'comborestrictions', 'starting', 'progressiongrant',
                                                                     'allowedraces', 'excludedraces', 'allowedclasses', 'excludedclasses')):
             errors.append(f'{entry}: repeated identity or restriction field')
         seen_names.add(name.casefold())
@@ -241,7 +251,7 @@ def acquisition_category(owner, name, definition):
     # trade_supplies_skill and learn_from_failure's trade exceptions
     if name in {'mine', 'forge', 'gather', 'bake', 'mix', 'tan', 'hunt', 'jewelry', 'mill', 'fell', 'unearth', 'produce'}:
         return 'trade'
-    return {'Skill': 'nonautomatic skill', 'Spell': 'nonautomatic spell', 'Ability': 'legacy automatic ability',
+    return {'Skill': 'nonautomatic skill', 'Spell': 'nonautomatic spell', 'Ability': 'combined-cap automatic ability',
             'Weapon': 'weapon', 'Tongue': 'tongue', 'Song': 'song'}.get(definition['type'], 'unresolved')
 
 
@@ -290,12 +300,11 @@ def audit(root):
                     continue
                 key = (kind, ident, name)
                 practice = split_practice(raw)[1]
-                if name in supplied and (grant != DEFAULT_GRANT or supplied[name][5:] != DEFAULT_GRANT
-                                         or practice != -1 or key in practice_policies):
-                    errors.append(f'{d["filename"]}: repeated explicit grant: {name}')
+                if name in supplied:
+                    errors.append(f'{d["filename"]}: duplicate assignment: {name}')
                     continue
-                if name in supplied or not (0 <= level <= 101 and 0 <= adept <= 100):
-                    warnings.append(f'{d["filename"]}: repeated or unusual assignment {raw!r}')
+                if not (0 <= level <= 101 and 0 <= adept <= 100):
+                    errors.append(f'{d["filename"]}: invalid assignment {raw!r}')
                 if practice != -1:
                     practice_policies[key] = practice
                 supplied[name] = (ident, d['name'], name, level, adept, *grant)
@@ -310,15 +319,15 @@ def audit(root):
                     named.append((i, family, allow, ' '.join(str(j) for j in sorted(members))))
             except ValueError as exc:
                 errors.append(f'{definition["name"]}: {exc}')
-    if named != [(32, 'races', True, '0 1 2 3 4 6 8 9 10 11 12')]:
-        errors.append('named policy differs from approved Necromancer allowlist')
+    if sorted(named) != [(24, 'races', False, '13 20'), (32, 'races', True, '0 1 2 3 4 6 8 9 10 11 12')]:
+        errors.append('named policy differs from approved Rogue exclusions or Necromancer allowlist')
     necro = classes.get(32, {})
     if not (necro.get('filename') == 'Necromancer.class' and necro.get('name') == 'Necromancer'
             and necro.get('starting') == '1' and 'allowedraces' in necro
             and sum(1 << i for i, race in races.items() if race['name'].casefold() not in shlex.split(necro['allowedraces'].casefold())) == MASK):
         errors.append('Necromancer registration, starting status or effective race mask differs')
-    if not classes.get(24, {}).get('mask', 0) & (1 << 13):
-        errors.append('Rogue definition does not exclude Dragon')
+    if classes.get(24, {}).get('name') != 'Rogue':
+        errors.append('Rogue registration differs')
     balance = dict(attrprime='1', attrsecond='0', attrdeficient='0', nocombo='0', reclass='0 0 0',
                    skilladept='90', thac0='18', thac32='6', hpmin='10', hpmax='15', manamin='16', manamax='20',
                    movemin='50', movemax='80', expbase='1150', craftbase='0', resist='0', suscept='0')
@@ -366,9 +375,17 @@ def audit(root):
     class_pilots = [row for row in rows['class'] if tuple(row[5:]) != DEFAULT_GRANT]
     classifications = [(i, owner, name, defs[name]['type'], acquisition_category(owner, name, defs[name]))
                        for i, owner, name, *_ in rows['class']]
-    selected = {(i, name) for i, owner, name, kind, category in classifications if kind in {'Skill', 'Spell'}}
-    if {(r[0], r[2]) for r in class_pilots} != selected or any(r[5:] != (0, -1, -1) for r in class_pilots):
-        errors.append('class acquisition metadata differs from the complete Skill/Spell migration')
+    with (root / 'doc/stage-6c-inventory/class_assignments.csv').open(newline='') as fp:
+        baseline = Counter((int(r['owner_id']), r['owner_name'], r['skill'], int(r['level']), int(r['adept']))
+                           for r in csv.DictReader(fp))
+    if Counter(r[:5] for r in rows['class']) != baseline:
+        errors.append('class assignment tuples differ from Stage 6C')
+    for row in rows['class']:
+        if row[5:] != acquisition_policy(defs[row[2]]['type']):
+            errors.append(f'{row[:3]}: missing or incorrect acquisition policy')
+    progression = {i: d['progressiongrant'] for i, d in classes.items() if 'progressiongrant' in d}
+    if progression != {20: '5', 21: '5', 22: '5'} or any(classes[i].get('starting') != '0' for i in progression):
+        errors.append('unexpected advanced progression grant')
     starts = {ident for ident, d in classes.items() if d.get('starting') == '1'}
     cls = {r[2] for r in rows['class']}
     start = {r[2] for r in rows['class'] if r[0] in starts}
@@ -389,11 +406,14 @@ def audit(root):
     for kind, data in rows.items():
         tables[kind + '_assignments'] = (['owner_id', 'owner_name', 'skill', 'level', 'adept',
                                           'automatic', 'starting', 'advancement'], data)
+    tables['registry_identities'] = (['kind', 'id', 'name', 'file', 'progression_grant'],
+        [(kind, i, d['name'], d['filename'], d.get('progressiongrant', '0'))
+         for kind, registry_data in [('class', classes), ('race', races)] for i, d in sorted(registry_data.items())])
     tables['named_restrictions'] = (['owner_id', 'family', 'allowlist', 'member_ids'], named)
     # SF_SECRETSKILL is extended bit 16 (src/h/mud.h).
     tables['advanced_progression'] = (['id', 'class', 'skill', 'level', 'adept', 'type'],
         [(i, owner, name, level, adept, defs[name]['type']) for i, owner, name, level, adept, *_ in rows['class']
-         if i in (20, 21, 22) and defs[name]['type'] in ('Skill', 'Spell')
+         if i in progression and defs[name]['type'] in ('Skill', 'Spell')
          and defs[name].get('adminonly', '0') == '0' and not masks(defs[name].get('flags', '0')) & (1 << 16)])
     tables['class_acquisition_categories'] = (['id', 'owner', 'name', 'type', 'category'], classifications)
     tables['class_grant_policies'] = (tables['class_assignments'][0], class_pilots)

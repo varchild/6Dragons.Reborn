@@ -11,6 +11,7 @@
 
 #include <limits.h>
 #include <string.h>
+#include "h/social_limits.h"
 #include "h/mud.h"
 #include "h/files.h"
 #include "h/languages.h"
@@ -881,65 +882,41 @@ void load_herb_table()
   }
 }
 
-void fread_social(FILE * fp)
+static bool fread_social(FILE *fp)
 {
-  const char             *word;
-  bool                    fMatch;
-  SOCIALTYPE             *social;
-
+  SOCIALTYPE *social;
   CREATE(social, SOCIALTYPE, 1);
-  for(;;)
+  struct Field { const char *key; char **slot; };
+  Field fields[] = {{"Name", &social->name}, {"CharNoArg", &social->char_no_arg},
+                    {"OthersNoArg", &social->others_no_arg}, {"CharFound", &social->char_found},
+                    {"OthersFound", &social->others_found}, {"VictFound", &social->vict_found},
+                    {"CharAuto", &social->char_auto}, {"OthersAuto", &social->others_auto}};
+  char key[32] = {};
+  while(fscanf(fp, "%31s", key) == 1)
   {
-    word = feof(fp) ? "End" : fread_word(fp);
-    fMatch = FALSE;
-    switch (UPPER(word[0]))
+    if(key[0] == '*') { fread_to_eol(fp); continue; }
+    if(!str_cmp(key, "End"))
     {
-      case '*':
-        fMatch = TRUE;
-        fread_to_eol(fp);
-        break;
-      case 'C':
-        KEY("CharNoArg", social->char_no_arg, fread_string(fp));
-        KEY("CharFound", social->char_found, fread_string(fp));
-        KEY("CharAuto", social->char_auto, fread_string(fp));
-        break;
-      case 'E':
-        if(!str_cmp(word, "End"))
-        {
-          if(!social->name)
-          {
-            bug("%s", "Fread_social: Name not found");
-            free_social(social);
-            return;
-          }
-          if(!social->char_no_arg)
-          {
-            bug("%s", "Fread_social: CharNoArg not found");
-            free_social(social);
-            return;
-          }
-          add_social(social);
-          return;
-        }
-        break;
-      case 'N':
-        KEY("Name", social->name, fread_string(fp));
-        break;
-      case 'O':
-        KEY("OthersNoArg", social->others_no_arg, fread_string(fp));
-        KEY("OthersFound", social->others_found, fread_string(fp));
-        KEY("OthersAuto", social->others_auto, fread_string(fp));
-        break;
-      case 'V':
-        KEY("VictFound", social->vict_found, fread_string(fp));
-        break;
+      if(!VLD_STR(social->name) || !VLD_STR(social->char_no_arg)) break;
+      add_social(social);
+      return true;
     }
-    if(!fMatch)
+    char **slot = nullptr;
+    for(const auto &field : fields)
+      if(!str_cmp(field.key, key)) slot = field.slot;
+    std::string text;
+    if(!slot || *slot || !social_text::field(fp, text, slot == &social->name ? MIL - 1 : MAX_SOCIAL_TEMPLATE_BYTES)
+       || text.empty()) break;
+    if(slot == &social->name)
     {
-      bug("Fread_social: no match: %s", word);
-      fread_to_eol(fp);
+      if(text.find_first_of(" \t\r\n") != std::string::npos) break;
     }
+    else if(!social_text::valid_template(text, slot != &social->char_no_arg && slot != &social->others_no_arg)) break;
+    *slot = STRALLOC(text.c_str());
   }
+  bug("Rejected social %s at field %s; stopping social load", social->name ? social->name : "(unnamed)", key);
+  free_social(social);
+  return false;
 }
 
 void load_socials()
@@ -969,7 +946,7 @@ void load_socials()
       word = fread_word(fp);
       if(!str_cmp(word, "SOCIAL"))
       {
-        fread_social(fp);
+        if(!fread_social(fp)) break;
         continue;
       }
       else if(!str_cmp(word, "END"))

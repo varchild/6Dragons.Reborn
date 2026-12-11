@@ -2,6 +2,7 @@ Name           Two-headed~
 Filename       Two-headed~
 Class          21
 Starting       0
+ProgressionGrant 5
 AttrPrime      1
 AttrSecond     5
 AttrDeficient  0
@@ -38,10 +39,10 @@ Skill 'slow' 37 95 grant 0 -1 -1
 Skill 'transport' 66 95 grant 0 -1 -1
 Skill 'valiance' 32 95 grant 0 -1 -1
 Skill 'behead' 1 95 grant 0 -1 -1
-Skill 'bite' 1 95
+Skill 'bite' 1 95 grant 2 -1 -1
 Skill 'breathe' 2 99 grant 0 -1 -1
 Skill 'brittle bone' 82 95 grant 0 -1 -1
-Skill 'claw' 1 95
+Skill 'claw' 1 95 grant 2 -1 -1
 Skill 'climb' 1 95 grant 0 -1 -1
 Skill 'combo' 9 95 grant 0 -1 -1
 Skill 'cone' 9 95 grant 0 -1 -1
@@ -66,7 +67,7 @@ Skill 'scan' 1 95 grant 0 -1 -1
 Skill 'second attack' 5 95 grant 0 -1 -1
 Skill 'sixth attack' 75 95 grant 0 -1 -1
 Skill 'slice' 1 95 grant 0 -1 -1
-Skill 'smell' 4 95
+Skill 'smell' 4 95 grant 2 -1 -1
 Skill 'snatch' 5 95 grant 0 -1 -1
 Skill 'stomp' 15 95 grant 0 -1 -1
 Skill 'swim' 1 95 grant 0 -1 -1
@@ -74,22 +75,22 @@ Skill 'tail swipe' 8 95 grant 0 -1 -1
 Skill 'third attack' 20 95 grant 0 -1 -1
 Skill 'trance' 58 95 grant 0 -1 -1
 Skill 'truesight' 2 95 grant 0 -1 -1
-Skill 'wings' 1 100
-Skill 'pugilism' 1 95
-Skill 'celestial' 1 99
-Skill 'centaurian' 1 95
-Skill 'common' 1 99
-Skill 'demonic' 1 99
-Skill 'draconic' 1 95
-Skill 'dwarven' 1 99
-Skill 'elven' 1 99
-Skill 'gnomish' 1 99
-Skill 'goblic' 1 99
-Skill 'hobbit' 1 99
-Skill 'infernal' 1 99
-Skill 'ogrian' 1 99
-Skill 'orcish' 1 99
-Skill 'pixish' 1 99
-Skill 'silent' 1 95
-Skill 'trollese' 1 95
+Skill 'wings' 1 100 grant 2 -1 -1
+Skill 'pugilism' 1 95 grant 0 -1 -1
+Skill 'celestial' 1 99 grant 0 -1 -1
+Skill 'centaurian' 1 95 grant 0 -1 -1
+Skill 'common' 1 99 grant 0 -1 -1
+Skill 'demonic' 1 99 grant 0 -1 -1
+Skill 'draconic' 1 95 grant 0 -1 -1
+Skill 'dwarven' 1 99 grant 0 -1 -1
+Skill 'elven' 1 99 grant 0 -1 -1
+Skill 'gnomish' 1 99 grant 0 -1 -1
+Skill 'goblic' 1 99 grant 0 -1 -1
+Skill 'hobbit' 1 99 grant 0 -1 -1
+Skill 'infernal' 1 99 grant 0 -1 -1
+Skill 'ogrian' 1 99 grant 0 -1 -1
+Skill 'orcish' 1 99 grant 0 -1 -1
+Skill 'pixish' 1 99 grant 0 -1 -1
+Skill 'silent' 1 95 grant 0 -1 -1
+Skill 'trollese' 1 95 grant 0 -1 -1
 End

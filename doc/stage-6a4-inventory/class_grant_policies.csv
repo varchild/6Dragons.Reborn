@@ -1,0 +1,2157 @@
+owner_id,owner_name,skill,level,adept,automatic,starting,advancement
+0,Shaman,1h bludgeons,1,95,0,-1,-1
+0,Shaman,1h short blades,1,95,0,-1,-1
+0,Shaman,2h bludgeons,1,95,0,-1,-1
+0,Shaman,acid spray,75,95,0,-1,-1
+0,Shaman,aid,1,95,0,-1,-1
+0,Shaman,archery,1,95,0,-1,-1
+0,Shaman,behead,1,95,0,-1,-1
+0,Shaman,blowguns,1,95,0,-1,-1
+0,Shaman,brew,78,95,0,-1,-1
+0,Shaman,brittle bone,30,95,0,-1,-1
+0,Shaman,celestial,1,99,0,-1,-1
+0,Shaman,centaurian,1,95,0,-1,-1
+0,Shaman,climb,1,95,0,-1,-1
+0,Shaman,combo,9,95,0,-1,-1
+0,Shaman,common,1,99,0,-1,-1
+0,Shaman,cook,1,95,0,-1,-1
+0,Shaman,corrosive,52,95,0,-1,-1
+0,Shaman,create food,3,95,0,-1,-1
+0,Shaman,create spring,2,95,0,-1,-1
+0,Shaman,cure affliction,36,95,0,-1,-1
+0,Shaman,demonic,1,99,0,-1,-1
+0,Shaman,dodge,2,95,0,-1,-1
+0,Shaman,dream walk,43,95,0,-1,-1
+0,Shaman,dual wield,17,50,0,-1,-1
+0,Shaman,dwarven,1,99,0,-1,-1
+0,Shaman,dye,1,95,0,-1,-1
+0,Shaman,elven,1,99,0,-1,-1
+0,Shaman,flint fire,1,95,0,-1,-1
+0,Shaman,fourth attack,40,95,0,-1,-1
+0,Shaman,gnomish,1,99,0,-1,-1
+0,Shaman,goblic,1,99,0,-1,-1
+0,Shaman,hawk spirit,1,95,0,-1,-1
+0,Shaman,hex,32,80,0,-1,-1
+0,Shaman,hobbit,1,99,0,-1,-1
+0,Shaman,identify,16,95,0,-1,-1
+0,Shaman,infernal,1,99,0,-1,-1
+0,Shaman,kick,10,95,0,-1,-1
+0,Shaman,meditate,18,95,0,-1,-1
+0,Shaman,mend,5,95,0,-1,-1
+0,Shaman,migraine,60,95,0,-1,-1
+0,Shaman,minor restore,70,50,0,-1,-1
+0,Shaman,mist acid,90,95,0,-1,-1
+0,Shaman,mount,1,95,0,-1,-1
+0,Shaman,ogrian,1,99,0,-1,-1
+0,Shaman,orcish,1,99,0,-1,-1
+0,Shaman,parry,3,95,0,-1,-1
+0,Shaman,pixish,1,99,0,-1,-1
+0,Shaman,poison,22,95,0,-1,-1
+0,Shaman,pugilism,1,95,0,-1,-1
+0,Shaman,punch,1,95,0,-1,-1
+0,Shaman,regenerate,55,95,0,-1,-1
+0,Shaman,remember,38,95,0,-1,-1
+0,Shaman,restring,1,95,0,-1,-1
+0,Shaman,scan,1,95,0,-1,-1
+0,Shaman,second attack,10,95,0,-1,-1
+0,Shaman,sharpen,1,95,0,-1,-1
+0,Shaman,silent,1,95,0,-1,-1
+0,Shaman,slice,1,95,0,-1,-1
+0,Shaman,spectral ward,14,95,0,-1,-1
+0,Shaman,spirit wolf,46,95,0,-1,-1
+0,Shaman,staves,1,95,0,-1,-1
+0,Shaman,swim,1,95,0,-1,-1
+0,Shaman,third attack,25,95,0,-1,-1
+0,Shaman,torpor,20,95,0,-1,-1
+0,Shaman,toxin,42,95,0,-1,-1
+0,Shaman,trance,34,95,0,-1,-1
+0,Shaman,trollese,1,95,0,-1,-1
+0,Shaman,wailing haze,8,95,0,-1,-1
+0,Shaman,word of recall,19,95,0,-1,-1
+1,Druid,1h bludgeons,1,95,0,-1,-1
+1,Druid,1h short blades,1,95,0,-1,-1
+1,Druid,2h bludgeons,1,95,0,-1,-1
+1,Druid,aid,1,95,0,-1,-1
+1,Druid,animal form,15,95,0,-1,-1
+1,Druid,archery,1,95,0,-1,-1
+1,Druid,bark skin,14,95,0,-1,-1
+1,Druid,behead,1,95,0,-1,-1
+1,Druid,blizzard,55,95,0,-1,-1
+1,Druid,celestial,1,99,0,-1,-1
+1,Druid,centaurian,1,95,0,-1,-1
+1,Druid,chill,21,95,0,-1,-1
+1,Druid,climb,1,95,0,-1,-1
+1,Druid,combo,9,95,0,-1,-1
+1,Druid,common,1,99,0,-1,-1
+1,Druid,cook,1,95,0,-1,-1
+1,Druid,create food,7,95,0,-1,-1
+1,Druid,create spring,16,95,0,-1,-1
+1,Druid,create water,8,95,0,-1,-1
+1,Druid,creeping doom,85,95,0,-1,-1
+1,Druid,cure affliction,60,95,0,-1,-1
+1,Druid,demonic,1,99,0,-1,-1
+1,Druid,dodge,2,95,0,-1,-1
+1,Druid,dual wield,17,50,0,-1,-1
+1,Druid,dwarven,1,99,0,-1,-1
+1,Druid,dye,1,95,0,-1,-1
+1,Druid,effloresce,22,95,0,-1,-1
+1,Druid,elven,1,99,0,-1,-1
+1,Druid,flails,1,95,0,-1,-1
+1,Druid,flint fire,1,95,0,-1,-1
+1,Druid,forest,3,95,0,-1,-1
+1,Druid,fourth attack,40,95,0,-1,-1
+1,Druid,freeze,43,95,0,-1,-1
+1,Druid,frost,33,95,0,-1,-1
+1,Druid,gnomish,1,99,0,-1,-1
+1,Druid,goblic,1,99,0,-1,-1
+1,Druid,hide,7,65,0,-1,-1
+1,Druid,hobbit,1,99,0,-1,-1
+1,Druid,infernal,1,99,0,-1,-1
+1,Druid,kick,10,95,0,-1,-1
+1,Druid,lore,13,95,0,-1,-1
+1,Druid,meditate,12,95,0,-1,-1
+1,Druid,mount,1,95,0,-1,-1
+1,Druid,nettle skin,6,95,0,-1,-1
+1,Druid,ogrian,1,99,0,-1,-1
+1,Druid,orcish,1,99,0,-1,-1
+1,Druid,parry,4,95,0,-1,-1
+1,Druid,pixish,1,99,0,-1,-1
+1,Druid,poultice,2,95,0,-1,-1
+1,Druid,pugilism,1,95,0,-1,-1
+1,Druid,punch,1,95,0,-1,-1
+1,Druid,restring,1,95,0,-1,-1
+1,Druid,root,75,95,0,-1,-1
+1,Druid,sanctuary,98,95,0,-1,-1
+1,Druid,scan,1,95,0,-1,-1
+1,Druid,second attack,10,95,0,-1,-1
+1,Druid,sharpen,1,95,0,-1,-1
+1,Druid,silent,1,95,0,-1,-1
+1,Druid,slice,1,95,0,-1,-1
+1,Druid,solar flight,45,95,0,-1,-1
+1,Druid,staves,1,95,0,-1,-1
+1,Druid,swarm,66,95,0,-1,-1
+1,Druid,swim,1,95,0,-1,-1
+1,Druid,sylvan touch,36,95,0,-1,-1
+1,Druid,sylvan wind,49,95,0,-1,-1
+1,Druid,third attack,25,95,0,-1,-1
+1,Druid,track,23,95,0,-1,-1
+1,Druid,trance,31,95,0,-1,-1
+1,Druid,trollese,1,95,0,-1,-1
+1,Druid,untangle,28,95,0,-1,-1
+1,Druid,vines,28,95,0,-1,-1
+1,Druid,whips,1,95,0,-1,-1
+1,Druid,willow skin,27,95,0,-1,-1
+1,Druid,word of recall,19,95,0,-1,-1
+2,Mage,1h short blades,1,95,0,-1,-1
+2,Mage,aid,1,95,0,-1,-1
+2,Mage,astral attack,70,95,0,-1,-1
+2,Mage,astral walk,45,95,0,-1,-1
+2,Mage,behead,1,95,0,-1,-1
+2,Mage,celestial,1,99,0,-1,-1
+2,Mage,centaurian,1,95,0,-1,-1
+2,Mage,climb,1,95,0,-1,-1
+2,Mage,coalesce,21,95,0,-1,-1
+2,Mage,common,1,99,0,-1,-1
+2,Mage,continual light,3,95,0,-1,-1
+2,Mage,cook,1,95,0,-1,-1
+2,Mage,create food,7,95,0,-1,-1
+2,Mage,create spring,7,95,0,-1,-1
+2,Mage,demonic,1,99,0,-1,-1
+2,Mage,detect hidden,4,95,0,-1,-1
+2,Mage,detect invis,9,95,0,-1,-1
+2,Mage,dispel magic,19,95,0,-1,-1
+2,Mage,dodge,1,95,0,-1,-1
+2,Mage,dual wield,17,50,0,-1,-1
+2,Mage,dwarven,1,99,0,-1,-1
+2,Mage,dye,1,95,0,-1,-1
+2,Mage,eldritch bolt,92,50,0,-1,-1
+2,Mage,elven,1,99,0,-1,-1
+2,Mage,elven features,68,95,0,-1,-1
+2,Mage,enlarge,4,95,0,-1,-1
+2,Mage,extradimensional portal,18,95,0,-1,-1
+2,Mage,farsight,43,95,0,-1,-1
+2,Mage,feline grace,31,95,0,-1,-1
+2,Mage,find familiar,2,95,0,-1,-1
+2,Mage,fireball,42,95,0,-1,-1
+2,Mage,flint fire,1,95,0,-1,-1
+2,Mage,fly,22,95,0,-1,-1
+2,Mage,fourth attack,40,95,0,-1,-1
+2,Mage,gamblers luck,78,95,0,-1,-1
+2,Mage,giant strength,12,95,0,-1,-1
+2,Mage,gnomish,1,99,0,-1,-1
+2,Mage,goblic,1,99,0,-1,-1
+2,Mage,goblin cunning,62,95,0,-1,-1
+2,Mage,higher magic,50,95,0,-1,-1
+2,Mage,hobbit,1,99,0,-1,-1
+2,Mage,identify,5,95,0,-1,-1
+2,Mage,imprisonment,65,95,0,-1,-1
+2,Mage,infernal,1,99,0,-1,-1
+2,Mage,insanity,82,95,0,-1,-1
+2,Mage,invis,8,95,0,-1,-1
+2,Mage,kick,10,95,0,-1,-1
+2,Mage,knock,27,95,0,-1,-1
+2,Mage,kolaks stand,35,95,0,-1,-1
+2,Mage,lightning,20,95,0,-1,-1
+2,Mage,locate object,75,95,0,-1,-1
+2,Mage,magic missile,32,95,0,-1,-1
+2,Mage,meditate,6,95,0,-1,-1
+2,Mage,mount,1,95,0,-1,-1
+2,Mage,ogre vitality,47,95,0,-1,-1
+2,Mage,ogrian,1,99,0,-1,-1
+2,Mage,orcish,1,99,0,-1,-1
+2,Mage,parry,3,95,0,-1,-1
+2,Mage,pixish,1,99,0,-1,-1
+2,Mage,portal,54,95,0,-1,-1
+2,Mage,pugilism,1,95,0,-1,-1
+2,Mage,punch,1,95,0,-1,-1
+2,Mage,remember,34,95,0,-1,-1
+2,Mage,sage wisdom,57,95,0,-1,-1
+2,Mage,scan,1,95,0,-1,-1
+2,Mage,scribe,49,100,0,-1,-1
+2,Mage,second attack,10,95,0,-1,-1
+2,Mage,shadowform,88,95,0,-1,-1
+2,Mage,sharpen,1,95,0,-1,-1
+2,Mage,shield,14,95,0,-1,-1
+2,Mage,shrink,30,95,0,-1,-1
+2,Mage,silent,1,95,0,-1,-1
+2,Mage,slice,1,95,0,-1,-1
+2,Mage,slow,37,95,0,-1,-1
+2,Mage,static pulse,2,95,0,-1,-1
+2,Mage,staves,1,95,0,-1,-1
+2,Mage,swim,1,95,0,-1,-1
+2,Mage,third attack,25,95,0,-1,-1
+2,Mage,trance,29,95,0,-1,-1
+2,Mage,transport,50,95,0,-1,-1
+2,Mage,trollese,1,95,0,-1,-1
+2,Mage,wind attack,51,95,0,-1,-1
+2,Mage,word of recall,16,95,0,-1,-1
+3,Bat,bat form,1,95,0,-1,-1
+3,Bat,bite,1,95,2,-1,-1
+3,Bat,celestial,1,99,0,-1,-1
+3,Bat,centaurian,1,95,0,-1,-1
+3,Bat,combo,9,95,0,-1,-1
+3,Bat,common,1,99,0,-1,-1
+3,Bat,dark blessings,28,95,0,-1,-1
+3,Bat,demonic,1,99,0,-1,-1
+3,Bat,dodge,1,95,0,-1,-1
+3,Bat,dwarven,1,99,0,-1,-1
+3,Bat,elven,1,99,0,-1,-1
+3,Bat,feed,1,95,0,-1,-1
+3,Bat,fifth attack,60,95,0,-1,-1
+3,Bat,fly home,1,95,0,-1,-1
+3,Bat,fourth attack,40,95,0,-1,-1
+3,Bat,gauge,4,95,0,-1,-1
+3,Bat,gnomish,1,99,0,-1,-1
+3,Bat,goblic,1,99,0,-1,-1
+3,Bat,gorge,63,95,0,-1,-1
+3,Bat,hobbit,1,99,0,-1,-1
+3,Bat,infernal,1,99,0,-1,-1
+3,Bat,marble skin,14,95,0,-1,-1
+3,Bat,mistwalk,43,95,0,-1,-1
+3,Bat,ogrian,1,99,0,-1,-1
+3,Bat,orcish,1,99,0,-1,-1
+3,Bat,pixish,1,95,0,-1,-1
+3,Bat,rake,35,95,0,-1,-1
+3,Bat,scan,1,95,0,-1,-1
+3,Bat,second attack,10,95,0,-1,-1
+3,Bat,silent,1,95,0,-1,-1
+3,Bat,sixth attack,80,95,0,-1,-1
+3,Bat,smell,19,95,2,-1,-1
+3,Bat,swim,1,95,0,-1,-1
+3,Bat,thaitin,35,95,0,-1,-1
+3,Bat,third attack,25,95,0,-1,-1
+3,Bat,trollese,1,95,0,-1,-1
+3,Bat,truesight,38,95,0,-1,-1
+3,Bat,wings,1,95,2,-1,-1
+4,Warrior,1h axes,1,95,0,-1,-1
+4,Warrior,1h bludgeons,1,95,0,-1,-1
+4,Warrior,1h long blades,1,95,0,-1,-1
+4,Warrior,1h short blades,1,95,0,-1,-1
+4,Warrior,2h axes,1,95,0,-1,-1
+4,Warrior,2h bludgeons,1,95,0,-1,-1
+4,Warrior,2h long blades,1,95,0,-1,-1
+4,Warrior,adrenaline rush,6,95,0,-1,-1
+4,Warrior,aid,1,95,0,-1,-1
+4,Warrior,archery,1,95,0,-1,-1
+4,Warrior,backhand,20,95,0,-1,-1
+4,Warrior,behead,1,95,0,-1,-1
+4,Warrior,body drop,80,95,0,-1,-1
+4,Warrior,celestial,1,99,0,-1,-1
+4,Warrior,centaurian,1,95,0,-1,-1
+4,Warrior,climb,1,95,0,-1,-1
+4,Warrior,combo,9,95,0,-1,-1
+4,Warrior,common,1,99,0,-1,-1
+4,Warrior,cook,1,95,0,-1,-1
+4,Warrior,demonic,1,99,0,-1,-1
+4,Warrior,disarm,7,85,0,-1,-1
+4,Warrior,dodge,2,95,0,-1,-1
+4,Warrior,doorbash,9,85,0,-1,-1
+4,Warrior,dual wield,17,95,0,-1,-1
+4,Warrior,dwarven,1,99,0,-1,-1
+4,Warrior,dye,1,95,0,-1,-1
+4,Warrior,elven,1,99,0,-1,-1
+4,Warrior,enrage,16,95,0,-1,-1
+4,Warrior,fifth attack,63,95,0,-1,-1
+4,Warrior,find weakness,75,95,0,-1,-1
+4,Warrior,flails,1,95,0,-1,-1
+4,Warrior,flint fire,1,95,0,-1,-1
+4,Warrior,forward charge,30,95,0,-1,-1
+4,Warrior,fourth attack,38,95,0,-1,-1
+4,Warrior,gnomish,1,99,0,-1,-1
+4,Warrior,goblic,1,99,0,-1,-1
+4,Warrior,grendals stance,28,95,0,-1,-1
+4,Warrior,grip,70,95,0,-1,-1
+4,Warrior,headbutt,45,95,0,-1,-1
+4,Warrior,heavy hands,67,95,0,-1,-1
+4,Warrior,hobbit,1,99,0,-1,-1
+4,Warrior,hunker down,65,95,0,-1,-1
+4,Warrior,infernal,1,99,0,-1,-1
+4,Warrior,keen eye,60,95,0,-1,-1
+4,Warrior,kick,10,95,0,-1,-1
+4,Warrior,lances,1,95,0,-1,-1
+4,Warrior,lore,13,25,0,-1,-1
+4,Warrior,maim,56,90,0,-1,-1
+4,Warrior,maintain position,52,95,0,-1,-1
+4,Warrior,mitigate,15,95,0,-1,-1
+4,Warrior,mortify,35,95,0,-1,-1
+4,Warrior,mount,1,85,0,-1,-1
+4,Warrior,ogrian,1,99,0,-1,-1
+4,Warrior,orcish,1,99,0,-1,-1
+4,Warrior,parry,3,85,0,-1,-1
+4,Warrior,pixish,1,99,0,-1,-1
+4,Warrior,polearms,1,95,0,-1,-1
+4,Warrior,pugilism,1,95,0,-1,-1
+4,Warrior,punch,1,90,0,-1,-1
+4,Warrior,restring,1,95,0,-1,-1
+4,Warrior,scan,1,95,0,-1,-1
+4,Warrior,second attack,10,95,0,-1,-1
+4,Warrior,sharpen,1,95,0,-1,-1
+4,Warrior,silent,1,95,0,-1,-1
+4,Warrior,slice,1,95,0,-1,-1
+4,Warrior,spears,1,95,0,-1,-1
+4,Warrior,staves,1,95,0,-1,-1
+4,Warrior,stun,95,95,0,-1,-1
+4,Warrior,swim,1,95,0,-1,-1
+4,Warrior,taunt,5,95,0,-1,-1
+4,Warrior,third attack,25,95,0,-1,-1
+4,Warrior,track,23,85,0,-1,-1
+4,Warrior,trollese,1,95,0,-1,-1
+4,Warrior,whips,1,95,0,-1,-1
+5,Crusader,1h axes,1,95,0,-1,-1
+5,Crusader,1h bludgeons,1,95,0,-1,-1
+5,Crusader,1h long blades,1,95,0,-1,-1
+5,Crusader,2h axes,1,95,0,-1,-1
+5,Crusader,2h long blades,1,95,0,-1,-1
+5,Crusader,aid,1,95,0,-1,-1
+5,Crusader,archery,1,95,0,-1,-1
+5,Crusader,assault,16,95,0,-1,-1
+5,Crusader,behead,1,95,0,-1,-1
+5,Crusader,bestow vitae,95,95,0,-1,-1
+5,Crusader,break,85,95,0,-1,-1
+5,Crusader,celestial,1,99,0,-1,-1
+5,Crusader,centaurian,1,95,0,-1,-1
+5,Crusader,charge,85,95,0,-1,-1
+5,Crusader,climb,1,95,0,-1,-1
+5,Crusader,combo,9,95,0,-1,-1
+5,Crusader,common,1,99,0,-1,-1
+5,Crusader,cook,1,95,0,-1,-1
+5,Crusader,daze,18,95,0,-1,-1
+5,Crusader,demonic,1,99,0,-1,-1
+5,Crusader,disarm,7,85,0,-1,-1
+5,Crusader,dodge,2,95,0,-1,-1
+5,Crusader,doorbash,1,85,0,-1,-1
+5,Crusader,double slash,80,95,0,-1,-1
+5,Crusader,downward slash,60,95,0,-1,-1
+5,Crusader,dual wield,15,95,0,-1,-1
+5,Crusader,dwarven,1,99,0,-1,-1
+5,Crusader,dye,1,95,0,-1,-1
+5,Crusader,elven,1,99,0,-1,-1
+5,Crusader,energy ward,50,95,0,-1,-1
+5,Crusader,enrage,12,95,0,-1,-1
+5,Crusader,fifth attack,42,95,0,-1,-1
+5,Crusader,find weakness,45,65,0,-1,-1
+5,Crusader,flint fire,1,95,0,-1,-1
+5,Crusader,fourth attack,40,90,0,-1,-1
+5,Crusader,gnomish,1,99,0,-1,-1
+5,Crusader,goblic,1,99,0,-1,-1
+5,Crusader,hobbit,1,99,0,-1,-1
+5,Crusader,infernal,1,99,0,-1,-1
+5,Crusader,kick,10,95,0,-1,-1
+5,Crusader,knee,10,95,0,-1,-1
+5,Crusader,lances,1,95,0,-1,-1
+5,Crusader,lightning ward,70,95,0,-1,-1
+5,Crusader,lore,25,25,0,-1,-1
+5,Crusader,maintain position,31,95,0,-1,-1
+5,Crusader,mount,1,85,0,-1,-1
+5,Crusader,nosight,55,95,0,-1,-1
+5,Crusader,offensive stance,47,95,0,-1,-1
+5,Crusader,ogrian,1,99,0,-1,-1
+5,Crusader,orcish,1,99,0,-1,-1
+5,Crusader,overhead slash,40,95,0,-1,-1
+5,Crusader,parry,3,85,0,-1,-1
+5,Crusader,pixish,1,99,0,-1,-1
+5,Crusader,pugilism,1,95,0,-1,-1
+5,Crusader,punch,1,90,0,-1,-1
+5,Crusader,rallying cry,24,95,0,-1,-1
+5,Crusader,restring,1,95,0,-1,-1
+5,Crusader,righteous blow,20,95,0,-1,-1
+5,Crusader,scan,1,95,0,-1,-1
+5,Crusader,second attack,8,95,0,-1,-1
+5,Crusader,seventh attack,82,95,0,-1,-1
+5,Crusader,sharpen,1,95,0,-1,-1
+5,Crusader,shocking ward,30,95,0,-1,-1
+5,Crusader,silent,1,95,0,-1,-1
+5,Crusader,sixth attack,62,95,0,-1,-1
+5,Crusader,slice,1,95,0,-1,-1
+5,Crusader,spears,1,95,0,-1,-1
+5,Crusader,static ward,10,95,0,-1,-1
+5,Crusader,steed,14,95,0,-1,-1
+5,Crusader,swim,1,95,0,-1,-1
+5,Crusader,taunt,3,95,0,-1,-1
+5,Crusader,third attack,25,95,0,-1,-1
+5,Crusader,track,26,85,0,-1,-1
+5,Crusader,trollese,1,95,0,-1,-1
+6,Thief,1h axes,1,95,0,-1,-1
+6,Thief,1h long blades,1,95,0,-1,-1
+6,Thief,1h short blades,1,95,0,-1,-1
+6,Thief,aid,1,95,0,-1,-1
+6,Thief,archery,1,95,0,-1,-1
+6,Thief,arteries,90,95,0,-1,-1
+6,Thief,backstab,20,99,0,-1,-1
+6,Thief,behead,1,95,0,-1,-1
+6,Thief,blowguns,1,95,0,-1,-1
+6,Thief,centaurian,1,95,0,-1,-1
+6,Thief,climb,1,95,0,-1,-1
+6,Thief,combo,9,95,0,-1,-1
+6,Thief,common,1,95,0,-1,-1
+6,Thief,cook,1,95,0,-1,-1
+6,Thief,demonic,1,95,0,-1,-1
+6,Thief,disguise,12,95,0,-1,-1
+6,Thief,dodge,2,95,0,-1,-1
+6,Thief,dual wield,17,95,0,-1,-1
+6,Thief,dwarven,1,95,0,-1,-1
+6,Thief,dye,1,95,0,-1,-1
+6,Thief,eighth attack,95,95,0,-1,-1
+6,Thief,elven,1,95,0,-1,-1
+6,Thief,feign death,23,50,0,-1,-1
+6,Thief,fifth attack,48,95,0,-1,-1
+6,Thief,flails,1,95,0,-1,-1
+6,Thief,flint fire,1,95,0,-1,-1
+6,Thief,fourth attack,35,95,0,-1,-1
+6,Thief,gnomish,1,95,0,-1,-1
+6,Thief,goblic,1,95,0,-1,-1
+6,Thief,hide,1,99,0,-1,-1
+6,Thief,hobbit,1,95,0,-1,-1
+6,Thief,infernal,1,95,0,-1,-1
+6,Thief,keen eye,6,95,0,-1,-1
+6,Thief,kick,10,95,0,-1,-1
+6,Thief,leg sweep,40,95,0,-1,-1
+6,Thief,lore,13,35,0,-1,-1
+6,Thief,low blow,19,95,0,-1,-1
+6,Thief,mount,1,95,0,-1,-1
+6,Thief,nosight,32,95,0,-1,-1
+6,Thief,ogrian,1,95,0,-1,-1
+6,Thief,orcish,1,95,0,-1,-1
+6,Thief,parry,3,95,0,-1,-1
+6,Thief,peek,8,95,0,-1,-1
+6,Thief,pick lock,6,95,0,-1,-1
+6,Thief,pixish,1,95,0,-1,-1
+6,Thief,poison weapon,57,95,0,-1,-1
+6,Thief,pugilism,1,95,0,-1,-1
+6,Thief,punch,1,95,0,-1,-1
+6,Thief,quick blade,68,95,0,-1,-1
+6,Thief,restring,1,95,0,-1,-1
+6,Thief,scan,1,95,0,-1,-1
+6,Thief,second attack,10,95,0,-1,-1
+6,Thief,seventh attack,80,95,0,-1,-1
+6,Thief,sharpen,1,95,0,-1,-1
+6,Thief,silent,1,95,0,-1,-1
+6,Thief,sixth attack,65,95,0,-1,-1
+6,Thief,slice,1,95,0,-1,-1
+6,Thief,smuggle,60,95,0,-1,-1
+6,Thief,sneak,3,99,0,-1,-1
+6,Thief,steal,8,95,0,-1,-1
+6,Thief,swim,1,95,0,-1,-1
+6,Thief,target,52,95,0,-1,-1
+6,Thief,third attack,25,95,0,-1,-1
+6,Thief,throat punch,30,95,0,-1,-1
+6,Thief,track,14,95,0,-1,-1
+6,Thief,trollese,1,95,0,-1,-1
+6,Thief,tumble,15,60,0,-1,-1
+7,Dragon Lord,aid,1,95,0,-1,-1
+7,Dragon Lord,astral walk,25,95,0,-1,-1
+7,Dragon Lord,behead,10,95,0,-1,-1
+7,Dragon Lord,celestial,1,95,0,-1,-1
+7,Dragon Lord,centaurian,1,95,0,-1,-1
+7,Dragon Lord,climb,1,95,0,-1,-1
+7,Dragon Lord,combo,9,95,0,-1,-1
+7,Dragon Lord,common,1,95,0,-1,-1
+7,Dragon Lord,cone,10,95,0,-1,-1
+7,Dragon Lord,continual light,5,95,0,-1,-1
+7,Dragon Lord,cook,1,95,0,-1,-1
+7,Dragon Lord,create food,6,95,0,-1,-1
+7,Dragon Lord,create spring,8,95,0,-1,-1
+7,Dragon Lord,defend,17,95,0,-1,-1
+7,Dragon Lord,demonic,1,95,0,-1,-1
+7,Dragon Lord,dispel magic,28,95,0,-1,-1
+7,Dragon Lord,dodge,2,95,0,-1,-1
+7,Dragon Lord,doorbash,8,95,0,-1,-1
+7,Dragon Lord,draconic,1,95,0,-1,-1
+7,Dragon Lord,dragon wit,14,95,0,-1,-1
+7,Dragon Lord,dragonskin,16,95,0,-1,-1
+7,Dragon Lord,dual wield,18,95,0,-1,-1
+7,Dragon Lord,dwarven,1,95,0,-1,-1
+7,Dragon Lord,elven,1,95,0,-1,-1
+7,Dragon Lord,ethereal shield,68,95,0,-1,-1
+7,Dragon Lord,fade,55,95,0,-1,-1
+7,Dragon Lord,fifth attack,85,95,0,-1,-1
+7,Dragon Lord,fly,1,95,0,-1,-1
+7,Dragon Lord,fourth attack,65,95,0,-1,-1
+7,Dragon Lord,gnomish,1,95,0,-1,-1
+7,Dragon Lord,goblic,1,95,0,-1,-1
+7,Dragon Lord,hobbit,1,95,0,-1,-1
+7,Dragon Lord,human form,20,95,0,-1,-1
+7,Dragon Lord,identify,12,95,0,-1,-1
+7,Dragon Lord,infernal,1,95,0,-1,-1
+7,Dragon Lord,kick,10,95,0,-1,-1
+7,Dragon Lord,kindred strength,11,95,0,-1,-1
+7,Dragon Lord,lick,7,95,0,-1,-1
+7,Dragon Lord,locate object,16,95,0,-1,-1
+7,Dragon Lord,ogrian,1,95,0,-1,-1
+7,Dragon Lord,orcish,1,95,0,-1,-1
+7,Dragon Lord,parry,15,95,0,-1,-1
+7,Dragon Lord,pixish,1,95,0,-1,-1
+7,Dragon Lord,pugilism,1,95,0,-1,-1
+7,Dragon Lord,rage,18,95,0,-1,-1
+7,Dragon Lord,scan,1,95,0,-1,-1
+7,Dragon Lord,second attack,7,95,0,-1,-1
+7,Dragon Lord,sharpen,1,95,0,-1,-1
+7,Dragon Lord,silent,1,95,0,-1,-1
+7,Dragon Lord,slice,1,95,0,-1,-1
+7,Dragon Lord,smell,8,95,2,-1,-1
+7,Dragon Lord,swim,1,95,0,-1,-1
+7,Dragon Lord,telepathy,1,95,0,-1,-1
+7,Dragon Lord,third attack,25,95,0,-1,-1
+7,Dragon Lord,trollese,1,95,0,-1,-1
+7,Dragon Lord,truesight,10,95,0,-1,-1
+7,Dragon Lord,word of recall,20,95,0,-1,-1
+8,Black,aid,1,95,0,-1,-1
+8,Black,bite,1,95,2,-1,-1
+8,Black,breathe,10,95,0,-1,-1
+8,Black,breech,25,95,0,-1,-1
+8,Black,celestial,1,99,0,-1,-1
+8,Black,centaurian,1,95,0,-1,-1
+8,Black,claw,1,95,2,-1,-1
+8,Black,climb,1,95,0,-1,-1
+8,Black,combo,9,95,0,-1,-1
+8,Black,common,1,99,0,-1,-1
+8,Black,death field,97,95,0,-1,-1
+8,Black,demonic,1,99,0,-1,-1
+8,Black,devour,1,95,0,-1,-1
+8,Black,dispel magic,28,95,0,-1,-1
+8,Black,dodge,2,30,0,-1,-1
+8,Black,dominate,80,95,0,-1,-1
+8,Black,doorbash,3,95,0,-1,-1
+8,Black,draconic,1,95,0,-1,-1
+8,Black,dwarven,1,99,0,-1,-1
+8,Black,dye,1,95,0,-1,-1
+8,Black,elven,1,99,0,-1,-1
+8,Black,ethereal shield,68,95,0,-1,-1
+8,Black,fade,55,95,0,-1,-1
+8,Black,faerie fog,19,95,0,-1,-1
+8,Black,fifth attack,85,85,0,-1,-1
+8,Black,fly home,5,95,0,-1,-1
+8,Black,flyby,75,95,0,-1,-1
+8,Black,fourth attack,65,95,0,-1,-1
+8,Black,gnomish,1,99,0,-1,-1
+8,Black,goblic,1,99,0,-1,-1
+8,Black,gust of wind,31,75,0,-1,-1
+8,Black,gut,8,95,0,-1,-1
+8,Black,hardened scales,15,95,0,-1,-1
+8,Black,hobbit,1,99,0,-1,-1
+8,Black,human form,20,95,0,-1,-1
+8,Black,infernal,1,99,0,-1,-1
+8,Black,lick,7,50,0,-1,-1
+8,Black,locate object,16,95,0,-1,-1
+8,Black,lore,12,95,0,-1,-1
+8,Black,ogrian,1,99,0,-1,-1
+8,Black,orcish,1,99,0,-1,-1
+8,Black,pixish,1,99,0,-1,-1
+8,Black,pluck,30,95,0,-1,-1
+8,Black,rage,11,99,0,-1,-1
+8,Black,scan,1,95,0,-1,-1
+8,Black,second attack,7,95,0,-1,-1
+8,Black,shadowform,90,95,0,-1,-1
+8,Black,silent,1,95,0,-1,-1
+8,Black,slice,1,95,0,-1,-1
+8,Black,slow,42,95,0,-1,-1
+8,Black,smell,9,95,2,-1,-1
+8,Black,snatch,20,95,0,-1,-1
+8,Black,stomp,50,95,0,-1,-1
+8,Black,swim,1,95,0,-1,-1
+8,Black,tail swipe,40,95,0,-1,-1
+8,Black,telepathy,1,95,0,-1,-1
+8,Black,third attack,29,95,0,-1,-1
+8,Black,trollese,1,95,0,-1,-1
+8,Black,truesight,6,95,0,-1,-1
+8,Black,whiplash,60,95,0,-1,-1
+8,Black,wings,1,100,2,-1,-1
+9,Gold,aid,1,95,0,-1,-1
+9,Gold,bite,1,95,2,-1,-1
+9,Gold,breathe,10,95,0,-1,-1
+9,Gold,breech,25,95,0,-1,-1
+9,Gold,celestial,1,99,0,-1,-1
+9,Gold,centaurian,1,95,0,-1,-1
+9,Gold,claw,1,95,2,-1,-1
+9,Gold,climb,1,95,0,-1,-1
+9,Gold,combo,9,95,0,-1,-1
+9,Gold,common,1,99,0,-1,-1
+9,Gold,continual light,2,95,0,-1,-1
+9,Gold,cure affliction,23,95,0,-1,-1
+9,Gold,demonic,1,99,0,-1,-1
+9,Gold,devour,1,95,0,-1,-1
+9,Gold,dispel magic,28,95,0,-1,-1
+9,Gold,dodge,2,30,0,-1,-1
+9,Gold,doorbash,3,95,0,-1,-1
+9,Gold,draconic,1,95,0,-1,-1
+9,Gold,dwarven,1,99,0,-1,-1
+9,Gold,dye,1,95,0,-1,-1
+9,Gold,elven,1,99,0,-1,-1
+9,Gold,elven features,68,95,0,-1,-1
+9,Gold,fade,55,95,0,-1,-1
+9,Gold,faerie fog,19,95,0,-1,-1
+9,Gold,farsight,47,95,0,-1,-1
+9,Gold,feline grace,35,95,0,-1,-1
+9,Gold,fifth attack,85,85,0,-1,-1
+9,Gold,fly home,5,95,0,-1,-1
+9,Gold,flyby,75,95,0,-1,-1
+9,Gold,fourth attack,65,95,0,-1,-1
+9,Gold,gamblers luck,78,95,0,-1,-1
+9,Gold,giant strength,17,95,0,-1,-1
+9,Gold,gnomish,1,99,0,-1,-1
+9,Gold,goblic,1,99,0,-1,-1
+9,Gold,goblin cunning,62,95,0,-1,-1
+9,Gold,gust of wind,31,75,0,-1,-1
+9,Gold,gut,8,95,0,-1,-1
+9,Gold,hardened scales,15,95,0,-1,-1
+9,Gold,hobbit,1,99,0,-1,-1
+9,Gold,human form,20,95,0,-1,-1
+9,Gold,infernal,1,99,0,-1,-1
+9,Gold,lend health,19,95,0,-1,-1
+9,Gold,lick,7,95,0,-1,-1
+9,Gold,locate object,16,95,0,-1,-1
+9,Gold,lore,12,95,0,-1,-1
+9,Gold,meditate,11,95,0,-1,-1
+9,Gold,ogre vitality,45,95,0,-1,-1
+9,Gold,ogrian,1,99,0,-1,-1
+9,Gold,orcish,1,99,0,-1,-1
+9,Gold,pixish,1,99,0,-1,-1
+9,Gold,pluck,30,95,0,-1,-1
+9,Gold,rage,11,99,0,-1,-1
+9,Gold,rake,60,95,0,-1,-1
+9,Gold,sage wisdom,57,95,0,-1,-1
+9,Gold,scan,1,95,0,-1,-1
+9,Gold,second attack,7,95,0,-1,-1
+9,Gold,shadowform,90,95,0,-1,-1
+9,Gold,shield,13,95,0,-1,-1
+9,Gold,silent,1,95,0,-1,-1
+9,Gold,slice,1,95,0,-1,-1
+9,Gold,slow,42,95,0,-1,-1
+9,Gold,smell,9,95,2,-1,-1
+9,Gold,snatch,20,95,0,-1,-1
+9,Gold,stomp,50,95,0,-1,-1
+9,Gold,swim,1,95,0,-1,-1
+9,Gold,tail swipe,40,95,0,-1,-1
+9,Gold,telepathy,1,95,0,-1,-1
+9,Gold,third attack,29,95,0,-1,-1
+9,Gold,trance,38,95,0,-1,-1
+9,Gold,transport,53,95,0,-1,-1
+9,Gold,trollese,1,95,0,-1,-1
+9,Gold,truesight,6,95,0,-1,-1
+9,Gold,wings,1,100,2,-1,-1
+10,Silver,aid,1,95,0,-1,-1
+10,Silver,ballistic,75,95,0,-1,-1
+10,Silver,bite,1,95,2,-1,-1
+10,Silver,breathe,10,95,0,-1,-1
+10,Silver,breech,25,95,0,-1,-1
+10,Silver,celestial,1,99,0,-1,-1
+10,Silver,centaurian,1,95,0,-1,-1
+10,Silver,clavus,80,95,0,-1,-1
+10,Silver,claw,1,95,2,-1,-1
+10,Silver,climb,1,95,0,-1,-1
+10,Silver,combo,9,95,0,-1,-1
+10,Silver,common,1,99,0,-1,-1
+10,Silver,demonic,1,99,0,-1,-1
+10,Silver,devour,1,95,0,-1,-1
+10,Silver,dispel magic,28,95,0,-1,-1
+10,Silver,dodge,2,30,0,-1,-1
+10,Silver,doorbash,3,95,0,-1,-1
+10,Silver,draconic,1,95,0,-1,-1
+10,Silver,dwarven,1,99,0,-1,-1
+10,Silver,dye,1,95,0,-1,-1
+10,Silver,elven,1,99,0,-1,-1
+10,Silver,ethereal shield,68,95,0,-1,-1
+10,Silver,fade,55,95,0,-1,-1
+10,Silver,faerie fog,19,95,0,-1,-1
+10,Silver,fifth attack,85,85,0,-1,-1
+10,Silver,fly home,5,95,0,-1,-1
+10,Silver,fourth attack,65,95,0,-1,-1
+10,Silver,gnomish,1,99,0,-1,-1
+10,Silver,goblic,1,99,0,-1,-1
+10,Silver,gust of wind,31,75,0,-1,-1
+10,Silver,gut,8,95,0,-1,-1
+10,Silver,hardened scales,15,95,0,-1,-1
+10,Silver,hobbit,1,99,0,-1,-1
+10,Silver,human form,20,95,0,-1,-1
+10,Silver,impale,20,95,0,-1,-1
+10,Silver,infernal,1,99,0,-1,-1
+10,Silver,lick,7,85,0,-1,-1
+10,Silver,locate object,16,95,0,-1,-1
+10,Silver,lore,12,95,0,-1,-1
+10,Silver,ogrian,1,99,0,-1,-1
+10,Silver,orcish,1,99,0,-1,-1
+10,Silver,pixish,1,99,0,-1,-1
+10,Silver,pluck,30,95,0,-1,-1
+10,Silver,rage,11,99,0,-1,-1
+10,Silver,rake,60,95,0,-1,-1
+10,Silver,scan,1,95,0,-1,-1
+10,Silver,second attack,7,95,0,-1,-1
+10,Silver,silent,1,95,0,-1,-1
+10,Silver,slice,1,95,0,-1,-1
+10,Silver,slow,42,95,0,-1,-1
+10,Silver,smell,9,95,2,-1,-1
+10,Silver,sprout spikes,92,95,0,-1,-1
+10,Silver,steel flex,35,95,0,-1,-1
+10,Silver,stomp,50,95,0,-1,-1
+10,Silver,swim,1,95,0,-1,-1
+10,Silver,tail swipe,40,95,0,-1,-1
+10,Silver,telepathy,1,95,0,-1,-1
+10,Silver,third attack,29,95,0,-1,-1
+10,Silver,trollese,1,95,0,-1,-1
+10,Silver,truesight,6,95,0,-1,-1
+10,Silver,wings,1,100,2,-1,-1
+11,Red,aid,1,95,0,-1,-1
+11,Red,bite,1,95,2,-1,-1
+11,Red,breathe,10,95,0,-1,-1
+11,Red,breech,25,95,0,-1,-1
+11,Red,celestial,1,99,0,-1,-1
+11,Red,centaurian,1,95,0,-1,-1
+11,Red,claw,1,95,2,-1,-1
+11,Red,climb,1,95,0,-1,-1
+11,Red,combo,9,95,0,-1,-1
+11,Red,common,1,99,0,-1,-1
+11,Red,demonic,1,99,0,-1,-1
+11,Red,devour,1,95,0,-1,-1
+11,Red,dispel magic,28,95,0,-1,-1
+11,Red,dodge,2,30,0,-1,-1
+11,Red,doorbash,3,95,0,-1,-1
+11,Red,draconic,1,95,0,-1,-1
+11,Red,dwarven,1,99,0,-1,-1
+11,Red,dye,1,95,0,-1,-1
+11,Red,elven,1,99,0,-1,-1
+11,Red,ethereal shield,68,95,0,-1,-1
+11,Red,fade,55,95,0,-1,-1
+11,Red,faerie fog,19,95,0,-1,-1
+11,Red,fifth attack,85,85,0,-1,-1
+11,Red,fly home,5,95,0,-1,-1
+11,Red,fourth attack,65,95,0,-1,-1
+11,Red,fumes,32,95,0,-1,-1
+11,Red,gnomish,1,99,0,-1,-1
+11,Red,goblic,1,99,0,-1,-1
+11,Red,gust of wind,31,75,0,-1,-1
+11,Red,gut,8,95,0,-1,-1
+11,Red,hardened scales,15,95,0,-1,-1
+11,Red,hellfire,75,95,0,-1,-1
+11,Red,hobbit,1,99,0,-1,-1
+11,Red,human form,20,95,0,-1,-1
+11,Red,infernal,1,99,0,-1,-1
+11,Red,lick,7,65,0,-1,-1
+11,Red,locate object,16,95,0,-1,-1
+11,Red,lore,12,95,0,-1,-1
+11,Red,ogrian,1,99,0,-1,-1
+11,Red,orcish,1,99,0,-1,-1
+11,Red,pixish,1,99,0,-1,-1
+11,Red,pluck,30,95,0,-1,-1
+11,Red,rage,11,99,0,-1,-1
+11,Red,rake,60,95,0,-1,-1
+11,Red,scan,1,95,0,-1,-1
+11,Red,second attack,7,95,0,-1,-1
+11,Red,shadowform,90,95,0,-1,-1
+11,Red,silent,1,95,0,-1,-1
+11,Red,slice,1,95,0,-1,-1
+11,Red,slow,42,95,0,-1,-1
+11,Red,smell,9,95,2,-1,-1
+11,Red,snatch,20,95,0,-1,-1
+11,Red,stomp,50,95,0,-1,-1
+11,Red,swim,1,95,0,-1,-1
+11,Red,tail swipe,40,95,0,-1,-1
+11,Red,telepathy,1,95,0,-1,-1
+11,Red,third attack,29,95,0,-1,-1
+11,Red,trollese,1,95,0,-1,-1
+11,Red,truesight,6,95,0,-1,-1
+11,Red,wings,1,100,2,-1,-1
+12,Blue,aid,1,95,0,-1,-1
+12,Blue,bite,1,95,2,-1,-1
+12,Blue,blizzard,55,95,0,-1,-1
+12,Blue,breathe,10,95,0,-1,-1
+12,Blue,breech,25,95,0,-1,-1
+12,Blue,celestial,1,99,0,-1,-1
+12,Blue,centaurian,1,95,0,-1,-1
+12,Blue,claw,1,95,2,-1,-1
+12,Blue,climb,1,95,0,-1,-1
+12,Blue,combo,9,95,0,-1,-1
+12,Blue,common,1,99,0,-1,-1
+12,Blue,deathroll,45,95,0,-1,-1
+12,Blue,demonic,1,99,0,-1,-1
+12,Blue,devour,1,95,0,-1,-1
+12,Blue,dispel magic,28,95,0,-1,-1
+12,Blue,dodge,2,30,0,-1,-1
+12,Blue,doorbash,3,95,0,-1,-1
+12,Blue,draconic,1,95,0,-1,-1
+12,Blue,dwarven,1,99,0,-1,-1
+12,Blue,dye,1,95,0,-1,-1
+12,Blue,elven,1,99,0,-1,-1
+12,Blue,ethereal shield,68,95,0,-1,-1
+12,Blue,fade,55,95,0,-1,-1
+12,Blue,faerie fog,19,95,0,-1,-1
+12,Blue,fifth attack,85,85,0,-1,-1
+12,Blue,fly home,5,95,0,-1,-1
+12,Blue,flyby,75,95,0,-1,-1
+12,Blue,fourth attack,65,95,0,-1,-1
+12,Blue,glacial armor,94,95,0,-1,-1
+12,Blue,gnomish,1,99,0,-1,-1
+12,Blue,goblic,1,99,0,-1,-1
+12,Blue,gust of wind,31,75,0,-1,-1
+12,Blue,gut,8,95,0,-1,-1
+12,Blue,hardened scales,15,95,0,-1,-1
+12,Blue,hobbit,1,99,0,-1,-1
+12,Blue,human form,20,95,0,-1,-1
+12,Blue,infernal,1,99,0,-1,-1
+12,Blue,lick,7,75,0,-1,-1
+12,Blue,locate object,16,95,0,-1,-1
+12,Blue,lore,12,95,0,-1,-1
+12,Blue,ogrian,1,99,0,-1,-1
+12,Blue,orcish,1,99,0,-1,-1
+12,Blue,pixish,1,99,0,-1,-1
+12,Blue,pluck,30,95,0,-1,-1
+12,Blue,rage,11,99,0,-1,-1
+12,Blue,rake,60,95,0,-1,-1
+12,Blue,scan,1,95,0,-1,-1
+12,Blue,second attack,7,95,0,-1,-1
+12,Blue,shadowform,90,95,0,-1,-1
+12,Blue,silent,1,95,0,-1,-1
+12,Blue,slice,1,95,0,-1,-1
+12,Blue,slow,42,95,0,-1,-1
+12,Blue,smell,9,95,2,-1,-1
+12,Blue,snatch,20,95,0,-1,-1
+12,Blue,stomp,50,95,0,-1,-1
+12,Blue,tail swipe,40,95,0,-1,-1
+12,Blue,telepathy,1,95,0,-1,-1
+12,Blue,third attack,29,95,0,-1,-1
+12,Blue,trollese,1,95,0,-1,-1
+12,Blue,truesight,6,95,0,-1,-1
+12,Blue,wings,1,100,2,-1,-1
+13,Hellspawn,1h axes,1,95,0,-1,-1
+13,Hellspawn,1h bludgeons,1,95,0,-1,-1
+13,Hellspawn,1h long blades,1,95,0,-1,-1
+13,Hellspawn,1h short blades,1,95,0,-1,-1
+13,Hellspawn,2h bludgeons,1,95,0,-1,-1
+13,Hellspawn,aid,1,95,0,-1,-1
+13,Hellspawn,ball of fire,1,95,0,-1,-1
+13,Hellspawn,behead,1,95,0,-1,-1
+13,Hellspawn,biofeedback,70,95,0,-1,-1
+13,Hellspawn,breech,45,95,0,-1,-1
+13,Hellspawn,brittle bone,48,95,0,-1,-1
+13,Hellspawn,celestial,1,99,0,-1,-1
+13,Hellspawn,centaurian,1,95,0,-1,-1
+13,Hellspawn,climb,1,80,0,-1,-1
+13,Hellspawn,combo,9,95,0,-1,-1
+13,Hellspawn,common,1,99,0,-1,-1
+13,Hellspawn,cook,1,95,0,-1,-1
+13,Hellspawn,dark blessings,28,95,0,-1,-1
+13,Hellspawn,demonic,1,99,0,-1,-1
+13,Hellspawn,dodge,2,95,0,-1,-1
+13,Hellspawn,dual wield,17,90,0,-1,-1
+13,Hellspawn,dwarven,1,99,0,-1,-1
+13,Hellspawn,dye,1,95,0,-1,-1
+13,Hellspawn,elven,1,99,0,-1,-1
+13,Hellspawn,ethereal body,14,95,0,-1,-1
+13,Hellspawn,fade,5,95,0,-1,-1
+13,Hellspawn,farsight,42,95,0,-1,-1
+13,Hellspawn,feed,3,95,0,-1,-1
+13,Hellspawn,fifth attack,60,95,0,-1,-1
+13,Hellspawn,find weakness,95,95,0,-1,-1
+13,Hellspawn,flails,1,95,0,-1,-1
+13,Hellspawn,fly home,8,95,0,-1,-1
+13,Hellspawn,flyby,43,95,0,-1,-1
+13,Hellspawn,fourth attack,40,95,0,-1,-1
+13,Hellspawn,gnomish,1,99,0,-1,-1
+13,Hellspawn,goblic,1,99,0,-1,-1
+13,Hellspawn,hobbit,1,99,0,-1,-1
+13,Hellspawn,identify,16,75,0,-1,-1
+13,Hellspawn,impale,20,95,0,-1,-1
+13,Hellspawn,infernal,1,99,0,-1,-1
+13,Hellspawn,inferno,67,95,0,-1,-1
+13,Hellspawn,kick,10,95,0,-1,-1
+13,Hellspawn,mount,1,90,0,-1,-1
+13,Hellspawn,ogrian,1,99,0,-1,-1
+13,Hellspawn,orcish,1,99,0,-1,-1
+13,Hellspawn,paralyze,75,50,0,-1,-1
+13,Hellspawn,parry,3,95,0,-1,-1
+13,Hellspawn,pixish,1,99,0,-1,-1
+13,Hellspawn,pugilism,1,95,0,-1,-1
+13,Hellspawn,punch,1,90,0,-1,-1
+13,Hellspawn,rake,30,95,0,-1,-1
+13,Hellspawn,scan,1,95,0,-1,-1
+13,Hellspawn,second attack,10,90,0,-1,-1
+13,Hellspawn,shadowform,78,95,0,-1,-1
+13,Hellspawn,sharpen,1,95,0,-1,-1
+13,Hellspawn,silent,1,95,0,-1,-1
+13,Hellspawn,sixth attack,80,95,0,-1,-1
+13,Hellspawn,slice,1,95,0,-1,-1
+13,Hellspawn,smell,19,95,2,-1,-1
+13,Hellspawn,spears,1,95,0,-1,-1
+13,Hellspawn,spike,85,95,0,-1,-1
+13,Hellspawn,sprout spikes,35,95,0,-1,-1
+13,Hellspawn,swim,1,95,0,-1,-1
+13,Hellspawn,talons,1,95,0,-1,-1
+13,Hellspawn,telepathy,1,95,0,-1,-1
+13,Hellspawn,third attack,25,90,0,-1,-1
+13,Hellspawn,trollese,1,95,0,-1,-1
+13,Hellspawn,truesight,9,95,0,-1,-1
+13,Hellspawn,unholy sphere,23,95,0,-1,-1
+13,Hellspawn,whips,1,95,0,-1,-1
+13,Hellspawn,wings,1,95,2,-1,-1
+14,Angel,1h long blades,1,95,0,-1,-1
+14,Angel,1h short blades,1,95,0,-1,-1
+14,Angel,aid,1,95,0,-1,-1
+14,Angel,angelfire,14,95,0,-1,-1
+14,Angel,angelic being,26,95,0,-1,-1
+14,Angel,behead,1,95,0,-1,-1
+14,Angel,biofeedback,55,95,0,-1,-1
+14,Angel,breech,43,95,0,-1,-1
+14,Angel,celestial,1,99,0,-1,-1
+14,Angel,centaurian,1,95,0,-1,-1
+14,Angel,climb,1,80,0,-1,-1
+14,Angel,combo,9,95,0,-1,-1
+14,Angel,common,1,99,0,-1,-1
+14,Angel,confidence,1,90,0,-1,-1
+14,Angel,cook,1,95,0,-1,-1
+14,Angel,create food,2,95,0,-1,-1
+14,Angel,create water,2,80,0,-1,-1
+14,Angel,cure affliction,21,95,0,-1,-1
+14,Angel,cure blindness,23,95,0,-1,-1
+14,Angel,demonic,1,99,0,-1,-1
+14,Angel,dodge,2,95,0,-1,-1
+14,Angel,draconic,1,95,0,-1,-1
+14,Angel,dual wield,17,95,0,-1,-1
+14,Angel,dwarven,1,99,0,-1,-1
+14,Angel,dye,1,95,0,-1,-1
+14,Angel,elven,1,99,0,-1,-1
+14,Angel,ethereal attack,78,95,0,-1,-1
+14,Angel,ethereal body,12,95,0,-1,-1
+14,Angel,fade,5,95,0,-1,-1
+14,Angel,farsight,42,95,0,-1,-1
+14,Angel,fifth attack,50,95,0,-1,-1
+14,Angel,find weakness,49,95,0,-1,-1
+14,Angel,fly home,8,95,0,-1,-1
+14,Angel,flyby,40,95,0,-1,-1
+14,Angel,fourth attack,37,95,0,-1,-1
+14,Angel,gnomish,1,99,0,-1,-1
+14,Angel,goblic,1,99,0,-1,-1
+14,Angel,hobbit,1,99,0,-1,-1
+14,Angel,hurl,60,95,0,-1,-1
+14,Angel,identify,16,75,0,-1,-1
+14,Angel,infernal,1,99,0,-1,-1
+14,Angel,judge,7,95,0,-1,-1
+14,Angel,kick,10,95,0,-1,-1
+14,Angel,locate object,52,95,0,-1,-1
+14,Angel,meditate,8,95,0,-1,-1
+14,Angel,minor restore,19,95,0,-1,-1
+14,Angel,mount,1,90,0,-1,-1
+14,Angel,ogrian,1,99,0,-1,-1
+14,Angel,orcish,1,99,0,-1,-1
+14,Angel,parry,3,95,0,-1,-1
+14,Angel,pixish,1,99,0,-1,-1
+14,Angel,pugilism,1,95,0,-1,-1
+14,Angel,punch,1,90,0,-1,-1
+14,Angel,rake,30,95,0,-1,-1
+14,Angel,sanctuary,98,95,0,-1,-1
+14,Angel,scan,1,95,0,-1,-1
+14,Angel,second attack,10,95,0,-1,-1
+14,Angel,sharpen,1,95,0,-1,-1
+14,Angel,silent,1,95,0,-1,-1
+14,Angel,sixth attack,92,95,0,-1,-1
+14,Angel,slice,1,95,0,-1,-1
+14,Angel,slow,48,95,0,-1,-1
+14,Angel,spears,1,95,0,-1,-1
+14,Angel,swim,1,95,0,-1,-1
+14,Angel,telepathy,1,95,0,-1,-1
+14,Angel,tend,4,95,0,-1,-1
+14,Angel,third attack,20,95,0,-1,-1
+14,Angel,trance,35,95,0,-1,-1
+14,Angel,transport,70,95,0,-1,-1
+14,Angel,trollese,1,95,0,-1,-1
+14,Angel,truesight,9,95,0,-1,-1
+14,Angel,ward of ethereal,88,95,0,-1,-1
+14,Angel,whips,1,95,0,-1,-1
+14,Angel,wings,1,95,2,-1,-1
+15,Vampire,1h bludgeons,1,95,0,-1,-1
+15,Vampire,1h long blades,1,95,0,-1,-1
+15,Vampire,1h short blades,1,95,0,-1,-1
+15,Vampire,2h bludgeons,1,95,0,-1,-1
+15,Vampire,2h long blades,1,95,0,-1,-1
+15,Vampire,bat form,31,95,0,-1,-1
+15,Vampire,behead,1,95,0,-1,-1
+15,Vampire,black lightning,70,95,0,-1,-1
+15,Vampire,blinding speed,52,95,0,-1,-1
+15,Vampire,blur attack,46,95,0,-1,-1
+15,Vampire,burrow,2,95,0,-1,-1
+15,Vampire,cannibalize,22,95,0,-1,-1
+15,Vampire,celestial,1,99,0,-1,-1
+15,Vampire,centaurian,1,95,0,-1,-1
+15,Vampire,climb,1,95,0,-1,-1
+15,Vampire,combo,9,95,0,-1,-1
+15,Vampire,common,1,99,0,-1,-1
+15,Vampire,dark blessings,28,95,0,-1,-1
+15,Vampire,demonic,1,99,0,-1,-1
+15,Vampire,dodge,2,95,0,-1,-1
+15,Vampire,dual wield,17,90,0,-1,-1
+15,Vampire,dwarven,1,99,0,-1,-1
+15,Vampire,dye,1,95,0,-1,-1
+15,Vampire,elven,1,99,0,-1,-1
+15,Vampire,fade,5,95,0,-1,-1
+15,Vampire,farsight,42,95,0,-1,-1
+15,Vampire,feed,3,95,0,-1,-1
+15,Vampire,fifth attack,60,95,0,-1,-1
+15,Vampire,fly home,8,95,0,-1,-1
+15,Vampire,fourth attack,40,95,0,-1,-1
+15,Vampire,gauge,4,95,0,-1,-1
+15,Vampire,gnomish,1,99,0,-1,-1
+15,Vampire,goblic,1,99,0,-1,-1
+15,Vampire,gorge,63,95,0,-1,-1
+15,Vampire,hobbit,1,99,0,-1,-1
+15,Vampire,hypnotize,56,95,0,-1,-1
+15,Vampire,identify,16,95,0,-1,-1
+15,Vampire,impale,20,95,0,-1,-1
+15,Vampire,infernal,1,99,0,-1,-1
+15,Vampire,kick,10,95,0,-1,-1
+15,Vampire,marble skin,14,95,0,-1,-1
+15,Vampire,mistform,12,95,0,-1,-1
+15,Vampire,mistwalk,43,90,0,-1,-1
+15,Vampire,mount,1,95,0,-1,-1
+15,Vampire,ogrian,1,99,0,-1,-1
+15,Vampire,orcish,1,99,0,-1,-1
+15,Vampire,paralyze,90,50,0,-1,-1
+15,Vampire,parry,3,95,0,-1,-1
+15,Vampire,pixish,1,99,0,-1,-1
+15,Vampire,pugilism,1,95,0,-1,-1
+15,Vampire,punch,1,95,0,-1,-1
+15,Vampire,scan,1,95,0,-1,-1
+15,Vampire,second attack,10,95,0,-1,-1
+15,Vampire,sharpen,1,95,0,-1,-1
+15,Vampire,silent,1,95,0,-1,-1
+15,Vampire,sixth attack,80,95,0,-1,-1
+15,Vampire,slice,1,95,0,-1,-1
+15,Vampire,smell,19,50,2,-1,-1
+15,Vampire,surreal speed,6,95,0,-1,-1
+15,Vampire,swim,1,95,0,-1,-1
+15,Vampire,talons,1,95,0,-1,-1
+15,Vampire,telepathy,1,95,0,-1,-1
+15,Vampire,thaitin,35,95,0,-1,-1
+15,Vampire,third attack,25,95,0,-1,-1
+15,Vampire,trollese,1,95,0,-1,-1
+15,Vampire,truesight,38,95,0,-1,-1
+15,Vampire,whips,1,95,0,-1,-1
+15,Vampire,wings,1,95,2,-1,-1
+16,Monk,1h bludgeons,1,95,0,-1,-1
+16,Monk,1h long blades,1,95,0,-1,-1
+16,Monk,1h short blades,1,95,0,-1,-1
+16,Monk,aid,1,95,0,-1,-1
+16,Monk,behead,1,95,0,-1,-1
+16,Monk,butterfly kick,42,95,0,-1,-1
+16,Monk,celestial,1,99,0,-1,-1
+16,Monk,centaurian,1,95,0,-1,-1
+16,Monk,climb,1,95,0,-1,-1
+16,Monk,combo,9,95,0,-1,-1
+16,Monk,common,1,99,0,-1,-1
+16,Monk,cook,1,95,0,-1,-1
+16,Monk,crane kick,52,95,0,-1,-1
+16,Monk,demonic,1,99,0,-1,-1
+16,Monk,disarm,8,85,0,-1,-1
+16,Monk,dodge,2,95,0,-1,-1
+16,Monk,dual wield,17,95,0,-1,-1
+16,Monk,dwarven,1,99,0,-1,-1
+16,Monk,dye,1,95,0,-1,-1
+16,Monk,elbow,20,95,0,-1,-1
+16,Monk,elven,1,99,0,-1,-1
+16,Monk,fifth attack,60,95,0,-1,-1
+16,Monk,flails,1,95,0,-1,-1
+16,Monk,flint fire,1,95,0,-1,-1
+16,Monk,fourth attack,40,95,0,-1,-1
+16,Monk,gnomish,1,99,0,-1,-1
+16,Monk,goblic,1,99,0,-1,-1
+16,Monk,grapple,46,95,0,-1,-1
+16,Monk,grip,72,95,0,-1,-1
+16,Monk,hobbit,1,99,0,-1,-1
+16,Monk,infernal,1,99,0,-1,-1
+16,Monk,inner strength,32,95,0,-1,-1
+16,Monk,iron skin,14,95,0,-1,-1
+16,Monk,judo chop,35,95,0,-1,-1
+16,Monk,katar,1,95,0,-1,-1
+16,Monk,keen eye,56,95,0,-1,-1
+16,Monk,kick,10,95,0,-1,-1
+16,Monk,knee,30,95,0,-1,-1
+16,Monk,leg sweep,65,95,0,-1,-1
+16,Monk,lore,16,50,0,-1,-1
+16,Monk,martial arts,1,95,0,-1,-1
+16,Monk,masters eye,50,95,0,-1,-1
+16,Monk,mount,1,85,0,-1,-1
+16,Monk,nosight,27,95,0,-1,-1
+16,Monk,ogrian,1,99,0,-1,-1
+16,Monk,orcish,1,99,0,-1,-1
+16,Monk,parry,3,95,0,-1,-1
+16,Monk,pixish,1,99,0,-1,-1
+16,Monk,polearms,1,95,0,-1,-1
+16,Monk,pugilism,1,95,0,-1,-1
+16,Monk,punch,1,95,0,-1,-1
+16,Monk,quivering palm,85,95,0,-1,-1
+16,Monk,scan,1,95,0,-1,-1
+16,Monk,second attack,10,95,0,-1,-1
+16,Monk,sharpen,1,95,0,-1,-1
+16,Monk,silent,1,95,0,-1,-1
+16,Monk,sixth attack,80,95,0,-1,-1
+16,Monk,slice,1,95,0,-1,-1
+16,Monk,spears,1,95,0,-1,-1
+16,Monk,staves,1,95,0,-1,-1
+16,Monk,swim,1,95,0,-1,-1
+16,Monk,taunt,23,95,0,-1,-1
+16,Monk,third attack,25,95,0,-1,-1
+16,Monk,track,12,50,0,-1,-1
+16,Monk,trollese,1,95,0,-1,-1
+16,Monk,whips,1,95,0,-1,-1
+17,Bard,1h bludgeons,1,95,0,-1,-1
+17,Bard,1h long blades,1,95,0,-1,-1
+17,Bard,1h short blades,1,95,0,-1,-1
+17,Bard,aid,1,95,0,-1,-1
+17,Bard,archery,1,95,0,-1,-1
+17,Bard,behead,1,95,0,-1,-1
+17,Bard,brass,1,95,0,-1,-1
+17,Bard,celestial,1,99,0,-1,-1
+17,Bard,centaurian,1,95,0,-1,-1
+17,Bard,climb,1,95,0,-1,-1
+17,Bard,combo,9,95,0,-1,-1
+17,Bard,common,1,99,0,-1,-1
+17,Bard,cook,1,95,0,-1,-1
+17,Bard,critic,50,95,0,-1,-1
+17,Bard,demonic,1,99,0,-1,-1
+17,Bard,disguise,12,95,0,-1,-1
+17,Bard,dodge,2,95,0,-1,-1
+17,Bard,druidic hymn,18,95,0,-1,-1
+17,Bard,drums,1,95,0,-1,-1
+17,Bard,dual wield,17,95,0,-1,-1
+17,Bard,dwarven,1,99,0,-1,-1
+17,Bard,dye,1,95,0,-1,-1
+17,Bard,elven,1,99,0,-1,-1
+17,Bard,evac crescendo,11,95,0,-1,-1
+17,Bard,fifth attack,48,95,0,-1,-1
+17,Bard,flails,1,95,0,-1,-1
+17,Bard,flint fire,1,95,0,-1,-1
+17,Bard,fourth attack,35,95,0,-1,-1
+17,Bard,gnomish,1,99,0,-1,-1
+17,Bard,goblic,1,99,0,-1,-1
+17,Bard,harmonic melody,29,95,0,-1,-1
+17,Bard,hide,1,85,0,-1,-1
+17,Bard,hobbit,1,99,0,-1,-1
+17,Bard,infernal,1,99,0,-1,-1
+17,Bard,juggle,32,95,0,-1,-1
+17,Bard,kick,10,85,0,-1,-1
+17,Bard,lore,13,30,0,-1,-1
+17,Bard,morris dance,67,95,0,-1,-1
+17,Bard,mount,1,85,0,-1,-1
+17,Bard,ogrian,1,99,0,-1,-1
+17,Bard,orcish,1,99,0,-1,-1
+17,Bard,ottos dance,40,95,0,-1,-1
+17,Bard,parry,3,85,0,-1,-1
+17,Bard,peek,9,95,0,-1,-1
+17,Bard,pick lock,6,95,0,-1,-1
+17,Bard,pixish,1,99,0,-1,-1
+17,Bard,play,11,95,0,-1,-1
+17,Bard,polearms,1,95,0,-1,-1
+17,Bard,pugilism,1,95,0,-1,-1
+17,Bard,punch,1,95,0,-1,-1
+17,Bard,restring,1,95,0,-1,-1
+17,Bard,rousing tune,5,95,0,-1,-1
+17,Bard,scan,1,95,0,-1,-1
+17,Bard,second attack,10,95,0,-1,-1
+17,Bard,seventh attack,80,95,0,-1,-1
+17,Bard,sharpen,1,95,0,-1,-1
+17,Bard,shrieking note,23,95,0,-1,-1
+17,Bard,silent,1,95,0,-1,-1
+17,Bard,sixth attack,65,95,0,-1,-1
+17,Bard,slice,1,95,0,-1,-1
+17,Bard,smuggle,62,95,0,-1,-1
+17,Bard,sneak,3,85,0,-1,-1
+17,Bard,sound waves,92,95,0,-1,-1
+17,Bard,spears,1,95,0,-1,-1
+17,Bard,staves,1,95,0,-1,-1
+17,Bard,steal,8,95,0,-1,-1
+17,Bard,stirring ballad,53,95,0,-1,-1
+17,Bard,story,34,95,0,-1,-1
+17,Bard,strings,1,95,0,-1,-1
+17,Bard,swim,1,95,0,-1,-1
+17,Bard,talkup,37,95,0,-1,-1
+17,Bard,third attack,25,95,0,-1,-1
+17,Bard,thunderous hymn,85,95,0,-1,-1
+17,Bard,track,14,95,0,-1,-1
+17,Bard,trollese,1,95,0,-1,-1
+17,Bard,tumble,15,95,0,-1,-1
+17,Bard,unholy melody,75,95,0,-1,-1
+17,Bard,valtors song,59,95,0,-1,-1
+17,Bard,vocals,1,95,0,-1,-1
+17,Bard,whips,1,95,0,-1,-1
+17,Bard,woodwinds,1,95,0,-1,-1
+18,Shadowknight,1h bludgeons,1,95,0,-1,-1
+18,Shadowknight,1h long blades,1,95,0,-1,-1
+18,Shadowknight,1h short blades,1,95,0,-1,-1
+18,Shadowknight,2h axes,1,80,0,-1,-1
+18,Shadowknight,2h bludgeons,1,80,0,-1,-1
+18,Shadowknight,2h long blades,1,95,0,-1,-1
+18,Shadowknight,aid,1,95,0,-1,-1
+18,Shadowknight,archery,1,95,0,-1,-1
+18,Shadowknight,assault,16,95,0,-1,-1
+18,Shadowknight,behead,1,95,0,-1,-1
+18,Shadowknight,brittle bone,88,95,0,-1,-1
+18,Shadowknight,celestial,1,99,0,-1,-1
+18,Shadowknight,centaurian,1,95,0,-1,-1
+18,Shadowknight,chilled touch,20,95,0,-1,-1
+18,Shadowknight,chilled ward,9,95,0,-1,-1
+18,Shadowknight,climb,1,95,0,-1,-1
+18,Shadowknight,combo,9,95,0,-1,-1
+18,Shadowknight,common,1,99,0,-1,-1
+18,Shadowknight,cook,1,95,0,-1,-1
+18,Shadowknight,dark blessings,33,95,0,-1,-1
+18,Shadowknight,daze,18,80,0,-1,-1
+18,Shadowknight,decree decay,22,95,0,-1,-1
+18,Shadowknight,demonic,1,99,0,-1,-1
+18,Shadowknight,disarm,7,85,0,-1,-1
+18,Shadowknight,dodge,2,95,0,-1,-1
+18,Shadowknight,dual wield,15,95,0,-1,-1
+18,Shadowknight,dwarven,1,99,0,-1,-1
+18,Shadowknight,dye,1,95,0,-1,-1
+18,Shadowknight,elven,1,99,0,-1,-1
+18,Shadowknight,enrage,12,95,0,-1,-1
+18,Shadowknight,fifth attack,42,95,0,-1,-1
+18,Shadowknight,find weakness,45,65,0,-1,-1
+18,Shadowknight,flails,1,95,0,-1,-1
+18,Shadowknight,flint fire,1,95,0,-1,-1
+18,Shadowknight,fourth attack,32,95,0,-1,-1
+18,Shadowknight,frigid touch,80,95,0,-1,-1
+18,Shadowknight,frigid ward,70,95,0,-1,-1
+18,Shadowknight,frost touch,40,95,0,-1,-1
+18,Shadowknight,frost ward,30,95,0,-1,-1
+18,Shadowknight,gnomish,1,99,0,-1,-1
+18,Shadowknight,goblic,1,99,0,-1,-1
+18,Shadowknight,grip,68,75,0,-1,-1
+18,Shadowknight,hobbit,1,99,0,-1,-1
+18,Shadowknight,ice ward,50,95,0,-1,-1
+18,Shadowknight,icy touch,60,95,0,-1,-1
+18,Shadowknight,inertial barrier,44,95,0,-1,-1
+18,Shadowknight,infernal,1,99,0,-1,-1
+18,Shadowknight,kick,10,85,0,-1,-1
+18,Shadowknight,knee,10,95,0,-1,-1
+18,Shadowknight,lore,21,25,0,-1,-1
+18,Shadowknight,maintain position,41,95,0,-1,-1
+18,Shadowknight,mount,1,85,0,-1,-1
+18,Shadowknight,nosight,55,95,0,-1,-1
+18,Shadowknight,offensive stance,47,95,0,-1,-1
+18,Shadowknight,ogrian,1,99,0,-1,-1
+18,Shadowknight,orcish,1,99,0,-1,-1
+18,Shadowknight,parry,3,95,0,-1,-1
+18,Shadowknight,pixish,1,99,0,-1,-1
+18,Shadowknight,poison weapon,100,25,0,-1,-1
+18,Shadowknight,polearms,1,95,0,-1,-1
+18,Shadowknight,pugilism,1,95,0,-1,-1
+18,Shadowknight,punch,1,90,0,-1,-1
+18,Shadowknight,restring,1,95,0,-1,-1
+18,Shadowknight,scan,1,95,0,-1,-1
+18,Shadowknight,second attack,8,95,0,-1,-1
+18,Shadowknight,sharpen,1,95,0,-1,-1
+18,Shadowknight,silent,1,95,0,-1,-1
+18,Shadowknight,sixth attack,62,95,0,-1,-1
+18,Shadowknight,slice,1,95,0,-1,-1
+18,Shadowknight,spears,1,95,0,-1,-1
+18,Shadowknight,staves,1,95,0,-1,-1
+18,Shadowknight,steed,14,95,0,-1,-1
+18,Shadowknight,swim,1,95,0,-1,-1
+18,Shadowknight,taunt,3,95,0,-1,-1
+18,Shadowknight,third attack,17,95,0,-1,-1
+18,Shadowknight,track,26,85,0,-1,-1
+18,Shadowknight,trollese,1,95,0,-1,-1
+18,Shadowknight,truesight,19,95,0,-1,-1
+18,Shadowknight,whips,1,95,0,-1,-1
+19,Psionic,1h bludgeons,1,95,0,-1,-1
+19,Psionic,1h long blades,1,95,0,-1,-1
+19,Psionic,1h short blades,1,95,0,-1,-1
+19,Psionic,aid,1,95,0,-1,-1
+19,Psionic,archery,1,95,0,-1,-1
+19,Psionic,behead,1,95,0,-1,-1
+19,Psionic,brain boil,88,95,0,-1,-1
+19,Psionic,celestial,1,99,0,-1,-1
+19,Psionic,centaurian,1,95,0,-1,-1
+19,Psionic,chameleon,7,95,0,-1,-1
+19,Psionic,choke,1,95,0,-1,-1
+19,Psionic,climb,1,95,0,-1,-1
+19,Psionic,combat mind,24,90,0,-1,-1
+19,Psionic,combo,9,95,0,-1,-1
+19,Psionic,common,1,99,0,-1,-1
+19,Psionic,demonic,1,99,0,-1,-1
+19,Psionic,density,14,95,0,-1,-1
+19,Psionic,disable,92,95,0,-1,-1
+19,Psionic,dodge,1,95,0,-1,-1
+19,Psionic,drowsy,65,50,0,-1,-1
+19,Psionic,dual wield,17,95,0,-1,-1
+19,Psionic,dwarven,1,99,0,-1,-1
+19,Psionic,dye,1,95,0,-1,-1
+19,Psionic,elven,1,99,0,-1,-1
+19,Psionic,fear,70,40,0,-1,-1
+19,Psionic,fifth attack,55,95,0,-1,-1
+19,Psionic,flails,1,95,0,-1,-1
+19,Psionic,flint fire,1,95,0,-1,-1
+19,Psionic,fourth attack,40,95,0,-1,-1
+19,Psionic,gnomish,1,99,0,-1,-1
+19,Psionic,goblic,1,99,0,-1,-1
+19,Psionic,graft weapon,20,95,0,-1,-1
+19,Psionic,healing thoughts,6,95,0,-1,-1
+19,Psionic,hobbit,1,99,0,-1,-1
+19,Psionic,infernal,1,99,0,-1,-1
+19,Psionic,kinetic barrier ,15,80,0,-1,-1
+19,Psionic,know enemy,8,95,0,-1,-1
+19,Psionic,leech,9,95,0,-1,-1
+19,Psionic,mechanism,19,95,0,-1,-1
+19,Psionic,meditate,4,95,0,-1,-1
+19,Psionic,mental assault,10,95,0,-1,-1
+19,Psionic,mount,1,85,0,-1,-1
+19,Psionic,object reading,16,95,0,-1,-1
+19,Psionic,ogrian,1,99,0,-1,-1
+19,Psionic,orcish,1,99,0,-1,-1
+19,Psionic,parry,3,85,0,-1,-1
+19,Psionic,phase,21,80,0,-1,-1
+19,Psionic,pixish,1,99,0,-1,-1
+19,Psionic,polearms,1,95,0,-1,-1
+19,Psionic,psionic blast,42,95,0,-1,-1
+19,Psionic,pugilism,1,95,0,-1,-1
+19,Psionic,punch,1,95,0,-1,-1
+19,Psionic,restring,1,95,0,-1,-1
+19,Psionic,scan,1,95,0,-1,-1
+19,Psionic,second attack,10,95,0,-1,-1
+19,Psionic,sharpen,1,95,0,-1,-1
+19,Psionic,silent,1,95,0,-1,-1
+19,Psionic,slice,1,95,0,-1,-1
+19,Psionic,spears,1,95,0,-1,-1
+19,Psionic,staves,1,95,0,-1,-1
+19,Psionic,sustenance,5,95,0,-1,-1
+19,Psionic,swim,1,95,0,-1,-1
+19,Psionic,takeover,76,95,0,-1,-1
+19,Psionic,telepathy,1,95,0,-1,-1
+19,Psionic,thicken skin,2,95,0,-1,-1
+19,Psionic,third attack,25,95,0,-1,-1
+19,Psionic,torture mind,60,95,0,-1,-1
+19,Psionic,touch,22,95,0,-1,-1
+19,Psionic,trance,30,95,0,-1,-1
+19,Psionic,travel,43,95,0,-1,-1
+19,Psionic,trollese,1,95,0,-1,-1
+19,Psionic,truesight,11,95,0,-1,-1
+19,Psionic,whip of murazor ,32,95,0,-1,-1
+19,Psionic,whips,1,95,0,-1,-1
+20,Hero,1h axes,1,95,0,-1,-1
+20,Hero,1h bludgeons,1,95,0,-1,-1
+20,Hero,1h long blades,1,95,0,-1,-1
+20,Hero,1h short blades,1,95,0,-1,-1
+20,Hero,2h axes,1,95,0,-1,-1
+20,Hero,2h bludgeons,1,95,0,-1,-1
+20,Hero,2h long blades,1,95,0,-1,-1
+20,Hero,archery,1,95,0,-1,-1
+20,Hero,astral walk,26,95,0,-1,-1
+20,Hero,aura of courage,62,95,0,-1,-1
+20,Hero,aura of life,54,95,0,-1,-1
+20,Hero,behead,1,95,0,-1,-1
+20,Hero,bestow vitae,14,95,0,-1,-1
+20,Hero,brew,38,95,0,-1,-1
+20,Hero,centaurian,1,95,0,-1,-1
+20,Hero,climb,1,95,0,-1,-1
+20,Hero,combo,9,95,0,-1,-1
+20,Hero,common,1,95,0,-1,-1
+20,Hero,continual light,3,95,0,-1,-1
+20,Hero,cook,1,95,0,-1,-1
+20,Hero,create fire,15,95,0,-1,-1
+20,Hero,create food,3,95,0,-1,-1
+20,Hero,create spring,3,95,0,-1,-1
+20,Hero,demonic,1,95,0,-1,-1
+20,Hero,disarm,7,95,0,-1,-1
+20,Hero,dispel magic,19,95,0,-1,-1
+20,Hero,dodge,2,95,0,-1,-1
+20,Hero,dual wield,15,95,0,-1,-1
+20,Hero,dwarven,1,95,0,-1,-1
+20,Hero,eighth attack,98,95,0,-1,-1
+20,Hero,eldritch bolt,90,65,0,-1,-1
+20,Hero,elven,1,95,0,-1,-1
+20,Hero,elven features,27,95,0,-1,-1
+20,Hero,enchant weapon,18,95,0,-1,-1
+20,Hero,farsight,21,95,0,-1,-1
+20,Hero,feline grace,6,95,0,-1,-1
+20,Hero,fifth attack,50,95,0,-1,-1
+20,Hero,flails,1,95,0,-1,-1
+20,Hero,flint fire,1,95,0,-1,-1
+20,Hero,fly,7,95,0,-1,-1
+20,Hero,fourth attack,30,95,0,-1,-1
+20,Hero,gnomish,1,95,0,-1,-1
+20,Hero,greater heal,33,95,0,-1,-1
+20,Hero,grip,8,95,0,-1,-1
+20,Hero,heal,13,95,0,-1,-1
+20,Hero,heroism,9,95,0,-1,-1
+20,Hero,hide,2,95,0,-1,-1
+20,Hero,hobbit,1,95,0,-1,-1
+20,Hero,infernal,1,95,0,-1,-1
+20,Hero,judge,10,95,0,-1,-1
+20,Hero,judo chop,20,95,0,-1,-1
+20,Hero,kick,5,95,0,-1,-1
+20,Hero,lances,1,95,0,-1,-1
+20,Hero,lore,9,95,0,-1,-1
+20,Hero,meditate,8,95,0,-1,-1
+20,Hero,mortify,16,95,0,-1,-1
+20,Hero,nosight,7,95,0,-1,-1
+20,Hero,ogre vitality,13,95,0,-1,-1
+20,Hero,ogrian,1,95,0,-1,-1
+20,Hero,orcish,1,95,0,-1,-1
+20,Hero,paralyze,88,50,0,-1,-1
+20,Hero,parry,1,95,0,-1,-1
+20,Hero,pass door,22,95,0,-1,-1
+20,Hero,pet companion,6,95,0,-1,-1
+20,Hero,pixish,1,95,0,-1,-1
+20,Hero,polearms,1,95,0,-1,-1
+20,Hero,portal,28,95,0,-1,-1
+20,Hero,pugilism,1,95,0,-1,-1
+20,Hero,punch,1,95,0,-1,-1
+20,Hero,remember,55,95,0,-1,-1
+20,Hero,restore life,60,95,0,-1,-1
+20,Hero,sagacity,14,95,0,-1,-1
+20,Hero,sanctuary,17,95,0,-1,-1
+20,Hero,scan,1,95,0,-1,-1
+20,Hero,scribe,47,95,0,-1,-1
+20,Hero,second attack,5,95,0,-1,-1
+20,Hero,seventh attack,86,95,0,-1,-1
+20,Hero,silent,1,95,0,-1,-1
+20,Hero,sixth attack,70,95,0,-1,-1
+20,Hero,slice,1,95,0,-1,-1
+20,Hero,spears,1,95,0,-1,-1
+20,Hero,spirits ward,42,95,0,-1,-1
+20,Hero,staves,1,95,0,-1,-1
+20,Hero,swim,1,95,0,-1,-1
+20,Hero,third attack,15,95,0,-1,-1
+20,Hero,track,11,95,0,-1,-1
+20,Hero,trance,37,95,0,-1,-1
+20,Hero,transport,23,95,0,-1,-1
+20,Hero,trollese,1,95,0,-1,-1
+20,Hero,truesight,12,95,0,-1,-1
+20,Hero,whips,1,95,0,-1,-1
+20,Hero,word of recall,7,95,0,-1,-1
+21,Two-headed,astral walk,14,95,0,-1,-1
+21,Two-headed,behead,1,95,0,-1,-1
+21,Two-headed,bite,1,95,2,-1,-1
+21,Two-headed,breathe,2,99,0,-1,-1
+21,Two-headed,brittle bone,82,95,0,-1,-1
+21,Two-headed,celestial,1,99,0,-1,-1
+21,Two-headed,centaurian,1,95,0,-1,-1
+21,Two-headed,claw,1,95,2,-1,-1
+21,Two-headed,climb,1,95,0,-1,-1
+21,Two-headed,combo,9,95,0,-1,-1
+21,Two-headed,common,1,99,0,-1,-1
+21,Two-headed,cone,9,95,0,-1,-1
+21,Two-headed,cure affliction,45,95,0,-1,-1
+21,Two-headed,dark blessings,48,95,0,-1,-1
+21,Two-headed,death field,42,95,0,-1,-1
+21,Two-headed,demonic,1,99,0,-1,-1
+21,Two-headed,devour,2,95,0,-1,-1
+21,Two-headed,dispel magic,25,95,0,-1,-1
+21,Two-headed,dodge,2,95,0,-1,-1
+21,Two-headed,doorbash,8,99,0,-1,-1
+21,Two-headed,draconic,1,95,0,-1,-1
+21,Two-headed,dwarven,1,99,0,-1,-1
+21,Two-headed,elven,1,99,0,-1,-1
+21,Two-headed,ethereal shield,65,95,0,-1,-1
+21,Two-headed,farsight,64,95,0,-1,-1
+21,Two-headed,fifth attack,52,95,0,-1,-1
+21,Two-headed,find weakness,56,95,0,-1,-1
+21,Two-headed,fly home,2,95,0,-1,-1
+21,Two-headed,fourth attack,40,95,0,-1,-1
+21,Two-headed,glacial armor,28,95,0,-1,-1
+21,Two-headed,gnomish,1,99,0,-1,-1
+21,Two-headed,goblic,1,99,0,-1,-1
+21,Two-headed,gust of wind,26,95,0,-1,-1
+21,Two-headed,gut,3,95,0,-1,-1
+21,Two-headed,healing essence,12,95,0,-1,-1
+21,Two-headed,hobbit,1,99,0,-1,-1
+21,Two-headed,human form,5,95,0,-1,-1
+21,Two-headed,impale,54,95,0,-1,-1
+21,Two-headed,infernal,1,99,0,-1,-1
+21,Two-headed,invis,1,95,0,-1,-1
+21,Two-headed,lick,2,95,0,-1,-1
+21,Two-headed,locate object,16,95,0,-1,-1
+21,Two-headed,lore,11,95,0,-1,-1
+21,Two-headed,meditate,10,95,0,-1,-1
+21,Two-headed,ogrian,1,99,0,-1,-1
+21,Two-headed,orcish,1,99,0,-1,-1
+21,Two-headed,pixish,1,99,0,-1,-1
+21,Two-headed,pluck,22,95,0,-1,-1
+21,Two-headed,pugilism,1,95,0,-1,-1
+21,Two-headed,rage,10,95,0,-1,-1
+21,Two-headed,refresh,4,95,0,-1,-1
+21,Two-headed,sanctuary,13,95,0,-1,-1
+21,Two-headed,scan,1,95,0,-1,-1
+21,Two-headed,second attack,5,95,0,-1,-1
+21,Two-headed,shadowform,44,95,0,-1,-1
+21,Two-headed,silent,1,95,0,-1,-1
+21,Two-headed,sixth attack,75,95,0,-1,-1
+21,Two-headed,slice,1,95,0,-1,-1
+21,Two-headed,slow,37,95,0,-1,-1
+21,Two-headed,smell,4,95,2,-1,-1
+21,Two-headed,snatch,5,95,0,-1,-1
+21,Two-headed,stomp,15,95,0,-1,-1
+21,Two-headed,swim,1,95,0,-1,-1
+21,Two-headed,tail swipe,8,95,0,-1,-1
+21,Two-headed,third attack,20,95,0,-1,-1
+21,Two-headed,trance,58,95,0,-1,-1
+21,Two-headed,transport,66,95,0,-1,-1
+21,Two-headed,trollese,1,95,0,-1,-1
+21,Two-headed,truesight,2,95,0,-1,-1
+21,Two-headed,valiance,32,95,0,-1,-1
+21,Two-headed,wings,1,100,2,-1,-1
+22,Balrog,1h axes,1,95,0,-1,-1
+22,Balrog,1h bludgeons,1,95,0,-1,-1
+22,Balrog,1h long blades,1,95,0,-1,-1
+22,Balrog,1h short blades,1,95,0,-1,-1
+22,Balrog,2h axes,1,95,0,-1,-1
+22,Balrog,2h bludgeons,1,95,0,-1,-1
+22,Balrog,2h long blades,1,95,0,-1,-1
+22,Balrog,archery,1,95,0,-1,-1
+22,Balrog,astral walk,17,95,0,-1,-1
+22,Balrog,behead,1,95,0,-1,-1
+22,Balrog,blowguns,1,95,0,-1,-1
+22,Balrog,celestial,1,95,0,-1,-1
+22,Balrog,centaurian,1,95,0,-1,-1
+22,Balrog,climb,1,95,0,-1,-1
+22,Balrog,combo,9,95,0,-1,-1
+22,Balrog,common,1,95,0,-1,-1
+22,Balrog,demonic,1,95,0,-1,-1
+22,Balrog,dodge,2,95,0,-1,-1
+22,Balrog,dominate,37,95,0,-1,-1
+22,Balrog,draconic,1,95,0,-1,-1
+22,Balrog,dual wield,8,95,0,-1,-1
+22,Balrog,dwarven,1,95,0,-1,-1
+22,Balrog,eighth attack,95,95,0,-1,-1
+22,Balrog,elven,1,95,0,-1,-1
+22,Balrog,energy drain,8,95,0,-1,-1
+22,Balrog,ensnare,40,95,0,-1,-1
+22,Balrog,feed,2,95,0,-1,-1
+22,Balrog,fifth attack,50,95,0,-1,-1
+22,Balrog,flails,1,95,0,-1,-1
+22,Balrog,flamebreath,27,95,0,-1,-1
+22,Balrog,flaming whip,10,95,0,-1,-1
+22,Balrog,fourth attack,30,95,0,-1,-1
+22,Balrog,gnomish,1,95,0,-1,-1
+22,Balrog,goblic,1,95,0,-1,-1
+22,Balrog,hellfire,65,95,0,-1,-1
+22,Balrog,hobbit,1,95,0,-1,-1
+22,Balrog,infernal,1,95,0,-1,-1
+22,Balrog,infravision,4,95,0,-1,-1
+22,Balrog,kick,5,95,0,-1,-1
+22,Balrog,lances,1,95,0,-1,-1
+22,Balrog,lore,5,50,0,-1,-1
+22,Balrog,ogrian,1,95,0,-1,-1
+22,Balrog,orcish,1,95,0,-1,-1
+22,Balrog,paralyze,90,50,0,-1,-1
+22,Balrog,phase,25,95,0,-1,-1
+22,Balrog,pixish,1,95,0,-1,-1
+22,Balrog,polearms,1,95,0,-1,-1
+22,Balrog,pugilism,1,95,0,-1,-1
+22,Balrog,punch,1,95,0,-1,-1
+22,Balrog,sanctuary,20,95,0,-1,-1
+22,Balrog,second attack,5,95,0,-1,-1
+22,Balrog,seventh attack,86,95,0,-1,-1
+22,Balrog,shadowform,60,95,0,-1,-1
+22,Balrog,silent,1,95,0,-1,-1
+22,Balrog,sixth attack,70,95,0,-1,-1
+22,Balrog,slice,1,95,0,-1,-1
+22,Balrog,spears,1,95,0,-1,-1
+22,Balrog,staves,1,95,0,-1,-1
+22,Balrog,swim,1,95,0,-1,-1
+22,Balrog,talons,1,95,0,-1,-1
+22,Balrog,third attack,15,95,0,-1,-1
+22,Balrog,trollese,1,95,0,-1,-1
+22,Balrog,truesight,12,95,0,-1,-1
+22,Balrog,uncommon,1,95,0,-1,-1
+22,Balrog,unholy shroud,23,95,0,-1,-1
+22,Balrog,untangle,40,95,0,-1,-1
+22,Balrog,whips,1,95,0,-1,-1
+22,Balrog,wings,1,95,2,-1,-1
+23,Sorcerer,1h long blades,1,95,0,-1,-1
+23,Sorcerer,1h short blades,1,95,0,-1,-1
+23,Sorcerer,archery,1,95,0,-1,-1
+23,Sorcerer,armor,5,95,0,-1,-1
+23,Sorcerer,astral walk,14,95,0,-1,-1
+23,Sorcerer,aura of courage,51,95,0,-1,-1
+23,Sorcerer,behead,1,95,0,-1,-1
+23,Sorcerer,blindness,6,95,0,-1,-1
+23,Sorcerer,blowguns,1,95,0,-1,-1
+23,Sorcerer,brew,27,95,0,-1,-1
+23,Sorcerer,brittle bone,70,95,0,-1,-1
+23,Sorcerer,cause critical,10,95,0,-1,-1
+23,Sorcerer,cause light,1,95,0,-1,-1
+23,Sorcerer,celestial,1,95,0,-1,-1
+23,Sorcerer,centaurian,1,95,0,-1,-1
+23,Sorcerer,coalesce,21,95,0,-1,-1
+23,Sorcerer,common,1,95,0,-1,-1
+23,Sorcerer,conjure elemental,16,95,0,-1,-1
+23,Sorcerer,continual light,1,95,0,-1,-1
+23,Sorcerer,create food,7,95,0,-1,-1
+23,Sorcerer,create spring,3,95,0,-1,-1
+23,Sorcerer,curse,14,95,0,-1,-1
+23,Sorcerer,demonic,1,95,0,-1,-1
+23,Sorcerer,detect hidden,5,95,0,-1,-1
+23,Sorcerer,detect invis,3,95,0,-1,-1
+23,Sorcerer,detect magic,7,95,0,-1,-1
+23,Sorcerer,detect poison,3,95,0,-1,-1
+23,Sorcerer,dispel magic,16,95,0,-1,-1
+23,Sorcerer,dodge,2,95,0,-1,-1
+23,Sorcerer,draconic,1,95,0,-1,-1
+23,Sorcerer,dwarven,1,95,0,-1,-1
+23,Sorcerer,elven,1,95,0,-1,-1
+23,Sorcerer,elven features,34,95,0,-1,-1
+23,Sorcerer,enchant weapon,41,95,0,-1,-1
+23,Sorcerer,energy containment,85,95,0,-1,-1
+23,Sorcerer,ethereal shield,38,95,0,-1,-1
+23,Sorcerer,fatigue,4,95,0,-1,-1
+23,Sorcerer,fireball,7,95,0,-1,-1
+23,Sorcerer,flails,1,95,0,-1,-1
+23,Sorcerer,flamestrike,24,95,0,-1,-1
+23,Sorcerer,fly,4,95,0,-1,-1
+23,Sorcerer,fourth attack,50,95,0,-1,-1
+23,Sorcerer,frigid touch,20,95,0,-1,-1
+23,Sorcerer,frost breath,35,95,0,-1,-1
+23,Sorcerer,gnomish,1,95,0,-1,-1
+23,Sorcerer,goblic,1,95,0,-1,-1
+23,Sorcerer,harness mana,12,95,0,-1,-1
+23,Sorcerer,healing essence,14,95,0,-1,-1
+23,Sorcerer,higher magic,20,95,0,-1,-1
+23,Sorcerer,hobbit,1,95,0,-1,-1
+23,Sorcerer,identify,5,95,0,-1,-1
+23,Sorcerer,infernal,1,95,0,-1,-1
+23,Sorcerer,invis,2,95,0,-1,-1
+23,Sorcerer,katar,1,95,0,-1,-1
+23,Sorcerer,lances,1,95,0,-1,-1
+23,Sorcerer,mass invis,17,95,0,-1,-1
+23,Sorcerer,meditate,5,95,0,-1,-1
+23,Sorcerer,ogrian,1,95,0,-1,-1
+23,Sorcerer,orcish,1,95,0,-1,-1
+23,Sorcerer,phase,75,95,0,-1,-1
+23,Sorcerer,pixish,1,95,0,-1,-1
+23,Sorcerer,polearms,1,95,0,-1,-1
+23,Sorcerer,portal,31,95,0,-1,-1
+23,Sorcerer,pugilism,1,95,0,-1,-1
+23,Sorcerer,punch,1,95,0,-1,-1
+23,Sorcerer,remember,60,95,0,-1,-1
+23,Sorcerer,resilience,46,95,0,-1,-1
+23,Sorcerer,sagacity,14,95,0,-1,-1
+23,Sorcerer,sanctuary,15,95,0,-1,-1
+23,Sorcerer,scribe,54,95,0,-1,-1
+23,Sorcerer,second attack,13,95,0,-1,-1
+23,Sorcerer,shadowform,55,95,0,-1,-1
+23,Sorcerer,shield,2,95,0,-1,-1
+23,Sorcerer,shrink,12,95,0,-1,-1
+23,Sorcerer,silence,65,95,0,-1,-1
+23,Sorcerer,silent,1,95,0,-1,-1
+23,Sorcerer,spears,1,95,0,-1,-1
+23,Sorcerer,spiral blast,37,95,0,-1,-1
+23,Sorcerer,staves,1,95,0,-1,-1
+23,Sorcerer,swim,1,95,0,-1,-1
+23,Sorcerer,third attack,26,95,0,-1,-1
+23,Sorcerer,trance,40,95,0,-1,-1
+23,Sorcerer,transport,11,95,0,-1,-1
+23,Sorcerer,trollese,1,95,0,-1,-1
+23,Sorcerer,uncommon,1,95,0,-1,-1
+23,Sorcerer,valiance,30,95,0,-1,-1
+23,Sorcerer,weaken,21,95,0,-1,-1
+23,Sorcerer,whips,1,95,0,-1,-1
+23,Sorcerer,wizard eye,6,95,0,-1,-1
+23,Sorcerer,word of recall,8,95,0,-1,-1
+24,Rogue,1h axes,1,95,0,-1,-1
+24,Rogue,1h bludgeons,1,95,0,-1,-1
+24,Rogue,1h long blades,1,95,0,-1,-1
+24,Rogue,1h short blades,1,95,0,-1,-1
+24,Rogue,2h axes,1,95,0,-1,-1
+24,Rogue,2h bludgeons,1,95,0,-1,-1
+24,Rogue,2h long blades,1,95,0,-1,-1
+24,Rogue,archery,1,95,0,-1,-1
+24,Rogue,assassinate,85,95,0,-1,-1
+24,Rogue,backstab,2,95,0,-1,-1
+24,Rogue,bash,18,95,0,-1,-1
+24,Rogue,behead,1,95,0,-1,-1
+24,Rogue,blowguns,1,95,0,-1,-1
+24,Rogue,celestial,1,95,0,-1,-1
+24,Rogue,centaurian,1,95,0,-1,-1
+24,Rogue,circle,30,95,0,-1,-1
+24,Rogue,combo,9,95,0,-1,-1
+24,Rogue,common,1,95,0,-1,-1
+24,Rogue,demonic,1,95,0,-1,-1
+24,Rogue,disarm,5,95,0,-1,-1
+24,Rogue,dodge,2,95,0,-1,-1
+24,Rogue,dominate,37,95,0,-1,-1
+24,Rogue,draconic,1,95,0,-1,-1
+24,Rogue,dual wield,9,95,0,-1,-1
+24,Rogue,dwarven,1,95,0,-1,-1
+24,Rogue,eighth attack,85,95,0,-1,-1
+24,Rogue,elven,1,95,0,-1,-1
+24,Rogue,ensnare,15,95,0,-1,-1
+24,Rogue,fifth attack,35,95,0,-1,-1
+24,Rogue,find weakness,19,95,0,-1,-1
+24,Rogue,flails,1,95,0,-1,-1
+24,Rogue,fourth attack,20,95,0,-1,-1
+24,Rogue,gnomish,1,95,0,-1,-1
+24,Rogue,goblic,1,95,0,-1,-1
+24,Rogue,gouge,13,95,0,-1,-1
+24,Rogue,hide,2,95,0,-1,-1
+24,Rogue,hobbit,1,95,0,-1,-1
+24,Rogue,infernal,1,95,0,-1,-1
+24,Rogue,katar,1,95,0,-1,-1
+24,Rogue,kick,5,95,0,-1,-1
+24,Rogue,lances,1,95,0,-1,-1
+24,Rogue,ogrian,1,95,0,-1,-1
+24,Rogue,orcish,1,95,0,-1,-1
+24,Rogue,parry,1,95,0,-1,-1
+24,Rogue,phase,31,95,0,-1,-1
+24,Rogue,pixish,1,95,0,-1,-1
+24,Rogue,poison weapon,40,95,0,-1,-1
+24,Rogue,polearms,1,95,0,-1,-1
+24,Rogue,pugilism,1,95,0,-1,-1
+24,Rogue,punch,1,95,0,-1,-1
+24,Rogue,rapid healing,23,95,0,-1,-1
+24,Rogue,second attack,3,95,0,-1,-1
+24,Rogue,seventh attack,65,95,0,-1,-1
+24,Rogue,shadowform,80,95,0,-1,-1
+24,Rogue,silent,1,95,0,-1,-1
+24,Rogue,sixth attack,50,95,0,-1,-1
+24,Rogue,sneak,5,95,0,-1,-1
+24,Rogue,spears,1,95,0,-1,-1
+24,Rogue,spirits ward,14,95,0,-1,-1
+24,Rogue,staves,1,95,0,-1,-1
+24,Rogue,steal,3,95,0,-1,-1
+24,Rogue,stun,95,95,0,-1,-1
+24,Rogue,swim,1,95,0,-1,-1
+24,Rogue,taunt,2,95,0,-1,-1
+24,Rogue,third attack,12,95,0,-1,-1
+24,Rogue,track,11,95,0,-1,-1
+24,Rogue,trollese,1,95,0,-1,-1
+24,Rogue,uncommon,1,95,0,-1,-1
+24,Rogue,untangle,15,95,0,-1,-1
+24,Rogue,whips,1,95,0,-1,-1
+25,Wolf,animal form,10,95,0,-1,-1
+25,Wolf,bite,1,95,2,-1,-1
+25,Wolf,celestial,1,95,0,-1,-1
+25,Wolf,centaurian,1,95,0,-1,-1
+25,Wolf,claw,1,95,2,-1,-1
+25,Wolf,combo,9,95,0,-1,-1
+25,Wolf,common,1,95,0,-1,-1
+25,Wolf,create food,7,95,0,-1,-1
+25,Wolf,create spring,8,95,0,-1,-1
+25,Wolf,crushing jaw,9,95,0,-1,-1
+25,Wolf,cure affliction,65,95,0,-1,-1
+25,Wolf,demonic,1,95,0,-1,-1
+25,Wolf,dodge,2,95,0,-1,-1
+25,Wolf,draconic,1,95,0,-1,-1
+25,Wolf,dwarven,1,95,0,-1,-1
+25,Wolf,elven,1,95,0,-1,-1
+25,Wolf,fourth attack,40,95,0,-1,-1
+25,Wolf,gnomish,1,95,0,-1,-1
+25,Wolf,goblic,1,95,0,-1,-1
+25,Wolf,hobbit,1,95,0,-1,-1
+25,Wolf,infernal,1,95,0,-1,-1
+25,Wolf,infrasion,3,95,0,-1,-1
+25,Wolf,lick,4,95,0,-1,-1
+25,Wolf,lore,12,95,0,-1,-1
+25,Wolf,nettle skin,6,95,0,-1,-1
+25,Wolf,ogrian,1,95,0,-1,-1
+25,Wolf,orcish,1,95,0,-1,-1
+25,Wolf,pixish,1,95,0,-1,-1
+25,Wolf,rage,18,95,0,-1,-1
+25,Wolf,regenerate,15,95,0,-1,-1
+25,Wolf,scan,1,95,0,-1,-1
+25,Wolf,second attack,10,95,0,-1,-1
+25,Wolf,silent,1,95,0,-1,-1
+25,Wolf,smell,7,95,2,-1,-1
+25,Wolf,solar flight,45,95,0,-1,-1
+25,Wolf,swim,1,95,0,-1,-1
+25,Wolf,thick hide,13,95,0,-1,-1
+25,Wolf,third attack,25,95,0,-1,-1
+25,Wolf,trollese,1,95,0,-1,-1
+25,Wolf,untangle,28,95,0,-1,-1
+25,Wolf,vines,28,95,0,-1,-1
+25,Wolf,word of recall,20,95,0,-1,-1
+26,Owl,animal form,10,95,0,-1,-1
+26,Owl,bite,1,95,2,-1,-1
+26,Owl,celestial,1,95,0,-1,-1
+26,Owl,centaurian,1,95,0,-1,-1
+26,Owl,claw,1,95,2,-1,-1
+26,Owl,climb,1,95,0,-1,-1
+26,Owl,combo,9,95,0,-1,-1
+26,Owl,common,1,95,0,-1,-1
+26,Owl,cook,1,95,0,-1,-1
+26,Owl,create food,7,95,0,-1,-1
+26,Owl,create spring,8,95,0,-1,-1
+26,Owl,cure affliction,65,95,0,-1,-1
+26,Owl,demonic,1,95,0,-1,-1
+26,Owl,dodge,2,95,0,-1,-1
+26,Owl,draconic,1,95,0,-1,-1
+26,Owl,dwarven,1,95,0,-1,-1
+26,Owl,elven,1,95,0,-1,-1
+26,Owl,fly home,10,95,0,-1,-1
+26,Owl,fourth attack,40,95,0,-1,-1
+26,Owl,gnomish,1,95,0,-1,-1
+26,Owl,goblic,1,95,0,-1,-1
+26,Owl,hobbit,1,95,0,-1,-1
+26,Owl,infernal,1,95,0,-1,-1
+26,Owl,infrasion,3,95,0,-1,-1
+26,Owl,lore,12,95,0,-1,-1
+26,Owl,nettle skin,6,95,0,-1,-1
+26,Owl,ogrian,1,95,0,-1,-1
+26,Owl,orcish,1,95,0,-1,-1
+26,Owl,pixish,1,95,0,-1,-1
+26,Owl,rage,18,95,0,-1,-1
+26,Owl,rake,60,95,0,-1,-1
+26,Owl,scan,1,95,0,-1,-1
+26,Owl,second attack,7,95,0,-1,-1
+26,Owl,serenity,15,95,0,-1,-1
+26,Owl,silent,1,95,0,-1,-1
+26,Owl,slice,1,95,0,-1,-1
+26,Owl,smell,8,95,2,-1,-1
+26,Owl,solar flight,45,95,0,-1,-1
+26,Owl,swim,1,95,0,-1,-1
+26,Owl,thick hide,13,95,0,-1,-1
+26,Owl,third attack,25,95,0,-1,-1
+26,Owl,trollese,1,95,0,-1,-1
+26,Owl,untangle,28,95,0,-1,-1
+26,Owl,vines,28,95,0,-1,-1
+26,Owl,wings,1,95,2,-1,-1
+26,Owl,word of recall,20,95,0,-1,-1
+27,Fish,animal form,10,95,0,-1,-1
+27,Fish,bite,1,95,2,-1,-1
+27,Fish,celestial,1,95,0,-1,-1
+27,Fish,centaurian,1,95,0,-1,-1
+27,Fish,climb,1,95,0,-1,-1
+27,Fish,combo,9,95,0,-1,-1
+27,Fish,common,1,95,0,-1,-1
+27,Fish,cook,1,95,0,-1,-1
+27,Fish,create food,7,95,0,-1,-1
+27,Fish,create spring,8,95,0,-1,-1
+27,Fish,cure affliction,65,95,0,-1,-1
+27,Fish,demonic,1,95,0,-1,-1
+27,Fish,dodge,2,95,0,-1,-1
+27,Fish,draconic,1,95,0,-1,-1
+27,Fish,dwarven,1,95,0,-1,-1
+27,Fish,elven,1,95,0,-1,-1
+27,Fish,fourth attack,40,95,0,-1,-1
+27,Fish,gnomish,1,95,0,-1,-1
+27,Fish,goblic,1,95,0,-1,-1
+27,Fish,hardened scales,13,95,0,-1,-1
+27,Fish,hobbit,1,95,0,-1,-1
+27,Fish,infernal,1,95,0,-1,-1
+27,Fish,infrasion,3,95,0,-1,-1
+27,Fish,lore,12,95,0,-1,-1
+27,Fish,nettle skin,6,95,0,-1,-1
+27,Fish,ogrian,1,95,0,-1,-1
+27,Fish,orcish,1,95,0,-1,-1
+27,Fish,pixish,1,95,0,-1,-1
+27,Fish,rage,18,95,0,-1,-1
+27,Fish,scan,1,95,0,-1,-1
+27,Fish,second attack,7,95,0,-1,-1
+27,Fish,serenity,15,95,0,-1,-1
+27,Fish,silent,1,95,0,-1,-1
+27,Fish,slice,1,95,0,-1,-1
+27,Fish,smell,8,95,2,-1,-1
+27,Fish,solar flight,45,95,0,-1,-1
+27,Fish,swim,1,95,0,-1,-1
+27,Fish,third attack,25,95,0,-1,-1
+27,Fish,trollese,1,95,0,-1,-1
+27,Fish,untangle,28,95,0,-1,-1
+27,Fish,vines,28,95,0,-1,-1
+27,Fish,word of recall,20,95,0,-1,-1
+28,Bear,animal form,10,95,0,-1,-1
+28,Bear,bite,1,95,2,-1,-1
+28,Bear,celestial,1,95,0,-1,-1
+28,Bear,centaurian,1,95,0,-1,-1
+28,Bear,claw,1,95,2,-1,-1
+28,Bear,climb,1,95,0,-1,-1
+28,Bear,combo,9,95,0,-1,-1
+28,Bear,common,1,95,0,-1,-1
+28,Bear,cook,1,95,0,-1,-1
+28,Bear,create food,7,95,0,-1,-1
+28,Bear,create spring,8,95,0,-1,-1
+28,Bear,cure affliction,65,95,0,-1,-1
+28,Bear,demonic,1,95,0,-1,-1
+28,Bear,dodge,2,95,0,-1,-1
+28,Bear,draconic,1,95,0,-1,-1
+28,Bear,dwarven,1,95,0,-1,-1
+28,Bear,elven,1,95,0,-1,-1
+28,Bear,fourth attack,40,95,0,-1,-1
+28,Bear,gnomish,1,95,0,-1,-1
+28,Bear,goblic,1,95,0,-1,-1
+28,Bear,hobbit,1,95,0,-1,-1
+28,Bear,infernal,1,95,0,-1,-1
+28,Bear,infrasion,3,95,0,-1,-1
+28,Bear,lick,7,95,0,-1,-1
+28,Bear,lore,12,95,0,-1,-1
+28,Bear,maul,40,95,0,-1,-1
+28,Bear,nettle skin,6,95,0,-1,-1
+28,Bear,ogrian,1,95,0,-1,-1
+28,Bear,orcish,1,95,0,-1,-1
+28,Bear,pixish,1,95,0,-1,-1
+28,Bear,rage,18,95,0,-1,-1
+28,Bear,regenerate,15,95,0,-1,-1
+28,Bear,scan,1,95,0,-1,-1
+28,Bear,second attack,7,95,0,-1,-1
+28,Bear,silent,1,95,0,-1,-1
+28,Bear,slice,1,95,0,-1,-1
+28,Bear,smell,8,95,2,-1,-1
+28,Bear,solar flight,45,95,0,-1,-1
+28,Bear,swim,1,95,0,-1,-1
+28,Bear,thick hide,13,95,0,-1,-1
+28,Bear,third attack,25,95,0,-1,-1
+28,Bear,trollese,1,95,0,-1,-1
+28,Bear,untangle,28,95,0,-1,-1
+28,Bear,vines,28,95,0,-1,-1
+28,Bear,word of recall,20,95,0,-1,-1
+29,Gryphon,animal form,10,95,0,-1,-1
+29,Gryphon,bite,1,95,2,-1,-1
+29,Gryphon,celestial,1,95,0,-1,-1
+29,Gryphon,centaurian,1,95,0,-1,-1
+29,Gryphon,claw,1,95,2,-1,-1
+29,Gryphon,climb,1,95,0,-1,-1
+29,Gryphon,combo,9,95,0,-1,-1
+29,Gryphon,common,1,95,0,-1,-1
+29,Gryphon,cook,1,95,0,-1,-1
+29,Gryphon,create food,7,95,0,-1,-1
+29,Gryphon,create spring,8,95,0,-1,-1
+29,Gryphon,cure affliction,65,95,0,-1,-1
+29,Gryphon,demonic,1,95,0,-1,-1
+29,Gryphon,dodge,2,95,0,-1,-1
+29,Gryphon,doorbash,8,95,0,-1,-1
+29,Gryphon,draconic,1,95,0,-1,-1
+29,Gryphon,dwarven,1,95,0,-1,-1
+29,Gryphon,elven,1,95,0,-1,-1
+29,Gryphon,fly home,10,95,0,-1,-1
+29,Gryphon,fourth attack,40,95,0,-1,-1
+29,Gryphon,gnomish,1,95,0,-1,-1
+29,Gryphon,goblic,1,95,0,-1,-1
+29,Gryphon,hobbit,1,95,0,-1,-1
+29,Gryphon,infernal,1,95,0,-1,-1
+29,Gryphon,infrasion,3,95,0,-1,-1
+29,Gryphon,lore,12,95,0,-1,-1
+29,Gryphon,nettle skin,6,95,0,-1,-1
+29,Gryphon,ogrian,1,95,0,-1,-1
+29,Gryphon,orcish,1,95,0,-1,-1
+29,Gryphon,pixish,1,95,0,-1,-1
+29,Gryphon,rage,18,95,0,-1,-1
+29,Gryphon,rake,60,95,0,-1,-1
+29,Gryphon,regenerate,15,95,0,-1,-1
+29,Gryphon,scan,1,95,0,-1,-1
+29,Gryphon,second attack,7,95,0,-1,-1
+29,Gryphon,silent,1,95,0,-1,-1
+29,Gryphon,slice,1,95,0,-1,-1
+29,Gryphon,smell,8,95,2,-1,-1
+29,Gryphon,solar flight,45,95,0,-1,-1
+29,Gryphon,swim,1,95,0,-1,-1
+29,Gryphon,thick hide,13,95,0,-1,-1
+29,Gryphon,third attack,25,95,0,-1,-1
+29,Gryphon,trollese,1,95,0,-1,-1
+29,Gryphon,untangle,28,95,0,-1,-1
+29,Gryphon,vines,28,95,0,-1,-1
+29,Gryphon,wings,1,95,2,-1,-1
+29,Gryphon,word of recall,20,95,0,-1,-1
+30,Treant,animal form,10,95,0,-1,-1
+30,Treant,bark skin,13,95,0,-1,-1
+30,Treant,celestial,1,95,0,-1,-1
+30,Treant,centaurian,1,95,0,-1,-1
+30,Treant,climb,1,95,0,-1,-1
+30,Treant,combo,9,95,0,-1,-1
+30,Treant,common,1,95,0,-1,-1
+30,Treant,cook,1,95,0,-1,-1
+30,Treant,create food,7,95,0,-1,-1
+30,Treant,create spring,8,95,0,-1,-1
+30,Treant,cure affliction,65,95,0,-1,-1
+30,Treant,demonic,1,95,0,-1,-1
+30,Treant,dodge,2,95,0,-1,-1
+30,Treant,doorbash,8,95,0,-1,-1
+30,Treant,draconic,1,95,0,-1,-1
+30,Treant,dwarven,1,95,0,-1,-1
+30,Treant,elven,1,95,0,-1,-1
+30,Treant,fourth attack,40,95,0,-1,-1
+30,Treant,gnomish,1,95,0,-1,-1
+30,Treant,goblic,1,95,0,-1,-1
+30,Treant,hobbit,1,95,0,-1,-1
+30,Treant,infernal,1,95,0,-1,-1
+30,Treant,infrasion,3,95,0,-1,-1
+30,Treant,lore,12,95,0,-1,-1
+30,Treant,nettle skin,6,95,0,-1,-1
+30,Treant,ogrian,1,95,0,-1,-1
+30,Treant,orcish,1,95,0,-1,-1
+30,Treant,pixish,1,95,0,-1,-1
+30,Treant,rage,18,95,0,-1,-1
+30,Treant,regenerate,15,95,0,-1,-1
+30,Treant,scan,1,95,0,-1,-1
+30,Treant,second attack,7,95,0,-1,-1
+30,Treant,silent,1,95,0,-1,-1
+30,Treant,slice,1,95,0,-1,-1
+30,Treant,smell,8,95,2,-1,-1
+30,Treant,solar flight,45,95,0,-1,-1
+30,Treant,swim,1,95,0,-1,-1
+30,Treant,third attack,25,95,0,-1,-1
+30,Treant,trollese,1,95,0,-1,-1
+30,Treant,untangle,28,95,0,-1,-1
+30,Treant,vines,28,95,0,-1,-1
+30,Treant,word of recall,20,95,0,-1,-1
+31,Beastmaster,1h bludgeons,1,95,0,-1,-1
+31,Beastmaster,1h long blades,1,95,0,-1,-1
+31,Beastmaster,1h short blades,1,95,0,-1,-1
+31,Beastmaster,archery,1,95,0,-1,-1
+31,Beastmaster,backhand,20,95,0,-1,-1
+31,Beastmaster,bear spirit,22,95,0,-1,-1
+31,Beastmaster,beast meld,9,95,0,-1,-1
+31,Beastmaster,bull spirit,4,95,0,-1,-1
+31,Beastmaster,celestial,1,95,0,-1,-1
+31,Beastmaster,centaurian,1,95,0,-1,-1
+31,Beastmaster,clawed hands,72,95,0,-1,-1
+31,Beastmaster,climb,1,95,0,-1,-1
+31,Beastmaster,combo,9,95,0,-1,-1
+31,Beastmaster,common,1,95,0,-1,-1
+31,Beastmaster,cook,1,95,0,-1,-1
+31,Beastmaster,demonic,1,95,0,-1,-1
+31,Beastmaster,dodge,2,95,0,-1,-1
+31,Beastmaster,draconic,1,95,0,-1,-1
+31,Beastmaster,dual wield,17,95,0,-1,-1
+31,Beastmaster,dwarven,1,95,0,-1,-1
+31,Beastmaster,elbow,32,95,0,-1,-1
+31,Beastmaster,elven,1,95,0,-1,-1
+31,Beastmaster,ferocious strike,58,95,0,-1,-1
+31,Beastmaster,fifth attack,85,95,0,-1,-1
+31,Beastmaster,find water,7,95,0,-1,-1
+31,Beastmaster,find weakness,88,95,0,-1,-1
+31,Beastmaster,flails,1,95,0,-1,-1
+31,Beastmaster,flint fire,1,95,0,-1,-1
+31,Beastmaster,fourth attack,42,95,0,-1,-1
+31,Beastmaster,gnomish,1,95,0,-1,-1
+31,Beastmaster,goblic,1,95,0,-1,-1
+31,Beastmaster,headbutt,44,95,0,-1,-1
+31,Beastmaster,hobbit,1,95,0,-1,-1
+31,Beastmaster,hone claws,28,95,0,-1,-1
+31,Beastmaster,infectious claws,38,95,0,-1,-1
+31,Beastmaster,infernal,1,95,0,-1,-1
+31,Beastmaster,infrasion,3,95,0,-1,-1
+31,Beastmaster,join,14,95,0,-1,-1
+31,Beastmaster,keen eye,13,95,0,-1,-1
+31,Beastmaster,kick,10,95,0,-1,-1
+31,Beastmaster,lore,12,95,0,-1,-1
+31,Beastmaster,net,35,95,0,-1,-1
+31,Beastmaster,ogrian,1,95,0,-1,-1
+31,Beastmaster,orcish,1,95,0,-1,-1
+31,Beastmaster,parry,3,95,0,-1,-1
+31,Beastmaster,pixish,1,95,0,-1,-1
+31,Beastmaster,polearms,1,95,0,-1,-1
+31,Beastmaster,pounce,90,95,0,-1,-1
+31,Beastmaster,pugilism,1,95,0,-1,-1
+31,Beastmaster,punch,1,95,0,-1,-1
+31,Beastmaster,restring,1,95,0,-1,-1
+31,Beastmaster,scan,1,95,0,-1,-1
+31,Beastmaster,second attack,10,95,0,-1,-1
+31,Beastmaster,share,11,95,0,-1,-1
+31,Beastmaster,sharpen,1,95,0,-1,-1
+31,Beastmaster,shroud spirit,15,95,0,-1,-1
+31,Beastmaster,silent,1,95,0,-1,-1
+31,Beastmaster,sixth attack,92,95,0,-1,-1
+31,Beastmaster,slice,1,95,0,-1,-1
+31,Beastmaster,smell,8,95,2,-1,-1
+31,Beastmaster,spirit travel,52,95,0,-1,-1
+31,Beastmaster,stalk prey,6,95,0,-1,-1
+31,Beastmaster,staves,1,95,0,-1,-1
+31,Beastmaster,swim,1,95,0,-1,-1
+31,Beastmaster,tame,5,95,0,-1,-1
+31,Beastmaster,third attack,25,95,0,-1,-1
+31,Beastmaster,trollese,1,95,0,-1,-1
+31,Beastmaster,whips,1,95,0,-1,-1
+31,Beastmaster,wolf spirit,40,95,0,-1,-1
+32,Necromancer,1h short blades,1,95,0,-1,-1
+32,Necromancer,aid,1,95,0,-1,-1
+32,Necromancer,behead,1,95,0,-1,-1
+32,Necromancer,black lightning,96,95,0,-1,-1
+32,Necromancer,bone,3,95,0,-1,-1
+32,Necromancer,brittle bone,60,95,0,-1,-1
+32,Necromancer,celestial,1,99,0,-1,-1
+32,Necromancer,centaurian,1,95,0,-1,-1
+32,Necromancer,climb,1,95,0,-1,-1
+32,Necromancer,common,1,99,0,-1,-1
+32,Necromancer,continual light,2,95,0,-1,-1
+32,Necromancer,cook,1,95,0,-1,-1
+32,Necromancer,dark blessings,76,95,0,-1,-1
+32,Necromancer,dehydrate,10,95,0,-1,-1
+32,Necromancer,demonic,1,99,0,-1,-1
+32,Necromancer,demonskin,87,95,0,-1,-1
+32,Necromancer,detect hidden,17,95,0,-1,-1
+32,Necromancer,detect invis,15,95,0,-1,-1
+32,Necromancer,dodge,2,95,0,-1,-1
+32,Necromancer,dual wield,85,50,0,-1,-1
+32,Necromancer,dwarven,1,99,0,-1,-1
+32,Necromancer,dye,1,95,0,-1,-1
+32,Necromancer,elven,1,99,0,-1,-1
+32,Necromancer,energy drain,8,95,0,-1,-1
+32,Necromancer,extract skeleton,5,95,0,-1,-1
+32,Necromancer,flint fire,1,30,0,-1,-1
+32,Necromancer,fourth attack,44,65,0,-1,-1
+32,Necromancer,gnomish,1,99,0,-1,-1
+32,Necromancer,goblic,1,99,0,-1,-1
+32,Necromancer,gouge,39,95,0,-1,-1
+32,Necromancer,harness mana,32,95,0,-1,-1
+32,Necromancer,hobbit,1,99,0,-1,-1
+32,Necromancer,identify,19,95,0,-1,-1
+32,Necromancer,infernal,1,99,0,-1,-1
+32,Necromancer,invis,8,95,0,-1,-1
+32,Necromancer,kick,10,95,0,-1,-1
+32,Necromancer,lesser skeleton,8,95,0,-1,-1
+32,Necromancer,lich touch,84,95,0,-1,-1
+32,Necromancer,locate object,18,95,0,-1,-1
+32,Necromancer,meditate,20,95,0,-1,-1
+32,Necromancer,mount,1,95,0,-1,-1
+32,Necromancer,necromantic touch,37,95,0,-1,-1
+32,Necromancer,ogrian,1,99,0,-1,-1
+32,Necromancer,orcish,1,99,0,-1,-1
+32,Necromancer,paralyze,100,50,0,-1,-1
+32,Necromancer,parry,20,95,0,-1,-1
+32,Necromancer,phase,70,70,0,-1,-1
+32,Necromancer,pixish,1,95,0,-1,-1
+32,Necromancer,punch,1,95,0,-1,-1
+32,Necromancer,razorbait,69,95,0,-1,-1
+32,Necromancer,remove invis,14,95,0,-1,-1
+32,Necromancer,restring,1,95,0,-1,-1
+32,Necromancer,scan,1,95,0,-1,-1
+32,Necromancer,second attack,14,85,0,-1,-1
+32,Necromancer,shadowform,98,95,0,-1,-1
+32,Necromancer,silent,1,95,0,-1,-1
+32,Necromancer,sleep,38,95,0,-1,-1
+32,Necromancer,slice,1,95,0,-1,-1
+32,Necromancer,staves,1,95,0,-1,-1
+32,Necromancer,swim,1,95,0,-1,-1
+32,Necromancer,third attack,28,75,0,-1,-1
+32,Necromancer,trollese,1,95,0,-1,-1
+32,Necromancer,truesight,10,95,0,-1,-1
+32,Necromancer,unholy strength,17,95,0,-1,-1
+32,Necromancer,weaken,32,95,0,-1,-1
+32,Necromancer,wizard sight,20,95,0,-1,-1
+32,Necromancer,word of recall,34,95,0,-1,-1

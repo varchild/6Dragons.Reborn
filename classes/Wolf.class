@@ -28,8 +28,8 @@ Skill 'nettle skin' 6 95 grant 0 -1 -1
 Skill 'solar flight' 45 95 grant 0 -1 -1
 Skill 'word of recall' 20 95 grant 0 -1 -1
 Skill 'animal form' 10 95 grant 0 -1 -1
-Skill 'bite' 1 95
-Skill 'claw' 1 95
+Skill 'bite' 1 95 grant 2 -1 -1
+Skill 'claw' 1 95 grant 2 -1 -1
 Skill 'combo' 9 95 grant 0 -1 -1
 Skill 'crushing jaw' 9 95 grant 0 -1 -1
 Skill 'dodge' 2 95 grant 0 -1 -1
@@ -41,26 +41,26 @@ Skill 'rage' 18 95 grant 0 -1 -1
 Skill 'regenerate' 15 95 grant 0 -1 -1
 Skill 'scan' 1 95 grant 0 -1 -1
 Skill 'second attack' 10 95 grant 0 -1 -1
-Skill 'smell' 7 95
+Skill 'smell' 7 95 grant 2 -1 -1
 Skill 'swim' 1 95 grant 0 -1 -1
 Skill 'thick hide' 13 95 grant 0 -1 -1
 Skill 'third attack' 25 95 grant 0 -1 -1
 Skill 'untangle' 28 95 grant 0 -1 -1
 Skill 'vines' 28 95 grant 0 -1 -1
-Skill 'celestial' 1 95
-Skill 'centaurian' 1 95
-Skill 'common' 1 95
-Skill 'demonic' 1 95
-Skill 'draconic' 1 95
-Skill 'dwarven' 1 95
-Skill 'elven' 1 95
-Skill 'gnomish' 1 95
-Skill 'goblic' 1 95
-Skill 'hobbit' 1 95
-Skill 'infernal' 1 95
-Skill 'ogrian' 1 95
-Skill 'orcish' 1 95
-Skill 'pixish' 1 95
-Skill 'silent' 1 95
-Skill 'trollese' 1 95
+Skill 'celestial' 1 95 grant 0 -1 -1
+Skill 'centaurian' 1 95 grant 0 -1 -1
+Skill 'common' 1 95 grant 0 -1 -1
+Skill 'demonic' 1 95 grant 0 -1 -1
+Skill 'draconic' 1 95 grant 0 -1 -1
+Skill 'dwarven' 1 95 grant 0 -1 -1
+Skill 'elven' 1 95 grant 0 -1 -1
+Skill 'gnomish' 1 95 grant 0 -1 -1
+Skill 'goblic' 1 95 grant 0 -1 -1
+Skill 'hobbit' 1 95 grant 0 -1 -1
+Skill 'infernal' 1 95 grant 0 -1 -1
+Skill 'ogrian' 1 95 grant 0 -1 -1
+Skill 'orcish' 1 95 grant 0 -1 -1
+Skill 'pixish' 1 95 grant 0 -1 -1
+Skill 'silent' 1 95 grant 0 -1 -1
+Skill 'trollese' 1 95 grant 0 -1 -1
 End

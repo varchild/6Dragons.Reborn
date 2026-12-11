@@ -8,7 +8,7 @@ struct skill_type;
 // -1 means unspecified; zero is explicit. Metadata is not learned state.
 struct SkillGrant
 {
-  signed char automatic;
+  signed char automatic; // 0 off, 1 source cap, 2 class Ability at combined cap
   signed char starting;
   signed char advancement;
   signed char practice;

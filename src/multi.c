@@ -18,12 +18,12 @@ extern bool             doubleexp;
 
 static bool valid_proficiency_class(int cl)
 {
-  return cl >= 0 && cl < MAX_CLASS && class_table[cl];
+  return valid_class_id(cl);
 }
 
 static bool valid_proficiency_race(int race)
 {
-  return race >= 0 && race < MAX_RACE && race_table[race];
+  return valid_race_id(race);
 }
 
 
@@ -533,18 +533,18 @@ void grant_abilities(CHAR_DATA *ch, bool silent, bool allow_admin)
       const SkillGrant &grant = source.assignment.grant;
       /* Permanent advanced primary identity supplies a separate progression grant.
        * The assignment itself remains nonautomatic for all other sources/forms. */
-      if(position == LEARNING_PRIMARY && (ch->Class == CLASS_HERO || ch->Class == CLASS_TWOHEADED || ch->Class == CLASS_BALROG)
+      if(position == LEARNING_PRIMARY && valid_class_id(ch->Class) && class_table[ch->Class]->progression_grant > 0
          && !ch->morph && !is_animal_form(ch) && !is_dragon_human_form(ch)
          && (skill_table[sn]->type == SKILL_SKILL || skill_table[sn]->type == SKILL_SPELL)
          && !skill_table[sn]->admin_only && !SPELL_FLAG(skill_table[sn], SF_SECRETSKILL))
-        explicit_start = UMAX(explicit_start, UMIN(5, skill_source_adept_cap(source, position)));
+        explicit_start = UMAX(explicit_start, UMIN(class_table[ch->Class]->progression_grant, skill_source_adept_cap(source, position)));
       if(grant.automatic == 1)
       {
         const int requested = grant.starting >= 0 ? grant.starting
                             : skill_table[sn]->type == SKILL_ABILITY ? 3 : 0;
         explicit_start = UMAX(explicit_start, UMIN(requested, skill_source_adept_cap(source, position)));
       }
-      else if(grant.automatic == -1 && skill_table[sn]->type == SKILL_ABILITY)
+      else if((grant.automatic == -1 || grant.automatic == 2) && skill_table[sn]->type == SKILL_ABILITY)
         legacy_ability_source = true;
     }
 

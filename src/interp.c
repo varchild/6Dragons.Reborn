@@ -784,8 +784,8 @@ bool check_social(CHAR_DATA *ch, char *command, char *argument)
       return TRUE;
     }
 
-    act(AT_SOCIAL, social->others_no_arg, ch, NULL, victim, TO_ROOM);
-    act(AT_SOCIAL, social->char_no_arg, ch, NULL, victim, TO_CHAR);
+    social_act(AT_SOCIAL, social->others_no_arg, ch, NULL, victim, TO_ROOM);
+    social_act(AT_SOCIAL, social->char_no_arg, ch, NULL, victim, TO_CHAR);
 
     for(rch = ch->in_room->first_person; rch; rch = rch->next_in_room)
     {
@@ -926,9 +926,9 @@ bool check_social(CHAR_DATA *ch, char *command, char *argument)
       }
 
     }
-    act(AT_SOCIAL, social->vict_found, ch, NULL, victim, TO_VICT);
-    act(AT_SOCIAL, social->char_found, ch, NULL, victim, TO_CHAR);
-    act(AT_SOCIAL, social->others_found, ch, NULL, victim, TO_NOTVICT);
+    social_act(AT_SOCIAL, social->vict_found, ch, NULL, victim, TO_VICT);
+    social_act(AT_SOCIAL, social->char_found, ch, NULL, victim, TO_CHAR);
+    social_act(AT_SOCIAL, social->others_found, ch, NULL, victim, TO_NOTVICT);
   }
   else if(victim == ch)
   {
@@ -997,8 +997,8 @@ bool check_social(CHAR_DATA *ch, char *command, char *argument)
       }
 
     }
-    act(AT_SOCIAL, social->others_auto, ch, NULL, victim, TO_ROOM);
-    act(AT_SOCIAL, social->char_auto, ch, NULL, victim, TO_CHAR);
+    social_act(AT_SOCIAL, social->others_auto, ch, NULL, victim, TO_ROOM);
+    social_act(AT_SOCIAL, social->char_auto, ch, NULL, victim, TO_CHAR);
   }
   else
   {
@@ -1067,9 +1067,9 @@ bool check_social(CHAR_DATA *ch, char *command, char *argument)
       }
 
     }
-    act(AT_SOCIAL, social->others_found, ch, NULL, victim, TO_NOTVICT);
-    act(AT_SOCIAL, social->char_found, ch, NULL, victim, TO_CHAR);
-    act(AT_SOCIAL, social->vict_found, ch, NULL, victim, TO_VICT);
+    social_act(AT_SOCIAL, social->others_found, ch, NULL, victim, TO_NOTVICT);
+    social_act(AT_SOCIAL, social->char_found, ch, NULL, victim, TO_CHAR);
+    social_act(AT_SOCIAL, social->vict_found, ch, NULL, victim, TO_VICT);
 
     if(!IS_NPC(ch) && IS_NPC(victim) && !IS_AFFECTED(victim, AFF_CHARM) && IS_AWAKE(victim) && !HAS_PROG(victim->pIndexData, ACT_PROG))
     {
@@ -1101,9 +1101,9 @@ bool check_social(CHAR_DATA *ch, char *command, char *argument)
         case 6:
         case 7:
         case 8:
-          act(AT_SOCIAL, social->others_found, victim, NULL, ch, TO_NOTVICT);
-          act(AT_SOCIAL, social->char_found, victim, NULL, ch, TO_CHAR);
-          act(AT_SOCIAL, social->vict_found, victim, NULL, ch, TO_VICT);
+          social_act(AT_SOCIAL, social->others_found, victim, NULL, ch, TO_NOTVICT);
+          social_act(AT_SOCIAL, social->char_found, victim, NULL, ch, TO_CHAR);
+          social_act(AT_SOCIAL, social->vict_found, victim, NULL, ch, TO_VICT);
           break;
 
         case 9:
@@ -1303,7 +1303,7 @@ char                   *one_argument(char *argument, char *arg_first)
     return argument;
   }
 
-  while(isspace(*argument))
+  while(isspace(static_cast<unsigned char>(*argument)))
     argument++;
 
   cEnd = ' ';
@@ -1325,7 +1325,7 @@ char                   *one_argument(char *argument, char *arg_first)
   }
   *arg_first = '\0';
 
-  while(isspace(*argument))
+  while(isspace(static_cast<unsigned char>(*argument)))
     argument++;
 
   return argument;

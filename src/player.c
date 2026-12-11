@@ -1127,7 +1127,8 @@ void do_remort(CHAR_DATA *ch, char *argument)
   {
 
     const int destination = IS_BLOODCLASS(ch) ? CLASS_BALROG : ch->race == RACE_DRAGON ? CLASS_TWOHEADED : CLASS_HERO;
-    if(!valid_class_id(destination) || ch->morph || ch->changing_form || is_animal_form(ch) || is_dragon_human_form(ch))
+    if(!valid_class_id(destination) || named_race_denied(destination, destination == CLASS_BALROG ? RACE_DEMON : ch->race)
+       || ch->morph || ch->changing_form || is_animal_form(ch) || is_dragon_human_form(ch))
     {
       send_to_char("You cannot begin a permanent remort in your current state.\r\n", ch);
       return;

@@ -1,6 +1,7 @@
 //
 
 #include <bitset>
+#include <cstring>
 #include <iomanip>
 #include <sstream>
 #include <string>
@@ -45,12 +46,31 @@ static const char *restriction_identity(int family, int id)
   return valid_class_id(id) ? class_table[id]->who_name : NULL;
 }
 
+bool registry_name_available(bool race, int id, const char *name)
+{
+  if(!VLD_STR(name) || !str_cmp(name, "unused") || strpbrk(name, "~/\\\r\n") || (race && strlen(name) >= 16)) return false;
+  const int family = race ? 0 : 1;
+  if(id < 0 || id >= (race ? MAX_RACE : MAX_CLASS)) return false;
+  for(int cl = 0; cl < MAX_CLASS; ++cl)
+    if(named_rules[cl][family].list_mode && (!named_rules_ready || named_rules[cl][family].members.test(id))) return false;
+  for(int i = 0; i < (race ? MAX_RACE : MAX_CLASS); ++i)
+  {
+    const char *existing = restriction_identity(family, i);
+    if(existing && !str_cmp(name, existing)) return false;
+  }
+  return true;
+}
+
 bool resolve_named_restrictions()
 {
+  named_rules_ready = false;
+  std::bitset<MAX_BITS> staged[MAX_CLASS][2];
   for(int cl = 0; cl < MAX_CLASS; ++cl)
     for(int family = 0; family < 2; ++family)
     {
       NamedRestriction &rule = named_rules[cl][family];
+      if(!rule.list_mode) continue;
+      if(!valid_class_id(cl)) return false;
       std::istringstream input(rule.pending_names);
       std::string token;
       while(input >> std::ws && !input.eof())
@@ -66,30 +86,34 @@ bool resolve_named_restrictions()
             found = id;
           }
         }
-        if(found < 0 || rule.members.test(found))
+        if(found < 0 || staged[cl][family].test(found))
         {
           bug("Unknown or duplicate restriction name '%s' for class %d", token.c_str(), cl);
           return false;
         }
-        rule.members.set(found);
+        staged[cl][family].set(found);
       }
     }
+  for(int cl = 0; cl < MAX_CLASS; ++cl)
+    for(int family = 0; family < 2; ++family)
+      named_rules[cl][family].members = staged[cl][family];
   named_rules_ready = true;
   return true;
 }
 
-static void write_named_rule(FILE *fp, int cl, int family)
+static std::string named_rule_line(int cl, int family)
 {
   const NamedRestriction &rule = named_rules[cl][family];
-  fprintf(fp, "%s%s", rule.list_mode == 1 ? "Allowed" : "Excluded", family ? "Classes" : "Races");
+  std::ostringstream text;
+  text << (rule.list_mode == 1 ? "Allowed" : "Excluded") << (family ? "Classes" : "Races");
   for(int id = 0; id < (family ? MAX_CLASS : MAX_RACE); ++id)
     if(rule.members.test(id))
     {
-      std::ostringstream text;
-      text << std::quoted(restriction_identity(family, id));
-      fprintf(fp, " %s", text.str().c_str());
+      const char *name = restriction_identity(family, id);
+      if(!name) return {};
+      text << ' ' << std::quoted(name);
     }
-  fputc('\n', fp);
+  return text.str();
 }
 
 bool class_restricts_race(int class_id, int race_id)
@@ -156,7 +180,7 @@ bool create_new_class(int Class, char *argument)
 {
   int                     i;
 
-  if(Class >= MAX_CLASS || class_table[Class] == NULL || !VLD_STR(argument))
+  if(!registry_name_available(false, Class, argument) || !class_table[Class] || valid_class_id(Class))
     return FALSE;
 
   if(class_table[Class]->who_name)
@@ -245,9 +269,9 @@ void do_setclass(CHAR_DATA *ch, char *argument)
   else
   {
     Class = NULL;
-    for(cl = 0; cl < MAX_PC_CLASS && class_table[cl]; cl++)
+    for(cl = 0; cl < MAX_PC_CLASS; cl++)
     {
-      if(!class_table[cl]->who_name)
+      if(!valid_class_id(cl))
         continue;
       if(!str_cmp(class_table[cl]->who_name, arg1))
       {
@@ -256,6 +280,7 @@ void do_setclass(CHAR_DATA *ch, char *argument)
       }
     }
   }
+  if(!valid_class_id(cl)) Class = NULL;
   if(!str_cmp(arg2, "create") && Class)
   {
     send_to_char("That class already exists!\r\n", ch);
@@ -311,6 +336,11 @@ void do_setclass(CHAR_DATA *ch, char *argument)
       send_to_char("Can't set a class name to nothing.\r\n", ch);
       return;
     }
+    if(!registry_name_available(false, cl, argument))
+    {
+      send_to_char("Invalid, duplicate or referenced identity. Update definitions offline.\r\n", ch);
+      return;
+    }
     if(VLD_STR(Class->who_name))
       STRFREE(Class->who_name);
     Class->who_name = STRALLOC((argument));
@@ -334,6 +364,11 @@ void do_setclass(CHAR_DATA *ch, char *argument)
 
   if(!str_cmp(arg2, "starting"))
   {
+    if(Class->progression_grant)
+    {
+      send_to_char("Remove the progression grant first.\r\n", ch);
+      return;
+    }
     Class->starting = !Class->starting;
 
     ch_printf(ch, "That class is now a %s class.\r\n", Class->starting ? "starting" : "non-starting");
@@ -374,7 +409,7 @@ void do_setclass(CHAR_DATA *ch, char *argument)
     }
     for(i = 0; i < MAX_RACE; i++)
     {
-      if(race_table[i] && VLD_STR(race_table[i]->race_name) && !str_cmp(argument, race_table[i]->race_name))
+      if(valid_race_id(i) && !str_cmp(argument, race_table[i]->race_name))
       {
         xTOGGLE_BIT(Class->race_restrictions, i);
         if(i < 64) TOGGLE_BIT(Class->race_restriction, BIT64(i));
@@ -468,7 +503,7 @@ void do_setclass(CHAR_DATA *ch, char *argument)
     {
       argument = one_argument(argument, arg2);
       value = get_aflag(arg2);
-      if(value < 0 || value > MAX_BITS)
+      if(value < 0 || value >= MAX_BITS)
         ch_printf(ch, "Unknown flag: %s\r\n", arg2);
       else
         xTOGGLE_BIT(Class->affected, value);
@@ -491,7 +526,7 @@ void do_setclass(CHAR_DATA *ch, char *argument)
       if(value < 0 || value > 31)
         ch_printf(ch, "Unknown flag: %s\r\n", arg2);
       else
-        TOGGLE_BIT(Class->resist, 1 << value);
+        TOGGLE_BIT(Class->resist, 1U << value);
     }
     send_to_char("Done.\r\n", ch);
     return;
@@ -511,7 +546,7 @@ void do_setclass(CHAR_DATA *ch, char *argument)
       if(value < 0 || value > 31)
         ch_printf(ch, "Unknown flag: %s\r\n", arg2);
       else
-        TOGGLE_BIT(Class->suscept, 1 << value);
+        TOGGLE_BIT(Class->suscept, 1U << value);
     }
     send_to_char("Done.\r\n", ch);
     return;
@@ -629,14 +664,14 @@ void do_showclass(CHAR_DATA *ch, char *argument)
   else
   {
     Class = NULL;
-    for(cl = 0; cl < MAX_PC_CLASS && class_table[cl]; cl++)
-      if(class_table[cl] && !str_cmp(class_table[cl]->who_name, arg1))
+    for(cl = 0; cl < MAX_PC_CLASS; cl++)
+      if(valid_class_id(cl) && !str_cmp(class_table[cl]->who_name, arg1))
       {
         Class = class_table[cl];
         break;
       }
   }
-  if(!Class)
+  if(!Class || !valid_class_id(cl))
   {
     send_to_char("No such class.\r\n", ch);
     return;
@@ -730,7 +765,7 @@ void do_classes(CHAR_DATA *ch, char *argument)
   send_to_pager("\r\n", ch);
   for(iClass = 0; iClass < MAX_PC_CLASS; iClass++)
   {
-    if(!class_table[iClass] || !VLD_STR(class_table[iClass]->who_name))
+    if(!valid_class_id(iClass))
     {
       if(IS_IMMORTAL(ch))
         counter++;
@@ -777,6 +812,7 @@ static bool load_class_file(const char *fname)
   std::vector<SkillAssignment> pending(static_cast<unsigned>(top_sn));
   bool invalid = false;
   NamedRestriction staged_rules[2];
+  bool progression_seen = false;
   bool legacy_seen[2] = {};
 
   for(;;)
@@ -788,6 +824,17 @@ static bool load_class_file(const char *fname)
       word = "End";
     }
     fMatch = FALSE;
+    if(!str_cmp(word, "ProgressionGrant"))
+    {
+      char line[MSL] = {};
+      if(!read_definition_line(fp, line, sizeof(line)) || progression_seen) invalid = true;
+      progression_seen = true;
+      std::istringstream value(line);
+      char extra;
+      if(!(value >> Class->progression_grant) || value >> extra || Class->progression_grant < 0
+         || Class->progression_grant > 100) invalid = true;
+      continue;
+    }
     const bool named_races = !str_cmp(word, "AllowedRaces") || !str_cmp(word, "ExcludedRaces");
     if(named_races || !str_cmp(word, "AllowedClasses") || !str_cmp(word, "ExcludedClasses"))
     {
@@ -836,8 +883,9 @@ static bool load_class_file(const char *fname)
           if(!str_cmp(word, "End"))
           {
             FileClose(fp);
+            if(Class->starting && Class->progression_grant) invalid = true;
             if((legacy_seen[0] && staged_rules[0].list_mode) || (legacy_seen[1] && staged_rules[1].list_mode)) invalid = true;
-            if(invalid || cl < 0 || cl >= MAX_CLASS || !VLD_STR(Class->who_name))
+            if(invalid || cl < 0 || cl >= MAX_CLASS || !VLD_STR(Class->who_name) || !str_cmp(Class->who_name, "unused"))
             {
               bug("Load_class_file: Class (%s) bad/not found (%d)", Class->who_name ? Class->who_name : "name not found", cl);
               if(VLD_STR(Class->who_name))
@@ -989,6 +1037,9 @@ void load_classes()
   }
   started = true;
   MAX_PC_CLASS = 0;
+  named_rules_ready = false;
+  for(auto &pair : named_rules)
+    for(auto &rule : pair) rule = NamedRestriction{};
 
   /*
    * Pre-init the class_table with blank classes
@@ -1043,6 +1094,22 @@ void write_class_file(int cl)
     return;
   }
   Class = class_table[cl];
+  if(!valid_class_id(cl) || !named_rules_ready || !resolve_named_restrictions())
+  {
+    bug("Cannot write class %d: unresolved registry references", cl);
+    return;
+  }
+  std::string lines[2];
+  for(int family = 0; family < 2; ++family)
+    if(named_rules[cl][family].list_mode)
+    {
+      lines[family] = named_rule_line(cl, family);
+      if(lines[family].empty() || lines[family].size() >= MSL - 1)
+      {
+        bug("Cannot serialize restrictions for class %d", cl);
+        return;
+      }
+    }
   snprintf(filename, MIL, "%s%s.class", CLASSDIR, Class->filename);
   if((fpout = FileOpen(filename, "w")) == NULL)
   {
@@ -1055,16 +1122,17 @@ void write_class_file(int cl)
     fprintf(fpout, "Filename       %s~\n", Class->filename);
   fprintf(fpout, "Class          %d\n", cl);
   fprintf(fpout, "Starting       %d\n", Class->starting);
+  if(Class->progression_grant) fprintf(fpout, "ProgressionGrant %d\n", Class->progression_grant);
   fprintf(fpout, "AttrPrime      %d\n", Class->attr_prime);
   fprintf(fpout, "AttrSecond     %d\n", Class->attr_second);
   fprintf(fpout, "AttrDeficient  %d\n", Class->attr_deficient);
-  if(named_rules[cl][0].list_mode) write_named_rule(fpout, cl, 0);
+  if(named_rules[cl][0].list_mode) fprintf(fpout, "%s\n", lines[0].c_str());
   else
   {
     fprintf(fpout, "Races          %" PRIu64 "\n", Class->race_restriction);
     fprintf(fpout, "RaceRestrictions %s\n", print_bitvector(&Class->race_restrictions));
   }
-  if(named_rules[cl][1].list_mode) write_named_rule(fpout, cl, 1);
+  if(named_rules[cl][1].list_mode) fprintf(fpout, "%s\n", lines[1].c_str());
   else
   {
     fprintf(fpout, "Nocombo        %" PRIu64 "\n", Class->combo_restriction);
