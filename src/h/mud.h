@@ -798,6 +798,9 @@ struct descriptor_data
   int                     repeat;
   char                   *outbuf;
   struct SocialDraft     *social_draft;
+  char                   *wire_pending; // already encoded; never re-run MXP or deflate
+  unsigned                wire_size, wire_offset, wire_plain, wire_capacity;
+  bool                    queue_saturated, wire_failed;
   unsigned long           outsize;
   int                     outtop;
   char                   *pagebuf;

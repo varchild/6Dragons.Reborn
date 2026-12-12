@@ -519,6 +519,7 @@ CharFound   You look at $N and say 'Eep!'~
 OthersFound $n looks at $N and says 'Eep'!~
 VictFound   $n looks at you and says 'Eep'!~
 CharAuto    You want to eep yourself? No way!~
+OthersAuto  $n stifles a little eep.~
 End
 
 #SOCIAL
@@ -538,6 +539,7 @@ CharFound   You laugh evilly at $N. What have you got planned for $M?~
 OthersFound $n laughs evilly at $N. Uh oh, this may mean trouble...~
 VictFound   $n laughs evilly at you. Time to get a move on before things get nasty.~
 CharAuto    You laugh evilly to yourself... What have you got in mind?~
+OthersAuto  $n laughs evilly to $mself.~
 End
 
 #SOCIAL
@@ -1127,6 +1129,7 @@ CharFound   You laugh at $M diabolically. MUHAHAHAHAHAHA!..~
 OthersFound $n laughs at $N diabolically. MUHAHAHAHAHAHA!..~
 VictFound   $n laughs at you diabolically. MUHAHAHAHAHAHA!..~
 CharAuto    Muhaha at yourself?? Weird.~
+OthersAuto  $n chuckles diabolically to $mself.~
 End
 
 #SOCIAL
@@ -1452,6 +1455,7 @@ CharFound   You quickly snap up your right hand to salute $M.~
 OthersFound $n quickly snaps up a right hand saluting $N.~
 VictFound   $n quickly snaps up a right hand and salutes you.~
 CharAuto    Huh?~
+OthersAuto  $n starts to salute, then hesitates.~
 End
 
 #SOCIAL
@@ -2016,6 +2020,7 @@ CharFound   You tsk at $N.~
 OthersFound $n looks at $N and says 'tsk tsk tsk'.~
 VictFound   $n looks at you, shakes $s head and says 'tsk tsk tsk'.~
 CharAuto    You want to tsk yourself? I don't think so.~
+OthersAuto  $n pauses and shakes $s head.~
 End
 
 #SOCIAL

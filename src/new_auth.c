@@ -30,6 +30,7 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <time.h>
+#include "h/engine_checks.h"
 #include "h/mud.h"
 #include "h/files.h"
 #include "h/hometowns.h"
@@ -458,8 +459,17 @@ void load_auth_list(void)
   clear_auth_list();
 }
 
+unsigned char waiting_for_name_authorization(CHAR_DATA *ch)
+{
+  if(!ch || !VLD_STR(ch->name) || !ch->pcdata) return FALSE;
+  return engine_checks::awaiting_name(!IS_NPC(ch), ch->desc && ch->desc->character == ch
+      && ch->desc->connected == CON_PLAYING, get_auth_state(ch) == AUTH_ONLINE,
+      IS_SET(ch->pcdata->flags, PCFLAG_UNAUTHED));
+}
+
 int get_auth_state(CHAR_DATA *ch)
 {
+  if(!ch || !VLD_STR(ch->name)) return AUTH_DENIED;
   AUTH_LIST              *namestate;
   int                     state;
 
@@ -467,7 +477,7 @@ int get_auth_state(CHAR_DATA *ch)
 
   for(namestate = first_auth_name; namestate; namestate = namestate->next)
   {
-    if(!str_cmp(namestate->name, ch->name))
+    if(VLD_STR(namestate->name) && !str_cmp(namestate->name, ch->name))
     {
       state = namestate->state;
       break;
@@ -615,6 +625,7 @@ static bool rename_character_auth_checked(const char *old_name, const char *new_
 
 void check_auth_state(CHAR_DATA *ch)
 {
+  if(!ch || IS_NPC(ch) || !ch->desc || !ch->pcdata || !VLD_STR(ch->name)) return;
   AUTH_LIST              *old_auth;
   CMDTYPE                *command;
   int                     level = LEVEL_IMMORTAL;
@@ -651,6 +662,8 @@ void check_auth_state(CHAR_DATA *ch)
     send_to_char("You have been denied access to the game.\r\n", ch);
     remove_from_auth(ch->name);
 
+    char denied_name[MIL];
+    mudstrlcpy(denied_name, capitalize(ch->name), sizeof(denied_name));
     quitting_char = ch;
     save_char_obj(ch);
     saving_char = NULL;
@@ -659,8 +672,8 @@ void check_auth_state(CHAR_DATA *ch)
       for(y = 0; y < MAX_LAYERS; y++)
         save_equipment[x][y] = NULL;
 
-    name = capitalize(ch->name);
-    snprintf(buf, MSL, "%s%c/%s", PLAYER_DIR, tolower(name[0]), name);
+    name = denied_name;
+    snprintf(buf, MSL, "%s%c/%s", PLAYER_DIR, tolower(static_cast<unsigned char>(name[0])), name);
     if(!remove(buf))
     {
       snprintf(buf, MSL, "Pre-Auth %s denied. Player file destroyed.\r\n", name);
@@ -794,7 +807,7 @@ void do_authorize(CHAR_DATA *ch, char *argument)
     for(CHAR_DATA *wch = first_char; wch; wch = wch->next)
     {
       AUTH_LIST *entry;
-      if(IS_NPC(wch) || !(entry = get_auth_name(wch->name)) || entry->state != AUTH_AUTHED)
+      if(IS_NPC(wch) || !wch->pcdata || !VLD_STR(wch->name) || !(entry = get_auth_name(wch->name)) || entry->state != AUTH_AUTHED)
         continue;
       if(wch->pcdata->authed_by)
         STRFREE(wch->pcdata->authed_by);

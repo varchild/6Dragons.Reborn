@@ -37,6 +37,7 @@
 #include "h/hometowns.h"
 #include "h/mccp.h"
 #include "h/account_menu.h"
+#include "h/new_auth.h"
 
 void                    get_curr_players(void);
 
@@ -182,6 +183,11 @@ void do_copyover(CHAR_DATA *ch, char *)
       ch_printf(ch, "Copyover refused: descriptor %d is still authenticating or editing.\r\n", d->descriptor);
       return;
     }
+    if(d->wire_pending || d->social_draft)
+    {
+      ch_printf(ch, "Copyover refused: descriptor %d has unsent wire data or an open social draft.\r\n", d->descriptor);
+      return;
+    }
     if(d->telnet_input_state || d->inbuf[0] || d->incomm[0]
        || (d->mccp && d->mccp->out_compress))
     {
@@ -302,7 +308,12 @@ void do_copyover(CHAR_DATA *ch, char *)
     return;
   }
   for(DESCRIPTOR_DATA *d = first_descriptor; d; d = d->next)
-    write_to_descriptor(d, "\r\nThe flow of time pauses for a secure hotboot.\r\n", 0);
+    if(!write_to_descriptor(d, "\r\nThe flow of time pauses for a secure hotboot.\r\n", 0) || d->wire_pending)
+    {
+      close(pipefd[0]);
+      send_to_char("Copyover refused: cannot flush the handoff notice.\r\n", ch);
+      return;
+    }
 
   char portbuf[32], controlbuf[32], i3buf[32], handoffbuf[32], lockbuf[32];
   snprintf(portbuf, sizeof(portbuf), "%d", port);
@@ -442,6 +453,11 @@ void copyover_recover(int handoff_fd, int reserved_i3_fd)
     CHAR_DATA *body = d->character;
     add_char(body);
     d->connected = CON_PLAYING;
+    // Boot normalizes pending online entries to offline. Only revive that state
+    // after account, character ownership and entry checks have succeeded.
+    if(body->pcdata && IS_SET(body->pcdata->flags, PCFLAG_UNAUTHED)
+       && get_auth_state(body) == AUTH_OFFLINE)
+      check_auth_state(body);
     d->invocation_session = d->invocation_body = d->invocation_player = 0;
     char_to_room(body, location);
     if(char_died(body) || body->desc != d)

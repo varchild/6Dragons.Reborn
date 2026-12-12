@@ -1,4 +1,7 @@
 .DEFAULT_GOAL := all
+CXX ?= g++
+GAME_STD := -std=gnu++17
+.DELETE_ON_ERROR:
 
 #Used LOP profile directions to get a profile of the code.
 #Uncomment and run the code long enough to get a good profile and do a normal ingame shutdown.
@@ -55,17 +58,20 @@ OPT_LEVEL =
 OPT_FLAG = -O$(OPT_LEVEL)
 
 #Warning check flags
-W_FLAGS = -Wall -Wunused -Werror -Wuinitialized -Wshadow -Wformat-security -Wpointer-arith -Wcast-align -Wredundant-decls -Wconversion $(WSTRINGS) 
+W_FLAGS = -Wall -Wunused -Wuninitialized -Wshadow -Wformat -Wformat-security -Wpointer-arith -Wcast-align -Wredundant-decls -Wconversion $(WSTRINGS)
+ifeq ($(STRICT),1)
+W_FLAGS += -Werror
+endif
 
 #Compile and Link flags
 ifdef MEMWATCH
-CMP_FLG = -g -O $(WRN_FLG) -DMEMWATCH -DMEMWATCH_STDIO
+CMP_FLG = -g -O $(W_FLAGS) -DMEMWATCH -DMEMWATCH_STDIO
 else
-CMP_FLG = -g -O $(WRN_FLG) 
+CMP_FLG = -g -O $(W_FLAGS)
 endif
 C_FLAGS = $(OPT_FLAG) $(CMP_FLG) $(PROF) $(NOCRYPT) $(SOLARIS_FLAG) $(TIME) $(LINUX)
 ZLIB_FLAG = $(if $(wildcard /usr/include/zlib.h),-lz,)
-L_FLAGS = $(PROF) $(SOLARIS_LINK) $(ZLIB_FLAG) -lstdc++ $(MATH_LIB) $(ACCOUNT_CRYPT_LIB)
+L_FLAGS = $(PROF) $(SOLARIS_LINK) $(ZLIB_FLAG) $(MATH_LIB) $(ACCOUNT_CRYPT_LIB) $(NEED_DL)
 #If there are any problems linking with -lz you may need sudo apt-get install zlib1g-dev 
 
 #Listing of all '.c' files DO NOT GET OUT OF ALPHABETICAL ORDER
@@ -126,36 +132,43 @@ stage1-asan: $(STAGE1_ASAN_BIN)
 stage1-clean:
 	rm -f $(STAGE1_TEST_BIN) $(STAGE1_ASAN_BIN)
 
-all:
-	@$(MAKE) -s $(PROG_NAME)
+.PHONY: all $(PROG_NAME) clean purge modular-regression regression-clean
+all: ../$(PROG_NAME)
+$(PROG_NAME): ../$(PROG_NAME)
 
-$(PROG_NAME): $(O_FILES)
-	@rm -f $(PROG_NAME)
-	@$(CC) $(L_FLAGS) -o $(PROG_NAME) $(O_FILES) $(L_FLAGS)
-	@chmod 700 $(C_FILES)
-	@chmod 700 $(H_FILES)
-	@chmod g+w $(PROG_NAME)
-	@chmod a+x $(PROG_NAME)
-	@chmod g+w $(O_FILES)
-	mv $(PROG_NAME) ../$(PROG_NAME)
+../$(PROG_NAME): $(O_FILES) Makefile
+	$(CXX) $(LDFLAGS) -o o/$(PROG_NAME).new $(O_FILES) $(L_FLAGS) $(LDLIBS)
+	mv o/$(PROG_NAME).new $@
 	@echo "Done Compiling $(PROG_NAME)"
+
+REGRESSION_BIN := o/tests/modular-regression
+REGRESSION_SRC := tests/modular_regression.cpp assignments.c mud_prog.c interp.c
+modular-regression: $(REGRESSION_BIN)
+
+$(REGRESSION_BIN): $(REGRESSION_SRC) $(H_FILES) Makefile
+	mkdir -p $(@D)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(GAME_STD) -O1 -UNDEBUG -ffunction-sections -fdata-sections \
+		-x c++ $(REGRESSION_SRC) $(LDFLAGS) -Wl,--gc-sections -o $@
+
+regression-clean:
+	rm -f $(REGRESSION_BIN)
 
 symref.c: h/mud.h symref_template.c mktables h/landmark.h 
 	perl ./mktables symref.c symref_template.c -h h/mud.h -h h/landmark.h
 
-o/%.o: %.c $(H_FILES)
-	echo "  Compiling $@";
-	$(CC) -x c++  -c $(C_FLAGS) $< -o $@
+o:
+	mkdir -p $@
 
-.c.o: mud.h
-	$(CC) -c $(C_FLAGS) $<
+o/%.o: %.c Makefile | o
+	$(CXX) $(CPPFLAGS) $(C_FLAGS) $(CXXFLAGS) $(GAME_STD) -x c++ -MMD -MP -MF $(@:.o=.d) -MT $@ -c $< -o $@
 
-clean:
-	rm -f o/*.o ../$(PROG_NAME) *~ h/*~ symref.c
-	make all
+-include $(O_FILES:.o=.d)
 
-purge:
-	rm -f o/*.o ../$(PROG_NAME) *~ h/*~ symref.c
+clean: purge
+	$(MAKE) all
+
+purge: regression-clean stage1-clean
+	rm -f o/*.o o/*.d o/$(PROG_NAME).new ../$(PROG_NAME) *~ h/*~ symref.c
 
 indent:
 	indent -ts2 -nut -nsaf -nsai -nsaw -npcs -npsl -ncs -nbc -bls -nprs -bap -cbi0 -cli2 -bli0 -l200 -lp -i2 -cdb -c1 -cd1 -sc -pi0 $(C_FILES)

@@ -1,5 +1,10 @@
 // Owner-only C++17 tests. Link production assignments.c with unused sections discarded.
 #include <cassert>
+#include <bitset>
+#include <cstdio>
+#include "../h/engine_checks.h"
+#include "../h/morph_identity.h"
+#include "../h/output_limits.h"
 #include <cstring>
 #include <string>
 #include "../h/assignments.h"
@@ -31,6 +36,60 @@ int main()
     assert(a.grant.automatic == (std::strcmp(name, "bite") == 0 ? 2 : 0));
     std::fclose(fp);
   }
+  for(const char *line : {" 'bite' 1 95 grant 2 3 -1\n", " 'bite' 1 95 grant 2 -1 1\n",
+                          " 'bite' 1 95 grant 0 -1 -1 practice 2\n"})
+  {
+    FILE *fp = input(line);
+    SkillAssignment a{};
+    char name[32];
+    assert(!read_definition_assignment(fp, name, sizeof(name), a));
+    std::fclose(fp);
+  }
+  {
+    FILE *fp = input(" 'bite' 1 95 grant 1 3 1 practice 0\n");
+    SkillAssignment a{};
+    char name[32];
+    assert(read_definition_assignment(fp, name, sizeof(name), a));
+    assert(a.grant.practice == 0 && a.grant.starting == 3);
+    std::fclose(fp);
+  }
+  using namespace engine_checks;
+  int grant = 0;
+  assert(progression(" 5", grant) && grant == 5);
+  assert(!progression("101", grant) && !progression("5 extra", grant) && grant == 5);
+  assert(combined_ability(2, true) && combined_ability(-1, true) && !combined_ability(1, true));
+  assert(merge_initial(-1, grant, 2) == 2 && merge_initial(-1, grant, 95) == 5);
+  assert(merge_initial(merge_initial(-1, 3, 1), 3, 5) == 3);
+  assert(common(45, 569, true, true, true) && !common(0, 569, true, true, true));
+  assert(!common(-1, 569, true, true, true) && !common(15, 569, true, false, true));
+  assert(!common(45, 569, true, true, false));
+  for(int bits = 0; bits < 16; ++bits)
+    assert(awaiting_name(bits & 1, bits & 2, bits & 4, bits & 8) == (bits == 15));
+  std::bitset<160> identities;
+  identities.set(159);
+  assert(!named_denial(true, true, true, identities, 159));
+  assert(named_denial(true, false, false, identities, 80));
+  assert(named_denial(true, true, true, identities, 80));
+  assert(!named_denial(true, true, false, identities, 80));
+  assert(named_denial(true, true, true, identities, 160));
+  struct Node { int vnum; const char *name; Node *next; };
+  Node wolf{1001, "wolf", nullptr}, owl{1004, "owl", &wolf}, merchant{1004, "merchant", &owl};
+  using morph_identity::resolve;
+  assert(resolve(&merchant, "1001") == &wolf && !resolve(&merchant, "1004"));
+  assert(resolve(&merchant, "OWL") == &owl && resolve(&merchant, "1004:merchant") == &merchant);
+  assert(!resolve(&merchant, "1004:wolf") && !resolve(&merchant, "missing"));
+  assert(!resolve(&merchant, "99999999999999") && !resolve(&merchant, "1004:"));
+  assert(descriptor_output::fits(512000 - 3, 0) && !descriptor_output::fits(512000 - 3, 1));
+  assert(!descriptor_output::fits(0, -1));
+  unsigned offset = 0;
+  std::string sent;
+  assert(descriptor_output::drain("abcdef", 6, offset, [&](const char *p, unsigned) {
+    if(!sent.empty()) return 0;
+    sent.append(p, 2); return 2;
+  }) && offset == 2);
+  assert(descriptor_output::drain("abcdef", 6, offset, [&](const char *p, unsigned n) {
+    sent.append(p, n); return static_cast<int>(n);
+  }) && offset == 6 && sent == "abcdef");
   int id = -1;
   assert(parse_assignment_owner("159", ASSIGN_CLASS, id) && id == 159);
   assert(!parse_assignment_owner("160", ASSIGN_RACE, id));

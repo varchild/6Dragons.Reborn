@@ -29,6 +29,7 @@
 #include <zlib.h>
 #endif
 #include "h/social_limits.h"
+#include "h/output_limits.h"
 #include "h/mud.h"
 #include "h/account_menu.h"
 #include "h/channels.h"
@@ -236,6 +237,7 @@ void                    read_from_buffer(DESCRIPTOR_DATA *d);
 static bool is_secret_input_state(int state);
 void                    stop_idling(CHAR_DATA *ch);
 void                    free_desc(DESCRIPTOR_DATA *d);
+static bool drain_wire(DESCRIPTOR_DATA *d);
 void                    display_prompt(DESCRIPTOR_DATA *d);
 int                     make_color_sequence(const char *col, char *buf, DESCRIPTOR_DATA *d);
 void                    set_pager_input(DESCRIPTOR_DATA *d, char *argument);
@@ -1335,7 +1337,7 @@ void game_loop( void )
                d->character->played++; /* Increase played time (goes by seconds) */
             d->character->temp_played = 0;
          }
-         if( FD_ISSET( d->descriptor, &exc_set ) )
+         if( d->wire_failed || FD_ISSET( d->descriptor, &exc_set ) )
          {
             FD_CLR( d->descriptor, &in_set );
             FD_CLR( d->descriptor, &out_set );
@@ -1422,7 +1424,7 @@ void game_loop( void )
             /*
              * later should add in a config for getting the message and time in mins to display it 
              */
-            else if( d->character && d->character->pcdata && xIS_SET( d->character->act, PLR_KEEPALIVE )
+            else if( !d->wire_pending && d->character && d->character->pcdata && xIS_SET( d->character->act, PLR_KEEPALIVE )
                      && d->outtime < ( current_time - ( 30 * URANGE( 1, d->character->pcdata->kltime, 8 ) ) ) )
                write_to_descriptor( d, keep_alive_msg[number_range( 0, 2 )], 0 );
          }
@@ -1447,8 +1449,16 @@ void game_loop( void )
       {
          d_next = d->next;
 
-         if( ( d->fcommand || d->outtop > 0 ) && FD_ISSET( d->descriptor, &out_set ) )
+         if( ( d->fcommand || d->outtop > 0 || d->wire_pending ) && FD_ISSET( d->descriptor, &out_set ) )
          {
+            if(d->wire_pending && !drain_wire(d))
+            {
+               if(d->character && (d->connected == CON_PLAYING || d->connected == CON_EDITING))
+                  save_char_obj(d->character);
+               close_socket(d, true);
+               continue;
+            }
+            if(d->wire_pending || (!d->fcommand && !d->outtop)) continue;
             if( d->pagepoint )
             {
                if( !pager_output( d ) )
@@ -1667,6 +1677,7 @@ bool admit_login_account_session(DESCRIPTOR_DATA *d, LOGIN_ACCOUNT_SESSION *&can
 void free_desc(DESCRIPTOR_DATA *d)
 {
   delete d->social_draft;
+  if(d->wire_pending) DISPOSE(d->wire_pending);
   clear_account_prompt(d);
   free_login_account_session(d->login_account_session);
   d->login_account_session = NULL;
@@ -2385,7 +2396,7 @@ void write_to_buffer(DESCRIPTOR_DATA *d, const char *txt, unsigned int length)
   /*
    * Find length in case caller didn't. 
    */
-  constexpr unsigned queue_limit = 512000;
+  constexpr unsigned queue_limit = descriptor_output::capacity;
   if(!txt || d->outtop < 0 || !d->outsize) return;
   const size_t input = length ? length : strlen(txt);
   if(input >= queue_limit) return;
@@ -2395,11 +2406,13 @@ void write_to_buffer(DESCRIPTOR_DATA *d, const char *txt, unsigned int length)
    * work out how much we need to expand/contract it 
    */
   const int encoded = origlength + count_mxp_tags(d->mxp, txt, origlength);
-  if(encoded < 0 || d->outtop + static_cast<unsigned>(encoded) + 3 > queue_limit)
+  if(!descriptor_output::fits(d->outtop, encoded))
   {
-    bug("Write_to_buffer: descriptor queue full; refusing new message");
+    if(!d->queue_saturated) bug("Write_to_buffer: descriptor queue full; refusing new message");
+    d->queue_saturated = true;
     return;
   }
+  if(d->outtop < static_cast<int>(queue_limit / 2)) d->queue_saturated = false;
   length = static_cast<unsigned>(encoded);
 
   /*
@@ -2471,82 +2484,112 @@ bool write_to_descriptor_old(int desc, const char *txt, int length)
  * Updated to run with the block checks by Orion... if it doesn't work, blame
  * him.;P -Orion
  */
-bool write_to_descriptor( DESCRIPTOR_DATA * d, const char *txt, int length )
+static bool send_wire(DESCRIPTOR_DATA *d, const char *data, unsigned size, unsigned &offset, unsigned plain)
 {
-   int iStart = 0, nWrite = 0, nBlock, iErr, len;
+  const unsigned start = offset;
+  const bool ok = descriptor_output::drain(data, size, offset, [d](const char *bytes, unsigned count) {
+    for(;;)
+    {
+      const int sent = send(d->descriptor, bytes, count, 0);
+      if(sent >= 0) return sent ? sent : -1;
+#ifdef WIN32
+      const int error = WSAGetLastError();
+#else
+      const int error = errno;
+      if(error == EAGAIN) return 0;
+#endif
+      if(error == EINTR) continue;
+      return error == EWOULDBLOCK ? 0 : -1;
+    }
+  });
+  if(offset > start)
+  {
+    const unsigned raw = UMIN(plain, offset) - UMIN(plain, start);
+    update_transfer(2, raw);
+    update_transfer(3, offset - start - raw);
+    d->outtime = current_time;
+  }
+  return ok;
+}
 
-   if( length <= 0 )
-      length = strlen( txt );
+static bool drain_wire(DESCRIPTOR_DATA *d)
+{
+  if(!send_wire(d, d->wire_pending, d->wire_size, d->wire_offset, d->wire_plain)) return false;
+  if(d->wire_offset == d->wire_size)
+  {
+    DISPOSE(d->wire_pending);
+    d->wire_size = d->wire_offset = d->wire_capacity = d->wire_plain = 0;
+  }
+  return true;
+}
 
-   if( d && d->mccp->out_compress )
-   {
-      size_t mccpsaved = length;
+// Keep exactly the unsent suffix. A cleartext negotiation may precede compressed
+// data, but compression termination refuses outstanding wire bytes.
+static bool write_wire(DESCRIPTOR_DATA *d, const char *data, unsigned size, bool compressed)
+{
+  unsigned offset = 0;
+  if(!d->wire_pending && !send_wire(d, data, size, offset, compressed ? 0 : size)) return false;
+  if(offset == size) return true;
+  const unsigned remaining = size - offset;
+  if(remaining > descriptor_output::capacity - d->wire_size) return false;
+  const unsigned needed = d->wire_size + remaining;
+  if(needed > d->wire_capacity)
+  {
+    d->wire_capacity = UMIN(descriptor_output::capacity, UMAX(needed, 2 * d->wire_capacity));
+    if(d->wire_pending) RECREATE(d->wire_pending, char, d->wire_capacity);
+    else CREATE(d->wire_pending, char, d->wire_capacity);
+  }
+  memcpy(d->wire_pending + d->wire_size, data + offset, remaining);
+  d->wire_size = needed;
+  if(!compressed) d->wire_plain += remaining;
+  return true;
+}
 
-      // Explicit-length client-speed slices need not be NUL terminated.
+static bool encode_descriptor_output(DESCRIPTOR_DATA *d, const char *txt, int length)
+{
+  const size_t size = length > 0 ? static_cast<size_t>(length) : strlen(txt);
+  if(size > descriptor_output::capacity) return false;
+  if(!size) return true;
+  if(!d->mccp || !d->mccp->out_compress)
+    return write_wire(d, txt, size, false);
 
-      d->mccp->out_compress->next_in = ( unsigned char * )txt;
-      d->mccp->out_compress->avail_in = length;
-
-      while( d->mccp->out_compress->avail_in )
-      {
-         d->mccp->out_compress->avail_out =
-            COMPRESS_BUF_SIZE - ( d->mccp->out_compress->next_out - d->mccp->out_compress_buf );
-
-         if( d->mccp->out_compress->avail_out )
-         {
-            int status = deflate( d->mccp->out_compress, Z_SYNC_FLUSH );
-
-            if( status != Z_OK )
-               return false;
-         }
-
-         len = d->mccp->out_compress->next_out - d->mccp->out_compress_buf;
-         if( len > 0 )
-         {
-            for( iStart = 0; iStart < len; iStart += nWrite )
-            {
-               nBlock = UMIN( len - iStart, MSL );
-               nWrite = send( d->descriptor, d->mccp->out_compress_buf + iStart, nBlock, 0 );
-
-               if( nWrite > 0 )
-               {
-                  update_transfer( 3, nWrite );
-                  mccpsaved -= UMIN(mccpsaved, static_cast<size_t>(nWrite));
-               }
-
-               if(nWrite <= 0)
-               {
-                  iErr = errno;
-                  if(nWrite < 0 && iErr == EINTR)
-                  {
-                     nWrite = 0;
-                     continue;
-                  }
-                  // This writer cannot defer a partially sent stream chunk.
-                  return false;
-               }
-            }
-
-            if( !iStart )
-               break;
-
-            if( iStart < len )
-               memmove( d->mccp->out_compress_buf, d->mccp->out_compress_buf + iStart, len - iStart );
-
-            d->mccp->out_compress->next_out = d->mccp->out_compress_buf + len - iStart;
-         }
-      }
-      d->outtime = current_time;
-      if( mccpsaved > 0 )
-         update_transfer( 4, mccpsaved );
-      return true;
-   }
-
-   if( !write_to_descriptor_old( d->descriptor, txt, length ) )
+  auto *stream = d->mccp->out_compress;
+  auto *buffer = d->mccp->out_compress_buf;
+  stream->next_in = reinterpret_cast<unsigned char *>(const_cast<char *>(txt));
+  stream->avail_in = static_cast<unsigned>(size);
+  size_t saved = size;
+  do
+  {
+    stream->next_out = buffer;
+    stream->avail_out = COMPRESS_BUF_SIZE;
+    const int status = deflate(stream, Z_SYNC_FLUSH);
+    const unsigned produced = COMPRESS_BUF_SIZE - stream->avail_out;
+#ifdef Z_BUF_ERROR
+    if(status == Z_BUF_ERROR && !stream->avail_in && !produced) break;
+#endif
+    if(status != Z_OK || !write_wire(d, reinterpret_cast<const char *>(buffer), produced, true))
+    {
+      stream->next_in = nullptr;
+      stream->avail_in = 0;
       return false;
-   if( d )
-      d->outtime = current_time;
-   return true;
+    }
+    saved -= UMIN(saved, produced);
+  } while(stream->avail_in || !stream->avail_out);
+  stream->next_in = nullptr;
+  stream->next_out = buffer;
+  stream->avail_out = COMPRESS_BUF_SIZE;
+  update_transfer(4, saved);
+  return true;
+}
+
+bool write_to_descriptor(DESCRIPTOR_DATA *d, const char *txt, int length)
+{
+  if(!d || !txt || d->wire_failed) return false;
+  // A failed write may already have advanced zlib. Never reuse that stream,
+  // including when a direct notification caller ignores our return value.
+  if(encode_descriptor_output(d, txt, length)) return true;
+  d->wire_failed = true;
+  return false;
 }
 
 

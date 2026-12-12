@@ -1,0 +1,552 @@
+{
+  "historical": {
+    "areas": 113,
+    "duplicate_slots": {
+      "39": [
+        "kindred strength",
+        "lady luck"
+      ],
+      "95": [
+        "reserved",
+        "extradimensional portal",
+        "fletch",
+        "fortify",
+        "indignation",
+        "restore life",
+        "sting",
+        "uplift",
+        "mine",
+        "throat punch",
+        "unholy melody"
+      ]
+    },
+    "named_count": 20,
+    "numeric_count": 1,
+    "objects": 2740,
+    "references": [
+      {
+        "field": "Skill",
+        "file": "classes/Mage.class",
+        "identity": "Mage",
+        "intent": "explicit",
+        "reader": "load_class_file",
+        "representation": "name",
+        "resolves": "extradimensional portal",
+        "stored": "extradimensional portal",
+        "writer": "write_class_file"
+      },
+      {
+        "field": "Skill",
+        "file": "classes/Thief.class",
+        "identity": "Thief",
+        "intent": "explicit",
+        "reader": "load_class_file",
+        "representation": "name",
+        "resolves": "throat punch",
+        "stored": "throat punch",
+        "writer": "write_class_file"
+      },
+      {
+        "field": "Skill",
+        "file": "classes/DragonLord.class",
+        "identity": "Dragon Lord",
+        "intent": "explicit",
+        "reader": "load_class_file",
+        "representation": "name",
+        "resolves": "kindred strength",
+        "stored": "kindred strength",
+        "writer": "write_class_file"
+      },
+      {
+        "field": "Skill",
+        "file": "classes/Bard.class",
+        "identity": "Bard",
+        "intent": "explicit",
+        "reader": "load_class_file",
+        "representation": "name",
+        "resolves": "unholy melody",
+        "stored": "unholy melody",
+        "writer": "write_class_file"
+      },
+      {
+        "field": "Skill",
+        "file": "classes/Hero.class",
+        "identity": "Hero",
+        "intent": "explicit",
+        "reader": "load_class_file",
+        "representation": "name",
+        "resolves": "restore life",
+        "stored": "restore life",
+        "writer": "write_class_file"
+      },
+      {
+        "field": "A 30",
+        "file": "area/staff.are",
+        "identity": 1212,
+        "intent": "ambiguous",
+        "reader": "db.c load_objects",
+        "representation": "slot",
+        "resolves": "reserved",
+        "stored": 95,
+        "writer": "build.c fold_area"
+      },
+      {
+        "field": "value[1]",
+        "file": "area/haon.are",
+        "identity": 6110,
+        "intent": "explicit",
+        "reader": "db.c load_objects",
+        "representation": "name",
+        "resolves": "kindred strength",
+        "stored": "kindred strength",
+        "writer": "build.c fold_area"
+      },
+      {
+        "field": "value[3]",
+        "file": "area/srefuge.are",
+        "identity": 1506,
+        "intent": "explicit",
+        "reader": "db.c load_objects",
+        "representation": "name",
+        "resolves": "kindred strength",
+        "stored": "kindred strength",
+        "writer": "build.c fold_area"
+      },
+      {
+        "field": "value[3]",
+        "file": "area/srefuge.are",
+        "identity": 1542,
+        "intent": "explicit",
+        "reader": "db.c load_objects",
+        "representation": "name",
+        "resolves": "kindred strength",
+        "stored": "kindred strength",
+        "writer": "build.c fold_area"
+      },
+      {
+        "field": "value[1]",
+        "file": "area/export.are",
+        "identity": 9846,
+        "intent": "explicit",
+        "reader": "db.c load_objects",
+        "representation": "name",
+        "resolves": "kindred strength",
+        "stored": "kindred strength",
+        "writer": "build.c fold_area"
+      },
+      {
+        "field": "value[2]",
+        "file": "area/gallery.are",
+        "identity": 24814,
+        "intent": "explicit",
+        "reader": "db.c load_objects",
+        "representation": "name",
+        "resolves": "kindred strength",
+        "stored": "kindred strength",
+        "writer": "build.c fold_area"
+      },
+      {
+        "field": "value[1]",
+        "file": "area/manor.are",
+        "identity": 2445,
+        "intent": "explicit",
+        "reader": "db.c load_objects",
+        "representation": "name",
+        "resolves": "kindred strength",
+        "stored": "kindred strength",
+        "writer": "build.c fold_area"
+      },
+      {
+        "field": "value[1]",
+        "file": "area/manor.are",
+        "identity": 2461,
+        "intent": "explicit",
+        "reader": "db.c load_objects",
+        "representation": "name",
+        "resolves": "kindred strength",
+        "stored": "kindred strength",
+        "writer": "build.c fold_area"
+      },
+      {
+        "field": "value[1]",
+        "file": "area/manoake.are",
+        "identity": 31362,
+        "intent": "explicit",
+        "reader": "db.c load_objects",
+        "representation": "name",
+        "resolves": "kindred strength",
+        "stored": "kindred strength",
+        "writer": "build.c fold_area"
+      },
+      {
+        "field": "value[2]",
+        "file": "area/isle.are",
+        "identity": 3781,
+        "intent": "explicit",
+        "reader": "db.c load_objects",
+        "representation": "name",
+        "resolves": "kindred strength",
+        "stored": "kindred strength",
+        "writer": "build.c fold_area"
+      },
+      {
+        "field": "value[4]",
+        "file": "area/bowels.are",
+        "identity": 5313,
+        "intent": "explicit",
+        "reader": "db.c load_objects",
+        "representation": "name",
+        "resolves": "kindred strength",
+        "stored": "kindred strength",
+        "writer": "build.c fold_area"
+      },
+      {
+        "field": "value[4]",
+        "file": "area/dakar.are",
+        "identity": 11226,
+        "intent": "explicit",
+        "reader": "db.c load_objects",
+        "representation": "name",
+        "resolves": "kindred strength",
+        "stored": "kindred strength",
+        "writer": "build.c fold_area"
+      },
+      {
+        "field": "value[3]",
+        "file": "area/santasws.are",
+        "identity": 34016,
+        "intent": "explicit",
+        "reader": "db.c load_objects",
+        "representation": "name",
+        "resolves": "kindred strength",
+        "stored": "kindred strength",
+        "writer": "build.c fold_area"
+      },
+      {
+        "field": "value[3]",
+        "file": "area/gtower.are",
+        "identity": 18608,
+        "intent": "explicit",
+        "reader": "db.c load_objects",
+        "representation": "name",
+        "resolves": "kindred strength",
+        "stored": "kindred strength",
+        "writer": "build.c fold_area"
+      },
+      {
+        "field": "value[3]",
+        "file": "area/merchant.are",
+        "identity": 2776,
+        "intent": "explicit",
+        "reader": "db.c load_objects",
+        "representation": "name",
+        "resolves": "kindred strength",
+        "stored": "kindred strength",
+        "writer": "build.c fold_area"
+      },
+      {
+        "field": "value[1]",
+        "file": "area/grovestone.are",
+        "identity": 32001,
+        "intent": "explicit",
+        "reader": "db.c load_objects",
+        "representation": "name",
+        "resolves": "kindred strength",
+        "stored": "kindred strength",
+        "writer": "build.c fold_area"
+      }
+    ],
+    "unresolved": [],
+    "unused_candidates": [
+      405,
+      406,
+      407,
+      408,
+      409,
+      410,
+      411,
+      412,
+      413,
+      414,
+      415,
+      416,
+      417,
+      418
+    ]
+  },
+  "reborn": {
+    "areas": 113,
+    "duplicate_slots": {
+      "39": [
+        "kindred strength",
+        "lady luck"
+      ],
+      "95": [
+        "reserved",
+        "extradimensional portal",
+        "fletch",
+        "fortify",
+        "indignation",
+        "restore life",
+        "sting",
+        "uplift",
+        "mine",
+        "throat punch",
+        "unholy melody"
+      ]
+    },
+    "named_count": 20,
+    "numeric_count": 1,
+    "objects": 2740,
+    "references": [
+      {
+        "field": "Skill",
+        "file": "classes/Mage.class",
+        "identity": "Mage",
+        "intent": "explicit",
+        "reader": "load_class_file",
+        "representation": "name",
+        "resolves": "extradimensional portal",
+        "stored": "extradimensional portal",
+        "writer": "write_class_file"
+      },
+      {
+        "field": "Skill",
+        "file": "classes/Thief.class",
+        "identity": "Thief",
+        "intent": "explicit",
+        "reader": "load_class_file",
+        "representation": "name",
+        "resolves": "throat punch",
+        "stored": "throat punch",
+        "writer": "write_class_file"
+      },
+      {
+        "field": "Skill",
+        "file": "classes/DragonLord.class",
+        "identity": "Dragon Lord",
+        "intent": "explicit",
+        "reader": "load_class_file",
+        "representation": "name",
+        "resolves": "kindred strength",
+        "stored": "kindred strength",
+        "writer": "write_class_file"
+      },
+      {
+        "field": "Skill",
+        "file": "classes/Bard.class",
+        "identity": "Bard",
+        "intent": "explicit",
+        "reader": "load_class_file",
+        "representation": "name",
+        "resolves": "unholy melody",
+        "stored": "unholy melody",
+        "writer": "write_class_file"
+      },
+      {
+        "field": "Skill",
+        "file": "classes/Hero.class",
+        "identity": "Hero",
+        "intent": "explicit",
+        "reader": "load_class_file",
+        "representation": "name",
+        "resolves": "restore life",
+        "stored": "restore life",
+        "writer": "write_class_file"
+      },
+      {
+        "field": "A 30",
+        "file": "area/staff.are",
+        "identity": 1212,
+        "intent": "ambiguous",
+        "reader": "db.c load_objects",
+        "representation": "slot",
+        "resolves": "reserved",
+        "stored": 95,
+        "writer": "build.c fold_area"
+      },
+      {
+        "field": "value[1]",
+        "file": "area/haon.are",
+        "identity": 6110,
+        "intent": "explicit",
+        "reader": "db.c load_objects",
+        "representation": "name",
+        "resolves": "kindred strength",
+        "stored": "kindred strength",
+        "writer": "build.c fold_area"
+      },
+      {
+        "field": "value[3]",
+        "file": "area/srefuge.are",
+        "identity": 1506,
+        "intent": "explicit",
+        "reader": "db.c load_objects",
+        "representation": "name",
+        "resolves": "kindred strength",
+        "stored": "kindred strength",
+        "writer": "build.c fold_area"
+      },
+      {
+        "field": "value[3]",
+        "file": "area/srefuge.are",
+        "identity": 1542,
+        "intent": "explicit",
+        "reader": "db.c load_objects",
+        "representation": "name",
+        "resolves": "kindred strength",
+        "stored": "kindred strength",
+        "writer": "build.c fold_area"
+      },
+      {
+        "field": "value[1]",
+        "file": "area/export.are",
+        "identity": 9846,
+        "intent": "explicit",
+        "reader": "db.c load_objects",
+        "representation": "name",
+        "resolves": "kindred strength",
+        "stored": "kindred strength",
+        "writer": "build.c fold_area"
+      },
+      {
+        "field": "value[2]",
+        "file": "area/gallery.are",
+        "identity": 24814,
+        "intent": "explicit",
+        "reader": "db.c load_objects",
+        "representation": "name",
+        "resolves": "kindred strength",
+        "stored": "kindred strength",
+        "writer": "build.c fold_area"
+      },
+      {
+        "field": "value[1]",
+        "file": "area/manor.are",
+        "identity": 2445,
+        "intent": "explicit",
+        "reader": "db.c load_objects",
+        "representation": "name",
+        "resolves": "kindred strength",
+        "stored": "kindred strength",
+        "writer": "build.c fold_area"
+      },
+      {
+        "field": "value[1]",
+        "file": "area/manor.are",
+        "identity": 2461,
+        "intent": "explicit",
+        "reader": "db.c load_objects",
+        "representation": "name",
+        "resolves": "kindred strength",
+        "stored": "kindred strength",
+        "writer": "build.c fold_area"
+      },
+      {
+        "field": "value[1]",
+        "file": "area/manoake.are",
+        "identity": 31362,
+        "intent": "explicit",
+        "reader": "db.c load_objects",
+        "representation": "name",
+        "resolves": "kindred strength",
+        "stored": "kindred strength",
+        "writer": "build.c fold_area"
+      },
+      {
+        "field": "value[2]",
+        "file": "area/isle.are",
+        "identity": 3781,
+        "intent": "explicit",
+        "reader": "db.c load_objects",
+        "representation": "name",
+        "resolves": "kindred strength",
+        "stored": "kindred strength",
+        "writer": "build.c fold_area"
+      },
+      {
+        "field": "value[4]",
+        "file": "area/bowels.are",
+        "identity": 5313,
+        "intent": "explicit",
+        "reader": "db.c load_objects",
+        "representation": "name",
+        "resolves": "kindred strength",
+        "stored": "kindred strength",
+        "writer": "build.c fold_area"
+      },
+      {
+        "field": "value[4]",
+        "file": "area/dakar.are",
+        "identity": 11226,
+        "intent": "explicit",
+        "reader": "db.c load_objects",
+        "representation": "name",
+        "resolves": "kindred strength",
+        "stored": "kindred strength",
+        "writer": "build.c fold_area"
+      },
+      {
+        "field": "value[3]",
+        "file": "area/santasws.are",
+        "identity": 34016,
+        "intent": "explicit",
+        "reader": "db.c load_objects",
+        "representation": "name",
+        "resolves": "kindred strength",
+        "stored": "kindred strength",
+        "writer": "build.c fold_area"
+      },
+      {
+        "field": "value[3]",
+        "file": "area/gtower.are",
+        "identity": 18608,
+        "intent": "explicit",
+        "reader": "db.c load_objects",
+        "representation": "name",
+        "resolves": "kindred strength",
+        "stored": "kindred strength",
+        "writer": "build.c fold_area"
+      },
+      {
+        "field": "value[3]",
+        "file": "area/merchant.are",
+        "identity": 2776,
+        "intent": "explicit",
+        "reader": "db.c load_objects",
+        "representation": "name",
+        "resolves": "kindred strength",
+        "stored": "kindred strength",
+        "writer": "build.c fold_area"
+      },
+      {
+        "field": "value[1]",
+        "file": "area/grovestone.are",
+        "identity": 32001,
+        "intent": "explicit",
+        "reader": "db.c load_objects",
+        "representation": "name",
+        "resolves": "kindred strength",
+        "stored": "kindred strength",
+        "writer": "build.c fold_area"
+      }
+    ],
+    "unresolved": [],
+    "unused_candidates": [
+      405,
+      406,
+      407,
+      408,
+      409,
+      410,
+      411,
+      412,
+      413,
+      414,
+      415,
+      416,
+      417,
+      418
+    ]
+  }
+}

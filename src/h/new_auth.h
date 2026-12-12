@@ -27,7 +27,8 @@ typedef struct auth_list AUTH_LIST; /* new auth -- Rantic */
 /* new auth -- Rantic */
 #define NOT_AUTHED(ch) (!IS_NPC(ch) && get_auth_state(ch) != AUTH_AUTHED && IS_SET((ch)->pcdata->flags, PCFLAG_UNAUTHED))
 #define NEW_AUTH(ch) (!IS_NPC(ch) && (ch)->level == 1)
-#define IS_WAITING_FOR_AUTH(ch) (!IS_NPC(ch) && (ch)->desc && get_auth_state(ch) == AUTH_ONLINE && IS_SET((ch)->pcdata->flags, PCFLAG_UNAUTHED))
+unsigned char waiting_for_name_authorization(CHAR_DATA *ch);
+#define IS_WAITING_FOR_AUTH(ch) waiting_for_name_authorization(ch)
 
 /* new auth -- Rantic */
 extern AUTH_LIST       *first_auth_name;

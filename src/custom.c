@@ -2867,6 +2867,14 @@ struct AnimalBodyProfile
 };
 static std::vector<AnimalBodyProfile> animal_bodies;
 
+unsigned char required_animal_morph(const MORPH_DATA *morph)
+{
+  for(const auto &body : animal_bodies)
+    if(morph && morph->name && body.morph_vnum == morph->vnum && !str_cmp(body.form_name.c_str(), morph->name))
+      return TRUE;
+  return FALSE;
+}
+
 bool load_animal_profiles()
 {
   std::ifstream form_file(SYSTEM_DIR "animal-forms.dat");

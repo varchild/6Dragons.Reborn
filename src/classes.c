@@ -6,6 +6,7 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#include "h/engine_checks.h"
 #include "h/mud.h"
 #include "h/files.h"
 #include "h/languages.h"
@@ -121,7 +122,7 @@ bool class_restricts_race(int class_id, int race_id)
   if(!valid_class_id(class_id) || race_id < 0 || race_id >= MAX_RACE)
     return TRUE;
   const NamedRestriction &rule = named_rules[class_id][0];
-  if(rule.list_mode) return !named_rules_ready || !valid_race_id(race_id) || (rule.members.test(race_id) != (rule.list_mode == 1));
+  if(rule.list_mode) return engine_checks::named_denial(named_rules_ready, valid_race_id(race_id), rule.list_mode == 1, rule.members, race_id);
   if(race_id < 64 && IS_SET(class_table[class_id]->race_restriction, BIT64(race_id)))
     return TRUE;
   return xIS_SET(class_table[class_id]->race_restrictions, race_id);
@@ -132,7 +133,7 @@ bool class_restricts_combo(int class_id, int other_class_id)
   if(!valid_class_id(class_id) || other_class_id < 0 || other_class_id >= MAX_CLASS)
     return TRUE;
   const NamedRestriction &rule = named_rules[class_id][1];
-  if(rule.list_mode) return !named_rules_ready || !valid_class_id(other_class_id) || (rule.members.test(other_class_id) != (rule.list_mode == 1));
+  if(rule.list_mode) return engine_checks::named_denial(named_rules_ready, valid_class_id(other_class_id), rule.list_mode == 1, rule.members, other_class_id);
   if(other_class_id < 64 && IS_SET(class_table[class_id]->combo_restriction, BIT64(other_class_id)))
     return TRUE;
   return xIS_SET(class_table[class_id]->combo_restrictions, other_class_id);
@@ -829,10 +830,7 @@ static bool load_class_file(const char *fname)
       char line[MSL] = {};
       if(!read_definition_line(fp, line, sizeof(line)) || progression_seen) invalid = true;
       progression_seen = true;
-      std::istringstream value(line);
-      char extra;
-      if(!(value >> Class->progression_grant) || value >> extra || Class->progression_grant < 0
-         || Class->progression_grant > 100) invalid = true;
+      if(!engine_checks::progression(line, Class->progression_grant)) invalid = true;
       continue;
     }
     const bool named_races = !str_cmp(word, "AllowedRaces") || !str_cmp(word, "ExcludedRaces");

@@ -75,6 +75,8 @@ void shutdown_checkpoint( void );
 #include "h/mud.h"
 #include "h/mccp.h"
 
+void update_transfer(int type, int size);
+
 bool write_to_descriptor args((DESCRIPTOR_DATA *d, const char *txt, int length));
 
 
@@ -108,14 +110,20 @@ bool process_compressed( DESCRIPTOR_DATA * d )
          nBlock = UMIN( len - iStart, 4096 );
          if( ( nWrite = send( d->descriptor, d->mccp->out_compress_buf + iStart, nBlock, 0 ) ) < 0 )
          {
-            if( errno == EAGAIN || errno == ENOSR )
-               break;
+#ifdef WIN32
+            const int error = WSAGetLastError();
+#else
+            const int error = errno;
+            if(error == EAGAIN || error == ENOSR) break;
+#endif
+            if(error == EINTR) { nWrite = 0; continue; }
+            if(error == EWOULDBLOCK) break;
 
             return FALSE;
          }
 
-         if( !nWrite )
-            break;
+         if(!nWrite) return FALSE;
+         update_transfer(3, nWrite);
       }
 
       if( iStart )
@@ -180,6 +188,9 @@ bool compressEnd( DESCRIPTOR_DATA * d )
    if( !d || !d->mccp || !d->mccp->out_compress )
       return TRUE;
 
+   // Never finish ahead of bytes already handed to the nonblocking writer.
+   if(d->wire_pending) return FALSE;
+   if(d->wire_failed) return FALSE;
    d->mccp->out_compress->avail_in = 0;
    d->mccp->out_compress->next_in = dummy;
 
@@ -222,6 +233,11 @@ void do_compress( CHAR_DATA *ch, char *argument )
    }
    else
    {
+      if(ch->desc->wire_pending)
+      {
+         send_to_char("Output is still draining. Retry compression toggle shortly.\r\n", ch);
+         return;
+      }
       if(!compressEnd(ch->desc))
       {
          close_socket(ch->desc, TRUE);

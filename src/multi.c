@@ -10,6 +10,7 @@
  *     * highest adept % from all classes. If TRUE, it will return the highest
  *      * within the player's level range. */
 #include <time.h>
+#include "h/engine_checks.h"
 #include "h/mud.h"
 #include "h/files.h"
 #include "h/polymorph.h"
@@ -537,20 +538,20 @@ void grant_abilities(CHAR_DATA *ch, bool silent, bool allow_admin)
          && !ch->morph && !is_animal_form(ch) && !is_dragon_human_form(ch)
          && (skill_table[sn]->type == SKILL_SKILL || skill_table[sn]->type == SKILL_SPELL)
          && !skill_table[sn]->admin_only && !SPELL_FLAG(skill_table[sn], SF_SECRETSKILL))
-        explicit_start = UMAX(explicit_start, UMIN(class_table[ch->Class]->progression_grant, skill_source_adept_cap(source, position)));
+        explicit_start = engine_checks::merge_initial(explicit_start, class_table[ch->Class]->progression_grant, skill_source_adept_cap(source, position));
       if(grant.automatic == 1)
       {
         const int requested = grant.starting >= 0 ? grant.starting
                             : skill_table[sn]->type == SKILL_ABILITY ? 3 : 0;
-        explicit_start = UMAX(explicit_start, UMIN(requested, skill_source_adept_cap(source, position)));
+        explicit_start = engine_checks::merge_initial(explicit_start, requested, skill_source_adept_cap(source, position));
       }
-      else if((grant.automatic == -1 || grant.automatic == 2) && skill_table[sn]->type == SKILL_ABILITY)
+      else if(engine_checks::combined_ability(grant.automatic, skill_table[sn]->type == SKILL_ABILITY))
         legacy_ability_source = true;
     }
 
     int initial = explicit_start;
     if(legacy_ability_source)
-      initial = UMAX(initial, UMIN(3, get_maxadept(ch, sn, TRUE)));
+      initial = engine_checks::merge_initial(initial, 3, get_maxadept(ch, sn, TRUE));
     if(initial <= 0)
       continue; /* Explicit zero is represented, but learned[] has no acquired-zero state. */
 

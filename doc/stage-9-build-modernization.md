@@ -1,0 +1,9 @@
+# Stage 9 — GNU Make build
+
+Use GNU make, Perl, a GNU-compatible C++17 compiler/linker and the existing Linux libcrypt development library. Existing zlib header detection, optional I3 (on by default), MEMWATCH and platform options remain. `CXX` selects the game/test compiler, e.g. `make -C src CXX=g++ -j1`; `CC` is still for the separate historical Stage 1 C tests. Game .c files explicitly use `-x c++ -std=gnu++17`. No AMD64- or ARM64-specific optimization or ABI flag. Rebuild from source on each architecture.
+
+- `make -C src -j1` normal/incremental; `make -C src -B -j1` force serial rebuild. Force after changing feature/compiler flags or moving architectures. `STRICT=1` opts into fatal warnings; normal warning names are corrected and nonfatal.
+- `make -C src modular-regression -j1` builds only `src/o/tests/modular-regression`; execute separately. `regression-clean` removes only this binary.
+- `make -C src clean` removes outputs then rebuilds. `make -C src purge` removes outputs without rebuilding. These retain legacy removal of generated symref.c, which is currently tracked; expect a working-tree change after purge. Avoid concurrent cleanup/build invocations. No source/header chmod recipes remain.
+
+The game target is the actual parent-directory executable; link objects before libraries into a staging file then move into place. `o/` is an order-only prerequisite. `-MMD -MP` writes per-object .d files for real includes. Generated symref.c retains explicit Perl/template/header prerequisites. Existing ignore rules already cover the root binary and `src/o/*` including dependency/test outputs. Keep these untracked. Consider untracking the generated symbol source only as a separately reviewed policy change. No tracked files removed here. Neither serial/parallel ordering nor compiler or linker compatibility was executed by the agent.

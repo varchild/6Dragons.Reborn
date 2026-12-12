@@ -12,6 +12,7 @@
 #include <ctype.h>
 #include <string.h>
 #include <time.h>
+#include "h/engine_checks.h"
 #include "h/mud.h"
 #include "h/hometowns.h"
 #include "h/clans.h"
@@ -1119,7 +1120,7 @@ void do_remort(CHAR_DATA *ch, char *argument)
 
   if(argument && argument[0] == '\0')
   {
-    send_to_char("\r\nAre you sure you want to remort?  You will have to\r\nstart over with new spells/skills at level 1 and get new equipment.\r\nType remort yes if your sure.\r\n", ch);
+    send_to_char("\r\nAre you sure you want to remort?  You will have to\r\nstart over with new spells/skills at level 2 and get new equipment.\r\nType remort yes if you are sure.\r\n", ch);
     return;
   }
 
@@ -1177,8 +1178,6 @@ void do_remort(CHAR_DATA *ch, char *argument)
     }
 
     remove_all_equipment(ch);
-    if((iLang = skill_lookup("common")) == 0 && has_skill_acquisition_access(ch, iLang))
-      ch->pcdata->learned[iLang] = 100;
     ch->max_hit = 200;
     ch->hit = 200;
     ch->max_mana = 100;
@@ -1197,6 +1196,11 @@ void do_remort(CHAR_DATA *ch, char *argument)
     {
       ch->pcdata->tmproom = 0;
     }
+    // As at creation, Common is independent of trainer and progression grants.
+    iLang = skill_lookup("common");
+    if(IS_VALID_SN(iLang) && engine_checks::common(iLang, top_sn, skill_table[iLang]->type == SKILL_TONGUE,
+         !str_cmp(skill_table[iLang]->name, "common"), has_skill_acquisition_access(ch, iLang)))
+      ch->pcdata->learned[iLang] = 100;
     grant_abilities(ch, TRUE, false);
     snprintf(buf, MSL, "&RAnnounce: &Y%s a new %s is reborn among us!", ch->name, capitalize(class_table[ch->Class]->who_name));
     echo_to_all(AT_LBLUE, buf, ECHOTAR_ALL);

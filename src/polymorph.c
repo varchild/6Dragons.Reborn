@@ -11,6 +11,7 @@
 
 #include <string>
 #include <string.h>
+#include "h/morph_identity.h"
 #include "h/mud.h"
 #include "h/polymorph.h"
 #include "h/files.h"
@@ -48,6 +49,43 @@ int                     get_pc_race(char *type);
  * as 1d2+10.  No boundry checks are in place yet on those, so care must
  * be taken when using these.  --Shaddai
  */
+MORPH_DATA *resolve_morph_selector(const char *key)
+{
+  return key ? morph_identity::resolve(morph_start, key) : nullptr;
+}
+
+static MORPH_DATA *admin_morph(CHAR_DATA *ch, const char *key)
+{
+  MORPH_DATA *result = resolve_morph_selector(key);
+  if(!result) send_to_char("Missing or ambiguous morph. Use an exact name or vnum:name (e.g. 1004:owl).\r\n", ch);
+  return result;
+}
+
+static bool protected_morph(CHAR_DATA *ch, MORPH_DATA *morph)
+{
+  if(required_animal_morph(morph))
+  {
+    send_to_char("Required by animal-forms.dat. Coordinate identity changes offline.\r\n", ch);
+    return true;
+  }
+  auto in_use = [morph](const CHAR_DATA *body) {
+    return body && (body->dest_buf == morph || (body->morph && body->morph->morph == morph));
+  };
+  for(CHAR_DATA *body = first_char; body; body = body->next)
+    if(in_use(body))
+    {
+      send_to_char("That template is active or being edited.\r\n", ch);
+      return true;
+    }
+  for(DESCRIPTOR_DATA *d = first_descriptor; d; d = d->next)
+    if(in_use(d->character) || in_use(d->original))
+    {
+      send_to_char("That template is in use by a session.\r\n", ch);
+      return true;
+    }
+  return false;
+}
+
 void do_morphset(CHAR_DATA *ch, char *argument)
 {
   char                    arg1[MIL], arg2[MIL], arg3[MIL], buf[MSL], *origarg = argument;
@@ -116,13 +154,13 @@ void do_morphset(CHAR_DATA *ch, char *argument)
     }
     if(argument[0] == '\0' || !str_cmp(argument, " "))
     {
-      do_morphstat(ch, morph->name);
+      snprintf(buf, sizeof(buf), "%d:%s", morph->vnum, morph->name);
+      do_morphstat(ch, buf);
       return;
     }
     if(!str_cmp(argument, "stat"))
     {
-      mudstrlcpy(buf, morph->name, MSL);
-      mudstrlcat(buf, " help", MSL);
+      snprintf(buf, sizeof(buf), "%d:%s help", morph->vnum, morph->name);
       do_morphstat(ch, buf);
       return;
     }
@@ -196,15 +234,8 @@ void do_morphset(CHAR_DATA *ch, char *argument)
   }
   if(!morph)
   {
-    if(!is_number(arg1))
-      morph = get_morph(arg1);
-    else
-      morph = get_morph_vnum(atoi(arg1));
-    if(morph == NULL)
-    {
-      send_to_char("That morph does not exist.\r\n", ch);
-      return;
-    }
+    morph = admin_morph(ch, arg1);
+    if(!morph) return;
   }
   if(!str_cmp(arg2, "on"))
   {
@@ -822,10 +853,15 @@ void do_morphset(CHAR_DATA *ch, char *argument)
   }
   else if(!str_cmp(arg2, "name"))
   {
-    if(VLD_STR(morph->name))
-      STRFREE(morph->name);
-    if(VLD_STR(arg3))
-      morph->name = STRALLOC(arg3);
+    if(protected_morph(ch, morph)) return;
+    if(!VLD_STR(arg3) || is_number(arg3) || strpbrk(arg3, " :~\t\r\n") || get_morph(arg3))
+    {
+      send_to_char("Supply a unique single-word morph name.\r\n", ch);
+      return;
+    }
+    char *replacement = STRALLOC(arg3);
+    if(morph->name) STRFREE(morph->name);
+    morph->name = replacement;
   }
   else if(!str_cmp(arg2, "help"))
   {
@@ -965,15 +1001,8 @@ void do_morphstat(CHAR_DATA *ch, char *argument)
     }
     return;
   }
-  if(!is_number(arg))
-    morph = get_morph(arg);
-  else
-    morph = get_morph_vnum(atoi(arg));
-  if(morph == NULL)
-  {
-    send_to_pager("No such morph exists.\r\n", ch);
-    return;
-  }
+  morph = admin_morph(ch, arg);
+  if(!morph) return;
   if(argument[0] == '\0')
   {
     pager_printf(ch, "  &cMorph Name: &C%-20s  Vnum: %4d\r\n", morph->name, morph->vnum);
@@ -1160,14 +1189,7 @@ MORPH_DATA *unique_morph_identity(int vnum, const char *name)
 
 MORPH_DATA             *get_morph_vnum(int vnum)
 {
-  MORPH_DATA             *morph;
-
-  if(vnum < 1)
-    return NULL;
-  for(morph = morph_start; morph; morph = morph->next)
-    if(morph->vnum == vnum)
-      break;
-  return morph;
+  return vnum > 0 ? unique_morph_identity(vnum, NULL) : NULL;
 }
 
 /* These functions wrap the sending of morph stuff, with morphing the code.
@@ -2194,21 +2216,20 @@ void do_morphcreate(CHAR_DATA *ch, char *argument)
     send_to_char("Usage: morphcreate <name/vnum> copy\r\n", ch);
     return;
   }
+  if(VLD_STR(argument))
+  {
+    send_to_char("Use morphcreate <vnum:name> copy with no extra arguments.\r\n", ch);
+    return;
+  }
   if(arg2[0] != '\0' && !str_cmp(arg2, "copy"))
   {
-    if(is_number(arg1))
-    {
-      if((temp = get_morph_vnum(atoi(arg1))) == NULL)
-      {
-        ch_printf(ch, "No such morph vnum %d exists.\r\n", atoi(arg1));
-        return;
-      }
-    }
-    else if((temp = get_morph(arg1)) == NULL)
-    {
-      ch_printf(ch, "No such morph %s exists.\r\n", arg1);
-      return;
-    }
+    temp = admin_morph(ch, arg1);
+    if(!temp) return;
+  }
+  else if(*arg2 || is_number(arg1) || strpbrk(arg1, " :~\t\r\n") || get_morph(arg1))
+  {
+    send_to_char("Supply a unique single-word name or an exact selector followed by copy.\r\n", ch);
+    return;
   }
   smash_tilde(arg1);
   CREATE(morph, MORPH_DATA, 1);
@@ -2227,25 +2248,21 @@ void do_morphcreate(CHAR_DATA *ch, char *argument)
 }
 
 /* Player function to delete a morph. --Shaddai
- * NOTE Need to check all players and force them to unmorph first
+ * Refuse active references instead of forcing a transition during deletion.
  */
 void do_morphdestroy(CHAR_DATA *ch, char *argument)
 {
   MORPH_DATA             *morph;
   char                    arg[MIL];
 
-  one_argument(argument, arg);
-
-  if(is_number(arg))
-    morph = get_morph_vnum(atoi(arg));
-  else
-    morph = get_morph(arg);
-  if(!morph)
+  argument = one_argument(argument, arg);
+  if(VLD_STR(argument))
   {
-    ch_printf(ch, "Unkown morph %s.\r\n", arg);
+    send_to_char("Use one selector: morphdestroy <name|vnum|vnum:name>.\r\n", ch);
     return;
   }
-  unmorph_all(morph);
+  morph = admin_morph(ch, arg);
+  if(!morph || protected_morph(ch, morph)) return;
   UNLINK(morph, morph_start, morph_end, next, prev);
   free_morph(morph);
   send_to_char("Morph deleted.\r\n", ch);
@@ -2553,7 +2570,6 @@ void do_imm_morph(CHAR_DATA *ch, char *argument)
   CHAR_DATA              *victim = NULL;
   char                    arg[MIL];
   char                    arg2[MIL];
-  int                     vnum;
 
   if(IS_NPC(ch))
   {
@@ -2562,18 +2578,8 @@ void do_imm_morph(CHAR_DATA *ch, char *argument)
   }
   argument = one_argument(argument, arg);
   one_argument(argument, arg2);
-  if(!is_number(arg))
-  {
-    send_to_char("Syntax: morph <vnum>\r\n", ch);
-    return;
-  }
-  vnum = atoi(arg);
-  morph = get_morph_vnum(vnum);
-  if(morph == NULL)
-  {
-    ch_printf(ch, "No such morph %d exists.\r\n", vnum);
-    return;
-  }
+  morph = admin_morph(ch, arg);
+  if(!morph) return;
   if(arg2[0] == '\0')
     do_morph_char(ch, morph);
   else if((victim = get_char_world(ch, arg2)) == NULL)

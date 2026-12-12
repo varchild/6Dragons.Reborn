@@ -2603,13 +2603,10 @@ void do_mpmorph(CHAR_DATA *ch, char *argument)
     return;
   }
 
-  if(!is_number(arg2))
-    morph = get_morph(arg2);
-  else
-    morph = get_morph_vnum(atoi(arg2));
+  morph = resolve_morph_selector(arg2);
   if(!morph)
   {
-    progbug(ch, "Mpmorph - unknown morph [%s]", ch->name);
+    progbug(ch, "Mpmorph - unknown or ambiguous morph [%s]", ch->name);
     return;
   }
   if(victim->morph)

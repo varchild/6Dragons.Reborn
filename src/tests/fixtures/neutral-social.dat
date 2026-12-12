@@ -1,0 +1,7 @@
+#SOCIAL
+Name quietgreeting~
+CharNoArg You raise a hand.
+You wave quietly.~
+OthersNoArg $n waves quietly.~
+End
+#END

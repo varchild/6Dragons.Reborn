@@ -62,7 +62,6 @@ void                    build_wizinfo(bool bootup);
 /* from comm.c */
 bool check_parse_name   args((char *name, bool newchar));
 
-#define IS_WAITING_FOR_AUTH(ch) (!IS_NPC(ch) && (ch)->desc)
 void remove_from_auth   args((char *name));
 
 /* from boards.c */
@@ -275,12 +274,13 @@ CHAR_DATA              *get_waiting_desc(CHAR_DATA *ch, char *name)
 {
   DESCRIPTOR_DATA        *d;
   CHAR_DATA              *ret_char = NULL;
-  static unsigned int     number_of_hits;
-
-  number_of_hits = 0;
+  unsigned int number_of_hits = 0;
+  if(!ch || !VLD_STR(name)) return NULL;
   for(d = first_descriptor; d; d = d->next)
   {
-    if(d->character && (!str_prefix(name, d->character->name)) && IS_WAITING_FOR_AUTH(d->character))
+    // do_authorize already resolved an exact AUTH_LIST identity, not a prefix.
+    if(d->character && d->character->desc == d && IS_WAITING_FOR_AUTH(d->character)
+       && !str_cmp(name, d->character->name))
     {
       if(++number_of_hits > 1)
       {
