@@ -71,10 +71,45 @@ def convert(data, commands=(), ordinary=()):
                 source_table=data[start:].decode('latin1'), records=result)
 
 
+def native_review(report, approval, commands=(), ordinary=(), existing=()):
+    """Render only explicitly reviewed rows; never write to the active registry."""
+    if (not isinstance(approval, dict) or approval.get('sha256') != report['sha256']
+            or approval.get('metadata_reviewed') is not True or approval.get('rights_reviewed') is not True):
+        raise ValueError('source digest, rights and legacy metadata review required')
+    names = approval.get('names')
+    if (not isinstance(names, list) or not names or not all(isinstance(n, str) for n in names)
+            or len(set(names)) != len(names)):
+        raise ValueError('expected a nonempty list of unique exact names')
+    selected = set(names)
+    chunks = []
+    for row in report['records']:
+        fields = row['fields']
+        if fields['Name'] not in selected:
+            continue
+        selected.remove(fields['Name'])
+        chunks.append('#SOCIAL\n')
+        for key in FIELDS:
+            value = fields[key]
+            if not value:
+                continue
+            if value[0].isspace() or re.search(r'\r(?!\n)', value):
+                raise ValueError(f'line {row["lines"][key]}: lossy whitespace conversion')
+            chunks.append(f'{key} {value}~\n')
+        chunks.append('End\n\n')
+    if selected:
+        raise ValueError('unknown review selection')
+    data = (''.join(chunks) + '#END\n').encode('latin1')
+    actual, errors, _ = validate(data, set(existing) | set(ordinary), commands, extended=True)
+    if errors or len(actual) != len(names):
+        raise ValueError('invalid native selection: ' + '; '.join(errors))
+    return data
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source', type=Path)
     parser.add_argument('--review', action='store_true', help='write a private review JSON, never a deployable registry')
+    parser.add_argument('--native-review', type=Path, metavar='APPROVAL_JSON')
     args = parser.parse_args()
     try:
         report = convert(args.source.read_bytes(), command_table(), validate(PRODUCTION.read_bytes())[0])
@@ -84,10 +119,18 @@ def main():
         issues = Counter(issue.split(':')[0] for row in report['records'] for issue in row['review'])
         print('review findings:', dict(sorted(issues.items())))
         print('all records blocked for metadata review:', ', '.join(META))
-        if args.review:
+        if args.review or args.native_review:
             folder = ROOT/'doc/xsocial-review'
             if folder.resolve() != folder: raise ValueError('redirected review directory')
             folder.mkdir(exist_ok=True)
+        if args.native_review:
+            from validate_socials import XPRODUCTION
+            approval = json.loads(args.native_review.read_text(encoding='utf8'))
+            data = native_review(report, approval, command_table(), validate(PRODUCTION.read_bytes())[0],
+                                 validate(XPRODUCTION.read_bytes(), extended=True)[0])
+            with (folder/'candidate.dat').open('xb') as fp:
+                fp.write(data)
+        if args.review:
             with (folder/'converted.json').open('x', encoding='ascii') as fp:
                 json.dump(report, fp, indent=2, sort_keys=True, ensure_ascii=True)
                 fp.write('\n')

@@ -21,6 +21,7 @@
 #include <dirent.h>
 #include <unistd.h>
 #endif
+#include "h/checked_numeric.h"
 #include "h/affect_identity.h"
 #include "h/mud.h"
 #include "h/files.h"
@@ -1573,7 +1574,13 @@ if ( ch->race != RACE_ANIMAL && ch->Class != CLASS_DRAGONLORD )
           break;
       }
       else if(!str_cmp(word, "OBJECT")) /* Objects */
-        fread_obj(ch, NULL, fp, OS_CARRY);
+      {
+        if(!fread_obj(ch, NULL, fp, OS_CARRY))
+        {
+          identity_valid = false;
+          break;
+        }
+      }
       else if(!str_cmp(word, "MorphData"))  /* Morphs */
       {
         if(!player_seen || ch->morph)
@@ -1599,7 +1606,11 @@ if ( ch->race != RACE_ANIMAL && ch->Class != CLASS_DRAGONLORD )
           xSET_BIT(mob->affected_by, AFF_CHARM);
         }
         else
-          bug("%s: Deleted mob saved on %s - skipping", __FUNCTION__, ch->name);
+        {
+          bug("%s: invalid saved mobile", __FUNCTION__);
+          identity_valid = false;
+          break;
+        }
       }
       else if(!str_cmp(word, "VARIABLE")) // Quest Flags
         fread_variable(ch, fp);
@@ -1618,6 +1629,7 @@ if ( ch->race != RACE_ANIMAL && ch->Class != CLASS_DRAGONLORD )
     if(ch->pcdata->login_ownership.state == LOGIN_OWNERSHIP_COMPLETE
         && (!ch->name || str_cmp(ch->name, name)))
       ch->pcdata->login_ownership.state = LOGIN_OWNERSHIP_INVALID;
+    if(!preload && (!player_seen || !file_end)) identity_valid = false;
     if(!player_seen || !file_end || preload)
       finish_login_ownership(ch->pcdata->login_ownership, false);
     FileClose(fp);
@@ -1749,13 +1761,19 @@ static bool read_player_registry_id(FILE *fp, short &id, bool race, bool optiona
   return true;
 }
 
+static bool read_proficiency_pair(FILE *fp, short &active, short &inactive, char *&name, bool &show, bool &alternate)
+{
+  if(!checked_numeric::read(fp, active, 0, 100) || !checked_numeric::read(fp, inactive, 0, 100)) return false;
+  name = fread_word(fp);
+  return VLD_STR(name) && checked_numeric::read(fp, show, 0, 1) && checked_numeric::read(fp, alternate, 0, 1);
+}
+
 static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
 {
   bool class_seen = false, race_seen = false;
   char                    buf[MSL];
-  char                   *line;
   const char             *word;
-  int                     x1, x2, x3, x4, x5, x6, x7;
+  int                     x1, x2;
   short                   killcnt;
   bool                    fMatch;
   int                     max_colors = 0; /* Color code */
@@ -1842,13 +1860,8 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
         {
           if(!str_cmp(word, "Age"))
           {
-            line = fread_line(fp);
-            x1 = x2 = x3 = x4 = 0;
-            sscanf(line, "%d %d %d %d", &x1, &x2, &x3, &x4);
-            ch->pcdata->age_bonus = x1;
-            ch->pcdata->day = x2;
-            ch->pcdata->month = x3;
-            ch->pcdata->year = x4;
+            if(!fread_companion_line(fp, buf, sizeof(buf)) || !checked_numeric::fields(buf,
+                ch->pcdata->age_bonus, ch->pcdata->day, ch->pcdata->month, ch->pcdata->year)) return false;
             fMatch = TRUE;
             break;
           }
@@ -1932,11 +1945,10 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
             }
             paf->type = static_cast<short>(sn);
           }
-          paf->level = fread_number(fp);
-          paf->duration = fread_number(fp);
-          paf->modifier = fread_number(fp);
-          const int location = fread_number(fp);
-          if(location < SHRT_MIN || location > SHRT_MAX)
+          int location;
+          if(!checked_numeric::read(fp, paf->level) || !checked_numeric::read(fp, paf->duration)
+             || !checked_numeric::read(fp, paf->modifier) || !checked_numeric::read(fp, location, 0, SHRT_MAX)
+             || location % REVERSE_APPLY >= MAX_APPLY_TYPE)
           {
             DISPOSE(paf);
             return false;
@@ -2056,31 +2068,15 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
 
         if(!strcmp(word, "AttrMod"))
         {
-          line = fread_line(fp);
-          x1 = x2 = x3 = x4 = x5 = x6 = x7 = 13;
-          sscanf(line, "%d %d %d %d %d %d %d", &x1, &x2, &x3, &x4, &x5, &x6, &x7);
-          ch->mod_str = x1;
-          ch->mod_int = x2;
-          ch->mod_wis = x3;
-          ch->mod_dex = x4;
-          ch->mod_con = x5;
-          ch->mod_cha = x6;
-          ch->mod_lck = x7;
+          if(!fread_companion_line(fp, buf, sizeof(buf)) || !checked_numeric::fields(buf,
+              ch->mod_str, ch->mod_int, ch->mod_wis, ch->mod_dex, ch->mod_con, ch->mod_cha, ch->mod_lck)) return false;
           fMatch = TRUE;
           break;
         }
         if(!strcmp(word, "AttrPerm"))
         {
-          line = fread_line(fp);
-          x1 = x2 = x3 = x4 = x5 = x6 = x7 = 13;
-          sscanf(line, "%d %d %d %d %d %d %d", &x1, &x2, &x3, &x4, &x5, &x6, &x7);
-          ch->perm_str = x1;
-          ch->perm_int = x2;
-          ch->perm_wis = x3;
-          ch->perm_dex = x4;
-          ch->perm_con = x5;
-          ch->perm_cha = x6;
-          ch->perm_lck = x7;
+          if(!fread_companion_line(fp, buf, sizeof(buf)) || !checked_numeric::fields(buf,
+              ch->perm_str, ch->perm_int, ch->perm_wis, ch->perm_dex, ch->perm_con, ch->perm_cha, ch->perm_lck)) return false;
           fMatch = TRUE;
           break;
         }
@@ -2130,8 +2126,8 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
         KEY("Bestowments", ch->pcdata->bestowments, fread_string(fp));
         if(!strcmp(word, "Blood"))
         {
-          ch->blood = fread_number(fp);
-          ch->max_blood = fread_number(fp);
+          if(!fread_companion_line(fp, buf, sizeof(buf)) || !checked_numeric::fields(buf,
+              ch->blood, ch->max_blood)) return false;
           if(ch->max_blood < 20 && ch->max_mana > 80)
             ch->max_blood = ch->max_mana / 4;
           fMatch = TRUE;
@@ -2211,19 +2207,16 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
           if(!str_cmp(word, "Colors"))
           {
             for(x = 0; x < max_colors; x++)
-              ch->colors[x] = fread_number(fp);
+              if(!checked_numeric::read(fp, ch->colors[x])) return false;
             fMatch = TRUE;
             break;
           }
         }
         if(!str_cmp(word, "Condition"))
         {
-          line = fread_line(fp);
-          sscanf(line, "%d %d %d %d", &x1, &x2, &x3, &x4);
-          ch->pcdata->condition[0] = x1;
-          ch->pcdata->condition[1] = x2;
-          ch->pcdata->condition[2] = x3;
-          ch->pcdata->condition[3] = x4;
+          auto &conditions = ch->pcdata->condition;
+          if(!fread_companion_line(fp, buf, sizeof(buf)) || !checked_numeric::fields(buf,
+              conditions[0], conditions[1], conditions[2], conditions[3])) return false;
           fMatch = TRUE;
           break;
         }
@@ -2436,14 +2429,7 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
       case 'F':
         if(!strcmp(word, "Firstlevel"))
         {
-          int                     x = fread_number(fp);
-
-          if(x <= 108)
-            ch->firstlevel = x;
-          else if(x > 200)
-            ch->firstlevel = x - 100;
-          else
-            ch->firstlevel = 80;
+          if(!checked_numeric::level(fp, ch->firstlevel, MAX_LEVEL, true)) return false;
           fMatch = TRUE;
           break;
         }
@@ -2510,23 +2496,15 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
         KEY("Homepage", ch->pcdata->homepage, fread_string(fp));
         if(!strcmp(word, "HpBloodMove"))
         {
-          ch->hit = fread_number(fp);
-          ch->max_hit = fread_number(fp);
-          ch->blood = fread_number(fp);
-          ch->max_blood = fread_number(fp);
-          ch->move = fread_number(fp);
-          ch->max_move = fread_number(fp);
+          if(!fread_companion_line(fp, buf, sizeof(buf)) || !checked_numeric::fields(buf,
+              ch->hit, ch->max_hit, ch->blood, ch->max_blood, ch->move, ch->max_move)) return false;
           fMatch = TRUE;
           break;
         }
         else if(!strcmp(word, "HpManaMove"))
         {
-          ch->hit = fread_number(fp);
-          ch->max_hit = fread_number(fp);
-          ch->mana = fread_number(fp);
-          ch->max_mana = fread_number(fp);
-          ch->move = fread_number(fp);
-          ch->max_move = fread_number(fp);
+          if(!fread_companion_line(fp, buf, sizeof(buf)) || !checked_numeric::fields(buf,
+              ch->hit, ch->max_hit, ch->mana, ch->max_mana, ch->move, ch->max_move)) return false;
           fMatch = TRUE;
           break;
         }
@@ -2657,14 +2635,7 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
 
         if(!strcmp(word, "Level"))
         {
-          int                     x = fread_number(fp);
-
-          if(x <= 108)
-            ch->level = x;
-          else if(x > 200)
-            ch->level = x - 100;
-          else
-            ch->level = 80;
+          if(!checked_numeric::level(fp, ch->level, MAX_LEVEL, false)) return false;
           fMatch = TRUE;
         }
 
@@ -2683,7 +2654,12 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
         KEY("MapNameToggle", ch->map_name_toggle, fread_number(fp));
         KEY("MartialArts", ch->martialarts, fread_number(fp));
         KEY("MapType", ch->map_type, fread_number(fp));
-        KEY("MaxColors", max_colors, fread_number(fp));
+        if(!str_cmp(word, "MaxColors"))
+        {
+          if(!checked_numeric::read(fp, max_colors, 0, MAX_COLORS)) return false;
+          fMatch = TRUE;
+          break;
+        }
         KEY("MDeaths", ch->pcdata->mdeaths, fread_number(fp));
         KEY("Mentalstate", ch->mental_state, fread_number(fp));
         if(!strcmp(word, "MGlory"))
@@ -2740,14 +2716,11 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
 
         if(!strcmp(word, "NNSong"))
         {
-          int                     sn, value, dvalue;
-          bool                    dshow, ddshow;
-
-          value = fread_number(fp);
-          dvalue = fread_number(fp);
-          sn = bsearch_skill_exact(fread_word(fp), gsn_first_song, gsn_top_sn - 1);
-          dshow = fread_number(fp);
-          ddshow = fread_number(fp);
+          short value, dvalue;
+          bool dshow, ddshow;
+          char *skilltest;
+          if(!read_proficiency_pair(fp, value, dvalue, skilltest, dshow, ddshow)) return false;
+          const int sn = bsearch_skill_exact(skilltest, gsn_first_song, gsn_top_sn - 1);
 
           if(sn < 0)
             bug("%s", "Fread_char: unknown song.");
@@ -2801,20 +2774,16 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
 
         if(!strcmp(word, "NNSkill"))
         {
-          char                   *skilltest;
-          int                     sn, value, dvalue;
+          char *skilltest;
+          int sn;
+          short value, dvalue;
           bool                    dshow, ddshow;
 
           if(preload)
             word = "End";
           else
           {
-            value = fread_number(fp);
-            dvalue = fread_number(fp);
-            skilltest = fread_word(fp);
-            dshow = fread_number(fp);
-            ddshow = fread_number(fp);
-
+            if(!read_proficiency_pair(fp, value, dvalue, skilltest, dshow, ddshow)) return false;
             sn = bsearch_skill_exact(skilltest, gsn_first_skill, gsn_first_spell - 1);
 
             if(sn < 0)
@@ -2871,20 +2840,16 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
 
         if(!strcmp(word, "NNSpell"))
         {
-          char                   *skilltest;
-          int                     sn, value, dvalue;
+          char *skilltest;
+          int sn;
+          short value, dvalue;
           bool                    dshow, ddshow;
 
           if(preload)
             word = "End";
           else
           {
-            value = fread_number(fp);
-            dvalue = fread_number(fp);
-            skilltest = fread_word(fp);
-            dshow = fread_number(fp);
-            ddshow = fread_number(fp);
-
+            if(!read_proficiency_pair(fp, value, dvalue, skilltest, dshow, ddshow)) return false;
             sn = skill_lookup(skilltest);
             if(sn < 0)
               bug("%s: unknown spell (%s).", __FUNCTION__, skilltest);
@@ -2935,19 +2900,16 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
 
         if(!strcmp(word, "NNTongue"))
         {
-          int                     sn, value, dvalue;
+          short value, dvalue;
           bool                    dshow, ddshow;
 
           if(preload)
             word = "End";
           else
           {
-            value = fread_number(fp);
-            dvalue = fread_number(fp);
-            sn = skill_lookup(fread_word(fp));
-            dshow = fread_number(fp);
-            ddshow = fread_number(fp);
-
+            char *skilltest;
+            if(!read_proficiency_pair(fp, value, dvalue, skilltest, dshow, ddshow)) return false;
+            const int sn = skill_lookup(skilltest);
             if(sn < 0)
               bug("%s", "Fread_char: unknown tongue.");
             else
@@ -3001,19 +2963,16 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
 
         if(!strcmp(word, "NNWeapon"))
         {
-          int                     sn, value, dvalue;
+          short value, dvalue;
           bool                    dshow, ddshow;
 
           if(preload)
             word = "End";
           else
           {
-            value = fread_number(fp);
-            dvalue = fread_number(fp);
-            sn = skill_lookup(fread_word(fp));
-            dshow = fread_number(fp);
-            ddshow = fread_number(fp);
-
+            char *skilltest;
+            if(!read_proficiency_pair(fp, value, dvalue, skilltest, dshow, ddshow)) return false;
+            const int sn = skill_lookup(skilltest);
             if(sn < 0)
               bug("%s", "Fread_char: unknown weapon.");
             else
@@ -3128,7 +3087,8 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
         }
         if(!strcmp(word, "Position"))
         {
-          ch->position = fread_number(fp);
+          if(!checked_numeric::read(fp, ch->position, 0, 100 + POS_DRAG)
+             || (ch->position > POS_DRAG && ch->position < 100)) return false;
           if(ch->position < 100)
           {
             switch (ch->position)
@@ -3171,7 +3131,12 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
           }
           break;
         }
-        KEY("Practice", ch->practice, fread_number(fp));
+        if(!str_cmp(word, "Practice"))
+        {
+          if(!checked_numeric::read(fp, ch->practice)) return false;
+          fMatch = TRUE;
+          break;
+        }
         KEY("Preglory_hit", ch->pcdata->preglory_hit, fread_number(fp));
         KEY("Preglory_mana", ch->pcdata->preglory_mana, fread_number(fp));
         KEY("Preglory_move", ch->pcdata->preglory_move, fread_number(fp));
@@ -3262,14 +3227,7 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
 
         if(!strcmp(word, "Secondlevel"))
         {
-          int                     x = fread_number(fp);
-
-          if(x <= 108)
-            ch->secondlevel = x;
-          else if(x > 200)
-            ch->secondlevel = x - 100;
-          else
-            ch->secondlevel = 80;
+          if(!checked_numeric::level(fp, ch->secondlevel, MAX_LEVEL, true)) return false;
           fMatch = TRUE;
         }
         KEY("Siege", ch->pcdata->next_siege, fread_number(fp));
@@ -3281,7 +3239,7 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
           short                   speed;
 
           fMatch = TRUE;
-          speed = fread_number(fp);
+          if(!checked_numeric::read(fp, speed)) return false;
           if(!ch->desc)
             break;
           ch->desc->speed = speed;
@@ -3291,11 +3249,9 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
         KEY("Susceptible", ch->susceptible, fread_number(fp));
         if(!strcmp(word, "SavingThrows"))
         {
-          ch->saving_poison_death = fread_number(fp);
-          ch->saving_wand = fread_number(fp);
-          ch->saving_para_petri = fread_number(fp);
-          ch->saving_breath = fread_number(fp);
-          ch->saving_spell_staff = fread_number(fp);
+          if(!fread_companion_line(fp, buf, sizeof(buf)) || !checked_numeric::fields(buf,
+              ch->saving_poison_death, ch->saving_wand, ch->saving_para_petri,
+              ch->saving_breath, ch->saving_spell_staff)) return false;
           fMatch = TRUE;
           break;
         }
@@ -3548,18 +3504,17 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
 
         if(!strcmp(word, "Thirdlevel"))
         {
-          int                     x = fread_number(fp);
-
-          if(x <= 108)
-            ch->thirdlevel = x;
-          else if(x > 200)
-            ch->thirdlevel = x - 100;
-          else
-            ch->thirdlevel = 80;
+          if(!checked_numeric::level(fp, ch->thirdlevel, MAX_LEVEL, true)) return false;
           fMatch = TRUE;
         }
         KEY("timezone", ch->pcdata->timezone, fread_number(fp));
-        KEY("Tradelevel", ch->pcdata->tradelevel, fread_number(fp));
+        if(!str_cmp(word, "Tradelevel") || !str_cmp(word, "Tradeclass"))
+        {
+          short &field = !str_cmp(word, "Tradelevel") ? ch->pcdata->tradelevel : ch->pcdata->tradeclass;
+          if(!checked_numeric::read(fp, field)) return false;
+          fMatch = TRUE;
+          break;
+        }
         if(!strcmp(word, "THYQuestN"))
         {
           int                     number = fread_number(fp);
@@ -3600,7 +3555,6 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
          * bug("%s", "Fread_char: unknown trade."); else ch->pcdata->learned[sn]
          * = value; fMatch = TRUE; } break; } 
          */
-        KEY("Tradeclass", ch->pcdata->tradeclass, fread_number(fp));
         if(!strcmp(word, "Tongue"))
         {
           int                     sn;
@@ -3631,7 +3585,12 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
           }
           break;
         }
-        KEY("Trust", ch->trust, fread_number(fp));
+        if(!str_cmp(word, "Trust"))
+        {
+          if(!checked_numeric::read(fp, ch->trust, 0, MAX_LEVEL)) return false;
+          fMatch = TRUE;
+          break;
+        }
         /*
          * Let no character be trusted higher than one below maxlevel -- Narn 
          */
@@ -3649,21 +3608,42 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
           fMatch = TRUE;
           break;
         }
-        KEY("tmparmor", ch->pcdata->tmparmor, fread_number(fp));
-        KEY("tmptrust", ch->pcdata->tmptrust, fread_number(fp));
-        KEY("tmplevel", ch->pcdata->tmplevel, fread_number(fp));
+        if(!str_cmp(word, "tmparmor") || !str_cmp(word, "tmptrust") || !str_cmp(word, "tmplevel"))
+        {
+          short &field = !str_cmp(word, "tmparmor") ? ch->pcdata->tmparmor
+              : !str_cmp(word, "tmptrust") ? ch->pcdata->tmptrust : ch->pcdata->tmplevel;
+          if(!checked_numeric::read(fp, field)) return false;
+          fMatch = TRUE;
+          break;
+        }
         KEY("TmpResist", ch->pcdata->tmp_resist, fread_number(fp));
-        KEY("tmpsecond", ch->pcdata->tmpsecond, fread_number(fp));
-        KEY("tmpthird", ch->pcdata->tmpthird, fread_number(fp));
+        if(!str_cmp(word, "tmpsecond") || !str_cmp(word, "tmpthird"))
+        {
+          short &id = !str_cmp(word, "tmpsecond") ? ch->pcdata->tmpsecond : ch->pcdata->tmpthird;
+          if(!read_player_registry_id(fp, id, false, true, word)) return false;
+          fMatch = TRUE;
+          break;
+        }
         KEY("tmpmax_blood", ch->pcdata->tmpmax_blood, fread_number(fp));
         KEY("tmpmax_hit", ch->pcdata->tmpmax_hit, fread_number(fp));
         KEY("tmpmax_mana", ch->pcdata->tmpmax_mana, fread_number(fp));
         KEY("tmpmax_move", ch->pcdata->tmpmax_move, fread_number(fp));
-        KEY("tmpheight", ch->pcdata->tmpheight, fread_number(fp));
-        KEY("tmpcrawl", ch->pcdata->tmpcrawl, fread_number(fp));
-        KEY("tmpweight", ch->pcdata->tmpweight, fread_number(fp));
-        KEY("tmpclass", ch->pcdata->tmpclass, fread_number(fp));
-        KEY("tmprace", ch->pcdata->tmprace, fread_number(fp));
+        if(!str_cmp(word, "tmpheight") || !str_cmp(word, "tmpcrawl") || !str_cmp(word, "tmpweight"))
+        {
+          short &field = !str_cmp(word, "tmpheight") ? ch->pcdata->tmpheight
+              : !str_cmp(word, "tmpcrawl") ? ch->pcdata->tmpcrawl : ch->pcdata->tmpweight;
+          if(!checked_numeric::read(fp, field)) return false;
+          fMatch = TRUE;
+          break;
+        }
+        if(!str_cmp(word, "tmpclass") || !str_cmp(word, "tmprace"))
+        {
+          const bool race = !str_cmp(word, "tmprace");
+          short &id = race ? ch->pcdata->tmprace : ch->pcdata->tmpclass;
+          if(!read_player_registry_id(fp, id, race, false, word)) return false;
+          fMatch = TRUE;
+          break;
+        }
         KEY("tmproom", ch->pcdata->tmproom, fread_number(fp));
         break;
       case 'U':
@@ -3722,7 +3702,7 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
 }
 
 /* Changed so we can tell if there is a problem with an object and need to resave a file */
-void fread_obj(CHAR_DATA *ch, NOTE_DATA *pnote, FILE * fp, short os_type)
+bool fread_obj(CHAR_DATA *ch, NOTE_DATA *pnote, FILE * fp, short os_type)
 {
   OBJ_DATA               *obj = NULL;
   const char             *word;
@@ -3745,12 +3725,13 @@ void fread_obj(CHAR_DATA *ch, NOTE_DATA *pnote, FILE * fp, short os_type)
   obj->weight = 1;
 
   fNest = TRUE; /* Requiring a Nest 0 is a waste */
-  fVnum = TRUE;
+  fVnum = FALSE;
   iNest = 0;
 
   for(;;)
   {
-    word = feof(fp) ? "End" : fread_word(fp);
+    word = fread_word(fp);
+    if(feof(fp) || ferror(fp)) goto invalid_object;
     fMatch = FALSE;
 
     switch (UPPER(word[0]))
@@ -3774,7 +3755,11 @@ void fread_obj(CHAR_DATA *ch, NOTE_DATA *pnote, FILE * fp, short os_type)
 
           if(!strcmp(word, "Affect"))
           {
-            paf->type = fread_number(fp);
+            if(!checked_numeric::read(fp, paf->type))
+            {
+              DISPOSE(paf);
+              goto invalid_object;
+            }
           }
           else
           {
@@ -3791,9 +3776,12 @@ void fread_obj(CHAR_DATA *ch, NOTE_DATA *pnote, FILE * fp, short os_type)
             else
               paf->type = sn;
           }
-          paf->duration = fread_number(fp);
-          pafmod = fread_number(fp);
-          paf->location = fread_number(fp);
+          if(!checked_numeric::read(fp, paf->duration) || !checked_numeric::read(fp, pafmod)
+             || !checked_numeric::read(fp, paf->location, 0) || paf->location % REVERSE_APPLY >= MAX_APPLY_TYPE)
+          {
+            DISPOSE(paf);
+            goto invalid_object;
+          }
           paf->bitvector = fread_bitvector(fp);
           if(paf->location == APPLY_WEAPONSPELL || paf->location == APPLY_WEARSPELL || paf->location == APPLY_STRIPSN || paf->location == APPLY_REMOVESPELL || paf->location == APPLY_RECURRINGSPELL)
             paf->modifier = slot_lookup(pafmod);
@@ -3810,34 +3798,33 @@ void fread_obj(CHAR_DATA *ch, NOTE_DATA *pnote, FILE * fp, short os_type)
 
       case 'C':
         KEY("City", obj->whichcity, fread_string(fp));
-        KEY("Color", obj->color, fread_number(fp));
-        KEY("Cost", obj->cost, fread_number(fp));
-        KEY("Count", obj->count, fread_number(fp));
-        KEY("Currtype", obj->currtype, fread_number(fp));
+        if(!str_cmp(word, "Color")) { fMatch = checked_numeric::read(fp, obj->color); break; }
+        if(!str_cmp(word, "Cost")) { fMatch = checked_numeric::read(fp, obj->cost); break; }
+        if(!str_cmp(word, "Count"))
+        {
+          if(!checked_numeric::read(fp, obj->count, 1)) goto invalid_object;
+          fMatch = TRUE;
+          break;
+        }
+        if(!str_cmp(word, "Currtype"))
+        {
+          if(!checked_numeric::read(fp, obj->currtype, 0, MAX_CURR_TYPE - 1)) goto invalid_object;
+          fMatch = TRUE;
+          break;
+        }
+        if(!obj->pIndexData) goto invalid_object;
         if(obj->pIndexData->vnum == 16243 || obj->pIndexData->vnum == 16244
            || obj->pIndexData->vnum == 16245 || obj->pIndexData->vnum == 11247
            || obj->pIndexData->vnum == 11248 || obj->pIndexData->vnum == 11249 || obj->pIndexData->vnum == 11250 || obj->pIndexData->vnum == 16246 || obj->pIndexData->vnum == 35548)
         {
-          KEY("Craft1", obj->craft1, fread_number(fp));
-          KEY("Craft2", obj->craft2, fread_number(fp));
-          KEY("Craft3", obj->craft3, fread_number(fp));
-          KEY("Craft4", obj->craft4, fread_number(fp));
-          KEY("Craft5", obj->craft5, fread_number(fp));
-          KEY("Craft6", obj->craft6, fread_number(fp));
-          KEY("Craft7", obj->craft7, fread_number(fp));
-          KEY("Craft8", obj->craft8, fread_number(fp));
-          KEY("Craft9", obj->craft9, fread_number(fp));
-          KEY("Craft10", obj->craft10, fread_number(fp));
-          KEY("Craft11", obj->craft11, fread_number(fp));
-          KEY("Craft12", obj->craft12, fread_number(fp));
-          KEY("Craft13", obj->craft13, fread_number(fp));
-          KEY("Craft14", obj->craft14, fread_number(fp));
-          KEY("Craft15", obj->craft15, fread_number(fp));
-          KEY("Craft16", obj->craft16, fread_number(fp));
-          KEY("Craft17", obj->craft17, fread_number(fp));
-          KEY("Craft18", obj->craft18, fread_number(fp));
-          KEY("Craft19", obj->craft19, fread_number(fp));
-          KEY("Craft20", obj->craft20, fread_number(fp));
+          short *const craft[] = { &obj->craft1, &obj->craft2, &obj->craft3, &obj->craft4, &obj->craft5,
+            &obj->craft6, &obj->craft7, &obj->craft8, &obj->craft9, &obj->craft10, &obj->craft11, &obj->craft12,
+            &obj->craft13, &obj->craft14, &obj->craft15, &obj->craft16, &obj->craft17, &obj->craft18,
+            &obj->craft19, &obj->craft20 };
+          unsigned slot;
+          if(str_prefix("Craft", word) || !checked_numeric::parse(word + 5, slot) || slot < 1 || slot > 20
+             || !checked_numeric::read(fp, *craft[slot - 1])) goto invalid_object;
+          fMatch = TRUE;
         }
         break;
 
@@ -3847,10 +3834,10 @@ void fread_obj(CHAR_DATA *ch, NOTE_DATA *pnote, FILE * fp, short os_type)
 
       case 'E':
         KEY("ExtraFlags", obj->extra_flags, fread_bitvector(fp));
-        KEY("Extra", obj->extra, fread_number(fp));
-        KEY("Extra2", obj->extra2, fread_number(fp));
-        KEY("Extra3", obj->extra3, fread_number(fp));
-        KEY("Extra4", obj->extra4, fread_number(fp));
+        if(!str_cmp(word, "Extra")) { fMatch = checked_numeric::read(fp, obj->extra); break; }
+        if(!str_cmp(word, "Extra2")) { fMatch = checked_numeric::read(fp, obj->extra2); break; }
+        if(!str_cmp(word, "Extra3")) { fMatch = checked_numeric::read(fp, obj->extra3); break; }
+        if(!str_cmp(word, "Extra4")) { fMatch = checked_numeric::read(fp, obj->extra4); break; }
 
         if(!strcmp(word, "ExtraDescr"))
         {
@@ -3866,27 +3853,9 @@ void fread_obj(CHAR_DATA *ch, NOTE_DATA *pnote, FILE * fp, short os_type)
 
         if(!strcmp(word, "End"))
         {
-          if(!fNest || !fVnum)
-          {
-               if( !fNest || !fVnum )
-               {
-                  if( obj->name )
-                     bug( "Fread_obj: %s incomplete object.", obj->name );
-                  else
-                     bug( "%s", "Fread_obj: incomplete object." );
-                  if( obj->name )
-                     STRFREE( obj->name );
-                  if( obj->description )
-                     STRFREE( obj->description );
-                  if( obj->short_descr )
-                     STRFREE( obj->short_descr );
-                  DISPOSE( obj );
-                  return;
-               }
-
-
-          }
-          else
+          if(!fNest || !fVnum || !obj->pIndexData || (iNest && !rgObjNest[iNest - 1])
+             || obj->pIndexData->count > SHRT_MAX - obj->count || numobjsloaded > INT_MAX - obj->count
+             || physicalobjects == INT_MAX) goto invalid_object;
           {
             short                   wear_loc = obj->wear_loc;
 
@@ -3983,22 +3952,30 @@ void fread_obj(CHAR_DATA *ch, NOTE_DATA *pnote, FILE * fp, short os_type)
             }
             if(fNest)
               rgObjNest[iNest] = obj;
-
-            return;
+            for(int deeper = iNest + 1; deeper < MAX_NEST; ++deeper) rgObjNest[deeper] = NULL;
+            return true;
           }
         }
         break;
 
       case 'G':
-        KEY("Glory", obj->glory, fread_number(fp));
+        if(!str_cmp(word, "Glory")) fMatch = checked_numeric::read(fp, obj->glory);
         break;
 
       case 'I':
-        KEY("ItemType", obj->item_type, fread_number(fp));
+        if(!str_cmp(word, "ItemType"))
+        {
+          if(!checked_numeric::read(fp, obj->item_type, 0, MAX_ITEM_TYPE - 1)) goto invalid_object;
+          fMatch = TRUE;
+        }
         break;
 
       case 'L':
-        KEY("Level", obj->level, fread_number(fp));
+        if(!str_cmp(word, "Level"))
+        {
+          if(!checked_numeric::read(fp, obj->level)) goto invalid_object;
+          fMatch = TRUE;
+        }
         break;
 
       case 'N':
@@ -4006,7 +3983,7 @@ void fread_obj(CHAR_DATA *ch, NOTE_DATA *pnote, FILE * fp, short os_type)
 
         if(!strcmp(word, "Nest"))
         {
-          iNest = fread_number(fp);
+          if(!checked_numeric::read(fp, iNest)) goto invalid_object;
           if(iNest < 0 || iNest >= MAX_NEST)
           {
             bug("Fread_obj: bad nest %d.", iNest);
@@ -4019,14 +3996,28 @@ void fread_obj(CHAR_DATA *ch, NOTE_DATA *pnote, FILE * fp, short os_type)
 
       case 'O':
         KEY("Owner", obj->owner, fread_string(fp));
+        break;
 
       case 'R':
-        KEY("Room", room, get_room_index(fread_number(fp)));
-        KEY("Rvnum", obj->room_vnum, fread_number(fp));
+        if(!str_cmp(word, "Room"))
+        {
+          int vnum;
+          if(!checked_numeric::read(fp, vnum)) goto invalid_object;
+          room = get_room_index(vnum);
+          fMatch = TRUE;
+        }
+        else if(!str_cmp(word, "Rvnum")) fMatch = checked_numeric::read(fp, obj->room_vnum);
+        break;
 
       case 'S':
         KEY("ShortDescr", obj->short_descr, fread_string(fp));
-        KEY("Size", obj->size, fread_number(fp));
+        if(!str_cmp(word, "Size"))
+        {
+          // build.c also accepts the special equipment size 77.
+          if(!checked_numeric::read(fp, obj->size, 0) || (obj->size > 7 && obj->size != 77)) goto invalid_object;
+          fMatch = TRUE;
+          break;
+        }
 
         if(!strcmp(word, "Spell"))
         {
@@ -4034,7 +4025,7 @@ void fread_obj(CHAR_DATA *ch, NOTE_DATA *pnote, FILE * fp, short os_type)
           int                     sn;
           char                   *skilltest;
 
-          iValue = fread_number(fp);
+          if(!checked_numeric::read(fp, iValue, 0, 6)) goto invalid_object;
           skilltest = fread_word(fp);
           sn = skill_lookup(skilltest);
           if(iValue < 0 || iValue > 6)
@@ -4054,25 +4045,20 @@ void fread_obj(CHAR_DATA *ch, NOTE_DATA *pnote, FILE * fp, short os_type)
         break;
 
       case 'T':
-        KEY("Timer", obj->timer, fread_number(fp));
+        if(!str_cmp(word, "Timer"))
+        {
+          if(!checked_numeric::read(fp, obj->timer)) goto invalid_object;
+          fMatch = TRUE;
+        }
         break;
 
       case 'V':
         if(!strcmp(word, "Values"))
         {
-          int                     x1, x2, x3, x4, x5, x6, x7;
-          char                   *ln = fread_line(fp);
-
-          x1 = x2 = x3 = x4 = x5 = x6 = x7 = 0;
-          sscanf(ln, "%d %d %d %d %d %d %d", &x1, &x2, &x3, &x4, &x5, &x6, &x7);
-
-          obj->value[0] = x1;
-          obj->value[1] = x2;
-          obj->value[2] = x3;
-          obj->value[3] = x4;
-          obj->value[4] = x5;
-          obj->value[5] = x6;
-          obj->value[6] = x7;
+          char values[MSL];
+          auto &v = obj->value;
+          if(!fread_companion_line(fp, values, sizeof(values))
+             || !checked_numeric::fields(values, v[0], v[1], v[2], v[3], v[4], v[5], v[6])) goto invalid_object;
 
           /*
            * Volk - let's make sure we don't get any bugged sharp blunt weapons hahah! 
@@ -4088,10 +4074,7 @@ void fread_obj(CHAR_DATA *ch, NOTE_DATA *pnote, FILE * fp, short os_type)
         {
           int                     vnum;
 
-          vnum = fread_number(fp);
-          /*
-           * bug("Fread_obj: bad vnum %d.", vnum);  
-           */
+          if(!checked_numeric::read(fp, vnum, 1)) goto invalid_object;
           if((obj->pIndexData = get_obj_index(vnum)) == NULL)
           {
             bug("%s: no object for vnum %d.", __FUNCTION__, vnum);
@@ -4149,20 +4132,23 @@ void fread_obj(CHAR_DATA *ch, NOTE_DATA *pnote, FILE * fp, short os_type)
         break;
 
       case 'W':
-        KEY("WearFlags", obj->wear_flags, fread_number(fp));
-        KEY("WearLoc", obj->wear_loc, fread_number(fp));
-        KEY("Weight", obj->weight, fread_number(fp));
+        if(!str_cmp(word, "WearFlags")) fMatch = checked_numeric::read(fp, obj->wear_flags);
+        else if(!str_cmp(word, "WearLoc")) fMatch = checked_numeric::read(fp, obj->wear_loc, -1, MAX_WEAR - 1);
+        else if(!str_cmp(word, "Weight")) fMatch = checked_numeric::read(fp, obj->weight);
         break;
 
     }
 
-    if(!fMatch)
+    if(fMatch) continue;
+invalid_object:
     {
       EXTRA_DESCR_DATA       *ed;
       AFFECT_DATA            *paf;
 
-      bug("Fread_obj: no match. %s %s %d", word, obj->name, obj->pIndexData->vnum);
-      fread_to_eol(fp);
+      bug("Fread_obj: invalid or incomplete object record");
+      if(obj->whichcity) STRFREE(obj->whichcity);
+      if(obj->owner) STRFREE(obj->owner);
+      if(obj->action_desc) STRFREE(obj->action_desc);
       if(obj->name)
         STRFREE(obj->name);
       if(obj->description)
@@ -4185,7 +4171,7 @@ void fread_obj(CHAR_DATA *ch, NOTE_DATA *pnote, FILE * fp, short os_type)
         DISPOSE(paf);
       }
       DISPOSE(obj);
-      return;
+      return false;
     }
   }
 }
@@ -4504,8 +4490,9 @@ CHAR_DATA              *fread_mobile(FILE * fp)
   {
     int                     vnum;
 
-    vnum = fread_number(fp);
-    mob = create_mobile(get_mob_index(vnum));
+    if(!checked_numeric::read(fp, vnum, 1)) return NULL;
+    MOB_INDEX_DATA *prototype = get_mob_index(vnum);
+    if(prototype) mob = create_mobile(prototype);
     if(!mob)
     {
       for(;;)
@@ -4534,13 +4521,13 @@ CHAR_DATA              *fread_mobile(FILE * fp)
       if(!strcmp(word, "EndMobile"))
         break;
     }
-    extract_char(mob, TRUE);
     bug("%s", "Fread_mobile: Vnum not found");
     return NULL;
   }
   for(;;)
   {
-    word = feof(fp) ? "EndMobile" : fread_word(fp);
+    word = fread_word(fp);
+    if(feof(fp) || ferror(fp)) break;
     fMatch = FALSE;
     switch (UPPER(word[0]))
     {
@@ -4552,14 +4539,13 @@ CHAR_DATA              *fread_mobile(FILE * fp)
       case '#':
         if(!strcmp(word, "#OBJECT"))
         {
-          fread_obj(mob, NULL, fp, OS_CARRY);
-          fMatch = TRUE;
+          fMatch = fread_obj(mob, NULL, fp, OS_CARRY);
           break;
         }
         break;
 
       case 'A':
-        KEY("Armor", mob->armor, fread_number(fp));
+        if(!str_cmp(word, "Armor")) fMatch = checked_numeric::read(fp, mob->armor);
         break;
 
       case 'C':
@@ -4571,7 +4557,7 @@ CHAR_DATA              *fread_mobile(FILE * fp)
           fMatch = TRUE;
           break;
         }
-        KEY("Color", mob->color, fread_number(fp));
+        if(!str_cmp(word, "Color")) fMatch = checked_numeric::read(fp, mob->color);
         break;
 
       case 'D':
@@ -4583,16 +4569,14 @@ CHAR_DATA              *fread_mobile(FILE * fp)
           fMatch = TRUE;
           break;
         }
-        KEY("Damroll", mob->damroll, fread_number(fp));
+        if(!str_cmp(word, "Damroll")) fMatch = checked_numeric::read(fp, mob->damroll);
         break;
 
       case 'H':
-        KEY("Hitroll", mob->hitroll, fread_number(fp));
+        if(!str_cmp(word, "Hitroll")) fMatch = checked_numeric::read(fp, mob->hitroll);
         if(!strcmp(word, "Hitpoints"))
         {
-          mob->hit = fread_number(fp);
-          mob->max_hit = fread_number(fp);
-          fMatch = TRUE;
+          fMatch = checked_numeric::read(fp, mob->hit) && checked_numeric::read(fp, mob->max_hit);
           break;
         }
         break;
@@ -4605,6 +4589,7 @@ CHAR_DATA              *fread_mobile(FILE * fp)
           pRoomIndex = get_room_index(inroom);
           if(!pRoomIndex)
             pRoomIndex = get_room_index(ROOM_VNUM_TEMPLE);
+          if(!pRoomIndex) break;
           char_to_room(mob, pRoomIndex);
           return mob;
         }
@@ -4615,7 +4600,7 @@ CHAR_DATA              *fread_mobile(FILE * fp)
         break;
 
       case 'I':
-        KEY("Influence", mob->influence, fread_number(fp));
+        if(!str_cmp(word, "Influence")) fMatch = checked_numeric::read(fp, mob->influence);
         break;
 
       case 'L':
@@ -4627,22 +4612,18 @@ CHAR_DATA              *fread_mobile(FILE * fp)
           fMatch = TRUE;
           break;
         }
-        KEY("Level", mob->level, fread_number(fp));
+        if(!str_cmp(word, "Level")) fMatch = checked_numeric::read(fp, mob->level, 0);
         break;
 
       case 'M':
         if(!strcmp(word, "Mana"))
         {
-          mob->mana = fread_number(fp);
-          mob->max_mana = fread_number(fp);
-          fMatch = TRUE;
+          fMatch = checked_numeric::read(fp, mob->mana) && checked_numeric::read(fp, mob->max_mana);
           break;
         }
         if(!strcmp(word, "Move"))
         {
-          mob->move = fread_number(fp);
-          mob->max_move = fread_number(fp);
-          fMatch = TRUE;
+          fMatch = checked_numeric::read(fp, mob->move) && checked_numeric::read(fp, mob->max_move);
           break;
         }
         break;
@@ -4659,11 +4640,11 @@ CHAR_DATA              *fread_mobile(FILE * fp)
         break;
 
       case 'P':
-        KEY("Position", mob->position, fread_number(fp));
+        if(!str_cmp(word, "Position")) fMatch = checked_numeric::read(fp, mob->position, POS_DEAD, POS_DRAG);
         break;
 
       case 'R':
-        KEY("Room", inroom, fread_number(fp));
+        if(!str_cmp(word, "Room")) fMatch = checked_numeric::read(fp, inroom);
         break;
 
       case 'S':
@@ -4677,9 +4658,18 @@ CHAR_DATA              *fread_mobile(FILE * fp)
         }
         break;
     }
-    if(!fMatch)
-      bug("Fread_mobile: no match. %s", word);
+    if(!fMatch) break;
   }
+  // create_mobile linked this instance, but extract_char requires a room.
+  bug("%s: invalid or incomplete saved mobile", __FUNCTION__);
+  UNLINK(mob, first_char, last_char, next, prev);
+  --mob->pIndexData->count;
+  --nummobsloaded;
+  for(auto &layer : save_equipment)
+    for(auto &item : layer)
+      if(item && item->carried_by == mob) item = NULL;
+  for(auto &item : rgObjNest) item = NULL;
+  free_char(mob);
   return NULL;
 }
 

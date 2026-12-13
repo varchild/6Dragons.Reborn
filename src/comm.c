@@ -106,7 +106,6 @@ extern const unsigned char dont_mxp_str[] = { IAC, DONT, TELOPT_MXP, '\0' };
 extern const unsigned char eor_on_str[] = { IAC, WILL, TELOPT_EOR, '\0' };
 extern const unsigned char compress_on_str[] = { IAC, WILL, TELOPT_COMPRESS, '\0' };
 extern const unsigned char compress2_on_str[] = { IAC, WILL, TELOPT_COMPRESS2, '\0' };
-void update_transfer( int type, int size );
 
 void                    wipe_area_resets(AREA_DATA *area);
 
@@ -2586,7 +2585,8 @@ static bool encode_descriptor_output(DESCRIPTOR_DATA *d, const char *txt, int le
   stream->next_in = nullptr;
   stream->next_out = buffer;
   stream->avail_out = COMPRESS_BUF_SIZE;
-  update_transfer(4, saved);
+  // saved never exceeds the bounded input buffer size.
+  update_transfer(4, static_cast<long long>(saved));
   return true;
 }
 

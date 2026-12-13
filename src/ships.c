@@ -4,7 +4,6 @@
 #include "h/ships.h"
 #include "h/files.h"
 
-bool                    in_hash_table(const char *str);
 
 /*
 Just starting the idea for ship sailing code.  Doesn't have to be too fancy, but able to get elaborate enough to foster things such as

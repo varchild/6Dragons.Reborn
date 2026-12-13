@@ -11,6 +11,7 @@
 
 #include <limits.h>
 #include <string.h>
+#include "h/checked_numeric.h"
 #include "h/social_limits.h"
 #include "h/mud.h"
 #include "h/files.h"
@@ -357,9 +358,26 @@ void save_herb_table()
 static constexpr const char *xsocial_file = SYSTEM_DIR "xsocials.dat";
 static bool xsocial_load_failed;
 
-static bool complete_social(const SOCIALTYPE *entry)
+bool valid_ordinary_social_name(const char *name)
 {
-  return valid_xsocial_name(entry->name) && VLD_STR(entry->char_no_arg)
+  if(!VLD_STR(name) || strlen(name) >= MIL || !social_text::safe_bytes(name)
+     || strpbrk(name, " \t\r\n$~") || find_xsocial(name)) return false;
+  for(auto *head : command_hash)
+    for(auto *cmd = head; cmd; cmd = cmd->next)
+      if(!str_cmp(name, cmd->name) && !(!str_cmp(name, "beckon") && cmd->do_fun == do_beckon)
+         && !(!str_cmp(name, "gratz") && cmd->do_fun == do_gratz)) return false;
+  return true;
+}
+
+static bool complete_social(const SOCIALTYPE *entry, bool extended)
+{
+  if(!(extended ? valid_xsocial_name(entry->name) : valid_ordinary_social_name(entry->name))) return false;
+  if(!extended && (!VLD_STR(entry->others_no_arg) || (entry->char_auto && !entry->others_auto))) return false;
+  for(const char *text : {entry->char_no_arg, entry->others_no_arg})
+    if(text && !social_text::valid_template(text, false)) return false;
+  for(const char *text : {entry->char_found, entry->others_found, entry->vict_found, entry->char_auto, entry->others_auto})
+    if(text && !social_text::valid_template(text, true)) return false;
+  return VLD_STR(entry->char_no_arg)
       && ((!entry->char_found && !entry->others_found && !entry->vict_found)
           || (entry->char_found && entry->others_found && entry->vict_found))
       && (!entry->others_auto || entry->char_auto);
@@ -370,10 +388,9 @@ bool save_socials(bool extended)
   if(extended && xsocial_load_failed) return false;
   auto **buckets = extended ? xsocial_index : social_index;
   const char *path = extended ? xsocial_file : SOCIAL_FILE;
-  if(extended)
-    for(auto *head : xsocial_index)
-      for(auto *entry = head; entry; entry = entry->next)
-        if(!complete_social(entry)) return false;
+  for(int i = 0; i < 27; ++i)
+    for(auto *entry = buckets[i]; entry; entry = entry->next)
+      if(!complete_social(entry, extended)) return false;
   const std::string temporary = std::string(path) + ".new";
   FILE                   *fpout;
   SOCIALTYPE             *social;
@@ -484,6 +501,19 @@ void save_commands()
   FileClose(fpout);
 }
 
+
+// Boot must not install a definition after a rejected narrowing conversion.
+template<class T>
+static T definition_number(FILE *fp, const char *key, int low = INT_MIN, int high = INT_MAX)
+{
+  T value{};
+  if(!checked_numeric::read(fp, value, low, high))
+  {
+    bug("%s: invalid numeric definition field %s", __FUNCTION__, key);
+    exit(1);
+  }
+  return value;
+}
 
 SKILLTYPE              *fread_skill(FILE * fp, bool is_herb)
 {
@@ -637,7 +667,7 @@ SKILLTYPE              *fread_skill(FILE * fp, bool is_herb)
         KEY("Diechar", skill->die_char, fread_string(fp));
         KEY("Dieroom", skill->die_room, fread_string(fp));
         KEY("Dievict", skill->die_vict, fread_string(fp));
-        KEY("Difficulty", skill->difficulty, fread_number(fp));
+        KEY("Difficulty", skill->difficulty, definition_number<decltype(skill->difficulty)>(fp, word, 0, 127));
         break;
       case 'E':
         if(!str_cmp(word, "End"))
@@ -672,34 +702,34 @@ SKILLTYPE              *fread_skill(FILE * fp, bool is_herb)
         KEY("Immvict", skill->imm_vict, fread_string(fp));
         if(!str_cmp(word, "Info"))
         {
-          skill->info = fread_number(fp);
+          skill->info = definition_number<decltype(skill->info)>(fp, word);
           got_info = TRUE;
           fMatch = TRUE;
           break;
         }
         break;
       case 'M':
-        KEY("Mana", skill->min_mana, fread_number(fp));
+        KEY("Mana", skill->min_mana, definition_number<decltype(skill->min_mana)>(fp, word, 0, SHRT_MAX));
         if(!str_cmp(word, "Minlevel"))
         {
           if(is_herb)
             fread_to_eol(fp);
           else
-            skill->min_level = fread_number(fp);
+            skill->min_level = definition_number<decltype(skill->min_level)>(fp, word, 0, MAX_LEVEL);
           fMatch = TRUE;
           break;
         }
 
         if(!str_cmp(word, "Max_dist"))
         {
-          skill->max_dist = fread_number(fp);
+          skill->max_dist = definition_number<decltype(skill->max_dist)>(fp, word, 0, SHRT_MAX);
           fMatch = TRUE;
           break;
         }
 
         if(!str_cmp(word, "Min_dist"))
         {
-          skill->min_dist = fread_number(fp);
+          skill->min_dist = definition_number<decltype(skill->min_dist)>(fp, word, 0, SHRT_MAX);
           fMatch = TRUE;
           break;
         }
@@ -707,7 +737,7 @@ SKILLTYPE              *fread_skill(FILE * fp, bool is_herb)
         if(!str_cmp(word, "Minpos"))
         {
           fMatch = TRUE;
-          skill->minimum_position = fread_number(fp);
+          skill->minimum_position = definition_number<decltype(skill->minimum_position)>(fp, word, 0, 100 + POS_DRAG);
           if(skill->minimum_position < 100)
           {
             switch (skill->minimum_position)
@@ -754,11 +784,11 @@ SKILLTYPE              *fread_skill(FILE * fp, bool is_herb)
         KEY("Name", skill->name, fread_string(fp));
         break;
       case 'P':
-        KEY("Participants", skill->participants, fread_number(fp));
+        KEY("Participants", skill->participants, definition_number<decltype(skill->participants)>(fp, word, 0, 127));
         break;
       case 'R':
-        KEY("Range", skill->range, fread_number(fp));
-        KEY("Rounds", skill->beats, fread_number(fp));
+        KEY("Range", skill->range, definition_number<decltype(skill->range)>(fp, word, 0, SHRT_MAX));
+        KEY("Rounds", skill->beats, definition_number<decltype(skill->beats)>(fp, word, 0, SHRT_MAX));
         if(!str_cmp(word, "Race"))
         {
           if(!read_inline_skill_assignment(fp, skill, ASSIGN_RACE))
@@ -768,19 +798,19 @@ SKILLTYPE              *fread_skill(FILE * fp, bool is_herb)
         }
         break;
       case 'S':
-        KEY("Saves", skill->saves, fread_number(fp));
-        KEY("Slot", skill->slot, fread_number(fp));
-        KEY("Somatic", skill->somatic, fread_number(fp));
-        KEY("Ssector", skill->spell_sector, fread_number(fp));
+        KEY("Saves", skill->saves, definition_number<decltype(skill->saves)>(fp, word, 0, 127));
+        KEY("Slot", skill->slot, definition_number<decltype(skill->slot)>(fp, word, 0, SHRT_MAX));
+        KEY("Somatic", skill->somatic, definition_number<decltype(skill->somatic)>(fp, word, 0, 1));
+        KEY("Ssector", skill->spell_sector, definition_number<decltype(skill->spell_sector)>(fp, word));
         break;
       case 'T':
-        KEY("Target", skill->target, fread_number(fp));
+        KEY("Target", skill->target, definition_number<decltype(skill->target)>(fp, word, 0, TAR_OBJ_INV));
         KEY("Teachers", skill->teachers, fread_string(fp));
         KEY("Type", skill->type, get_skill(fread_word(fp)));
         break;
       case 'V':
-        KEY("Value", skill->value, fread_number(fp));
-        KEY("Verbal", skill->verbal, fread_number(fp));
+        KEY("Value", skill->value, definition_number<decltype(skill->value)>(fp, word));
+        KEY("Verbal", skill->verbal, definition_number<decltype(skill->verbal)>(fp, word, 0, 1));
         break;
       case 'W':
         KEY("Wearoff", skill->msg_off, fread_string(fp));
@@ -921,7 +951,16 @@ static bool fread_social(FILE *fp, bool extended)
     if(!str_cmp(key, "End"))
     {
       if(!VLD_STR(social->name) || !VLD_STR(social->char_no_arg)) break;
-      if(extended && (!complete_social(social) || find_xsocial(social->name))) break;
+      if(!complete_social(social, extended)) break;
+      auto **buckets = extended ? xsocial_index : social_index;
+      for(int i = 0; i < 27; ++i)
+        for(auto *entry = buckets[i]; entry; entry = entry->next)
+          if(!str_cmp(entry->name, social->name))
+          {
+            bug("%s: duplicate social name", __FUNCTION__);
+            free_social(social);
+            return false;
+          }
       add_social(social, extended);
       return true;
     }
@@ -978,6 +1017,7 @@ void load_socials()
 
   if((fp = FileOpen(SOCIAL_FILE, "r")) != NULL)
   {
+    bool complete = false;
     for(;;)
     {
       char                    letter;
@@ -1003,14 +1043,23 @@ void load_socials()
         continue;
       }
       else if(!str_cmp(word, "END"))
+      {
+        char trailing[2];
+        complete = fscanf(fp, "%1s", trailing) == EOF && !ferror(fp);
         break;
+      }
       else
       {
         bug("%s", "Load_socials: bad section.");
-        continue;
+        break;
       }
     }
     FileClose(fp);
+    if(!complete)
+    {
+      bug("%s", "Refusing to publish an incomplete ordinary social registry");
+      exit(1);
+    }
   }
   else
   {
@@ -1049,7 +1098,7 @@ void fread_command(FILE * fp)
 
       case 'C':
         KEY("Code", command->do_fun, skill_function(fread_word(fp)));
-        KEY("CShow", command->cshow, fread_number(fp));
+        KEY("CShow", command->cshow, definition_number<decltype(command->cshow)>(fp, word, 0, 1));
         break;
 
       case 'E':
@@ -1073,12 +1122,12 @@ void fread_command(FILE * fp)
         break;
 
       case 'F':
-        KEY("Flags", command->flags, fread_number(fp));
+        KEY("Flags", command->flags, definition_number<decltype(command->flags)>(fp, word));
         break;
 
       case 'L':
-        KEY("Level", command->level, fread_number(fp));
-        KEY("Log", command->log, fread_number(fp));
+        KEY("Level", command->level, definition_number<decltype(command->level)>(fp, word, 0, MAX_LEVEL));
+        KEY("Log", command->log, definition_number<decltype(command->log)>(fp, word));
         break;
 
       case 'N':
@@ -1092,7 +1141,7 @@ void fread_command(FILE * fp)
         if(!str_cmp(word, "Position"))
         {
           fMatch = TRUE;
-          command->position = fread_number(fp);
+          command->position = definition_number<decltype(command->position)>(fp, word, 0, 100 + POS_DRAG);
           if(command->position < 100)
           {
             switch (command->position)

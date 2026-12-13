@@ -37,6 +37,7 @@ and i'm lazy. :) */
 #include <sys/stat.h>
 #include <time.h>
 #include "h/mud.h"
+#include "h/account_menu.h"
 #include "h/files.h"
 #include "h/whois.h"
 
@@ -284,6 +285,14 @@ void do_finger(CHAR_DATA *ch, char *argument)
 
     loaded = load_char_obj(d, argument, FALSE, FALSE, TRUE);  /* Volk - TRUE is quiet
                                                                * mode!! hahah */
+    if(!loaded || !d->character || !d->character->in_room)
+    {
+      discard_unentered_character(d);
+      DISPOSE(d->outbuf);
+      DISPOSE(d);
+      send_to_char("Character could not be loaded.\r\n", ch);
+      return;
+    }
     LINK(d->character, first_char, last_char, next, prev);
     original = d->character->in_room;
     char_to_room(d->character, temproom);
@@ -614,9 +623,7 @@ void do_finger(CHAR_DATA *ch, char *argument)
     char_from_room(victim);
     char_to_room(victim, original);
 
-    quitting_char = victim;
-//      save_char_obj( victim );
-/* Volk - personally don't see the need to save as no victim stats have changed except laston */
+    // Read-only lookup: no save, so do not leave a global quitting_char pointer.
 
     if(sysdata.save_pets && victim->pcdata->pet)
       extract_char(victim->pcdata->pet, TRUE);

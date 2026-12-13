@@ -1012,16 +1012,17 @@ static void quit_character(CHAR_DATA *ch, bool voluntary)
     do_wimpy(ch, (char *)"max");
   }
 
-  if(menu)
+  // Confirm publication before offline notifications, pet removal or extraction.
   {
+    DESCRIPTOR_DATA *const session = ch->desc;
     if(ch->position == POS_MOUNTED)
     {
       do_dismount(ch, (char *)"");
-      if(char_died(ch) || ch->desc != menu || ch->position == POS_MOUNTED || ch->position < POS_STUNNED)
+      if(char_died(ch) || ch->desc != session || ch->position == POS_MOUNTED || ch->position < POS_STUNNED)
         return;
     }
     const PlayerSaveResult saved = save_char_obj_checked(ch, FALSE);
-    if(char_died(ch) || ch->desc != menu || !ch->in_room)
+    if(char_died(ch) || ch->desc != session || !ch->in_room)
       return;
     if(saved != PLAYER_SAVE_OK)
     {
@@ -1065,22 +1066,10 @@ static void quit_character(CHAR_DATA *ch, bool voluntary)
         save_auth_list();
     }
   }
-  /*
-   * Get 'em dismounted until we finish mount saving -- Blodkai, 4/97 
-   */
-  if(ch->position == POS_MOUNTED)
-  {
-    do_dismount(ch, (char *)"");
-  }
   act(AT_YELLOW, "$n has left the game.", ch, NULL, NULL, TO_CANSEE);
   set_char_color(AT_GREY, ch);
   send_to_char("\r\n&rYou leave the world to Tanzean'al and his minions.&D\r\n", ch);
   quotes(ch);
-  if(!menu)
-  {
-    quitting_char = ch;
-    save_char_obj(ch);
-  }
   if(sysdata.save_pets && ch->pcdata->pet)
   {
     act(AT_BYE, "$N follows $S master into the Void.", ch, NULL, ch->pcdata->pet, TO_ROOM);

@@ -25,8 +25,13 @@ def parse(data, commands, production, extended=False):
 def prepare(original, candidate, commands, extended=False):
     old = parse(original, commands, True, extended)
     incoming = parse(convert_native(candidate), {}, False, extended)
-    if extended and (old.keys() | incoming.keys()) & validate(PRODUCTION.read_bytes())[0]:
-        raise ValueError('ordinary social collision')
+    other = PRODUCTION if extended else XPRODUCTION
+    if other.exists():
+        other_names, errors, _ = validate(other.read_bytes(), extended=not extended)
+        if errors:
+            raise ValueError('invalid other social registry')
+        if (old.keys() | incoming.keys()) & other_names:
+            raise ValueError('ordinary social collision' if extended else 'private social collision')
     additions, identical = {}, []
     for name, record in sorted(incoming.items()):
         if name in old:

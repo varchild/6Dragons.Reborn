@@ -21,6 +21,8 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <time.h>
+#include "h/checked_numeric.h"
+#include "h/transfer_count.h"
 #include "h/mud.h"
 #include "h/files.h"
 #include "h/key.h"
@@ -28,14 +30,7 @@
 char                   *distime(time_t updated);
 
 #define TRANSFER_FILE SYSTEM_DIR "transfer.dat"
-#define TRANSFERAT 1024
-typedef struct transfer_data
-{
-   short byte;
-   short kilo;
-   short mega;
-   short giga;
-} TRANSFER_DATA;
+using TRANSFER_DATA = transfer_data;
 
 TRANSFER_DATA *in_transfer;
 TRANSFER_DATA *out_transfer;
@@ -81,21 +76,6 @@ void update_bytes( TRANSFER_DATA * transfer )
    if( !transfer )
       return;
 
-   while( transfer->byte >= TRANSFERAT )
-   {
-      transfer->byte -= TRANSFERAT;
-      transfer->kilo += 1;
-   }
-   while( transfer->kilo >= TRANSFERAT )
-   {
-      transfer->kilo -= TRANSFERAT;
-      transfer->mega += 1;
-   }
-   while( transfer->mega >= TRANSFERAT )
-   {
-      transfer->mega -= TRANSFERAT;
-      transfer->giga += 1;
-   }
    if( --tsaveupdate <= 0 )
    {
       save_transfer(  );
@@ -112,7 +92,7 @@ void update_bytes( TRANSFER_DATA * transfer )
  *    5 = i3_in_transfer
  *    6 = i3_out_transfer
  */
-void update_transfer( int type, int size )
+void update_transfer( int type, long long size )
 {
    /*
     * If size is less then or equal to 0 whats the point 
@@ -126,54 +106,12 @@ void update_transfer( int type, int size )
    if( type < 1 || type > 6 )
       return;
 
-   if( type == 1 )
-   {
-      if( in_transfer )
-      {
-         in_transfer->byte += size;
-         update_bytes( in_transfer );
-      }
-   }
-   else if( type == 2 )
-   {
-      if( out_transfer )
-      {
-         out_transfer->byte += size;
-         update_bytes( out_transfer );
-      }
-   }
-   else if( type == 3 )
-   {
-      if( mccp_out_transfer )
-      {
-         mccp_out_transfer->byte += size;
-         update_bytes( mccp_out_transfer );
-      }
-   }
-   else if( type == 4 )
-   {
-      if( mccp_saved_transfer )
-      {
-         mccp_saved_transfer->byte += size;
-         update_bytes( mccp_saved_transfer );
-      }
-   }
-   else if( type == 5 )
-   {
-      if( i3_in_transfer )
-      {
-         i3_in_transfer->byte += size;
-         update_bytes( i3_in_transfer );
-      }
-   }
-   else if( type == 6 )
-   {
-      if( i3_out_transfer )
-      {
-         i3_out_transfer->byte += size;
-         update_bytes( i3_out_transfer );
-      }
-   }
+   TRANSFER_DATA *const counters[] = { in_transfer, out_transfer, mccp_out_transfer,
+                                      mccp_saved_transfer, i3_in_transfer, i3_out_transfer };
+   auto *counter = counters[type - 1];
+   if(!counter) return;
+   counter->set_bytes(counter->bytes() + static_cast<std::uint64_t>(size));
+   update_bytes(counter);
 
    /*
     * Get a nice updated full count all the time 
@@ -182,10 +120,7 @@ void update_transfer( int type, int size )
    {
       if( total_in_transfer )
       {
-         total_in_transfer->giga = ( in_transfer->giga + i3_in_transfer->giga );
-         total_in_transfer->mega = ( in_transfer->mega + i3_in_transfer->mega );
-         total_in_transfer->kilo = ( in_transfer->kilo + i3_in_transfer->kilo );
-         total_in_transfer->byte = ( in_transfer->byte + i3_in_transfer->byte );
+         total_in_transfer->set_bytes(in_transfer->bytes() + i3_in_transfer->bytes());
          update_bytes( total_in_transfer );
       }
    }
@@ -193,10 +128,7 @@ void update_transfer( int type, int size )
    {
       if( total_out_transfer )
       {
-         total_out_transfer->giga = ( out_transfer->giga + mccp_out_transfer->giga + i3_out_transfer->giga );
-         total_out_transfer->mega = ( out_transfer->mega + mccp_out_transfer->mega + i3_out_transfer->mega );
-         total_out_transfer->kilo = ( out_transfer->kilo + mccp_out_transfer->kilo + i3_out_transfer->kilo );
-         total_out_transfer->byte = ( out_transfer->byte + mccp_out_transfer->byte + i3_out_transfer->byte );
+         total_out_transfer->set_bytes(out_transfer->bytes() + mccp_out_transfer->bytes() + i3_out_transfer->bytes());
          update_bytes( total_out_transfer );
       }
    }
@@ -337,6 +269,19 @@ void do_check_transfer( CHAR_DATA *ch, char *argument )
    send_to_char( "Usage: transfer <clear>\r\n", ch );
 }
 
+static bool read_counter(FILE *fp, TRANSFER_DATA &counter)
+{
+   TRANSFER_DATA next{};
+   if(!checked_numeric::read(fp, next.giga, 0) || !checked_numeric::read(fp, next.mega, 0, 1023)
+      || !checked_numeric::read(fp, next.kilo, 0, 1023) || !checked_numeric::read(fp, next.byte, 0, 1023))
+   {
+      bug("%s: invalid transfer counter", __FUNCTION__);
+      return false;
+   }
+   counter = next;
+   return true;
+}
+
 void fread_transfer( FILE * fp )
 {
    const char *word;
@@ -365,28 +310,19 @@ void fread_transfer( FILE * fp )
          case 'I':
             if( !str_cmp( word, "In" ) )
             {
-               in_transfer->giga = fread_number( fp );
-               in_transfer->mega = fread_number( fp );
-               in_transfer->kilo = fread_number( fp );
-               in_transfer->byte = fread_number( fp );
+               if(!read_counter(fp, *in_transfer)) return;
                fMatch = TRUE;
                break;
             }
             if( !str_cmp( word, "I3In" ) )
             {
-               i3_in_transfer->giga = fread_number( fp );
-               i3_in_transfer->mega = fread_number( fp );
-               i3_in_transfer->kilo = fread_number( fp );
-               i3_in_transfer->byte = fread_number( fp );
+               if(!read_counter(fp, *i3_in_transfer)) return;
                fMatch = TRUE;
                break;
             }
             if( !str_cmp( word, "I3Out" ) )
             {
-               i3_out_transfer->giga = fread_number( fp );
-               i3_out_transfer->mega = fread_number( fp );
-               i3_out_transfer->kilo = fread_number( fp );
-               i3_out_transfer->byte = fread_number( fp );
+               if(!read_counter(fp, *i3_out_transfer)) return;
                fMatch = TRUE;
                break;
             }
@@ -395,19 +331,13 @@ void fread_transfer( FILE * fp )
          case 'M':
             if( !str_cmp( word, "MCCPOut" ) )
             {
-               mccp_out_transfer->giga = fread_number( fp );
-               mccp_out_transfer->mega = fread_number( fp );
-               mccp_out_transfer->kilo = fread_number( fp );
-               mccp_out_transfer->byte = fread_number( fp );
+               if(!read_counter(fp, *mccp_out_transfer)) return;
                fMatch = TRUE;
                break;
             }
             if( !str_cmp( word, "MCCPSaved" ) )
             {
-               mccp_saved_transfer->giga = fread_number( fp );
-               mccp_saved_transfer->mega = fread_number( fp );
-               mccp_saved_transfer->kilo = fread_number( fp );
-               mccp_saved_transfer->byte = fread_number( fp );
+               if(!read_counter(fp, *mccp_saved_transfer)) return;
                fMatch = TRUE;
                break;
             }
@@ -416,10 +346,7 @@ void fread_transfer( FILE * fp )
          case 'O':
             if( !str_cmp( word, "Out" ) )
             {
-               out_transfer->giga = fread_number( fp );
-               out_transfer->mega = fread_number( fp );
-               out_transfer->kilo = fread_number( fp );
-               out_transfer->byte = fread_number( fp );
+               if(!read_counter(fp, *out_transfer)) return;
                fMatch = TRUE;
                break;
             }
@@ -449,6 +376,8 @@ void load_transfer( void )
       return;
    }
    fread_transfer( fp );
+   total_in_transfer->set_bytes(in_transfer->bytes() + i3_in_transfer->bytes());
+   total_out_transfer->set_bytes(out_transfer->bytes() + mccp_out_transfer->bytes() + i3_out_transfer->bytes());
    fclose( fp );
    fp = NULL;
 }

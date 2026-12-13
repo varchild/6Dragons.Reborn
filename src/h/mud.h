@@ -4268,6 +4268,7 @@ extern SOCIALTYPE      *social_index[27];
 extern SOCIALTYPE      *xsocial_index[27];
 SOCIALTYPE *find_xsocial(const char *name);
 bool valid_xsocial_name(const char *name);
+bool valid_ordinary_social_name(const char *name);
 void private_social(const char *format, CHAR_DATA *to, CHAR_DATA *actor, CHAR_DATA *target);
 void edit_social(CHAR_DATA *ch, char *argument, bool extended);
 void xsocial_command(CHAR_DATA *ch, char *argument, bool editor);
@@ -5515,7 +5516,7 @@ extern int mccpusers;
 /* Transfer.c */
 void create_transfer( void );
 void load_transfer( void );
-void update_transfer( int type, int size );
+void update_transfer( int type, long long size );
 void free_transfer( void );
 /*------------*/
 
@@ -6182,7 +6183,7 @@ bool load_char_obj(DESCRIPTOR_DATA *d, char *name, bool preload, bool copyover, 
 void set_alarm          args((long seconds));
 void requip_char        args((CHAR_DATA *ch));
 void fwrite_obj         args((CHAR_DATA *ch, OBJ_DATA *obj, FILE * fp, int iNest, short os_type, bool copyover));
-void                    fread_obj(CHAR_DATA *ch, NOTE_DATA *pnote, FILE * fp, short os_type);
+bool                    fread_obj(CHAR_DATA *ch, NOTE_DATA *pnote, FILE * fp, short os_type);
 void de_equip_char      args((CHAR_DATA *ch));
 void re_equip_char      args((CHAR_DATA *ch));
 void read_char_mobile   args((char *argument));

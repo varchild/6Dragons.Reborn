@@ -21,22 +21,22 @@ int                     find_first_step(ROOM_INDEX_DATA *src, ROOM_INDEX_DATA *t
 
 void do_whereis(CHAR_DATA *ch, char *argument)
 {
-  CHAR_DATA              *vict;
+  CHAR_DATA              *vict = nullptr;
   char                    arg[MIL], fpath[MSL * 2];
   int                     dir, maxdist, lastdir = 0, lastnumber = 0;
   bool                    firststep = true;
   HTOWN_DATA             *htown;
   ROOM_INDEX_DATA        *location = NULL;
 
+  if(!ch || !ch->in_room || !ch->in_room->area || !VLD_STR(ch->in_room->area->filename)) return;
   if(IS_NPC(ch) && !xIS_SET(ch->act, ACT_BEASTMELD))
   {
     return;
   }
 
-  if(xIS_SET(ch->act, ACT_BEASTMELD))
-    htown = get_htown(ch->master->pcdata->htown_name);
-  else
-    htown = get_htown(ch->pcdata->htown_name);
+  CHAR_DATA *owner = IS_NPC(ch) ? ch->master : ch;
+  if(!owner || !owner->pcdata) return;
+  htown = get_htown(owner->pcdata->htown_name);
 
   if(!htown)
   {
@@ -56,7 +56,7 @@ void do_whereis(CHAR_DATA *ch, char *argument)
   }
   if(arg[0] == '\0' && !str_cmp(htown->name, "Paleon City"))
   {
-    if(ch->in_room && !str_cmp(ch->in_room->area->filename, "paleon.are") || !str_cmp(ch->in_room->area->filename, "tutorial.are"))
+    if(!str_cmp(ch->in_room->area->filename, "paleon.are") || !str_cmp(ch->in_room->area->filename, "tutorial.are"))
     {
       send_to_char("&c    Destination : Mob name\r\n", ch);
       send_to_char("-----------------------------\r\n", ch);
@@ -84,7 +84,7 @@ void do_whereis(CHAR_DATA *ch, char *argument)
   }
   else if(arg[0] == '\0' && !str_cmp(htown->name, "Dakar City"))
   {
-    if(ch->in_room && !str_cmp(ch->in_room->area->filename, "dakar.are") || !str_cmp(ch->in_room->area->filename, "etutorial.are"))
+    if(!str_cmp(ch->in_room->area->filename, "dakar.are") || !str_cmp(ch->in_room->area->filename, "etutorial.are"))
     {
       send_to_char("&c    Destination : Mob name\r\n", ch);
       send_to_char("-----------------------------\r\n", ch);
@@ -111,7 +111,7 @@ void do_whereis(CHAR_DATA *ch, char *argument)
   }
   else if(arg[0] == '\0' && !str_cmp(htown->name, "Forbidden City"))
   {
-    if(ch->in_room && !str_cmp(ch->in_room->area->filename, "forbidden.are") || !str_cmp(ch->in_room->area->filename, "dtutorial.are"))
+    if(!str_cmp(ch->in_room->area->filename, "forbidden.are") || !str_cmp(ch->in_room->area->filename, "dtutorial.are"))
     {
       send_to_char("    &cDestination : Mob name\r\n", ch);
       send_to_char("-----------------------------\r\n", ch);
@@ -200,16 +200,15 @@ void do_whereis(CHAR_DATA *ch, char *argument)
       location = get_room_index(19015);
     }
 
+    if(vict) location = vict->in_room;
+    if(!location)
+    {
+      send_to_char("That destination is unavailable.\r\n", ch);
+      return;
+    }
     for(steps = 0; steps < 1000; steps++)
     {
-      if(!str_cmp(arg, "central"))
-      {
-        dir = find_first_step(fromroom, location, maxdist);
-      }
-      else
-      {
-        dir = find_first_step(fromroom, vict->in_room, maxdist);
-      }
+      dir = find_first_step(fromroom, location, maxdist);
       if(steps == 0)
       {
         if(dir == BFS_ERROR)
@@ -247,8 +246,12 @@ void do_whereis(CHAR_DATA *ch, char *argument)
       {
         char                    snum[MIL];
 
-        snprintf(snum, sizeof(snum), "%s%d %s", !firststep ? ", " : "", lastnumber, dir_name[lastdir]);
-        mudstrlcat(fpath, snum, sizeof(fpath));
+        const int written = snprintf(snum, sizeof(snum), "%s%d %s", !firststep ? ", " : "", lastnumber, dir_name[lastdir]);
+        if(written < 0 || static_cast<size_t>(written) >= sizeof(snum) || mudstrlcat(fpath, snum, sizeof(fpath)) >= sizeof(fpath))
+        {
+          send_to_char("That route is too long to display.\r\n", ch);
+          return;
+        }
 
         lastnumber = 1;
         firststep = false;
@@ -260,7 +263,13 @@ void do_whereis(CHAR_DATA *ch, char *argument)
       if(dir == BFS_ALREADY_THERE || dir == BFS_NO_PATH)
         break;
 
-      fromroom = get_exit(fromroom, dir)->to_room;  /* Change fromroom information */
+      EXIT_DATA *step = get_exit(fromroom, dir);
+      if(!step || !step->to_room)
+      {
+        send_to_char("That route is unavailable.\r\n", ch);
+        return;
+      }
+      fromroom = step->to_room;
     }
   }
   ch_printf(ch, "To get to %s walk: %s.\r\n", arg, fpath);

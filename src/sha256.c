@@ -44,10 +44,11 @@ static __inline void be32enc(void *pp, int u)
 {
   unsigned char          *p = (unsigned char *)pp;
 
-  p[0] = (u >> 24) & 0xff;
-  p[1] = (u >> 16) & 0xff;
-  p[2] = (u >> 8) & 0xff;
-  p[3] = u & 0xff;
+  const unsigned bits = static_cast<unsigned>(u);
+  p[0] = static_cast<unsigned char>((bits >> 24) & 0xffu);
+  p[1] = static_cast<unsigned char>((bits >> 16) & 0xffu);
+  p[2] = static_cast<unsigned char>((bits >> 8) & 0xffu);
+  p[3] = static_cast<unsigned char>(bits & 0xffu);
 }
 
 #endif

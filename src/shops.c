@@ -21,6 +21,7 @@
 #include <string.h>
 #include <time.h>
 #include <math.h>
+#include "h/checked_numeric.h"
 #include "h/mud.h"
 #include "h/currency.h"
 #include "h/shops.h"
@@ -1104,16 +1105,17 @@ void do_list(CHAR_DATA *ch, char *argument)
     for(obj = keeper->first_carrying; obj; obj = obj->next_content)
     {
 
-      if(obj->wear_loc == WEAR_NONE && can_see_obj(ch, obj) && (cost = get_cost(ch, keeper, obj, TRUE)) || obj->pIndexData->vnum == 41002 || obj->pIndexData->vnum == 41004)
+      if(!obj->pIndexData) continue;
+      const bool special_price = obj->pIndexData->vnum == 41002 || obj->pIndexData->vnum == 41004;
+      cost = 0;
+      if(obj->wear_loc == WEAR_NONE && can_see_obj(ch, obj)) cost = get_cost(ch, keeper, obj, TRUE);
+      if(special_price) cost = obj->cost;
+      if(cost || special_price)
       {
         if(!found)
         {
           found = TRUE;
           send_to_pager("&C[&WLv   Price  Currency    Name of Object                                 Size&C]\r\n", ch);
-        }
-        if(obj->pIndexData->vnum == 41002 || obj->pIndexData->vnum == 41004)
-        {
-          cost = obj->cost;
         }
 
         if(obj->level <= upper)
@@ -1680,7 +1682,11 @@ void do_shopset(CHAR_DATA *ch, char *argument)
     return;
   }
 
-  vnum = atoi(arg1);
+  if(!checked_numeric::parse(arg1, vnum) || vnum < 1)
+  {
+    send_to_char("Invalid shopkeeper number.\r\n", ch);
+    return;
+  }
 
   if((mob = get_mob_index(vnum)) == NULL)
   {
@@ -1697,74 +1703,25 @@ void do_shopset(CHAR_DATA *ch, char *argument)
     return;
   }
   shop = mob->pShop;
-  value = atoi(argument);
-
-  if(!str_cmp(arg2, "buy0"))
+  const bool item = !str_prefix("buy", arg2) && strlen(arg2) == 4;
+  if(!checked_numeric::parse(argument, value))
   {
-    if(!is_number(argument))
-      value = get_otype(argument);
-    if(value < 0 || value > MAX_ITEM_TYPE)
+    if(!item || is_number(argument))
     {
-      send_to_char("Invalid item type!\r\n", ch);
+      send_to_char("Invalid shop value.\r\n", ch);
       return;
     }
-    shop->buy_type[0] = value;
-    send_to_char("Done.\r\n", ch);
+    value = get_otype(argument);
+  }
+  if(item && (value < 0 || value >= MAX_ITEM_TYPE))
+  {
+    send_to_char("Invalid item type!\r\n", ch);
     return;
   }
 
-  if(!str_cmp(arg2, "buy1"))
+  if(item && arg2[3] >= '0' && arg2[3] < '0' + MAX_TRADE)
   {
-    if(!is_number(argument))
-      value = get_otype(argument);
-    if(value < 0 || value > MAX_ITEM_TYPE)
-    {
-      send_to_char("Invalid item type!\r\n", ch);
-      return;
-    }
-    shop->buy_type[1] = value;
-    send_to_char("Done.\r\n", ch);
-    return;
-  }
-
-  if(!str_cmp(arg2, "buy2"))
-  {
-    if(!is_number(argument))
-      value = get_otype(argument);
-    if(value < 0 || value > MAX_ITEM_TYPE)
-    {
-      send_to_char("Invalid item type!\r\n", ch);
-      return;
-    }
-    shop->buy_type[2] = value;
-    send_to_char("Done.\r\n", ch);
-    return;
-  }
-
-  if(!str_cmp(arg2, "buy3"))
-  {
-    if(!is_number(argument))
-      value = get_otype(argument);
-    if(value < 0 || value > MAX_ITEM_TYPE)
-    {
-      send_to_char("Invalid item type!\r\n", ch);
-      return;
-    }
-    shop->buy_type[3] = value;
-    send_to_char("Done.\r\n", ch);
-    return;
-  }
-
-  if(!str_cmp(arg2, "buy4"))
-  {
-    if(!is_number(argument))
-      value = get_otype(argument);
-    if(value < 0 || value > MAX_ITEM_TYPE)
-    {
-      send_to_char("Invalid item type!\r\n", ch);
-      return;
-    }
-    shop->buy_type[4] = value;
+    shop->buy_type[arg2[3] - '0'] = static_cast<short>(value);
     send_to_char("Done.\r\n", ch);
     return;
   }
@@ -1776,7 +1733,7 @@ void do_shopset(CHAR_DATA *ch, char *argument)
       send_to_char("Out of range.\r\n", ch);
       return;
     }
-    shop->profit_buy = value;
+    shop->profit_buy = static_cast<short>(value);
     send_to_char("Done.\r\n", ch);
     return;
   }
@@ -1788,7 +1745,7 @@ void do_shopset(CHAR_DATA *ch, char *argument)
       send_to_char("Out of range.\r\n", ch);
       return;
     }
-    shop->profit_sell = value;
+    shop->profit_sell = static_cast<short>(value);
     send_to_char("Done.\r\n", ch);
     return;
   }
@@ -1800,7 +1757,7 @@ void do_shopset(CHAR_DATA *ch, char *argument)
       send_to_char("Out of range.\r\n", ch);
       return;
     }
-    shop->open_hour = value;
+    shop->open_hour = static_cast<short>(value);
     send_to_char("Done.\r\n", ch);
     return;
   }
@@ -1812,7 +1769,7 @@ void do_shopset(CHAR_DATA *ch, char *argument)
       send_to_char("Out of range.\r\n", ch);
       return;
     }
-    shop->close_hour = value;
+    shop->close_hour = static_cast<short>(value);
     send_to_char("Done.\r\n", ch);
     return;
   }
@@ -1958,7 +1915,11 @@ void do_repairset(CHAR_DATA *ch, char *argument)
     return;
   }
 
-  vnum = atoi(arg1);
+  if(!checked_numeric::parse(arg1, vnum) || vnum < 1)
+  {
+    send_to_char("Invalid repair keeper number.\r\n", ch);
+    return;
+  }
 
   if((mob = get_mob_index(vnum)) == NULL)
   {
@@ -1975,46 +1936,25 @@ void do_repairset(CHAR_DATA *ch, char *argument)
     return;
   }
   repair = mob->rShop;
-  value = atoi(argument);
-
-  if(!str_cmp(arg2, "fix0"))
+  const bool item = !str_prefix("fix", arg2) && strlen(arg2) == 4;
+  if(!checked_numeric::parse(argument, value))
   {
-    if(!is_number(argument))
-      value = get_otype(argument);
-    if(value < 0 || value > MAX_ITEM_TYPE)
+    if(!item || is_number(argument))
     {
-      send_to_char("Invalid item type!\r\n", ch);
+      send_to_char("Invalid repair value.\r\n", ch);
       return;
     }
-    repair->fix_type[0] = value;
-    send_to_char("Done.\r\n", ch);
+    value = get_otype(argument);
+  }
+  if(item && (value < 0 || value >= MAX_ITEM_TYPE))
+  {
+    send_to_char("Invalid item type!\r\n", ch);
     return;
   }
 
-  if(!str_cmp(arg2, "fix1"))
+  if(item && arg2[3] >= '0' && arg2[3] < '0' + MAX_FIX)
   {
-    if(!is_number(argument))
-      value = get_otype(argument);
-    if(value < 0 || value > MAX_ITEM_TYPE)
-    {
-      send_to_char("Invalid item type!\r\n", ch);
-      return;
-    }
-    repair->fix_type[1] = value;
-    send_to_char("Done.\r\n", ch);
-    return;
-  }
-
-  if(!str_cmp(arg2, "fix2"))
-  {
-    if(!is_number(argument))
-      value = get_otype(argument);
-    if(value < 0 || value > MAX_ITEM_TYPE)
-    {
-      send_to_char("Invalid item type!\r\n", ch);
-      return;
-    }
-    repair->fix_type[2] = value;
+    repair->fix_type[arg2[3] - '0'] = static_cast<short>(value);
     send_to_char("Done.\r\n", ch);
     return;
   }
@@ -2026,7 +1966,7 @@ void do_repairset(CHAR_DATA *ch, char *argument)
       send_to_char("Out of range.\r\n", ch);
       return;
     }
-    repair->profit_fix = value;
+    repair->profit_fix = static_cast<short>(value);
     send_to_char("Done.\r\n", ch);
     return;
   }
@@ -2038,7 +1978,7 @@ void do_repairset(CHAR_DATA *ch, char *argument)
       send_to_char("Out of range.\r\n", ch);
       return;
     }
-    repair->shop_type = value;
+    repair->shop_type = static_cast<short>(value);
     send_to_char("Done.\r\n", ch);
     return;
   }
@@ -2050,7 +1990,7 @@ void do_repairset(CHAR_DATA *ch, char *argument)
       send_to_char("Out of range.\r\n", ch);
       return;
     }
-    repair->open_hour = value;
+    repair->open_hour = static_cast<short>(value);
     send_to_char("Done.\r\n", ch);
     return;
   }
@@ -2062,7 +2002,7 @@ void do_repairset(CHAR_DATA *ch, char *argument)
       send_to_char("Out of range.\r\n", ch);
       return;
     }
-    repair->close_hour = value;
+    repair->close_hour = static_cast<short>(value);
     send_to_char("Done.\r\n", ch);
     return;
   }

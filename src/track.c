@@ -21,7 +21,6 @@ extern short            top_room;
  * or hidden doors.
  */
 
-CHAR_DATA              *get_char_area(CHAR_DATA *ch, char *argument);
 
 ROOM_INDEX_DATA        *get_landmark_room(char *lname);
 void                    show_landmark_list(CHAR_DATA *ch);

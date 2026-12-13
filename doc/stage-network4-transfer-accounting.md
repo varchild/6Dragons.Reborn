@@ -1,0 +1,5 @@
+# Network 4 — Transfer accounting
+
+`transfer.c` retains In, Out, MCCPOut, MCCPSaved, I3In and I3Out records in giga/mega/kilo/byte order. `h/transfer_count.h` converts via unsigned 64-bit byte totals; lower columns normalize to 0–1023 and the high column saturates at INT_MAX. On supported 32-bit-int AMD64/ARM64 targets, three maximum counters fit in uint64_t. The signed update argument ignores nonpositive values. MCCPSaved stays separate from transmitted output. Aggregates are recalculated after loading and after relevant updates. The existing save countdown remains per source and aggregate update.
+
+Owner checks: carry at 1024, 1048576 and 1073741824; large updates beyond short; reload and compare totals, zero/negative updates, malformed fields and maximum saturation. A rejected row does not commit its partial values; earlier complete rows are not rolled back. Older executables with short giga cannot represent expanded counts above 32767. Retain a compatible transfer snapshot for rollback. No network test run.

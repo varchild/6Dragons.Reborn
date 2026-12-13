@@ -75,7 +75,6 @@ void shutdown_checkpoint( void );
 #include "h/mud.h"
 #include "h/mccp.h"
 
-void update_transfer(int type, int size);
 
 bool write_to_descriptor args((DESCRIPTOR_DATA *d, const char *txt, int length));
 

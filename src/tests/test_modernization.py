@@ -2,7 +2,7 @@
 from copy import deepcopy
 import unittest
 from pathlib import Path
-from convert_xsocials import convert
+from convert_xsocials import convert, native_review
 from import_socials import prepare
 from preview_identities import inventory, preview
 from summarize_build_warnings import summarize
@@ -18,6 +18,37 @@ class ModernizationFixtures(unittest.TestCase):
         self.assertEqual(result['categories']['-Wconversion'], 2)
         self.assertEqual(result['files']['h/mud.h'], 2)
         self.assertEqual(summarize('Done Compiling 6dragons')['warnings'], 0)
+
+    def test_diagnostics_by_file(self):
+        result = summarize((FIX/'diagnostics.txt').read_text())
+        self.assertEqual(sum(result['by_file']['h/mud.h'].values()), 2)
+        self.assertTrue(summarize('Done Compiling 6dragons')['completion_marker'])
+        self.assertFalse(summarize('')['completion_marker'])
+
+    def test_native_review(self):
+        report = convert((FIX/'legacy-neutral.txt').read_bytes())
+        approval = dict(sha256=report['sha256'], names=['quietgreeting'], rights_reviewed=True, metadata_reviewed=True)
+        data = native_review(report, approval)
+        self.assertEqual(validate(data, extended=True)[:2], ({'quietgreeting'}, []))
+        self.assertNotIn(b'OthersNoArg', data)
+        self.assertNotIn(b'gender', data)
+        self.assertIn(b'You smile.\nYou wave.~', data)
+        for change in (dict(names=[]), dict(names=['absent']), dict(sha256='bad'),
+                       dict(metadata_reviewed=False), dict(rights_reviewed=False)):
+            with self.assertRaises(ValueError): native_review(report, {**approval, **change})
+        for group in ('ordinary', 'commands', 'existing'):
+            with self.assertRaises(ValueError): native_review(report, approval, **{group: {'quietgreeting'}})
+
+    def test_fire_guard(self):
+        source = (ROOT/'src/fight.c').read_text('latin1').split('short ris_damage(', 1)[1]
+        self.assertRegex(source, r'if\(IS_AFFECTED\(ch, AFF_UNSEARING_SKIN\) && ris == RIS_FIRE\)\s*\{')
+        self.assertIn('modifier = (dam / 5);', source.split('if(dam <= 0)', 1)[0])
+
+    def test_quit_publication_order(self):
+        body = (ROOT/'src/act_comm.c').read_text('latin1').split('static void quit_character(', 1)[1].split('void do_quit(', 1)[0]
+        self.assertEqual(body.count('save_char_obj_checked('), 1)
+        for step in ('remove_from_auth(', 'extract_char(', 'has left the game.'):
+            self.assertLess(body.index('saved != PLAYER_SAVE_OK'), body.index(step))
 
     def test_wait_contract(self):
         header = (ROOT/'src/h/mud.h').read_text()

@@ -2872,7 +2872,7 @@ short ris_damage(CHAR_DATA *ch, short dam, int ris)
     dam += modifier;
   }
 
-  if(IS_AFFECTED(ch, AFF_UNSEARING_SKIN) && ris == RIS_FIRE);
+  if(IS_AFFECTED(ch, AFF_UNSEARING_SKIN) && ris == RIS_FIRE)
   {
     modifier = 0;
     if(dam > 0)

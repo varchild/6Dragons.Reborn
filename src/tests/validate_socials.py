@@ -89,7 +89,7 @@ def validate(data, existing=(), commands=(), *, records=None, production=False, 
             continue
         name = record.get('name', '').lower()
         if (not name or len(name) >= 2048 or re.search(r'\s', name)
-                or (extended and ('$' in name or name in {'list','save','/cancel'}))):
+                or '$' in name or (extended and name in {'list','save','/cancel'})):
             errors.append(f'invalid name {name!r}')
         if name in names or name in existing:
             errors.append(f'{name}: duplicate or existing social')
@@ -132,9 +132,10 @@ def main():
     existing = () if production else validate(base.read_bytes(), extended=args.xsocials)[0]
     commands = command_table()
     names, errors, longest = validate(path.read_bytes(), existing, commands, production=production, extended=args.xsocials)
-    if args.xsocials:
-        for name in sorted(names & validate(PRODUCTION.read_bytes())[0]):
-            errors.append(f'{name}: ordinary social collision')
+    other = PRODUCTION if args.xsocials else XPRODUCTION
+    if other.exists():
+        for name in sorted(names & validate(other.read_bytes(), extended=not args.xsocials)[0]):
+            errors.append(f'{name}: cross-registry social collision')
     if production and not args.xsocials:
         for name in sorted(names & CHANNEL_PAIRS.keys()):
             if commands.get(name) == CHANNEL_PAIRS[name]:

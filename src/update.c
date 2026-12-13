@@ -30,7 +30,6 @@ time_t                  startrunevent;
 void                    tag_update(void);
 void save_sysdata       args((SYSTEM_DATA sys));
 
-WOLLA(dailyevents);
 void                    create_wood(CHAR_DATA *ch, short resource, int size, bool magictree, ROOM_INDEX_DATA *room);
 void make_corpse        args((CHAR_DATA *ch, CHAR_DATA *killer));
 bool                    is_mppaused(CHAR_DATA *mob);
@@ -322,7 +321,7 @@ int hitpoints(CHAR_DATA *ch)
       gain = number_range(53, 63);  // est 6300 hp
     }
 // SINGLE CLASS NON-WARRIOR BUT MELEE
-    else if(ch->secondclass == -1 && (ch->Class == CLASS_SHADOWKNIGHT || ch->Class == CLASS_CRUSADER || ch->Class == CLASS_HELLSPAWN || ch->Class == CLASS_ANGEL && !IS_SECONDCLASS(ch)))
+    else if(ch->secondclass == -1 && (ch->Class == CLASS_SHADOWKNIGHT || ch->Class == CLASS_CRUSADER || ch->Class == CLASS_HELLSPAWN || (ch->Class == CLASS_ANGEL && !IS_SECONDCLASS(ch))))
     {
       gain = number_range(65, 75);  // est 7500 hp
     }
@@ -375,7 +374,7 @@ int hitpoints(CHAR_DATA *ch)
     {
       gain = number_range(62, 74);
     }
-    else if(ch->secondclass != -1 && ch->thirdclass == -1 && ch->Class != CLASS_WARRIOR && ch->secondclass != CLASS_WARRIOR && ch->Class == CLASS_MONK || ch->secondclass == CLASS_MONK)
+    else if((ch->secondclass != -1 && ch->thirdclass == -1 && ch->Class != CLASS_WARRIOR && ch->secondclass != CLASS_WARRIOR && ch->Class == CLASS_MONK) || ch->secondclass == CLASS_MONK)
     {
       gain = number_range(28, 33);
     }
@@ -1024,14 +1023,14 @@ int hit_gain(CHAR_DATA *ch)
   {
     gain = UMIN(10, ch->level);
 
-      bool steed = FALSE;
+    bool steed = FALSE;
 
     CHAR_DATA *vch, *vch_next;
     for(vch = ch->in_room->first_person; vch; vch = vch_next)
     {
       vch_next = vch->next_in_room;
 
-      if ( xIS_SET(vch->act, ACT_MOUNTED) && vch->master->in_room == vch->in_room ) 
+      if ( xIS_SET(vch->act, ACT_MOUNTED) && vch->master && vch->master->in_room == vch->in_room )
        steed = TRUE;
     }
 
@@ -1281,14 +1280,14 @@ int mana_gain(CHAR_DATA *ch)
       return 0;
 
 
-      bool steed = FALSE;
+    bool steed = FALSE;
 
     CHAR_DATA *vch, *vch_next;
     for(vch = ch->in_room->first_person; vch; vch = vch_next)
     {
       vch_next = vch->next_in_room;
 
-      if ( xIS_SET(vch->act, ACT_MOUNTED) && vch->master->in_room == vch->in_room )
+      if ( xIS_SET(vch->act, ACT_MOUNTED) && vch->master && vch->master->in_room == vch->in_room )
        steed = TRUE;
     }
 

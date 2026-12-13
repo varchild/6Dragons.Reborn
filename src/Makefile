@@ -146,13 +146,23 @@ stage1-asan: $(STAGE1_ASAN_BIN)
 stage1-clean:
 	rm -f $(STAGE1_TEST_BIN) $(STAGE1_ASAN_BIN)
 
+V ?= 0
+ifeq ($(V),1)
+Q :=
+status =
+else
+Q := @
+status = @printf '  %-5s %s\n' '$(1)' '$(2)'
+endif
+
 .PHONY: all $(PROG_NAME) clean purge modular-regression regression-clean
 all: ../$(PROG_NAME)
 $(PROG_NAME): ../$(PROG_NAME)
 
 ../$(PROG_NAME): $(O_FILES) Makefile
-	$(CXX) $(LDFLAGS) $(DIAGNOSTIC) -o $(OBJDIR)/$(PROG_NAME).new $(O_FILES) $(L_FLAGS) $(LDLIBS)
-	mv $(OBJDIR)/$(PROG_NAME).new $@
+	$(call status,LINK,$@)
+	$(Q)$(CXX) $(LDFLAGS) $(DIAGNOSTIC) -o $(OBJDIR)/$(PROG_NAME).new $(O_FILES) $(L_FLAGS) $(LDLIBS)
+	$(Q)mv $(OBJDIR)/$(PROG_NAME).new $@
 	@echo "Done Compiling $(PROG_NAME)"
 
 REGRESSION_BIN := $(OBJDIR)/tests/modular-regression
@@ -160,21 +170,24 @@ REGRESSION_SRC := tests/modular_regression.cpp assignments.c mud_prog.c interp.c
 modular-regression: $(REGRESSION_BIN)
 
 $(REGRESSION_BIN): $(REGRESSION_SRC) $(H_FILES) Makefile
-	mkdir -p $(@D)
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(GAME_STD) -O1 $(DIAGNOSTIC) -UNDEBUG -ffunction-sections -fdata-sections \
+	$(call status,TEST,$@)
+	$(Q)mkdir -p $(@D)
+	$(Q)$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(GAME_STD) -O1 $(DIAGNOSTIC) -UNDEBUG -ffunction-sections -fdata-sections \
 		-x c++ $(REGRESSION_SRC) $(LDFLAGS) -Wl,--gc-sections -o $@
 
 regression-clean:
 	rm -f $(REGRESSION_BIN)
 
 symref.c: h/mud.h symref_template.c mktables h/landmark.h 
-	perl ./mktables symref.c symref_template.c -h h/mud.h -h h/landmark.h
+	$(call status,GEN,$@)
+	$(Q)perl ./mktables symref.c symref_template.c -h h/mud.h -h h/landmark.h
 
 $(OBJDIR):
-	mkdir -p $@
+	$(Q)mkdir -p $@
 
 $(OBJDIR)/%.o: %.c Makefile | $(OBJDIR)
-	$(CXX) $(CPPFLAGS) $(C_FLAGS) $(CXXFLAGS) $(GAME_STD) $(DIAGNOSTIC) -x c++ -MMD -MP -MF $(@:.o=.d) -MT $@ -c $< -o $@
+	$(call status,CXX,$<)
+	$(Q)$(CXX) $(CPPFLAGS) $(C_FLAGS) $(CXXFLAGS) $(GAME_STD) $(DIAGNOSTIC) -x c++ -MMD -MP -MF $(@:.o=.d) -MT $@ -c $< -o $@
 
 -include $(O_FILES:.o=.d)
 

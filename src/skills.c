@@ -12,6 +12,7 @@
 #include <ctype.h>
 #include <limits.h>
 #include <string.h>
+#include "h/checked_numeric.h"
 #include "h/mud.h"
 #include "h/hometowns.h"
 #include "h/city.h"
@@ -645,15 +646,11 @@ static bool execute_selected_skill(CHAR_DATA *ch, int sn, const char *command, c
 
 void do_skin(CHAR_DATA *ch, char *argument)
 {
-  OBJ_INDEX_DATA         *korps;
   OBJ_DATA               *corpse;
   OBJ_DATA               *obj;
   OBJ_DATA               *skin;
-  bool                    found;
-  char                   *name;
+  const char             *name;
   char                    buf[MSL];
-
-  found = FALSE;
 
   if(!IS_PKILL(ch) && !IS_IMMORTAL(ch))
   {
@@ -691,8 +688,10 @@ void do_skin(CHAR_DATA *ch, char *argument)
     return;
   }
 
+  name = corpse->short_descr;
+  if(!VLD_STR(name)) return;
   skin = create_object(get_obj_index(OBJ_VNUM_SKIN), 0);
-  name = IS_NPC(ch) ? korps->short_descr : corpse->short_descr;
+  if(!skin) return;
   snprintf(buf, MSL, skin->short_descr, name);
   if(VLD_STR(skin->short_descr))
     STRFREE(skin->short_descr);
@@ -1033,11 +1032,8 @@ void do_sset(CHAR_DATA *ch, char *argument)
     send_to_char("Done.\r\n", ch);
     return;
   }
-  if(arg1[0] == 'h')
-    sn = atoi(arg1 + 1);
-  else
-    sn = atoi(arg1);
-  if(get_trust(ch) > LEVEL_AJ_SGT && ((arg1[0] == 'h' && is_number(arg1 + 1) && (sn = atoi(arg1 + 1)) >= 0) || (is_number(arg1) && (sn = atoi(arg1)) >= 0)))
+  const char *index_text = arg1[0] == 'h' ? arg1 + 1 : arg1;
+  if(get_trust(ch) > LEVEL_AJ_SGT && is_number(index_text) && checked_numeric::parse(index_text, sn) && sn >= 0)
   {
     struct skill_type      *skill;
 
@@ -1060,16 +1056,23 @@ void do_sset(CHAR_DATA *ch, char *argument)
       sn %= 1000;
     }
 
+    auto set_number = [&](auto &field, int lower_bound_value, int upper_bound_value) {
+      int n;
+      if(checked_numeric::parse(argument, n) && n >= lower_bound_value && n <= upper_bound_value && checked_numeric::assign(field, n))
+        return true;
+      ch_printf(ch, "Expected an integer from %d to %d.\r\n", lower_bound_value, upper_bound_value);
+      return false;
+    };
     if(!str_cmp(arg2, "difficulty"))
     {
-      skill->difficulty = atoi(argument);
+      if(!set_number(skill->difficulty, 0, 127)) return;
       send_to_char("Difficulty is set.\r\n", ch);
       return;
     }
 
     if(!str_cmp(arg2, "participants"))
     {
-      skill->participants = atoi(argument);
+      if(!set_number(skill->participants, 0, 127)) return;
       send_to_char("Participants is set.\r\n", ch);
       return;
     }
@@ -1244,13 +1247,13 @@ void do_sset(CHAR_DATA *ch, char *argument)
     }
     if(!str_cmp(arg2, "minpos"))
     {
-      skill->minimum_position = URANGE(POS_DEAD, atoi(argument), POS_DRAG);
+      if(!set_number(skill->minimum_position, POS_DEAD, POS_DRAG)) return;
       send_to_char("Minpos is set.\r\n", ch);
       return;
     }
     if(!str_cmp(arg2, "minlevel"))
     {
-      skill->min_level = URANGE(1, atoi(argument), MAX_LEVEL);
+      if(!set_number(skill->min_level, 1, MAX_LEVEL)) return;
       send_to_char("Minlevel is set.\r\n", ch);
       return;
     }
@@ -1272,13 +1275,13 @@ void do_sset(CHAR_DATA *ch, char *argument)
     }
     if(!str_cmp(arg2, "min_dist"))
     {
-      skill->min_dist = atoi(argument);
+      if(!set_number(skill->min_dist, 0, SHRT_MAX)) return;
       send_to_char("Min distance is set.\r\n", ch);
       return;
     }
     if(!str_cmp(arg2, "max_dist"))
     {
-      skill->max_dist = atoi(argument);
+      if(!set_number(skill->max_dist, 0, SHRT_MAX)) return;
       send_to_char("Max distance is set.\r\n", ch);
       return;
     }
@@ -1301,31 +1304,31 @@ void do_sset(CHAR_DATA *ch, char *argument)
     }
     if(!str_cmp(arg2, "slot"))
     {
-      skill->slot = URANGE(0, atoi(argument), 32767);
+      if(!set_number(skill->slot, 0, SHRT_MAX)) return;
       send_to_char("Slot is set.\r\n", ch);
       return;
     }
     if(!str_cmp(arg2, "mana"))
     {
-      skill->min_mana = URANGE(0, atoi(argument), 2000);
+      if(!set_number(skill->min_mana, 0, 2000)) return;
       send_to_char("Mana is set.\r\n", ch);
       return;
     }
     if(!str_cmp(arg2, "beats"))
     {
-      skill->beats = URANGE(0, atoi(argument), 120);
+      if(!set_number(skill->beats, 0, 120)) return;
       send_to_char("Beats is set.\r\n", ch);
       return;
     }
     if(!str_cmp(arg2, "range"))
     {
-      skill->range = URANGE(0, atoi(argument), 20);
+      if(!set_number(skill->range, 0, 20)) return;
       send_to_char("Range is set.\r\n", ch);
       return;
     }
     if(!str_cmp(arg2, "value"))
     {
-      skill->value = atoi(argument);
+      if(!set_number(skill->value, INT_MIN, INT_MAX)) return;
       send_to_char("Value is set.\r\n", ch);
       return;
     }
@@ -1377,7 +1380,7 @@ void do_sset(CHAR_DATA *ch, char *argument)
     if(!str_cmp(arg2, "affect"))
     {
       char                    location[MIL], modifier[MIL], duration[MIL];
-      int                     loc, bit, tmpbit;
+      int                     loc, bit = -1;
       SMAUG_AFF              *aff;
 
       argument = one_argument(argument, location);
@@ -1423,7 +1426,7 @@ void do_sset(CHAR_DATA *ch, char *argument)
 
       if(loc == APPLY_RESISTANT || loc == APPLY_IMMUNE || loc == APPLY_SUSCEPTIBLE)
       {
-        int                     modval = get_risflag(modifier);
+        modval = get_risflag(modifier);
 
         /*
          * Sanitize the flag input for the modifier if needed -- Samson 
@@ -1876,21 +1879,9 @@ void learn_from_success(CHAR_DATA *ch, int sn)
       return;
     }
   }
-  short                   harder;
-  short                   lucky;
-
-  if(get_curr_lck(ch) > 16)
-  {
-    lucky = 3;
-  }
-  else if(get_curr_lck(ch) == 16)
-  {
-    lucky = 2;
-  }
-  else if(get_curr_lck(ch) < 16)
-  {
-    lucky = 1;
-  }
+  int harder;
+  const int luck = get_curr_lck(ch);
+  const int lucky = luck > 16 ? 3 : luck == 16 ? 2 : 1;
 
   if(ch->pcdata->learned[sn] < 50)
   {
@@ -2410,7 +2401,7 @@ void do_dig(CHAR_DATA *ch, char *argument)
       /*
        * 4 times harder to dig open a passage without a shovel
        */
-      if(shovel && chance > 5 || chance > 8 && !shovel)
+      if(chance > (shovel ? 5 : 8))
       {
         EXIT_DATA              *newexit;
 
@@ -2446,7 +2437,7 @@ void do_dig(CHAR_DATA *ch, char *argument)
     /*
      * twice as hard to find something without a shovel
      */
-    if(IS_OBJ_STAT(obj, ITEM_BURIED) && (shovel && chance > 6 || chance > 8 && !shovel))
+    if(IS_OBJ_STAT(obj, ITEM_BURIED) && chance > (shovel ? 6 : 8))
     {
       found = TRUE;
       break;
@@ -3677,7 +3668,9 @@ void do_break(CHAR_DATA *ch, char *argument)
   }
 
   WAIT_STATE(ch, skill_table[gsn_break]->beats);
-  if(can_use_skill(ch, number_percent(), gsn_break) && ch->pcdata->learned[gsn_charge] > 0 || IS_NPC(ch))
+  const bool passed = can_use_skill(ch, number_percent(), gsn_break);
+  if(IS_NPC(ch) || (passed && ch->pcdata && gsn_charge > 0 && gsn_charge < top_sn
+                   && IS_VALID_SN(gsn_charge) && ch->pcdata->learned[gsn_charge] > 0))
   {
     act(AT_CYAN, "You urge your mount to break contact from $N.", ch, NULL, victim, TO_CHAR);
     act(AT_CYAN, "$n break's contact from you riding away a short distance.", ch, NULL, victim, TO_VICT);
@@ -7312,16 +7305,13 @@ void do_slice(CHAR_DATA *ch, char *argument)
 {
   OBJ_INDEX_DATA         *pObjIndex;
   OBJ_DATA               *corpse;
-  OBJ_DATA               *obj;
+  OBJ_DATA               *obj = nullptr;
   OBJ_DATA               *slice, *slice2, *slice3;
-  bool                    found;
   MOB_INDEX_DATA         *pMobIndex;
   char                    buf[MSL];
   char                    buf1[MSL];
   int                     uvnum;
-  short                   amount = 0;
-
-  found = FALSE;
+  int                     amount = 0;
 
   /*
    * Noticed that it was checking gsn_kick.  Bug report by Li'l Lukey
@@ -7415,7 +7405,7 @@ void do_slice(CHAR_DATA *ch, char *argument)
   slice = create_object(pObjIndex, 0);
   if(!IS_NPC(ch))
   {
-    if(get_curr_dex(ch) > 14 && obj->value[6] > 50)
+    if(get_curr_dex(ch) > 14 && (ch->race == RACE_DRAGON || (obj && obj->value[6] > 50)))
     {
       amount = number_range(1, 2);
       if(amount == 1 || amount == 2)
@@ -9230,7 +9220,7 @@ void do_festering_wound(CHAR_DATA *ch, char *argument)
 
 void do_spike(CHAR_DATA *ch, char *argument)
 {
-  CHAR_DATA              *victim;
+  CHAR_DATA              *victim = nullptr;
   char                    arg[MIL];
   AFFECT_DATA             af;
   int                     chance;
@@ -9267,13 +9257,18 @@ void do_spike(CHAR_DATA *ch, char *argument)
     return;
   }
 
+  if(!IS_AFFECTED(ch, AFF_SPIKE))
+  {
+    send_to_char("Your spikes aren't extended.\r\n", ch);
+    return;
+  }
   if(ch == victim)
   {
     send_to_char("Why would you want to spike yourself?\r\n", ch);
     return;
   }
 
-  if((arg[0] == '\0') && !ch->fighting)
+  if(!victim)
   {
     send_to_char("spike who?\r\n", ch);
     return;
@@ -15472,7 +15467,8 @@ void do_double_slash(CHAR_DATA *ch, char *argument)
     return;
   }
 
-  if(obj->value[3] != DAM_SLASH)
+  obj = get_eq_char(ch, WEAR_WIELD);
+  if(!obj || obj->value[3] != DAM_SLASH)
   {
     send_to_char("You need to wield a slashing weapon.\r\n", ch);
     return;

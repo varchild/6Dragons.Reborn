@@ -2,6 +2,8 @@
 #include <cassert>
 #include <bitset>
 #include <cstdio>
+#include "../h/checked_numeric.h"
+#include "../h/transfer_count.h"
 #include "../h/engine_checks.h"
 #include "../h/morph_identity.h"
 #include "../h/output_limits.h"
@@ -27,6 +29,29 @@ static FILE *input(const std::string &s)
 
 int main()
 {
+  {
+    short n = 17, second = 5;
+    assert(!checked_numeric::parse("32768", n) && n == 17);
+    assert(checked_numeric::parse("-32768", n) && n == SHRT_MIN);
+    assert(!checked_numeric::parse("9223372036854775807|1", n, true));
+    assert(!checked_numeric::fields("3 4junk", n, second) && n == SHRT_MIN && second == 5);
+    assert(checked_numeric::fields("+3 4", n, second) && n == 3 && second == 4);
+    unsigned char flag = 1;
+    assert(!checked_numeric::assign(flag, -1) && flag == 1);
+    FILE *numbers = input("1|2 -1 108 109 201 208 209\n");
+    assert(checked_numeric::read(numbers, n) && n == 3);
+    for(int expected : {-1, 108, 80, 101, 108})
+      assert(checked_numeric::level(numbers, n, 108, true) && n == expected);
+    assert(!checked_numeric::level(numbers, n, 108, false) && n == 108);
+    std::fclose(numbers);
+    transfer_data count{};
+    count.set_bytes(1073741823);
+    assert(count.mega == 1023 && count.kilo == 1023 && count.byte == 1023);
+    count.set_bytes(count.bytes() + 1);
+    assert(count.giga == 1 && !count.mega && !count.kilo && !count.byte);
+    count.set_bytes(UINT64_MAX);
+    assert(count.giga == INT_MAX && count.byte == 1023);
+  }
   using delay::calculate;
   static_assert(calculate(0, 12, false, false, 0, 0) == 12);
   static_assert(calculate(25, 12, false, false, 0, 0) == 25);

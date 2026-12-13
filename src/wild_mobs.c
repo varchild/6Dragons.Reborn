@@ -383,7 +383,7 @@ void check_sea_monsters(CHAR_DATA *ch)
   if(chance > 10)
     return;
 
-  ROOM_INDEX_DATA        *lside, *rside;
+  ROOM_INDEX_DATA        *lside = nullptr, *rside = nullptr;
 
   if(ch->pcdata->ship == 1)
   {
@@ -487,6 +487,11 @@ void check_sea_monsters(CHAR_DATA *ch)
     lside = get_room_index(56416);
   }
 
+  if(!lside || !rside)
+  {
+    bug("check_sea_monsters: missing deck for ship %d", ch->pcdata->ship);
+    return;
+  }
   if(chance < 11)
   {
     vnum = number_range(41046, 41049);

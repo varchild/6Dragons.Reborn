@@ -24,6 +24,7 @@
 
 #include "h/social_limits.h"
 #include "h/mud.h"
+#include "h/account_menu.h"
 #include "h/new_auth.h"
 #include "h/files.h"
 #include "h/clans.h"
@@ -4856,6 +4857,14 @@ void do_mortalize(CHAR_DATA *ch, char *argument)
     CREATE(d->outbuf, char, d->outsize);
 
     loaded = load_char_obj(d, name, FALSE, FALSE, TRUE);
+    if(!loaded || !d->character || !d->character->in_room)
+    {
+      discard_unentered_character(d);
+      DISPOSE(d->outbuf);
+      DISPOSE(d);
+      send_to_char("Character load failed. No changes made.\r\n", ch);
+      return;
+    }
     add_char(d->character);
     old_room_vnum = d->character->in_room->vnum;
     char_to_room(d->character, ch->in_room);
@@ -4938,6 +4947,23 @@ void do_mortalize(CHAR_DATA *ch, char *argument)
    The idea was taken from another snippet, but I pretty much had to write this one myself
    This is writen for FotE, but should work in any SMAUG based mud (i think) -->Keberus
  */
+static bool prepare_reload(CHAR_DATA *victim, char *name)
+{
+  DESCRIPTOR_DATA *d = victim->desc;
+  if(!d || d->character != victim || d->original || IS_NPC(victim) || !victim->in_room) return false;
+  d->character = NULL;
+  if(!load_char_obj(d, name, FALSE, FALSE, TRUE) || !d->character || !d->character->name
+     || str_cmp(name, d->character->name))
+  {
+    discard_unentered_character(d);
+    d->character = victim;
+    return false;
+  }
+  victim->desc = NULL;
+  extract_char(victim, TRUE);
+  return true;
+}
+
 void do_pfreload(CHAR_DATA *ch, char *argument)
 {
   CHAR_DATA              *victim;
@@ -4982,11 +5008,13 @@ void do_pfreload(CHAR_DATA *ch, char *argument)
     /*
      * clear descriptor pointer to get rid of bug message in log
      */
-    victim->desc = NULL;
-    extract_char(victim, TRUE);
-    d->character = NULL;
-
-    Load = load_char_obj(d, name, FALSE, FALSE, TRUE);  /* Volk - true is quiet * mode */
+    Load = prepare_reload(victim, name);
+    if(!Load)
+    {
+      send_to_char("Reload refused; original character retained.\r\n", ch);
+      return;
+    }
+    if(ch == victim) ch = d->character;
     victim = d->character;
     victim->desc = d;
     victim->timer = 0;
@@ -5072,6 +5100,14 @@ void do_loadup(CHAR_DATA *ch, char *argument)
      * Bug here - send_to_char_color? 
      */
     loaded = load_char_obj(d, name, FALSE, FALSE, FALSE);
+    if(!loaded || !d->character)
+    {
+      discard_unentered_character(d);
+      DISPOSE(d->outbuf);
+      DISPOSE(d);
+      send_to_char("Character load failed.\r\n", ch);
+      return;
+    }
 
     add_char(d->character);
     if(d && d->character && d->character->in_room)
@@ -7123,7 +7159,7 @@ void edit_social(CHAR_DATA *ch, char *argument, bool extended)
       return;
     }
     if(strpbrk(arg1, " \t\r\n$") || !social_text::safe_bytes(arg1)
-       || (extended ? !valid_xsocial_name(arg1) : find_xsocial(arg1) != nullptr))
+       || !(extended ? valid_xsocial_name(arg1) : valid_ordinary_social_name(arg1)))
     {
       send_to_char("Invalid or conflicting social name.\r\n", ch);
       return;
@@ -7304,7 +7340,8 @@ void edit_social(CHAR_DATA *ch, char *argument, bool extended)
   {
     one_argument(argument, arg1);
     if(!*arg1 || strpbrk(arg1, " \t\r\n$") || !social_text::safe_bytes(arg1)
-       || (extended && !valid_xsocial_name(arg1)) || find_xsocial(arg1) || (!extended && find_social(arg1)))
+       || !(extended ? valid_xsocial_name(arg1) : valid_ordinary_social_name(arg1))
+       || (extended ? find_xsocial(arg1) : find_social(arg1)))
     {
       send_to_char("Invalid or conflicting social name.\r\n", ch);
       return;
@@ -8920,19 +8957,24 @@ void do_saveall(CHAR_DATA *ch, char *argument)
   /*
    * Save all characters now 
    */
+  bool confirmed = true;
   send_to_char("&OSaving all online players.\r\n", ch);
   for(pfs = first_char; pfs; pfs = pfs->next)
   {
 
     if(!IS_NPC(pfs))
     {
-      save_char_obj(pfs);
-      pager_printf(ch, "&PNow Saving %-s...\r\n", pfs->name);
+      const bool saved = save_char_obj_checked(pfs, FALSE) == PLAYER_SAVE_OK;
+      confirmed = confirmed && saved;
+      pager_printf(ch, saved ? "&PSaved %s.\r\n" : "&RSave not confirmed for %s.\r\n", pfs->name);
     }
   }
 
-  snprintf(buf, MSL * 2, "&RYou have been saved by your friendly &r6 Dragons&R Staff member: %s ...&D", ch->name);
-  do_echo(ch, buf);
+  if(confirmed)
+  {
+    snprintf(buf, sizeof(buf), "&RYou have been saved by your friendly &r6 Dragons&R Staff member: %s ...&D", ch->name);
+    do_echo(ch, buf);
+  }
 
   /*
    * Time to save the Easier Stuff 
@@ -8956,8 +8998,9 @@ void do_saveall(CHAR_DATA *ch, char *argument)
   /*
    * Save the Socials table 
    */
-  save_socials();
-  send_to_char("&OSocials Table Saved.\r\n", ch);
+  const bool socials_saved = save_socials();
+  confirmed = confirmed && socials_saved;
+  send_to_char(socials_saved ? "&OSocials Table Saved.\r\n" : "&RSocials save failed.\r\n", ch);
 
   save_herb_table();
   send_to_char("&OHerb Table Saved.\r\n", ch);
@@ -8969,8 +9012,8 @@ void do_saveall(CHAR_DATA *ch, char *argument)
   send_to_char("&OSkill Table Saved.\r\n", ch);
 
   send_to_char("\r\n", ch);
-  send_to_char("&RAll Game Data is Now Saved!!.&D\r\n", ch);
-  send_to_char("&RYou May Now Reboot the Mud!!..&D\r\n", ch);
+  send_to_char(confirmed ? "&OSave requests finished. Check logs before rebooting.&D\r\n"
+                         : "&RSave incomplete. Do not reboot; check logs.&D\r\n", ch);
 }
 
 /* do_promote added by Vladaar - AJ 1/31/03 */
@@ -9915,10 +9958,13 @@ void do_prefresh(CHAR_DATA *ch, char *argument)
     /*
      * clear descriptor pointer to get rid of bug message in log
      */
-    victim->desc = NULL;
-    extract_char(victim, TRUE);
-    d->character = NULL;
-    Load = load_char_obj(d, name, FALSE, FALSE, TRUE);
+    Load = prepare_reload(victim, name);
+    if(!Load)
+    {
+      send_to_char("Reload refused; original character retained.\r\n", ch);
+      return;
+    }
+    if(ch == victim) ch = d->character;
     victim = d->character;
     victim->desc = d;
     victim->timer = 0;
