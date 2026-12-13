@@ -5,6 +5,8 @@
 #include "../h/engine_checks.h"
 #include "../h/morph_identity.h"
 #include "../h/output_limits.h"
+#include "../h/wait_state.h"
+#include "../h/affect_identity.h"
 #include <cstring>
 #include <string>
 #include "../h/assignments.h"
@@ -25,6 +27,57 @@ static FILE *input(const std::string &s)
 
 int main()
 {
+  using delay::calculate;
+  static_assert(calculate(0, 12, false, false, 0, 0) == 12);
+  static_assert(calculate(25, 12, false, false, 0, 0) == 25);
+  static_assert(calculate(1, 12, true, true, 10, 9) == 12);
+  static_assert(calculate(0, 12, false, true, 4, 9) == 0);
+  static_assert(calculate(0, 12, false, true, 5, 9) == 22);
+  static_assert(calculate(0, 0, false, false, 4, 1) == 0);
+  static_assert(calculate(1, SHRT_MAX, false, false, 0, 0) == SHRT_MAX);
+  static_assert(calculate(1, INT_MAX, false, false, INT_MAX, INT_MAX) == SHRT_MAX);
+  static_assert(calculate(-1, INT_MIN, false, false, 5, INT_MIN) == 0);
+  assert(social_text::stop_pending("look\nXSOCIALS REVOKE\r\n"));
+  assert(social_text::stop_pending("xsocials off\n"));
+  assert(!social_text::stop_pending("say xsocials off\nxsocials on\n"));
+  static_assert(social_text::mutually_allowed(1, 2, 2, 1));
+  static_assert(!social_text::mutually_allowed(1, 2, 3, 1));
+  static_assert(!social_text::mutually_allowed(1, 2, 0, 0));
+  static_assert(!social_text::mutually_allowed(1, 2, 2, 0));
+  struct Messages {
+    const char *char_no_arg, *others_no_arg, *char_found, *others_found, *vict_found, *char_auto, *others_auto;
+  } social{"wave", nullptr, "actor", "observer", "partner", "self", nullptr};
+  auto pair = social_text::private_messages(social, true, false);
+  assert(pair.actor == social.char_found && pair.partner == social.vict_found);
+  assert(pair.partner != social.others_found);
+  assert(!social_text::private_messages(social, false, false).partner);
+  assert(!social_text::private_messages(social, true, true).partner);
+  social.vict_found = nullptr;
+  assert(!social_text::private_messages(social, true, false).actor);
+  short affect_type = 0;
+  assert(affect_identity::numeric_type("-1", affect_type) && affect_type == -1);
+  assert(!affect_identity::numeric_type("40000", affect_type));
+  assert(!affect_identity::numeric_type("5abc", affect_type));
+  struct Identity { const char *name; int slot; } reserved{"reserved",95}, a{"a",39}, b{"b",39}, c{"c",44}, d{"d",95};
+  Identity *table[] = {&reserved, &a, &b, &c, &d, nullptr};
+  assert(affect_identity::unique_slot(table, 6, 3) == 44);
+  assert(affect_identity::unique_index(table, 6, 44) == 3);
+  for(int slot : {-1, 0, 39, 95, 777, 32768}) assert(affect_identity::unique_index(table, 6, slot) == -1);
+  for(int bad : {-1, 0, 1, 2, 4, 5, 6}) assert(affect_identity::unique_slot(table, 6, bad) == -1);
+  unsigned progress = 0;
+  int attempts = 0;
+  assert(descriptor_output::drain("abc", 3, progress, [&](const char *, unsigned n) {
+    return attempts++ ? static_cast<int>(n) : descriptor_output::interrupted;
+  }) && attempts == 2 && progress == 3);
+  progress = 0;
+  assert(descriptor_output::drain("abc", 3, progress, [](const char *, unsigned) { return 0; }) && !progress);
+  assert(!descriptor_output::drain("abc", 3, progress, [](const char *, unsigned) { return -1; }));
+  assert(!descriptor_output::drain("abc", 3, progress, [](const char *, unsigned) { return 4; }));
+  assert(descriptor_output::drain("abc", 3, progress, [](const char *, unsigned) { return 1; }) && progress == 3);
+  assert(!social_text::valid_template("$Q", false));
+  assert(!social_text::valid_template("$N", false));
+  assert(social_text::valid_template("$n waves.", false));
+  assert(!social_text::valid_template("\033[2J", true));
   for(const char *line : {" 'katar' 1 95 grant 0 -1 -1\n", " 'elven' 1 95 grant 0 -1 -1\n",
                           " 'song' 1 95 grant 0 -1 -1\n", " 'bite' 1 95 grant 2 -1 -1\n"})
   {

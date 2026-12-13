@@ -21,6 +21,7 @@
 #include <dirent.h>
 #include <unistd.h>
 #endif
+#include "h/affect_identity.h"
 #include "h/mud.h"
 #include "h/files.h"
 #include "h/hometowns.h"
@@ -71,7 +72,7 @@ static OBJ_DATA        *rgObjNest[MAX_NEST];
 /*
  * Local functions.
  */
-static void fwrite_char(CHAR_DATA *ch, FILE *fp, ROOM_INDEX_DATA *room);
+static bool fwrite_char(CHAR_DATA *ch, FILE *fp, ROOM_INDEX_DATA *room);
 static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover);
 void write_corpses      args((CHAR_DATA *ch, char *name, OBJ_DATA *objrem));
 void                    removename(char **list, const char *name);
@@ -211,7 +212,13 @@ static PlayerSaveResult publish_player_file(CHAR_DATA *ch, const char *name, boo
     return PLAYER_SAVE_FAILED;
   }
 
-  fwrite_char(ch, fp, room);
+  if(!fwrite_char(ch, fp, room))
+  {
+    (fclose)(fp);
+    unlinkat(dir, temp_name, 0);
+    close(dir);
+    return PLAYER_SAVE_FAILED;
+  }
   if(ch->morph)
     fwrite_morph_data(ch, fp);
   if(ch->first_carrying)
@@ -490,7 +497,13 @@ PlayerSaveResult save_char_obj_checked(CHAR_DATA *ch, bool create_only, ROOM_IND
 }
 
 /* Write the char. */
-static void fwrite_char(CHAR_DATA *ch, FILE *fp, ROOM_INDEX_DATA *room)
+static bool character_slot_modifier(int location)
+{
+  return location == APPLY_WEAPONSPELL || location == APPLY_WEARSPELL || location == APPLY_REMOVESPELL
+      || location == APPLY_STRIPSN || location == APPLY_RECURRINGSPELL;
+}
+
+static bool fwrite_char(CHAR_DATA *ch, FILE *fp, ROOM_INDEX_DATA *room)
 {
   AFFECT_DATA            *paf;
   SKILLTYPE              *skill = NULL;
@@ -945,11 +958,28 @@ static void fwrite_char(CHAR_DATA *ch, FILE *fp, ROOM_INDEX_DATA *room)
   for(paf = ch->first_affect; paf; paf = paf->next)
   {
     if(paf->type >= 0 && (skill = get_skilltype(paf->type)) == NULL)
-      continue;
+    {
+      // Preserve the existing exclusion of transient attack/personal effects.
+      if(paf->type >= TYPE_HIT && (paf->type < TYPE_HERB || paf->type >= TYPE_PERSONAL)) continue;
+      bug("fwrite_char: missing affect identity %d; retaining existing file", paf->type);
+      send_to_char("Character not saved: missing affect identity. Please notify staff.\r\n", ch);
+      return false;
+    }
+    int modifier = paf->modifier;
+    if(character_slot_modifier(paf->location))
+    {
+      modifier = affect_identity::unique_slot(skill_table, UMIN(top_sn, MAX_SKILL), paf->modifier);
+      if(modifier <= 0)
+      {
+        bug("fwrite_char: missing or ambiguous affect slot for skill %d; retaining existing file", paf->modifier);
+        send_to_char("Character not saved: an affect cannot be represented safely. Please notify staff.\r\n", ch);
+        return false;
+      }
+    }
     if(paf->type >= 0 && paf->type < TYPE_HIT)
-      fprintf(fp, "AffectDataL   '%s' %3d %3d %3d %3d %s\n", skill->name, paf->level, paf->duration, paf->modifier, paf->location, print_bitvector(&paf->bitvector));
+      fprintf(fp, "AffectDataL   '%s' %3d %3d %3d %3d %s\n", skill->name, paf->level, paf->duration, modifier, paf->location, print_bitvector(&paf->bitvector));
     else
-      fprintf(fp, "AffectL       %3d %3d %3d %3d %3d %s\n", paf->type, paf->level, paf->duration, paf->modifier, paf->location, print_bitvector(&paf->bitvector));
+      fprintf(fp, "AffectL       %3d %3d %3d %3d %3d %s\n", paf->type, paf->level, paf->duration, modifier, paf->location, print_bitvector(&paf->bitvector));
   }
 
   // track = URANGE(2, ((ch->level + 3) * MAX_KILLTRACK) / LEVEL_DEMIGOD,
@@ -1003,7 +1033,7 @@ static void fwrite_char(CHAR_DATA *ch, FILE *fp, ROOM_INDEX_DATA *room)
   fprintf(fp, "Portalstonelag     %d\n", ch->pcdata->portalstone);
 
   fprintf(fp, "End\n\n");
-  return;
+  return true;
 }
 
 /*
@@ -1867,7 +1897,6 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
         if(!strcmp(word, "AffectL") || !strcmp(word, "AffectDataL"))
         {
           AFFECT_DATA            *paf;
-          bool                    dadd = FALSE;
 
           if(preload)
           {
@@ -1877,34 +1906,56 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
           }
           CREATE(paf, AFFECT_DATA, 1);
 
-          if(!strcmp(word, "Affect"))
-            paf->type = fread_number(fp);
+          if(!strcmp(word, "AffectL"))
+          {
+            if(!affect_identity::numeric_type(fread_word(fp), paf->type))
+            {
+              bug("fread_char: invalid numeric AffectL identity");
+              DISPOSE(paf);
+              return false;
+            }
+          }
           else
           {
-            int                     sn;
-            char                   *sname = fread_word(fp);
-
-            if((sn = skill_lookup(sname)) < 0)
+            const char *sname = fread_word(fp);
+            int sn = skill_lookup(sname);
+            if(!IS_VALID_SN(sn) || str_cmp(sname, skill_table[sn]->name))
             {
-              if((sn = herb_lookup(sname)) < 0)
+              const int herb = herb_lookup(sname);
+              if(!IS_VALID_HERB(herb) || str_cmp(sname, herb_table[herb]->name))
               {
-                bug("%s: unknown skill (%s).", __FUNCTION__, sname);
-                dadd = TRUE;
+                bug("fread_char: unresolved AffectDataL identity");
+                DISPOSE(paf);
+                return false;
               }
+              sn = TYPE_HERB + herb;
             }
-            paf->type = sn;
+            paf->type = static_cast<short>(sn);
           }
           paf->level = fread_number(fp);
           paf->duration = fread_number(fp);
           paf->modifier = fread_number(fp);
-          paf->location = fread_number(fp);
-          if(paf->location == APPLY_WEAPONSPELL || paf->location == APPLY_WEARSPELL || paf->location == APPLY_REMOVESPELL || paf->location == APPLY_STRIPSN || paf->location == APPLY_RECURRINGSPELL)
-            paf->modifier = slot_lookup(paf->modifier);
-          paf->bitvector = fread_bitvector(fp);
-          if(dadd)
+          const int location = fread_number(fp);
+          if(location < SHRT_MIN || location > SHRT_MAX)
+          {
             DISPOSE(paf);
-          else
-            LINK(paf, ch->first_affect, ch->last_affect, next, prev);
+            return false;
+          }
+          paf->location = static_cast<short>(location);
+          if(character_slot_modifier(location))
+          {
+            // Existing numeric records have no provenance tag. Never guess an SN fallback.
+            const int resolved = affect_identity::unique_index(skill_table, UMIN(top_sn, MAX_SKILL), paf->modifier);
+            if(resolved <= 0)
+            {
+              bug("fread_char: unresolved or ambiguous character affect slot %d", paf->modifier);
+              DISPOSE(paf);
+              return false;
+            }
+            paf->modifier = resolved;
+          }
+          paf->bitvector = fread_bitvector(fp);
+          LINK(paf, ch->first_affect, ch->last_affect, next, prev);
           fMatch = TRUE;
           break;
         }

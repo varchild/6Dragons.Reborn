@@ -888,6 +888,7 @@ void do_slookup(CHAR_DATA *ch, char *argument)
     send_to_char("--------------------------[CLASS USE]--------------------------\r\n", ch);
     for(iClass = 0; iClass < MAX_PC_CLASS; iClass++)
     {
+      if(!valid_class_id(iClass)) continue;
       count++;
       const SkillAssignment assignment = skill_assignment(skill, ASSIGN_CLASS, iClass);
       ch_printf(ch, "&Y%2d&W %3.3s) lvl: %3d max: %3d%%", iClass,
@@ -963,7 +964,7 @@ void do_sset(CHAR_DATA *ch, char *argument)
       found = FALSE;
       for(Class = 0; Class < MAX_PC_CLASS; Class++)
       {
-        if(skill && skill->skill_level[Class] < LEVEL_IMMORTAL)
+        if(skill && valid_class_id(Class) && skill->skill_level[Class] < LEVEL_IMMORTAL)
           found = TRUE;
         if(found == TRUE)
           break;
@@ -1447,6 +1448,7 @@ void do_sset(CHAR_DATA *ch, char *argument)
       argument = one_argument(argument, arg3);
 
       const auto edit_group_level = [&](int owner) {
+        if(!valid_class_id(owner)) return;
         if(set_skill_assignment(skill, ASSIGN_CLASS, owner, URANGE(0, atoi(argument), MAX_LEVEL),
                                 skill_assignment(skill, ASSIGN_CLASS, owner).adept))
           ch_printf(ch, "%s ", class_table[owner]->who_name);
@@ -1505,7 +1507,7 @@ void do_sset(CHAR_DATA *ch, char *argument)
         return;
       }
 
-      if(!parse_assignment_owner(arg3, ASSIGN_CLASS, Class) || Class >= MAX_PC_CLASS)
+      if(!parse_assignment_owner(arg3, ASSIGN_CLASS, Class) || !valid_class_id(Class))
         send_to_char("Not a valid class.\r\n", ch);
       else if(!set_skill_assignment(skill, ASSIGN_CLASS, Class, URANGE(0, atoi(argument), MAX_LEVEL), skill_assignment(skill, ASSIGN_CLASS, Class).adept))
         send_to_char("Class level was not changed.\r\n", ch);
@@ -1517,7 +1519,7 @@ void do_sset(CHAR_DATA *ch, char *argument)
       int                     race;
 
       argument = one_argument(argument, arg3);
-      if(!parse_assignment_owner(arg3, ASSIGN_RACE, race) || race >= MAX_PC_RACE)
+      if(!parse_assignment_owner(arg3, ASSIGN_RACE, race) || !valid_race_id(race))
         send_to_char("Not a valid race.\r\n", ch);
       else if(!set_skill_assignment(skill, ASSIGN_RACE, race, URANGE(0, atoi(argument), MAX_LEVEL), skill_assignment(skill, ASSIGN_RACE, race).adept))
         send_to_char("Race level was not changed.\r\n", ch);
@@ -1529,7 +1531,7 @@ void do_sset(CHAR_DATA *ch, char *argument)
       int                     Class;
 
       argument = one_argument(argument, arg3);
-      if(!parse_assignment_owner(arg3, ASSIGN_CLASS, Class) || Class >= MAX_PC_CLASS)
+      if(!parse_assignment_owner(arg3, ASSIGN_CLASS, Class) || !valid_class_id(Class))
         send_to_char("Not a valid class.\r\n", ch);
       else if(!set_skill_assignment(skill, ASSIGN_CLASS, Class, skill_assignment(skill, ASSIGN_CLASS, Class).level, URANGE(0, atoi(argument), 100)))
         send_to_char("Class adept was not changed; check the assignment's starting proficiency.\r\n", ch);
@@ -1541,7 +1543,7 @@ void do_sset(CHAR_DATA *ch, char *argument)
       int                     race;
 
       argument = one_argument(argument, arg3);
-      if(!parse_assignment_owner(arg3, ASSIGN_RACE, race) || race >= MAX_PC_RACE)
+      if(!parse_assignment_owner(arg3, ASSIGN_RACE, race) || !valid_race_id(race))
         send_to_char("Not a valid race.\r\n", ch);
       else if(!set_skill_assignment(skill, ASSIGN_RACE, race, skill_assignment(skill, ASSIGN_RACE, race).level, URANGE(0, atoi(argument), 100)))
         send_to_char("Race adept was not changed; check the assignment's starting proficiency.\r\n", ch);
@@ -5612,6 +5614,18 @@ void do_visible(CHAR_DATA *ch, char *argument)
   send_to_char("You slowly become visible.\r\n", ch);
 }
 
+static void recall_music(CHAR_DATA *ch)
+{
+  if(!ch->in_room || !ch->in_room->area || !VLD_STR(ch->in_room->area->filename)) return;
+  const char *file = ch->in_room->area->filename;
+  if(!str_cmp(file, "paleon.are") || !str_cmp(file, "middenir") || !str_cmp(file, "midennir.are"))
+    send_to_char("!!SOUND(sound/paleon.wav)\r\n", ch);
+  else if(!str_cmp(file, "dakar.are"))
+    send_to_char("!!SOUND(sound/dakar.wav)\r\n", ch);
+  else if(!str_cmp(file, "forbidden.are"))
+    send_to_char("!!SOUND(sound/forbidden.wav)\r\n", ch);
+}
+
 void do_recall(CHAR_DATA *ch, char *argument)
 {
   ROOM_INDEX_DATA        *location;
@@ -5745,12 +5759,7 @@ void do_recall(CHAR_DATA *ch, char *argument)
 
   if(xIS_SET(ch->act, PLR_MUSIC))
   {
-    if(ch->in_room && !str_cmp(ch->in_room->area->filename, "paleon.are") || !str_cmp(ch->in_room->area->filename, "middenir"))
-      send_to_char("!!SOUND(sound/paleon.wav)\r\n", ch);
-    if(ch->in_room && !str_cmp(ch->in_room->area->filename, "dakar.are"))
-      send_to_char("!!SOUND(sound/dakar.wav)\r\n", ch);
-    if(ch->in_room && !str_cmp(ch->in_room->area->filename, "forbidden.are"))
-      send_to_char("!!SOUND(sound/forbidden.wav)\r\n", ch);
+    recall_music(ch);
   }
   if(xIS_SET(ch->act, PLR_BATTLE))
     send_to_char("!!SOUND(sound/recall.wav)\r\n", ch);
@@ -5887,12 +5896,7 @@ void do_cityrecall(CHAR_DATA *ch, char *argument)
     act(AT_ACTION, "$n appears in the room.", ch, NULL, NULL, TO_ROOM);
     if(xIS_SET(ch->act, PLR_MUSIC))
     {
-      if(ch->in_room && !str_cmp(ch->in_room->area->filename, "paleon.are") || !str_cmp(ch->in_room->area->filename, "middenir"))
-        send_to_char("!!SOUND(sound/paleon.wav)\r\n", ch);
-      if(ch->in_room && !str_cmp(ch->in_room->area->filename, "dakar.are"))
-        send_to_char("!!SOUND(sound/dakar.wav)\r\n", ch);
-      if(ch->in_room && !str_cmp(ch->in_room->area->filename, "forbidden.are"))
-        send_to_char("!!SOUND(sound/forbidden.wav)\r\n", ch);
+      recall_music(ch);
     }
     else if(xIS_SET(ch->act, PLR_BATTLE))
       send_to_char("!!SOUND(sound/recall.wav)\r\n", ch);
@@ -6324,13 +6328,14 @@ bool check_tumble(CHAR_DATA *ch, CHAR_DATA *victim)
 
   if(!IS_AWAKE(victim) || IS_NPC(victim))
     return FALSE;
-  if(!IS_NPC(victim) && !victim->pcdata->learned[gsn_tumble] > 0)
+  if(!victim->pcdata || gsn_tumble <= 0 || gsn_tumble >= top_sn || !IS_VALID_SN(gsn_tumble)
+     || victim->pcdata->learned[gsn_tumble] <= 0 || !sysdata.tumble_mod)
     return FALSE;
 
   // give those with low percentage a boost at increasing
   if(!IS_NPC(victim))
   {
-    short                   boost = number_range(1, 10);
+    int                     boost = number_range(1, 10);
 
     if(get_curr_dex(victim) > 17)
       boost += 1;
@@ -7893,8 +7898,8 @@ void do_shapeshift(CHAR_DATA *ch, char *argument)
   MORPH_DATA             *morph;
   AFFECT_DATA             af;
   char                    arg[MSL];
-  short                   percent;
-  short                   manacost;
+  int                     percent;
+  int                     manacost;
   bool                    fForm = FALSE;
 
   CHAR_DATA              *victim = NULL;
@@ -7925,7 +7930,7 @@ void do_shapeshift(CHAR_DATA *ch, char *argument)
 
   argument = one_argument(argument, arg);
 
-  if(!arg || arg[0] == '\0')
+  if(arg[0] == '\0')
   {
     int                     mcnt = 0;
 
@@ -12363,7 +12368,7 @@ void do_spirit_travel(CHAR_DATA *ch, char *argument)
 
   argument = one_argument(argument, arg);
 
-  if(!arg || arg[0] == '\0')
+  if(arg[0] == '\0')
   {
     send_to_char("Spirit travel where?\r\n", ch);
     return;
@@ -12479,7 +12484,7 @@ void do_dream_walk(CHAR_DATA *ch, char *argument)
 
   argument = one_argument(argument, arg);
 
-  if(!arg || arg[0] == '\0')
+  if(arg[0] == '\0')
   {
     send_to_char("Travel through whose dreams?\r\n", ch);
     return;

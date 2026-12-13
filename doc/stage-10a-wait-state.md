@@ -1,0 +1,7 @@
+# 10A — Wait state
+
+The original 4.4 macro and baseline both assigned an int expression to a short and expanded UMAX operands more than once. `src/h/mud.h` now declares `short WAIT_STATE(CHAR_DATA *, int)`; `comm.c` implements it using `h/wait_state.h::delay::calculate`. A comment-stripped scan found 377 single-line calls across 23 .c files, not a compiler warning count. The unused WAIT_EVAL macro is not the action path.
+
+`wait` remains a transient short. `comm.c` decrements positive waits before command handling; staff reset to zero, combat and mob-program checks consume the counter. No wait save field found. Skill Rounds in production span 1–55; additional callers use pulse multiples, fixed counts, movement-derived delays or salve values. The old skills.c `wait += 8` is commented out. No expansion of character layout is needed for legitimate delays.
+
+Both arguments are evaluated once. Preserve the larger current wait; NPCs use unadjusted pulses. For players flags >4 add flags−4 and power before considering immortality, so flags 5, power 9 and pulses 12 give 22 even for an immortal. Otherwise immortals request zero. Null character returns zero; missing PC data skips nuisance/trust dereferences. Sum in signed 64-bit then bound to 0..SHRT_MAX. No change to ordinary pacing. C++ boundary assertions are prepared, not run. Compare actual owner build logs before claiming any warning reduction.

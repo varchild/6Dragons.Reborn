@@ -6945,8 +6945,10 @@ void free_social(SOCIALTYPE * social)
 /*
  * Remove a social from it's hash index     -Thoric
  */
-void unlink_social(SOCIALTYPE * social)
+static uint64_t social_revision;
+static void unlink_social(SOCIALTYPE *social, bool extended)
 {
+  auto **buckets = extended ? xsocial_index : social_index;
   SOCIALTYPE             *tmp, *tmp_next;
   int                     hash;
 
@@ -6961,9 +6963,9 @@ void unlink_social(SOCIALTYPE * social)
   else
     hash = (social->name[0] - 'a') + 1;
 
-  if(social == (tmp = social_index[hash]))
+  if(social == (tmp = buckets[hash]))
   {
-    social_index[hash] = tmp->next;
+    buckets[hash] = tmp->next;
     return;
   }
   for(; tmp; tmp = tmp_next)
@@ -6981,8 +6983,9 @@ void unlink_social(SOCIALTYPE * social)
  * Add a social to the social index table   -Thoric
  * Hashed and insert sorted
  */
-void add_social(SOCIALTYPE * social)
+void add_social(SOCIALTYPE *social, bool extended)
 {
+  auto **buckets = extended ? xsocial_index : social_index;
   int                     hash, x;
   SOCIALTYPE             *tmp, *prev;
 
@@ -7015,10 +7018,11 @@ void add_social(SOCIALTYPE * social)
   else
     hash = (social->name[0] - 'a') + 1;
 
-  if((prev = tmp = social_index[hash]) == NULL)
+  social->revision = ++social_revision;
+  if((prev = tmp = buckets[hash]) == NULL)
   {
-    social->next = social_index[hash];
-    social_index[hash] = social;
+    social->next = buckets[hash];
+    buckets[hash] = social;
     return;
   }
 
@@ -7032,10 +7036,10 @@ void add_social(SOCIALTYPE * social)
     }
     else if(x < 0)
     {
-      if(tmp == social_index[hash])
+      if(tmp == buckets[hash])
       {
-        social->next = social_index[hash];
-        social_index[hash] = social;
+        social->next = buckets[hash];
+        buckets[hash] = social;
         return;
       }
       prev->next = social;
@@ -7058,6 +7062,11 @@ void add_social(SOCIALTYPE * social)
  */
 void do_sedit(CHAR_DATA *ch, char *argument)
 {
+  edit_social(ch, argument, false);
+}
+
+void edit_social(CHAR_DATA *ch, char *argument, bool extended)
+{
   SOCIALTYPE             *social;
   char                    arg1[MIL];
   char                    arg2[MIL];
@@ -7069,6 +7078,12 @@ void do_sedit(CHAR_DATA *ch, char *argument)
   argument = one_argument(argument, arg2);
   if(arg1[0] == '\0')
   {
+    if(extended)
+    {
+      send_to_char("xsedit list | save | /cancel | <name> create|show|delete|<field> [text]\r\n"
+                   "Fields: cnoarg onoarg cfound ofound vfound cauto oauto. Drafts: /begin /line /append /commit /cancel\r\n", ch);
+      return;
+    }
     send_to_char("Syntax: sedit <social> [field]\r\n", ch);
     send_to_char("Multiline: sedit <social> <field> /begin | /line text | /append text | /commit | /cancel\r\n", ch);
     send_to_char("Syntax: sedit <social> create\r\n", ch);
@@ -7083,12 +7098,23 @@ void do_sedit(CHAR_DATA *ch, char *argument)
 
   if(get_trust(ch) >= LEVEL_AJ_CPL && !str_cmp(arg1, "save"))
   {
-    save_socials();
-    send_to_char("Saved.\r\n", ch);
+    send_to_char(save_socials(extended) ? "Saved.\r\n" : "Save failed; check fields and logs.\r\n", ch);
     return;
   }
-
-  social = find_social(arg1);
+  if(extended && !str_cmp(arg1, "list"))
+  {
+    for(auto *head : xsocial_index)
+      for(auto *entry = head; entry; entry = entry->next) ch_printf(ch, "%s\r\n", entry->name);
+    return;
+  }
+  if(!str_cmp(arg1, "/cancel") && ch->desc && ch->desc->social_draft && ch->desc->social_draft->extended == extended)
+  {
+    delete ch->desc->social_draft;
+    ch->desc->social_draft = nullptr;
+    send_to_char("Draft cancelled.\r\n", ch);
+    return;
+  }
+  social = extended ? find_xsocial(arg1) : find_social(arg1);
   if(!str_cmp(arg2, "create"))
   {
     if(social)
@@ -7096,11 +7122,17 @@ void do_sedit(CHAR_DATA *ch, char *argument)
       send_to_char("That social already exists!\r\n", ch);
       return;
     }
+    if(strpbrk(arg1, " \t\r\n$") || !social_text::safe_bytes(arg1)
+       || (extended ? !valid_xsocial_name(arg1) : find_xsocial(arg1) != nullptr))
+    {
+      send_to_char("Invalid or conflicting social name.\r\n", ch);
+      return;
+    }
     CREATE(social, SOCIALTYPE, 1);
     social->name = STRALLOC(arg1);
     snprintf(arg2, MIL, "You %s.", arg1);
     social->char_no_arg = STRALLOC(arg2);
-    add_social(social);
+    add_social(social, extended);
     send_to_char("Social added.\r\n", ch);
     return;
   }
@@ -7129,10 +7161,19 @@ void do_sedit(CHAR_DATA *ch, char *argument)
         send_to_char("Invalid social template.\r\n", ch);
         return;
       }
+      social->revision = ++social_revision;
       break; // existing single-line syntax
     }
     if(!ch->desc) return;
+    if(invocation_is_forwarded() || ch->desc->original || ch->desc->staff_switch || ch->desc->character != ch) return;
+    const uint64_t session = invocation_body_session(ch);
+    if(!session) return;
     SocialDraft *&draft = ch->desc->social_draft;
+    if(draft && (draft->extended != extended || draft->session != session))
+    {
+      send_to_char("Draft belongs to another registry or session.\r\n", ch);
+      return;
+    }
     const char *current = *field.slot ? *field.slot : "";
     if(command == "/cancel")
     {
@@ -7143,10 +7184,10 @@ void do_sedit(CHAR_DATA *ch, char *argument)
     else if(command == "/begin")
     {
       if(draft) { send_to_char("Commit or cancel your existing draft first.\r\n", ch); return; }
-      draft = new SocialDraft{social->name, field.key, current, ""};
+      draft = new SocialDraft{social->name, field.key, current, "", session, social->revision, extended != 0};
       send_to_char("Empty replacement draft started. Use /line or /append.\r\n", ch);
     }
-    else if(!draft || draft->name != social->name || draft->field != field.key)
+    else if(!draft || draft->revision != social->revision || draft->name != social->name || draft->field != field.key)
       send_to_char("Start a draft for this field first.\r\n", ch);
     else if(command == "/commit")
     {
@@ -7159,9 +7200,10 @@ void do_sedit(CHAR_DATA *ch, char *argument)
       if(!replacement) return;
       if(*field.slot) STRFREE(*field.slot);
       *field.slot = replacement;
+      social->revision = ++social_revision;
       delete draft;
       draft = nullptr;
-      send_to_char("Field updated in memory. Use sedit save to persist.\r\n", ch);
+      send_to_char(extended ? "Use xsedit save to persist.\r\n" : "Use sedit save to persist.\r\n", ch);
     }
     else
     {
@@ -7186,7 +7228,7 @@ void do_sedit(CHAR_DATA *ch, char *argument)
   }
   if(get_trust(ch) >= LEVEL_AJ_CPL && !str_cmp(arg2, "delete"))
   {
-    unlink_social(social);
+    unlink_social(social, extended);
     free_social(social);
     send_to_char("Deleted.\r\n", ch);
     return;
@@ -7260,26 +7302,17 @@ void do_sedit(CHAR_DATA *ch, char *argument)
   }
   if(get_trust(ch) > LEVEL_AJ_SGT && !str_cmp(arg2, "name"))
   {
-    bool                    relocate;
-
     one_argument(argument, arg1);
-    if(arg1[0] == '\0')
+    if(!*arg1 || strpbrk(arg1, " \t\r\n$") || !social_text::safe_bytes(arg1)
+       || (extended && !valid_xsocial_name(arg1)) || find_xsocial(arg1) || (!extended && find_social(arg1)))
     {
-      send_to_char("Cannot clear name field!\r\n", ch);
+      send_to_char("Invalid or conflicting social name.\r\n", ch);
       return;
     }
-    if(arg1[0] != social->name[0])
-    {
-      unlink_social(social);
-      relocate = TRUE;
-    }
-    else
-      relocate = FALSE;
-    if(social->name)
-      STRFREE(social->name);
+    unlink_social(social, extended);
+    STRFREE(social->name);
     social->name = STRALLOC(arg1);
-    if(relocate)
-      add_social(social);
+    add_social(social, extended);
     send_to_char("Done.\r\n", ch);
     return;
   }
@@ -7287,7 +7320,7 @@ void do_sedit(CHAR_DATA *ch, char *argument)
   /*
    * display usage message 
    */
-  do_sedit(ch, (char *)"");
+  edit_social(ch, (char *)"", extended);
 }
 
 /*

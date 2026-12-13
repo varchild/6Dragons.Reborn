@@ -1,0 +1,13 @@
+/* Inert test preamble. */
+/*This is the data-file xsocials.dat  Copy/paste from 133 down. and paste to its own file.*/
+133
+quietgreeting~
+You smile.
+You wave.~
+~
+You wave at $N.~
+$n waves at $N.~
+$n waves at you.~
+You nod.~
+~
+0 0 0 1 1 0 0

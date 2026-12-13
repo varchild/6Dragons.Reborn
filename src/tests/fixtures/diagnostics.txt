@@ -1,0 +1,6 @@
+h/mud.h:4042:33: warning: conversion may change value [-Wconversion]
+skills.c:561:5: note: in expansion of macro ‘WAIT_STATE’
+h/mud.h:4042:33: warning: conversion may change value [-Wconversion]
+fight.c:12:3: note: in expansion of macro 'WAIT_STATE'
+skills.c:12:5: warning: check parentheses [-Wparentheses]
+mock.c:7:3: error: synthetic error

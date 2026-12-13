@@ -12,6 +12,7 @@
 #include <ctype.h>
 #include <string.h>
 #include <time.h>
+#include "h/social_limits.h"
 #include "h/mud.h"
 #include "h/files.h"
 #include "h/clans.h"
@@ -192,6 +193,9 @@ static uint64_t invocation_connection_session(const CHAR_DATA *ch)
 void invalidate_invocation_body(DESCRIPTOR_DATA *d, CHAR_DATA *incoming)
 {
   d->invocation_body = 0;
+  d->xsocial_session = d->xsocial_partner = 0;
+  delete d->social_draft;
+  d->social_draft = nullptr;
   if(incoming)
   {
     d->staff_switch = false;
@@ -304,6 +308,22 @@ bool registered_skill_number(DO_FUN *handler, int *sn)
  */
 static void interpret_command(CHAR_DATA *ch, char *argument, bool player_input);
 
+// Only the direct-input branch below can issue a one-use dispatch permit.
+static CHAR_DATA *xsocial_input;
+void do_xsocials(CHAR_DATA *ch, char *argument)
+{
+  if(!ch || ch != xsocial_input) return;
+  xsocial_input = nullptr;
+  xsocial_command(ch, argument, false);
+}
+
+void do_xsedit(CHAR_DATA *ch, char *argument)
+{
+  if(!ch || ch != xsocial_input) return;
+  xsocial_input = nullptr;
+  xsocial_command(ch, argument, true);
+}
+
 void interpret(CHAR_DATA *ch, char *argument)
 {
   interpret_command(ch, argument, FALSE);
@@ -311,6 +331,14 @@ void interpret(CHAR_DATA *ch, char *argument)
 
 void interpret_player_input(CHAR_DATA *ch, char *argument)
 {
+  // Revocation alone must not depend on position, nuisance rolls or command timers.
+  if(ch && ch->desc && ch->desc->character == ch && argument && !invocation_is_forwarded()
+     && (!str_cmp(argument, "xsocials off") || !str_cmp(argument, "xsocials revoke")))
+  {
+    ch->desc->xsocial_session = ch->desc->xsocial_partner = 0;
+    send_to_char("Private participation disabled.\r\n", ch);
+    return;
+  }
   interpret_command(ch, argument, TRUE);
 }
 
@@ -481,6 +509,12 @@ static void interpret_command(CHAR_DATA *ch, char *argument, bool player_input)
   /*
    * Log and snoop.
    */
+  const bool private_command = found && (cmd->do_fun == do_xsocials || cmd->do_fun == do_xsedit);
+  if(private_command)
+  {
+    if(!player_input || invocation_is_forwarded() || !ch->desc || ch->desc->character != ch) return;
+    mudstrlcpy(logline, "[private social command]", sizeof(logline));
+  }
   snprintf(lastplayercmd, MIL, "%s used %s", ch->name, logline);
 
   if(found && cmd->log == LOG_NEVER)
@@ -662,7 +696,11 @@ static void interpret_command(CHAR_DATA *ch, char *argument, bool player_input)
   else if(cmd->do_fun == do_quit && player_input && !invocation_is_forwarded())
     quit_character_to_account(ch);
   else
+  {
+    if(private_command) xsocial_input = ch;
     (*cmd->do_fun)(ch, argument);
+    if(private_command) xsocial_input = nullptr;
+  }
   end_timer(&time_used);
   /*
    * Update the record of how many times this command has been used (haus)

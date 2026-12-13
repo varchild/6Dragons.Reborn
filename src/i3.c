@@ -517,7 +517,8 @@ char                   *i3_mudtofish( const char *txt )
             strcat( first_chars, check );
         }
     }
-    for ( src_p = txt, dest_p = tbuf; *src_p && strlen( tbuf ) <= LGST; ) {
+    for ( src_p = txt, dest_p = tbuf; *src_p; ) {
+        if(dest_p == tbuf + sizeof(tbuf) - 1) { *tbuf = '\0'; return tbuf; }
         if ( strpbrk( src_p, first_chars ) == src_p ) {
             match_found = FALSE;
             if ( strpbrk( src_p + 1, first_chars ) == src_p + 1 ) {
@@ -541,8 +542,10 @@ char                   *i3_mudtofish( const char *txt )
                          */
                         match_found = TRUE;
                         src_p += strlen( color->mudtag );
-                        strcat( dest_p, color->i3fish );
-                        dest_p += strlen( color->i3fish );
+                        const size_t bytes = strlen(color->i3fish);
+                        if(bytes >= sizeof(tbuf) - static_cast<size_t>(dest_p - tbuf)) { *tbuf = '\0'; return tbuf; }
+                        memcpy(dest_p, color->i3fish, bytes);
+                        dest_p += bytes;
                         break;
                     }
                 }
@@ -1045,7 +1048,8 @@ char                   *i3_escape_url( const char *txt )
 
     memset( buf, '\0', MAX_STRING_LENGTH );
 
-    for ( bp = buf, tp = txt; *tp && ( bp - buf ) < ( MAX_STRING_LENGTH - 1 ); tp++ ) {
+    for ( bp = buf, tp = txt; *tp; tp++ ) {
+        if(bp >= buf + sizeof(buf) - 2) { *buf = '\0'; return buf; }
         *bp++ = *tp;
         switch ( *tp ) {
             default:
@@ -1145,7 +1149,7 @@ char                   *i3_escape_url( const char *txt )
                 in_double_quote_url = FALSE;
                 break;
             case '\\':
-                *bp++ = *tp++;
+                if(tp[1]) *bp++ = *++tp; // retain the escaped byte, including a quote
                 break;
         }
     }
@@ -1161,6 +1165,8 @@ char                   *i3_escape( const char *ps )
     char                   *pnew = xnew;
 
     while ( ps[0] ) {
+        const size_t needed = (ps[0] == '"' || ps[0] == '\\') ? 2 : 1;
+        if(needed >= sizeof(xnew) - static_cast<size_t>(pnew - xnew)) { *xnew = '\0'; return xnew; }
         if ( ps[0] == '"' ) {
             pnew[0] = '\\';
             pnew++;
@@ -2707,18 +2713,24 @@ void i3_send_channel_emote( I3_CHANNEL * channel, const char *name, const char *
     if ( !i3_is_connected(  ) )
         return;
 
-    if ( strstr( message, "$N" ) == NULL )
+    const bool prepend = strstr(message, "$N") == NULL;
+    if(strlen(message) >= sizeof(buf) - (prepend ? 3 : 0)) return;
+    if(prepend)
         snprintf( buf, LGST, "$N %s", message );
     else
         i3_strlcpy( buf, message, LGST );
 
+    // Complete every bounded transformation before starting a packet.
+    char encoded[LGST];
+    i3_strlcpy(encoded, i3_mudtofish(i3_escape_url(i3_escape(buf))), sizeof(encoded));
+    if(!encoded[0]) return;
     i3_write_header( "channel-e", I3_THISMUD, name, NULL, NULL );
     i3_write_buffer( "\"" );
     i3_write_buffer( channel->I3_name );
     i3_write_buffer( "\",\"" );
     i3_write_buffer( name );
     i3_write_buffer( "\",\"" );
-    send_to_i3( i3_escape( buf ) );
+    i3_write_buffer(encoded);
     i3_write_buffer( "\",})\r" );
     i3_send_packet(  );
 
@@ -2731,6 +2743,10 @@ void i3_send_channel_t( I3_CHANNEL * channel, const char *name, const char *tmud
     if ( !i3_is_connected(  ) )
         return;
 
+    char encoded_o[LGST], encoded_t[LGST];
+    i3_strlcpy(encoded_o, i3_mudtofish(i3_escape_url(i3_escape(msg_o))), sizeof(encoded_o));
+    i3_strlcpy(encoded_t, i3_mudtofish(i3_escape_url(i3_escape(msg_t))), sizeof(encoded_t));
+    if(!encoded_o[0] || !encoded_t[0]) return;
     i3_write_header( "channel-t", I3_THISMUD, name, NULL, NULL );
     i3_write_buffer( "\"" );
     i3_write_buffer( channel->I3_name );
@@ -2739,9 +2755,9 @@ void i3_send_channel_t( I3_CHANNEL * channel, const char *name, const char *tmud
     i3_write_buffer( "\",\"" );
     i3_write_buffer( tuser );
     i3_write_buffer( "\",\"" );
-    send_to_i3( i3_escape( msg_o ) );
+    i3_write_buffer(encoded_o);
     i3_write_buffer( "\",\"" );
-    send_to_i3( i3_escape( msg_t ) );
+    i3_write_buffer(encoded_t);
     i3_write_buffer( "\",\"" );
     i3_write_buffer( name );
     i3_write_buffer( "\",\"" );
@@ -9144,6 +9160,7 @@ char                   *i3_find_social( CHAR_DATA *ch, char *sname, char *person
                 i3_printf( ch, "&YSocial &W%s&Y: Missing others_auto.\r\n", social->name );
                 return socname;
             }
+            if(strlen(social->others_auto) >= LGST) return socname;
             i3_strlcpy( socname, social->others_auto, LGST );
         }
         else {
@@ -9152,6 +9169,7 @@ char                   *i3_find_social( CHAR_DATA *ch, char *sname, char *person
                     i3_printf( ch, "&YSocial &W%s&Y: Missing others_found.\r\n", social->name );
                     return socname;
                 }
+                if(strlen(social->others_found) >= LGST) return socname;
                 i3_strlcpy( socname, social->others_found, LGST );
             }
             else {
@@ -9159,6 +9177,7 @@ char                   *i3_find_social( CHAR_DATA *ch, char *sname, char *person
                     i3_printf( ch, "&YSocial &W%s&Y: Missing vict_found.\r\n", social->name );
                     return socname;
                 }
+                if(strlen(social->vict_found) >= LGST) return socname;
                 i3_strlcpy( socname, social->vict_found, LGST );
             }
         }
@@ -9168,6 +9187,7 @@ char                   *i3_find_social( CHAR_DATA *ch, char *sname, char *person
             i3_printf( ch, "&YSocial &W%s&Y: Missing others_no_arg.\r\n", social->name );
             return socname;
         }
+        if(strlen(social->others_no_arg) >= LGST) return socname;
         i3_strlcpy( socname, social->others_no_arg, LGST );
     }
 #else
@@ -9242,14 +9262,16 @@ char                   *i3act_string( const char *format, CHAR_DATA *ch, CHAR_DA
     while ( *format != '\0' ) {
         if ( *format == '.' || *format == '?' || *format == '!' )
             should_upper = TRUE;
-        else if ( should_upper == TRUE && !isspace( *format ) && *format != '$' )
+        else if ( should_upper == TRUE && !isspace( static_cast<unsigned char>(*format) ) && *format != '$' )
             should_upper = FALSE;
 
         if ( *format != '$' ) {
+            if(point == buf + sizeof(buf) - 1) { buf[0] = '\0'; return buf; }
             *point++ = *format++;
             continue;
         }
         ++format;
+        if(!*format) { buf[0] = '\0'; return buf; }
 
         if ( ( !vic )
              && ( *format == 'N' || *format == 'E' || *format == 'M' || *format == 'S'
@@ -9314,11 +9336,11 @@ char                   *i3act_string( const char *format, CHAR_DATA *ch, CHAR_DA
             }
         }
         ++format;
-        while ( ( *point = *i ) != '\0' )
-            ++point, ++i;
+        while(i && *i) {
+            if(point == buf + sizeof(buf) - 1) { buf[0] = '\0'; return buf; }
+            *point++ = *i++;
+        }
     }
-    *point = 0;
-    point++;
     *point = '\0';
 
     buf[0] = UPPER( buf[0] );
@@ -9439,6 +9461,11 @@ void I3_send_social( I3_CHANNEL * channel, CHAR_DATA *ch, const char *argument )
         i3_strlcpy( msg_o, ( char * ) i3act_string( socbuf_o, ch, skeleton ), LGST );
         i3_strlcpy( msg_t, ( char * ) i3act_string( socbuf_t, ch, skeleton ), LGST );
 
+        if(!*msg_o || !*msg_t) {
+            if(skeleton) I3_purge_skeleton(skeleton);
+            i3_to_char("Social expansion exceeds the I3 limit.\r\n", ch);
+            return;
+        }
         if ( !skeleton )
             i3_send_channel_emote( channel, CH_I3NAME( ch ), msg_o );
         else {

@@ -5,6 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PRODUCTION = ROOT / 'system/socials.dat'
+XPRODUCTION = ROOT / 'system/xsocials.dat'
 FIELDS = set('name charnoarg othersnoarg charfound othersfound victfound charauto othersauto'.split())
 
 
@@ -44,7 +45,7 @@ def expansion(text, target, name_bytes=64):
     return size
 
 
-def validate(data, existing=(), commands=(), *, records=None, production=False):
+def validate(data, existing=(), commands=(), *, records=None, production=False, extended=False):
     # Latin-1 maps each source byte to one character, including UTF-8 input.
     text = data.decode('latin1').replace('\r', '')
     if re.search(rb'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\xff]', data):
@@ -87,16 +88,22 @@ def validate(data, existing=(), commands=(), *, records=None, production=False):
             record[key], pos = value, end + 1
             continue
         name = record.get('name', '').lower()
-        if not name or len(name) >= 2048 or re.search(r'\s', name):
+        if (not name or len(name) >= 2048 or re.search(r'\s', name)
+                or (extended and ('$' in name or name in {'list','save','/cancel'}))):
             errors.append(f'invalid name {name!r}')
         if name in names or name in existing:
             errors.append(f'{name}: duplicate or existing social')
-        if name in commands and not (production and name in CHANNEL_PAIRS and commands[name] == CHANNEL_PAIRS[name]):
+        if name in commands and not (production and not extended and name in CHANNEL_PAIRS and commands[name] == CHANNEL_PAIRS[name]):
             errors.append(f'{name}: command collision')
         names.add(name)
         if records is not None:
             records[name] = record
-        for group in ({'charnoarg', 'othersnoarg'}, {'charfound', 'othersfound', 'victfound'}, {'charauto', 'othersauto'}):
+        if extended and ('charnoarg' not in record or ('othersauto' in record and 'charauto' not in record)):
+            errors.append(f'{name}: missing actor field')
+        groups = [{'charfound', 'othersfound', 'victfound'}]
+        if not extended:
+            groups += [{'charnoarg', 'othersnoarg'}, {'charauto', 'othersauto'}]
+        for group in groups:
             if ('charnoarg' in group or group.intersection(record)) and not group.issubset(record):
                 errors.append(f'{name}: missing {sorted(group - record.keys())}')
         for field, value in record.items():
@@ -116,13 +123,19 @@ def validate(data, existing=(), commands=(), *, records=None, production=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('candidate', nargs='?', type=Path, default=PRODUCTION)
+    parser.add_argument('candidate', nargs='?', type=Path)
+    parser.add_argument('--xsocials', action='store_true')
     args = parser.parse_args()
-    existing = () if args.candidate.resolve() == PRODUCTION.resolve() else validate(PRODUCTION.read_bytes())[0]
-    production = args.candidate.resolve() == PRODUCTION.resolve()
+    base = XPRODUCTION if args.xsocials else PRODUCTION
+    path = args.candidate or base
+    production = path.resolve() == base.resolve()
+    existing = () if production else validate(base.read_bytes(), extended=args.xsocials)[0]
     commands = command_table()
-    names, errors, longest = validate(args.candidate.read_bytes(), existing, commands, production=production)
-    if production:
+    names, errors, longest = validate(path.read_bytes(), existing, commands, production=production, extended=args.xsocials)
+    if args.xsocials:
+        for name in sorted(names & validate(PRODUCTION.read_bytes())[0]):
+            errors.append(f'{name}: ordinary social collision')
+    if production and not args.xsocials:
         for name in sorted(names & CHANNEL_PAIRS.keys()):
             if commands.get(name) == CHANNEL_PAIRS[name]:
                 print(f'{name}: local {commands[name]}, channel @{name}')

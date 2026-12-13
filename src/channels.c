@@ -927,6 +927,21 @@ void send_tochannel(CHAR_DATA *ch, MUD_CHANNEL * channel, char *argument)
     }
   }
 
+  if(word[0] == '@' && find_social(word + 1))
+  {
+    if(!social || !VLD_STR(socbuf_char) || !VLD_STR(socbuf_vict) || !VLD_STR(socbuf_other))
+    {
+      send_to_char("That social context is unavailable.\r\n", ch);
+      return;
+    }
+    const size_t prefix = strlen(col) * 2 + strlen(channel->name) + 16;
+    if(prefix + strlen(socbuf_char) > MSL - 3 || prefix + strlen(socbuf_vict) > MSL - 3
+       || prefix + strlen(socbuf_other) > MSL - 3)
+    {
+      send_to_char("That social is too long for this channel.\r\n", ch);
+      return;
+    }
+  }
   if(word[0] == ',')
     emote = TRUE;
 

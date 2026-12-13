@@ -354,21 +354,40 @@ void save_herb_table()
 }
 
 /* Save the socials to disk */
-void save_socials()
+static constexpr const char *xsocial_file = SYSTEM_DIR "xsocials.dat";
+static bool xsocial_load_failed;
+
+static bool complete_social(const SOCIALTYPE *entry)
 {
+  return valid_xsocial_name(entry->name) && VLD_STR(entry->char_no_arg)
+      && ((!entry->char_found && !entry->others_found && !entry->vict_found)
+          || (entry->char_found && entry->others_found && entry->vict_found))
+      && (!entry->others_auto || entry->char_auto);
+}
+
+bool save_socials(bool extended)
+{
+  if(extended && xsocial_load_failed) return false;
+  auto **buckets = extended ? xsocial_index : social_index;
+  const char *path = extended ? xsocial_file : SOCIAL_FILE;
+  if(extended)
+    for(auto *head : xsocial_index)
+      for(auto *entry = head; entry; entry = entry->next)
+        if(!complete_social(entry)) return false;
+  const std::string temporary = std::string(path) + ".new";
   FILE                   *fpout;
   SOCIALTYPE             *social;
   int                     x;
 
-  if((fpout = FileOpen(SOCIAL_FILE, "w")) == NULL)
+  if((fpout = (fopen)(temporary.c_str(), "wx")) == NULL)
   {
-    bug("Cannot open %s for writting", SOCIAL_FILE);
-    perror(SOCIAL_FILE);
-    return;
+    bug("Cannot open %s for writing", path);
+    perror(path);
+    return false;
   }
   for(x = 0; x < 27; x++)
   {
-    for(social = social_index[x]; social; social = social->next)
+    for(social = buckets[x]; social; social = social->next)
     {
       if(!VLD_STR(social->name))
       {
@@ -395,7 +414,11 @@ void save_socials()
     }
   }
   fprintf(fpout, "#END\n");
-  FileClose(fpout);
+  const bool ok = fflush(fpout) == 0 && !ferror(fpout);
+  const bool closed = (fclose)(fpout) == 0;
+  if(ok && closed && rename(temporary.c_str(), path) == 0) return true;
+  remove(temporary.c_str());
+  return false;
 }
 
 int get_skill(char *skilltype)
@@ -882,7 +905,7 @@ void load_herb_table()
   }
 }
 
-static bool fread_social(FILE *fp)
+static bool fread_social(FILE *fp, bool extended)
 {
   SOCIALTYPE *social;
   CREATE(social, SOCIALTYPE, 1);
@@ -898,7 +921,8 @@ static bool fread_social(FILE *fp)
     if(!str_cmp(key, "End"))
     {
       if(!VLD_STR(social->name) || !VLD_STR(social->char_no_arg)) break;
-      add_social(social);
+      if(extended && (!complete_social(social) || find_xsocial(social->name))) break;
+      add_social(social, extended);
       return true;
     }
     char **slot = nullptr;
@@ -909,7 +933,7 @@ static bool fread_social(FILE *fp)
        || text.empty()) break;
     if(slot == &social->name)
     {
-      if(text.find_first_of(" \t\r\n") != std::string::npos) break;
+      if(!social_text::safe_bytes(text) || text.find_first_of(" \t\r\n") != std::string::npos) break;
     }
     else if(!social_text::valid_template(text, slot != &social->char_no_arg && slot != &social->others_no_arg)) break;
     *slot = STRALLOC(text.c_str());
@@ -917,6 +941,35 @@ static bool fread_social(FILE *fp)
   bug("Rejected social %s at field %s; stopping social load", social->name ? social->name : "(unnamed)", key);
   free_social(social);
   return false;
+}
+
+static void load_xsocials()
+{
+  FILE *fp = FileOpen(xsocial_file, "r");
+  if(!fp) { log_string("Optional xsocial registry unavailable; no private socials loaded."); return; }
+  char section[32];
+  bool complete = false;
+  while(fscanf(fp, "%31s", section) == 1)
+  {
+    if(section[0] == '*') { fread_to_eol(fp); continue; }
+    if(!str_cmp(section, "#END"))
+    {
+      complete = fscanf(fp, "%31s", section) == EOF && !ferror(fp);
+      break;
+    }
+    if(str_cmp(section, "#SOCIAL") || !fread_social(fp, true)) break;
+  }
+  FileClose(fp);
+  if(complete) return;
+  xsocial_load_failed = true;
+  bug("Invalid xsocial registry: disabled until corrected and reloaded");
+  for(auto &head : xsocial_index)
+    while(head)
+    {
+      auto *removed = head;
+      head = removed->next;
+      free_social(removed);
+    }
 }
 
 void load_socials()
@@ -946,7 +999,7 @@ void load_socials()
       word = fread_word(fp);
       if(!str_cmp(word, "SOCIAL"))
       {
-        if(!fread_social(fp)) break;
+        if(!fread_social(fp, false)) break;
         continue;
       }
       else if(!str_cmp(word, "END"))
@@ -964,6 +1017,7 @@ void load_socials()
     bug("%s", "Cannot open socials.dat");
     exit(0);
   }
+  load_xsocials();
 }
 
 /*

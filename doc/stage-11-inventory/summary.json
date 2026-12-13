@@ -1,0 +1,74 @@
+{
+  "baseline": "08b0f3b57b103a672eb84762423621ef00366b64",
+  "catalog": {
+    "Ability": 4,
+    "Skill": 318,
+    "Song": 10,
+    "Spell": 202,
+    "Tongue": 17,
+    "Weapon": 17,
+    "unknown": 1
+  },
+  "categories": {
+    "Ability": 52,
+    "Skill": 1108,
+    "Song": 10,
+    "Spell": 287,
+    "Tongue": 513,
+    "Weapon": 186
+  },
+  "classes": 33,
+  "coverage": 424,
+  "explicit_class": 2156,
+  "explicit_racial": 10,
+  "legacy_actual": 110,
+  "legacy_declared": 133,
+  "legacy_issues": {
+    "empty CharAuto": 1,
+    "empty OthersAuto": 110,
+    "empty OthersNoArg": 110
+  },
+  "matches_6a4": {
+    "advanced_progression": {
+      "rows": 148,
+      "sha256": "0feeb2ff6f7a0ce5da5b2f7b89d3541c7f09cf8b40e217dfd53ed13cb20d8350"
+    },
+    "catalog": {
+      "rows": 569,
+      "sha256": "96ec496fd4ce609d8fc071e71bd92ace390d0ed603aa93f9e4ddfd0a96fa36bd"
+    },
+    "class_assignments": {
+      "rows": 2156,
+      "sha256": "e628521384325eb638b85fff47fc279c48c4ff4dd55d95469f32011ece205bf3"
+    },
+    "class_grant_policies": {
+      "rows": 2156,
+      "sha256": "e628521384325eb638b85fff47fc279c48c4ff4dd55d95469f32011ece205bf3"
+    },
+    "named_restrictions": {
+      "rows": 2,
+      "sha256": "dcebdd9296e86315baea5b558396929e23e081ad4b70d09ba42850772bbf4d35"
+    },
+    "race_assignments": {
+      "rows": 10,
+      "sha256": "fd66effbc4b4187397e572b96b346807f5585543228dca04632309c531299a46"
+    },
+    "registry_identities": {
+      "rows": 54,
+      "sha256": "73d8e58d301599e1dece9c692d2c81ef2d8058ae84eb3d770f618b733f2cc01c"
+    },
+    "transformation_relationships": {
+      "rows": 7,
+      "sha256": "b8fecc08b8003f7689b422fc5be6f830d8e54c9e0d19314f792c302f3c3cbc91"
+    }
+  },
+  "ordinary_socials": 202,
+  "races": 21,
+  "starting": 21,
+  "unassigned": 145,
+  "warnings": [
+    "shared positive slot 39: kindred strength, lady luck",
+    "shared positive slot 95: reserved, extradimensional portal, fletch, fortify, indignation, restore life, sting, uplift, mine, throat punch, unholy melody"
+  ],
+  "xsocials": 0
+}

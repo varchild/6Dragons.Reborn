@@ -54,8 +54,22 @@ LIBDIR  = ./lib
 
 #Modify the lines below if you want a performance increase though beware your core
 #files may not be as much of a benefit if you do. Suggested OPT_FLAG: -O
-OPT_LEVEL = 
+OPT_LEVEL ?= 1
 OPT_FLAG = -O$(OPT_LEVEL)
+MODE ?= normal
+OBJDIR := o
+DIAGNOSTIC :=
+ifeq ($(MODE),debug)
+OBJDIR := o/debug
+PROG_NAME := 6dragons-debug
+DIAGNOSTIC := -O0 -g3
+else ifeq ($(MODE),sanitize)
+OBJDIR := o/sanitize
+PROG_NAME := 6dragons-sanitize
+DIAGNOSTIC := -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer
+else ifneq ($(MODE),normal)
+$(error MODE must be normal, debug or sanitize)
+endif
 
 #Warning check flags
 W_FLAGS = -Wall -Wunused -Wuninitialized -Wshadow -Wformat -Wformat-security -Wpointer-arith -Wcast-align -Wredundant-decls -Wconversion $(WSTRINGS)
@@ -65,9 +79,9 @@ endif
 
 #Compile and Link flags
 ifdef MEMWATCH
-CMP_FLG = -g -O $(W_FLAGS) -DMEMWATCH -DMEMWATCH_STDIO
+CMP_FLG = -g $(W_FLAGS) -DMEMWATCH -DMEMWATCH_STDIO
 else
-CMP_FLG = -g -O $(W_FLAGS)
+CMP_FLG = -g $(W_FLAGS)
 endif
 C_FLAGS = $(OPT_FLAG) $(CMP_FLG) $(PROF) $(NOCRYPT) $(SOLARIS_FLAG) $(TIME) $(LINUX)
 ZLIB_FLAG = $(if $(wildcard /usr/include/zlib.h),-lz,)
@@ -84,7 +98,7 @@ C_FILES = account.c       account_menu.c   act_comm.c      act_info.c       act_
           monk.c          mssp.c           mud_comm.c     mud_prog.c   multi.c      pets.c      new_auth.c  news.c \
           player.c        polymorph.c      portalstone.c  quests.c     races.c     registry.c  renumber.c  reset.c run.c \
           save.c          ships.c          shops.c          sha256.c     skills.c     smell.c      special.c   status.c   symref.c \
-          teacher.c       track.c          transfer.c       update.c       variables.c  \
+          teacher.c       track.c          transfer.c       update.c       variables.c  xsocials.c \
           tables.c        weather.c        web_bridge.c    whereis.c      whois.c      wild_comm.c  wild_mobs.c      
 
 #Listing of all '.h' files necessary to create the program binary
@@ -98,7 +112,7 @@ ifdef MEMWATCH
    C_FILES := memwatch.c $(C_FILES)
 endif
 
-O_FILES := $(patsubst %.c,o/%.o,$(C_FILES))
+O_FILES := $(patsubst %.c,$(OBJDIR)/%.o,$(C_FILES))
 
 H_FILES = $(wildcard h/*.h)
 
@@ -137,17 +151,17 @@ all: ../$(PROG_NAME)
 $(PROG_NAME): ../$(PROG_NAME)
 
 ../$(PROG_NAME): $(O_FILES) Makefile
-	$(CXX) $(LDFLAGS) -o o/$(PROG_NAME).new $(O_FILES) $(L_FLAGS) $(LDLIBS)
-	mv o/$(PROG_NAME).new $@
+	$(CXX) $(LDFLAGS) $(DIAGNOSTIC) -o $(OBJDIR)/$(PROG_NAME).new $(O_FILES) $(L_FLAGS) $(LDLIBS)
+	mv $(OBJDIR)/$(PROG_NAME).new $@
 	@echo "Done Compiling $(PROG_NAME)"
 
-REGRESSION_BIN := o/tests/modular-regression
+REGRESSION_BIN := $(OBJDIR)/tests/modular-regression
 REGRESSION_SRC := tests/modular_regression.cpp assignments.c mud_prog.c interp.c
 modular-regression: $(REGRESSION_BIN)
 
 $(REGRESSION_BIN): $(REGRESSION_SRC) $(H_FILES) Makefile
 	mkdir -p $(@D)
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(GAME_STD) -O1 -UNDEBUG -ffunction-sections -fdata-sections \
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(GAME_STD) -O1 $(DIAGNOSTIC) -UNDEBUG -ffunction-sections -fdata-sections \
 		-x c++ $(REGRESSION_SRC) $(LDFLAGS) -Wl,--gc-sections -o $@
 
 regression-clean:
@@ -156,11 +170,11 @@ regression-clean:
 symref.c: h/mud.h symref_template.c mktables h/landmark.h 
 	perl ./mktables symref.c symref_template.c -h h/mud.h -h h/landmark.h
 
-o:
+$(OBJDIR):
 	mkdir -p $@
 
-o/%.o: %.c Makefile | o
-	$(CXX) $(CPPFLAGS) $(C_FLAGS) $(CXXFLAGS) $(GAME_STD) -x c++ -MMD -MP -MF $(@:.o=.d) -MT $@ -c $< -o $@
+$(OBJDIR)/%.o: %.c Makefile | $(OBJDIR)
+	$(CXX) $(CPPFLAGS) $(C_FLAGS) $(CXXFLAGS) $(GAME_STD) $(DIAGNOSTIC) -x c++ -MMD -MP -MF $(@:.o=.d) -MT $@ -c $< -o $@
 
 -include $(O_FILES:.o=.d)
 
@@ -168,7 +182,7 @@ clean: purge
 	$(MAKE) all
 
 purge: regression-clean stage1-clean
-	rm -f o/*.o o/*.d o/$(PROG_NAME).new ../$(PROG_NAME) *~ h/*~ symref.c
+	rm -f $(OBJDIR)/*.o $(OBJDIR)/*.d $(OBJDIR)/$(PROG_NAME).new ../$(PROG_NAME) *~ h/*~ symref.c
 
 indent:
 	indent -ts2 -nut -nsaf -nsai -nsaw -npcs -npsl -ncs -nbc -bls -nprs -bap -cbi0 -cli2 -bli0 -l200 -lp -i2 -cdb -c1 -cd1 -sc -pi0 $(C_FILES)

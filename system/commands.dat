@@ -4110,6 +4110,26 @@ Log         0
 End
 
 #COMMAND
+Name        xsocials~
+Code        do_xsocials
+Position    100
+Level       1
+CShow       1
+Log         2
+Flags       128
+End
+
+#COMMAND
+Name        xsedit~
+Code        do_xsedit
+Position    100
+Level       101
+CShow       1
+Log         2
+Flags       128
+End
+
+#COMMAND
 Name        sedit~
 Code        do_sedit
 Position    100

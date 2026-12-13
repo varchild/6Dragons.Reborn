@@ -1231,7 +1231,7 @@ void show_char_to_char_1(CHAR_DATA *victim, CHAR_DATA *ch)
           act(AT_RED, "You are using:&C", ch, NULL, NULL, TO_CHAR);
         found = TRUE;
       }
-      if((!IS_NPC(victim)) && (victim->race > 0) && (victim->race < MAX_PC_RACE) && VLD_STR(race_table[victim->race]->where_name[iWear]))
+      if((!IS_NPC(victim)) && (victim->race > 0) && valid_race_id(victim->race) && VLD_STR(race_table[victim->race]->where_name[iWear]))
         send_to_char(race_table[victim->race]->where_name[iWear], ch);
       else if(VLD_STR(where_name[iWear]))
         send_to_char(where_name[iWear], ch);
@@ -1256,14 +1256,11 @@ void show_char_to_char_1(CHAR_DATA *victim, CHAR_DATA *ch)
       ch_printf(ch, "\r\n%s ", VLD_STR(victim->name) ? victim->name : "");
     ch_printf(ch, "is a level %d %s %s.\r\n", victim->level,
               IS_NPC(victim) ? victim->race < MAX_NPC_RACE && victim->race >= 0 ?
-              npc_race[victim->race] : "unknown" : victim->race < MAX_PC_RACE &&
-              race_table[victim->race]->race_name &&
-              race_table[victim->race]->race_name[0] != '\0' ?
+              npc_race[victim->race] : "unknown" : valid_race_id(victim->race) ?
               race_table[victim->race]->race_name : "unknown",
               IS_NPC(victim) ? victim->Class < MAX_NPC_CLASS
               && victim->Class >=
-              0 ? npc_class[victim->Class] : "unknown" : victim->Class < MAX_PC_CLASS
-              && class_table[victim->Class]->who_name && class_table[victim->Class]->who_name[0] != '\0' ? class_table[victim->Class]->who_name : "unknown");
+              0 ? npc_class[victim->Class] : "unknown" : valid_class_id(victim->Class) ? class_table[victim->Class]->who_name : "unknown");
   }
   if(number_percent() < LEARNED(ch, gsn_peek))
   {
@@ -2474,14 +2471,10 @@ void do_glance(CHAR_DATA *ch, char *argument)
                 victim->level,
                 IS_NPC(victim) ? victim->race < MAX_NPC_RACE
                 && victim->race >=
-                0 ? npc_race[victim->race] : "unknown" : victim->race < MAX_PC_RACE
-                && race_table[victim->race]->race_name
-                && race_table[victim->race]->race_name[0] !=
-                '\0' ? race_table[victim->race]->race_name : "unknown",
+                0 ? npc_race[victim->race] : "unknown" : valid_race_id(victim->race) ? race_table[victim->race]->race_name : "unknown",
                 IS_NPC(victim) ? victim->Class < MAX_NPC_CLASS
                 && victim->Class >=
-                0 ? npc_class[victim->Class] : "unknown" : victim->Class <
-                MAX_PC_CLASS && class_table[victim->Class]->who_name && class_table[victim->Class]->who_name[0] != '\0' ? class_table[victim->Class]->who_name : "unknown");
+                0 ? npc_class[victim->Class] : "unknown" : valid_class_id(victim->Class) ? class_table[victim->Class]->who_name : "unknown");
 
     }
     show_condition(ch, victim);
@@ -5448,8 +5441,8 @@ void do_slist(CHAR_DATA *ch, char *argument)
 
   if(Class)
   {
-    for(cl = 0; cl < MAX_PC_CLASS && class_table[cl]; cl++)
-      if(class_table[cl] && VLD_STR(class_table[cl]->who_name) && !str_cmp(class_table[cl]->who_name, arg1))
+    for(cl = 0; cl < MAX_PC_CLASS; cl++)
+      if(valid_class_id(cl) && !str_cmp(class_table[cl]->who_name, arg1))
         break;
   }
 

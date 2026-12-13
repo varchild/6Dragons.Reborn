@@ -2,7 +2,9 @@
 #define REBORN_SOCIAL_LIMITS_H
 #include <cctype>
 #include <cstdio>
+#include <cstdint>
 #include <string>
+#include <string_view>
 
 constexpr std::size_t MAX_SOCIAL_TEMPLATE_BYTES = 8192;
 constexpr std::size_t MAX_SOCIAL_OUTPUT_BYTES = 16384;
@@ -10,15 +12,61 @@ constexpr std::size_t MAX_SOCIAL_OUTPUT_BYTES = 16384;
 struct SocialDraft
 {
   std::string name, field, original, text;
+  std::uint64_t session, revision;
+  bool extended;
 };
 
 namespace social_text
 {
+// A complete, directly typed stop request takes effect even during command lag.
+inline bool stop_pending(std::string_view input)
+{
+  for(auto end = input.find('\n'); end != input.npos; end = input.find('\n'))
+  {
+    auto line = input.substr(0, end);
+    input.remove_prefix(end + 1);
+    auto first = line.find_first_not_of(" \t");
+    if(first == line.npos) continue;
+    line.remove_prefix(first);
+    line = line.substr(0, line.find_last_not_of(" \t\r") + 1);
+    if(line.size() != 12 && line.size() != 15) continue;
+    std::string command(line);
+    for(char &c : command) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    if(command == "xsocials off" || command == "xsocials revoke") return true;
+  }
+  return false;
+}
+
+constexpr bool mutually_allowed(std::uint64_t actor, std::uint64_t partner,
+                                std::uint64_t target, std::uint64_t reciprocal)
+{
+  return actor && target && actor != target && partner == target && reciprocal == actor;
+}
+
+// Deliberately no room/observer output. Optional partner text may be absent.
+struct PrivateMessages { const char *actor, *partner; };
+
+template<class Entry>
+PrivateMessages private_messages(const Entry &entry, bool targeted, bool self)
+{
+  if(!targeted) return {entry.char_no_arg, entry.others_no_arg};
+  if(self) return {entry.char_auto, entry.others_auto};
+  if(!entry.vict_found || !*entry.vict_found) return {nullptr, nullptr};
+  return {entry.char_found, entry.vict_found};
+}
+
+inline bool safe_bytes(const std::string &text)
+{
+  for(unsigned char c : text)
+    if((c < 32 && c != '\n' && c != '\r' && c != '\t') || c == 127 || c == 255) return false;
+  return true;
+}
+
 inline bool has_record_key(const std::string &out);
 
 inline bool valid_template(const std::string &text, bool target)
 {
-  if(text.empty() || text.size() > MAX_SOCIAL_TEMPLATE_BYTES || text.find('~') != std::string::npos || has_record_key(text)) return false;
+  if(text.empty() || text.size() > MAX_SOCIAL_TEMPLATE_BYTES || text.find('~') != std::string::npos || has_record_key(text) || !safe_bytes(text)) return false;
   for(std::size_t i = 0; i < text.size(); ++i)
     if(text[i] == '$')
     {

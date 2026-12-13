@@ -798,6 +798,8 @@ struct descriptor_data
   int                     repeat;
   char                   *outbuf;
   struct SocialDraft     *social_draft;
+  uint64_t                xsocial_session, xsocial_partner;
+  bool                    private_output;
   char                   *wire_pending; // already encoded; never re-run MXP or deflate
   unsigned                wire_size, wire_offset, wire_plain, wire_capacity;
   bool                    queue_saturated, wire_failed;
@@ -1726,7 +1728,10 @@ typedef enum
 #define XWILD_MAX_VNUM  62999
 #define YWILD_MIN_VNUM  48001
 #define YWILD_MAX_VNUM  53801
-#define IN_WILDERNESS(ch) ((ch) && (ch)->in_room && (((ch)->in_room->vnum >= WILDERNESS_MIN_VNUM && (ch)->in_room->vnum <= WILDERNESS_MAX_VNUM ) || ((ch)->in_room->vnum >= XWILD_MIN_VNUM && (ch)->in_room->vnum <= XWILD_MAX_VNUM || (ch)->in_room->vnum >= YWILD_MIN_VNUM && (ch)->in_room->vnum <= YWILD_MAX_VNUM)))
+#define IN_WILDERNESS(ch) ((ch) && (ch)->in_room && \
+  (((ch)->in_room->vnum >= WILDERNESS_MIN_VNUM && (ch)->in_room->vnum <= WILDERNESS_MAX_VNUM) || \
+   ((ch)->in_room->vnum >= XWILD_MIN_VNUM && (ch)->in_room->vnum <= XWILD_MAX_VNUM) || \
+   ((ch)->in_room->vnum >= YWILD_MIN_VNUM && (ch)->in_room->vnum <= YWILD_MAX_VNUM)))
 #define IN_RIFT(ch)       ((ch) && (ch)->in_room && (ch)->in_room->vnum >= RIFT_MIN_VNUM && (ch)->in_room->vnum <= RIFT_MAX_VNUM )
 #define WILD_MAP_ON(ch)   ((ch)->map_toggle == 0)
 #define WILD_DESC_ON(ch)  ((ch)->map_desc_toggle == 0)
@@ -4039,11 +4044,7 @@ do \
      (ch)->pcdata->nuisance->power)) : \
      UMAX((ch)->wait, (npulse)))
 
-#define WAIT_STATE(ch, npulse) ((ch)->wait=(!IS_NPC(ch)&&ch->pcdata->nuisance&&\
-                              (ch->pcdata->nuisance->flags>4))?UMAX((ch)->wait,\
-                              (npulse+((ch)->pcdata->nuisance->flags-4)+ \
-                              ch->pcdata->nuisance->power)): \
-                              UMAX((ch)->wait, (IS_IMMORTAL(ch) ? 0 : (npulse))))
+short WAIT_STATE(CHAR_DATA *ch, int pulses);
 
 #define EXIT(ch, door) ( get_exit( (ch)->in_room, (door) ) )
 
@@ -4144,6 +4145,7 @@ struct cmd_type
  */
 struct social_type
 {
+  uint64_t                revision;
   SOCIALTYPE             *next;
   char                   *name;
   char                   *char_no_arg;
@@ -4263,6 +4265,12 @@ extern char            *title_table[MAX_CLASS][MAX_LEVEL + 1][2];
 
 extern SKILLTYPE       *skill_table[MAX_SKILL];
 extern SOCIALTYPE      *social_index[27];
+extern SOCIALTYPE      *xsocial_index[27];
+SOCIALTYPE *find_xsocial(const char *name);
+bool valid_xsocial_name(const char *name);
+void private_social(const char *format, CHAR_DATA *to, CHAR_DATA *actor, CHAR_DATA *target);
+void edit_social(CHAR_DATA *ch, char *argument, bool extended);
+void xsocial_command(CHAR_DATA *ch, char *argument, bool editor);
 extern CHAR_DATA       *cur_char;
 extern ROOM_INDEX_DATA *cur_room;
 extern bool             cur_char_died;
@@ -4954,6 +4962,8 @@ DECLARE_DO_FUN(do_landmark);
 DECLARE_DO_FUN(do_scribe);
 DECLARE_DO_FUN(do_search);
 DECLARE_DO_FUN(do_sedit);
+DECLARE_DO_FUN(do_xsedit);
+DECLARE_DO_FUN(do_xsocials);
 DECLARE_DO_FUN(do_sell);
 DECLARE_DO_FUN(do_set_boot_time);
 DECLARE_DO_FUN(do_setchannel);
@@ -5492,7 +5502,6 @@ void                    update_calendar(void);
 void                    note_attach(CHAR_DATA *ch);
 void                    show_unread_notes(CHAR_DATA *ch);
 void                    free_note(NOTE_DATA *pnote);
-void                    do_note(CHAR_DATA *ch, char *arg_passed);
 void                    load_boards(void);
 void                    check_auction(CHAR_DATA *ch);
 void                    free_boards(void);
@@ -5620,7 +5629,7 @@ void                    echo_to_room(short AT_COLOR, ROOM_INDEX_DATA *room, cons
 void get_reboot_string  args((void));
 struct tm              *update_time args((struct tm * old_time));
 void free_social        args((SOCIALTYPE * social));
-void add_social         args((SOCIALTYPE * social));
+void add_social(SOCIALTYPE *social, bool extended = false);
 void free_command       args((CMDTYPE * command));
 void unlink_command     args((CMDTYPE * command));
 void add_command        args((CMDTYPE * command));
@@ -6037,7 +6046,6 @@ void extract_char       args((CHAR_DATA *ch, bool fPull));
 CD                     *get_char_room args((CHAR_DATA *ch, char *argument));
 CD                     *get_char_area args((CHAR_DATA *ch, char *argument));
 CD                     *get_char_world args((CHAR_DATA *ch, char *argument));
-CD                     *get_char_area args((CHAR_DATA *ch, char *argument));
 OD                     *get_obj_type args((OBJ_INDEX_DATA *pObjIndexData));
 OD                     *get_obj_list args((CHAR_DATA *ch, char *argument, OBJ_DATA *list));
 OD                     *get_obj_list_rev args((CHAR_DATA *ch, char *argument, OBJ_DATA *list));
@@ -6195,7 +6203,7 @@ void save_skill_table   args((void));
 void sort_skill_table   args((void));
 void remap_slot_numbers args((void));
 void load_socials       args((void));
-void save_socials       args((void));
+bool save_socials(bool extended = false);
 void load_bank          args((void));
 void save_bank          args((void));
 void load_commands      args((void));

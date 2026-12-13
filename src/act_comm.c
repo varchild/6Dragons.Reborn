@@ -1270,9 +1270,10 @@ void do_save(CHAR_DATA *ch, char *argument)
   WAIT_STATE(ch, 2);  /* For big muds with save-happy players, like RoD */
   update_aris(ch);  /* update char affects and RIS */
   calc_score(ch);
-  save_char_obj(ch);
+  const PlayerSaveResult result = save_char_obj_checked(ch, FALSE);
   saving_char = NULL;
-  send_to_char("Saved...\r\n", ch);
+  if(!char_died(ch))
+    send_to_char(result == PLAYER_SAVE_OK ? "Saved...\r\n" : "Save not confirmed. Please contact staff.\r\n", ch);
 }
 
 /* Something from original DikuMUD that Merc yanked out.

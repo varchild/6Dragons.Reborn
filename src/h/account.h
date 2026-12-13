@@ -83,7 +83,6 @@ unsigned char login_character_name_available(const char *character);
 AccountResult begin_account_character_rename(LOGIN_ACCOUNT_SESSION *session, const char *old_name, const char *new_name);
 AccountResult finish_account_character_rename(LOGIN_ACCOUNT_SESSION *session, const char *old_name, const char *new_name);
 AccountResult cancel_account_character_rename(const char *old_name, const char *new_name);
-unsigned char login_account_character_access(LOGIN_ACCOUNT_SESSION *session, const char *character, const LoginOwnership &ownership);
 // Local, read-only diagnostics: never load a player or disclose record secrets.
 AccountResult inspect_login_creation(const char *character, const char *player_dir, FILE *out);
 

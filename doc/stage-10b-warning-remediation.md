@@ -1,0 +1,9 @@
+# 10B — Warning triage
+
+- A/C: 4.4 and baseline recall music dereferenced room/area on the right side of OR. `skills.c::recall_music` guards room, area and filename for both recall paths. This is a sound cue, not an area eligibility rule. Keep the historical spelling and recognize the registered midennir.are. IN_WILDERNESS now groups each inclusive range.
+- B/G: condition storage is short; `update.c::gain_condition` validates index and PC data, sums in 64 bits, clamps to 0..STATED (200) before narrowing. Mana, move, hit and blood are int. Shapeshift's level ×2 cost now remains int; blood cost stays quarter cost. Tumble's boost is int. Affect identities and wait handling are covered separately.
+- C/D: check_tumble requires valid positive skill identity and proficiency, PC data and nonzero divisor. The existing boost, chance and damage equations remain. Sparse identity checks are in 10C.
+- E/H: removed duplicate get_char_area, do_note and login_account_character_access declarations, keeping their authoritative declarations. Removed meaningless local array null checks in shapeshift, spirit travel and dream walk; empty-input branches remain.
+- Deferred: `fight.c::ris_damage` accepts short damage and the inherited semicolon after the unsearing-skin condition makes the following reduction unconditional. Removing that semicolon would change damage distributions. Require a separate gameplay decision and numeric tests before changing it. No blanket changes to damage, resources, unused variables or legacy style.
+
+Owner-provided excerpt: 469 warnings and zero errors, not a full measured baseline here. `python3 -B src/tests/summarize_build_warnings.py build-warnings-before.log build-warnings.log` counts warning/error diagnostics, locations, flags, affected files and GCC macro notes independently for each log. It cannot reconstruct omitted diagnostics. The synthetic fixture deliberately contains three warnings and one error.

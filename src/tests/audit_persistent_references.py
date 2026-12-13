@@ -69,7 +69,7 @@ def object_fields(block, version, vnum):
             raise ValueError('unknown object field')
 
 
-def audit(root):
+def audit(root, observed_slots=None):
     catalog = list(records(root / 'system/skills.dat', catalog=True))
     slots = defaultdict(list)
     for fields in catalog:
@@ -81,6 +81,8 @@ def audit(root):
     names = {n for group in collisions.values() for n in group}
     refs, unresolved = [], []
     def add(path, identity, key, representation, value, reader, writer):
+        if representation == 'slot' and observed_slots is not None and value > 0:
+            observed_slots.add(value)
         if value in (names if representation == 'name' else collisions):
             refs.append(dict(file=str(path.relative_to(root)), identity=identity, field=key,
                              representation=representation, stored=value, reader=reader, writer=writer,

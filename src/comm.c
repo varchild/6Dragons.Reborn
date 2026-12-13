@@ -30,6 +30,7 @@
 #endif
 #include "h/social_limits.h"
 #include "h/output_limits.h"
+#include "h/wait_state.h"
 #include "h/mud.h"
 #include "h/account_menu.h"
 #include "h/channels.h"
@@ -343,11 +344,12 @@ void cleanup_memory(void)
   log_string("Socials.");
   for(hash = 0; hash < 27; hash++)
   {
-    for(social = social_index[hash]; social; social = social_next)
-    {
-      social_next = social->next;
-      free_social(social);
-    }
+    for(auto *head : {social_index[hash], xsocial_index[hash]})
+      for(social = head; social; social = social_next)
+      {
+        social_next = social->next;
+        free_social(social);
+      }
   }
 
   /*
@@ -1377,6 +1379,9 @@ void game_loop( void )
                }
             }
 
+            if(d->connected == CON_PLAYING && d->xsocial_session && social_text::stop_pending(d->inbuf))
+               d->xsocial_session = d->xsocial_partner = 0;
+
             if( d->character && d->character->wait > 0 )
             {
                --d->character->wait;
@@ -2107,10 +2112,7 @@ bool flush_buffer(DESCRIPTOR_DATA *d, bool fPrompt)
   {
     memcpy(buf, d->outbuf, client_speed(d->speed));
     buf[client_speed(d->speed)] = '\0';
-    d->outtop -= client_speed(d->speed);
-    memmove(d->outbuf, d->outbuf + client_speed(d->speed), d->outtop);
-    d->outbuf[d->outtop] = '\0';
-    if(d->snoop_by)
+    if(d->snoop_by && !d->private_output)
     {
       char                    snoopbuf[MIL];
 
@@ -2126,11 +2128,12 @@ bool flush_buffer(DESCRIPTOR_DATA *d, bool fPrompt)
       write_to_buffer(d->snoop_by, buf, 0);
     }
 
-    if(!write_to_descriptor(d, buf, client_speed(d->speed)))
-    {
-      d->outtop = 0;
-      return FALSE;
-    }
+    const int slice = client_speed(d->speed);
+    if(!write_to_descriptor(d, buf, slice)) return FALSE;
+    // The socket or pending wire buffer now owns the entire encoded slice.
+    d->outtop -= slice;
+    memmove(d->outbuf, d->outbuf + slice, static_cast<size_t>(d->outtop));
+    d->outbuf[d->outtop] = '\0';
     return TRUE;
   }
 
@@ -2168,7 +2171,7 @@ bool flush_buffer(DESCRIPTOR_DATA *d, bool fPrompt)
   /*
    * Snoop-o-rama.
    */
-  if(d->snoop_by)
+  if(d->snoop_by && !d->private_output)
   {
     /*
      * without check, 'force mortal quit' while snooped caused crash, -h 
@@ -2199,6 +2202,7 @@ bool flush_buffer(DESCRIPTOR_DATA *d, bool fPrompt)
   else
   {
     d->outtop = 0;
+    d->private_output = false;
     return TRUE;
   }
 }
@@ -2488,19 +2492,16 @@ static bool send_wire(DESCRIPTOR_DATA *d, const char *data, unsigned size, unsig
 {
   const unsigned start = offset;
   const bool ok = descriptor_output::drain(data, size, offset, [d](const char *bytes, unsigned count) {
-    for(;;)
-    {
-      const int sent = send(d->descriptor, bytes, count, 0);
-      if(sent >= 0) return sent ? sent : -1;
+    const auto sent = send(d->descriptor, bytes, count, 0);
+    if(sent >= 0) return sent ? static_cast<int>(sent) : -1; // drain supplies at most 4096 bytes
 #ifdef WIN32
-      const int error = WSAGetLastError();
+    const int error = WSAGetLastError();
 #else
-      const int error = errno;
-      if(error == EAGAIN) return 0;
+    const int error = errno;
+    if(error == EAGAIN) return 0;
 #endif
-      if(error == EINTR) continue;
-      return error == EWOULDBLOCK ? 0 : -1;
-    }
+    if(error == EINTR) return descriptor_output::interrupted;
+    return error == EWOULDBLOCK ? 0 : -1;
   });
   if(offset > start)
   {
@@ -2531,6 +2532,13 @@ static bool write_wire(DESCRIPTOR_DATA *d, const char *data, unsigned size, bool
   if(!d->wire_pending && !send_wire(d, data, size, offset, compressed ? 0 : size)) return false;
   if(offset == size) return true;
   const unsigned remaining = size - offset;
+  if(d->wire_offset && remaining > d->wire_capacity - d->wire_size)
+  {
+    d->wire_size -= d->wire_offset;
+    d->wire_plain -= UMIN(d->wire_plain, d->wire_offset);
+    memmove(d->wire_pending, d->wire_pending + d->wire_offset, d->wire_size);
+    d->wire_offset = 0;
+  }
   if(remaining > descriptor_output::capacity - d->wire_size) return false;
   const unsigned needed = d->wire_size + remaining;
   if(needed > d->wire_capacity)
@@ -3317,6 +3325,15 @@ static void deliver_act(short AType, const char *format, CHAR_DATA *ch, const vo
 void act(short color, const char *format, CHAR_DATA *ch, const void *arg1, const void *arg2, int type)
 {
   deliver_act(color, format, ch, arg1, arg2, type, false);
+}
+
+// A single authorized recipient only. No room loop, puppet redirect or ACT_PROG.
+void private_social(const char *format, CHAR_DATA *to, CHAR_DATA *actor, CHAR_DATA *target)
+{
+  if(!VLD_STR(format) || !to || !to->desc || to->desc->snoop_by || to->desc->character != to) return;
+  to->desc->private_output = true;
+  set_char_color(AT_SOCIAL, to);
+  send_to_char_color(act_string(format, to, actor, nullptr, target, IS_IMMORTAL(to) ? STRING_IMM : STRING_NONE, true), to);
 }
 
 void social_act(short color, const char *format, CHAR_DATA *ch, const void *arg1, const void *arg2, int type)
@@ -4188,6 +4205,16 @@ void do_speed(CHAR_DATA *ch, char *argument)
   if(client_speed(speed) > 2048)
     ch_printf(ch, "You should be aware %d is fast enough to lag you if you have a slow connection.\r\n", client_speed(speed));
   return;
+}
+
+short WAIT_STATE(CHAR_DATA *ch, int pulses)
+{
+  if(!ch) return 0;
+  const bool npc = IS_NPC(ch) != 0;
+  const NUISANCE_DATA *n = !npc && ch->pcdata ? ch->pcdata->nuisance : nullptr;
+  const bool immortal = !npc && ch->pcdata && (!n || n->flags <= 4) && IS_IMMORTAL(ch);
+  ch->wait = delay::calculate(ch->wait, pulses, npc, immortal, n ? n->flags : 0, n ? n->power : 0);
+  return ch->wait;
 }
 
 short client_speed(short speed)

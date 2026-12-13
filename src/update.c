@@ -1502,7 +1502,8 @@ void gain_condition(CHAR_DATA *ch, int iCond, int value)
   int                     condition;
   ch_ret                  retcode = rNONE;
 
-  if(value == 0 || IS_NPC(ch) || ch->level >= LEVEL_IMMORTAL || ch->level < 2 )
+  if(!ch || value == 0 || IS_NPC(ch) || !ch->pcdata || iCond < 0 || iCond >= MAX_CONDS
+     || ch->level >= LEVEL_IMMORTAL || ch->level < 2)
     return;
 
   if(IS_BLOODCLASS(ch))
@@ -1512,7 +1513,8 @@ void gain_condition(CHAR_DATA *ch, int iCond, int value)
     return;
 
   condition = ch->pcdata->condition[iCond];
-  ch->pcdata->condition[iCond] = URANGE(0, condition + value, STATED);
+  const int64_t adjusted = static_cast<int64_t>(condition) + value;
+  ch->pcdata->condition[iCond] = static_cast<short>(URANGE(0, adjusted, STATED));
 
   if(ch->pcdata->condition[iCond] == 0)
   {

@@ -2479,7 +2479,7 @@ void do_mset(CHAR_DATA *ch, char *argument)
       return;
     }
 
-    if(value < 0 || value >= MAX_PC_CLASS)
+    if(!valid_class_id(value))
     {
       ch_printf(ch, "Class range is 0 to %d.\n", MAX_PC_CLASS - 1);
       return;
@@ -2493,7 +2493,7 @@ void do_mset(CHAR_DATA *ch, char *argument)
     if(!can_mmodify(ch, victim))
       return;
 
-    if(value < -1 || value >= MAX_PC_CLASS)
+    if(value != -1 && !valid_class_id(value))
     {
       ch_printf(ch, "Class range is -1 to %d, -1 removes secondclass.\n", MAX_PC_CLASS - 1);
       return;
@@ -2600,7 +2600,7 @@ void do_mset(CHAR_DATA *ch, char *argument)
       return;
     }
 
-    if(value < -1 || value >= MAX_PC_CLASS)
+    if(value != -1 && !valid_class_id(value))
     {
       ch_printf(ch, "Class range is -1 to %d, -1 removes thirdclass.\n", MAX_PC_CLASS - 1);
       return;

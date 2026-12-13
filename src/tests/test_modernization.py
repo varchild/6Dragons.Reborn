@@ -1,0 +1,127 @@
+"""Neutral parser, source-contract and policy-model fixtures only."""
+from copy import deepcopy
+import unittest
+from pathlib import Path
+from convert_xsocials import convert
+from import_socials import prepare
+from preview_identities import inventory, preview
+from summarize_build_warnings import summarize
+from validate_socials import ROOT, PRODUCTION, XPRODUCTION, command_table, validate
+
+FIX = Path(__file__).parent / 'fixtures'
+
+
+class ModernizationFixtures(unittest.TestCase):
+    def test_diagnostic_grouping(self):
+        result = summarize((FIX/'diagnostics.txt').read_text())
+        self.assertEqual([result[k] for k in ('warnings','errors','unique_locations','WAIT_STATE')], [3,1,2,2])
+        self.assertEqual(result['categories']['-Wconversion'], 2)
+        self.assertEqual(result['files']['h/mud.h'], 2)
+        self.assertEqual(summarize('Done Compiling 6dragons')['warnings'], 0)
+
+    def test_wait_contract(self):
+        header = (ROOT/'src/h/mud.h').read_text()
+        self.assertNotIn('#define WAIT_STATE(', header)
+        self.assertEqual(header.count('get_char_area args'), 1)
+        self.assertIn('delay::calculate', (ROOT/'src/comm.c').read_text())
+        def model(current, request, npc=False, immortal=False, flags=4, power=0):
+            if not npc and flags > 4: request += flags - 4 + power
+            elif not npc and immortal: request = 0
+            return min(32767, max(0, current, request))
+        self.assertEqual(model(7, 5), 7)
+        self.assertEqual(model(0, 5, True, True, 9, 10), 5)
+        self.assertEqual(model(0, 5, False, True, 5, 10), 16)
+        self.assertEqual(model(0, 5, False, True), 0)
+        self.assertEqual(model(0, 2147483647, flags=2147483647), 32767)
+
+    def test_legacy_fields(self):
+        raw = (FIX/'legacy-neutral.txt').read_bytes()
+        report = convert(raw)
+        row = report['records'][0]
+        self.assertEqual((report['declared'],report['actual']), (133,1))
+        self.assertEqual(row['fields']['CharNoArg'], 'You smile.\nYou wave.')
+        self.assertEqual(row['fields']['OthersAuto'], '')
+        self.assertEqual(row['lines']['Name'], 4)
+        self.assertEqual(row['metadata']['self'], 1)
+        self.assertEqual((report['preamble']+report['source_table']).encode('latin1'),raw)
+        self.assertEqual(report, convert(raw))
+        self.assertTrue(any('unsupported' in x for x in convert(raw.replace(b'$N', b'$z'))['records'][0]['review']))
+
+    def test_legacy_corruption(self):
+        raw = (FIX/'legacy-neutral.txt').read_bytes()
+        for bad in (raw.replace(b'0 0 0 1', b'0 x 0 1'), raw.replace(b'wave.~', b'wave.'),
+                    raw + raw.split(b'133\n')[-1], raw.replace(b'data-file', b'unknown'), raw[:-4]):
+            with self.assertRaises(ValueError): convert(bad)
+
+    def test_separate_registry_roundtrip(self):
+        empty = b'#END\n'
+        sample = (FIX/'neutral-social.dat').read_bytes().replace(b'OthersNoArg $n waves quietly.~\n', b'')
+        self.assertTrue(validate(sample)[1])
+        self.assertFalse(validate(sample, extended=True)[1])
+        self.assertFalse(validate(empty, extended=True)[1])
+        merged, before, after, _ = prepare(empty, sample, command_table(), True)
+        self.assertEqual((before,after),(0,1))
+        self.assertEqual(prepare(merged, sample, command_table(), True)[0], merged)
+        with self.assertRaises(ValueError): prepare(empty, sample.replace(b'quietgreeting', b'wave'), {}, True)
+        self.assertEqual(len(validate(PRODUCTION.read_bytes())[0]),202)
+        self.assertNotEqual(XPRODUCTION,PRODUCTION)
+
+    def test_private_recipients_model(self):
+        def recipients(a,b,peer,back,age=18,ignored=False,npc=False,switch=False):
+            return {a,b} if a and b and a!=b and peer==b and back==a and age>=18 and not (ignored or npc or switch) else set()
+        self.assertEqual(recipients(1,2,2,1),{1,2})
+        for case in (dict(age=17),dict(ignored=True),dict(npc=True),dict(switch=True)):
+            self.assertFalse(recipients(1,2,2,1,**case))
+        self.assertFalse(recipients(1,2,2,0))
+        self.assertFalse(recipients(1,3,2,1))
+        self.assertNotIn(3, recipients(1,2,2,1))
+
+    def test_private_boundaries(self):
+        for file in ('src/channels.c','src/i3.c'):
+            self.assertNotIn('find_xsocial(', (ROOT/file).read_text())
+        interp = (ROOT/'src/interp.c').read_text()
+        self.assertIn('!player_input || invocation_is_forwarded()',interp)
+        self.assertIn('d->xsocial_session = d->xsocial_partner = 0',interp)
+        edit = (ROOT/'src/act_wiz.c').read_text()
+        self.assertIn('draft->extended != extended',edit)
+        self.assertIn('draft->revision != social->revision',edit)
+        send = (ROOT/'src/comm.c').read_text().split('void private_social(',1)[1].split('\n}',1)[0]
+        self.assertNotIn('mprog_act_trigger(',send)
+        self.assertIn('snoop_by',send)
+
+    def test_affect_identity_model(self):
+        slots = [95,39,39,77,95]
+        def encode(location, value):
+            if location not in {30,56,57,60,68}: return value
+            if not 0 < value < len(slots) or slots.count(slots[value]) != 1: raise ValueError
+            return slots[value]
+        self.assertEqual(encode(1,95),95)
+        self.assertEqual(slots.index(encode(30,3)),3)
+        for invalid in (-1,0,1,2,4,5):
+            with self.assertRaises(ValueError): encode(30,invalid)
+        source = (ROOT/'src/save.c').read_text()
+        self.assertIn('if(!strcmp(word, "AffectL"))',source)
+        self.assertIn('affect_identity::unique_slot',source)
+
+    def test_mapping_validation(self):
+        base, slots, morphs = inventory()
+        self.assertTrue(preview(base,base,slots,morphs))
+        plan = deepcopy(base)
+        for group, start in [('skills',10000), ('morphs',20000)]:
+            for i,row in enumerate(plan[group]): row.update(approved=True, proposed=start+i)
+        self.assertTrue(preview(plan,base,slots,morphs))
+        for target in (0,32768,10001,next(iter(slots-{0}))):
+            bad=deepcopy(plan); bad['skills'][0]['proposed']=target
+            with self.assertRaises(ValueError): preview(bad,base,slots,morphs)
+        bad=deepcopy(plan);bad['skills'].pop()
+        with self.assertRaises(ValueError): preview(bad,base,slots,morphs)
+        synthetic = dict(skills=[dict(name='test',old=12,proposed=None,approved=False)],morphs=[],numeric=[],
+                         skill_candidates=[],morph_candidates=[],compatibility='fixture',compatibility_approved=False)
+        approved=deepcopy(synthetic);approved['skills'][0].update(proposed=13,approved=True);approved['compatibility_approved']=True
+        self.assertFalse(preview(approved,synthetic,set(),set()))
+
+    def test_build_modes(self):
+        make=(ROOT/'src/Makefile').read_text()
+        for token in ('o/debug','o/sanitize','-fsanitize=address,undefined','-Wconversion','xsocials.c','$(OBJDIR)/%.o'):
+            self.assertIn(token,make)
+        self.assertNotIn('-g -O $(W_FLAGS)',make)
