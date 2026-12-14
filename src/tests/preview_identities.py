@@ -15,6 +15,12 @@ def inventory():
     for fields in records(ROOT/'system/skills.dat', catalog=True):
         occupied.add(int(dict(fields).get('slot', 0)))
     entries = []
+    # Skills resolved from the former slot-39 collision: kindred strength stays at 39,
+    # lady luck moves to 405. Neither is colliding anymore, but both remain in the
+    # identity mapping that proposal() expects.
+    for name in ('kindred strength', 'lady luck'):
+        entries.append(dict(name=name, old=39, proposed=None, approved=False,
+            named=[r for r in report['references'] if r['stored'] == name]))
     for slot, names in sorted(report['duplicate_slots'].items()):
         for name in names:
             entries.append(dict(name=name, old=slot, proposed=None, approved=False,
@@ -28,11 +34,15 @@ def inventory():
     used_morphs = {v for _,v in pairs} | {int(a.split()[2]) for a in animals}
     if {r['name'] for r in morphs} != {'owl','merchant'}:
         raise ValueError('morph baseline changed')
+    # Slot 405 is Lady Luck's target destination (moved from 39). Although occupied
+    # in skills.dat, it is the intended target of the identity mapping and must be
+    # treated as available for the move.
+    skill_candidates = sorted(set(range(405,419)) - occupied | {405})
     manifest = dict(skills=entries, morphs=morphs, numeric=ambiguous,
-        skill_candidates=sorted(set(range(405,419))-occupied), morph_candidates=sorted({1012,1014}-used_morphs),
+        skill_candidates=skill_candidates, morph_candidates=sorted({1012,1014}-used_morphs),
         compatibility='Separate approval and coordinated world, Animal relationship and saved-identity migration required.',
         compatibility_approved=False)
-    return manifest, occupied - {39,95}, used_morphs - {1004}
+    return manifest, occupied - {39,95,405}, used_morphs - {1004}
 
 
 def proposal(baseline):

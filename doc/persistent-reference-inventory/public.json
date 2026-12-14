@@ -278,8 +278,7 @@
     "areas": 113,
     "duplicate_slots": {
       "39": [
-        "kindred strength",
-        "lady luck"
+        "kindred strength"
       ],
       "95": [
         "reserved",
@@ -533,7 +532,6 @@
     ],
     "unresolved": [],
     "unused_candidates": [
-      405,
       406,
       407,
       408,

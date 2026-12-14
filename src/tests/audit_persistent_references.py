@@ -79,6 +79,10 @@ def audit(root, observed_slots=None):
             slots[slot].append(d['name'].lower())
     collisions = {s: names for s, names in slots.items() if len(names) > 1}
     names = {n for group in collisions.values() for n in group}
+    # Include resolved slot-39 collision skills so their name-based references
+    # are captured for the identity manifest (kindred strength stays at 39,
+    # lady luck moves to 405).
+    names.update(('kindred strength', 'lady luck'))
     refs, unresolved = [], []
     def add(path, identity, key, representation, value, reader, writer):
         if representation == 'slot' and observed_slots is not None and value > 0:
@@ -116,10 +120,10 @@ def audit(root, observed_slots=None):
                         add(path, vnum, key, mode, value, 'db.c load_objects', 'build.c fold_area')
                 except (ValueError, IndexError) as exc:
                     unresolved.append([path.name, vnum, str(exc)])
-    if set(collisions) != {39, 95} or dict(catalog[0])['name'] != 'reserved' or collisions[39] != ['kindred strength', 'lady luck']:
+    if set(collisions) != {95} or dict(catalog[0])['name'] != 'reserved' or slots[39] != ['kindred strength']:
         raise ValueError('review catalog ordering and new collisions before reporting winners')
-    # Both 39 entries are Spells, sorted by strcmp; reserved is pinned at zero.
-    if collisions[39] != sorted(collisions[39]) or collisions[95][0] != 'reserved':
+    # Slot 39 is resolved to kindred strength; slot 95 remains shared with reserved first.
+    if slots[95][0] != 'reserved':
         raise ValueError('unexpected catalog order')
     return dict(areas=areas, objects=count, duplicate_slots=collisions, references=refs,
                 numeric_count=sum(r['representation']=='slot' for r in refs), named_count=sum(r['representation']=='name' for r in refs),
