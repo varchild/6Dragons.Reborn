@@ -35,6 +35,27 @@ def inventory():
     return manifest, occupied - {39,95}, used_morphs - {1004}
 
 
+def proposal(baseline):
+    """Owner review only. Preserve the two current lookup winners; retire ambiguous morph 1004."""
+    from copy import deepcopy
+    plan = deepcopy(baseline)
+    targets = {'kindred strength': 39, 'lady luck': 405, 'reserved': 95,
+               'extradimensional portal': 406, 'fletch': 407, 'fortify': 408,
+               'indignation': 409, 'restore life': 410, 'sting': 411, 'uplift': 412,
+               'mine': 413, 'throat punch': 414, 'unholy melody': 415}
+    morph_targets = {'owl': 1012, 'merchant': 1014}
+    for family, mapping, candidates in [('skills', targets, 'skill_candidates'),
+                                        ('morphs', morph_targets, 'morph_candidates')]:
+        if {row['name'] for row in plan[family]} != mapping.keys():
+            raise ValueError('identity inventory changed')
+        for row in plan[family]:
+            target = mapping[row['name']]
+            if target != row['old'] and target not in plan[candidates]:
+                raise ValueError(f'unavailable target {target}')
+            row['proposed'] = target
+    return plan
+
+
 def preview(plan, baseline, slots, morph_ids):
     issues = []
     if plan.keys() != baseline.keys(): raise ValueError('missing or unexpected manifest sections')
@@ -68,8 +89,15 @@ def preview(plan, baseline, slots, morph_ids):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('manifest', nargs='?', type=Path)
+    parser.add_argument('--proposal', action='store_true', help='print the unapproved clean-launch proposal')
     args = parser.parse_args()
+    if args.proposal and args.manifest: parser.error('choose a manifest or --proposal')
     base, slots, morphs = inventory()
+    if args.proposal:
+        plan = proposal(base)
+        preview(plan, base, slots, morphs)
+        print(json.dumps(plan, sort_keys=True, indent=2))
+        raise SystemExit(0)
     if not args.manifest:
         print(json.dumps(base, sort_keys=True, indent=2))
     else:

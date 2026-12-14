@@ -11,6 +11,7 @@
 
 #include <string>
 #include <string.h>
+#include "h/checked_numeric.h"
 #include "h/morph_identity.h"
 #include "h/mud.h"
 #include "h/polymorph.h"
@@ -194,10 +195,12 @@ void do_morphset(CHAR_DATA *ch, char *argument)
     send_to_char("Syntax: morphset <morph> on.\r\n", ch);
     return;
   }
-  value = is_number(arg3) ? atoi(arg3) : -1;
-
-  if(atoi(arg3) < -1 && value == -1)
-    value = atoi(arg3);
+  value = -1;
+  if(is_number(arg3) && !checked_numeric::parse(arg3, value))
+  {
+    send_to_char("Morph value outside the supported range.\r\n", ch);
+    return;
+  }
   if(ch->substate != SUB_REPEATCMD && arg1[0] != '\0' && !str_cmp(arg1, "save"))
   {
     save_morphs();
@@ -917,13 +920,13 @@ void do_morphset(CHAR_DATA *ch, char *argument)
       int                     i;
 
       for(i = 0; i < MAX_PC_CLASS; i++)
-        if(!str_cmp(class_table[i]->who_name, arg3))
+        if(valid_class_id(i) && !str_cmp(class_table[i]->who_name, arg3))
           break;
-      value = i;
+      if(!checked_numeric::assign(value, i)) return;
     }
-    if(value < 0 || value >= MAX_PC_CLASS)
+    if(!valid_class_id(value))
     {
-      ch_printf(ch, "Class range is 0 to %d.\n", MAX_PC_CLASS);
+      send_to_char("Unknown or unregistered class.\r\n", ch);
       return;
     }
     xTOGGLE_BIT(morph->classes, value);
@@ -931,18 +934,10 @@ void do_morphset(CHAR_DATA *ch, char *argument)
   }
   else if(!str_cmp(arg2, "race"))
   {
-    if(is_number(arg3))
-      value = atoi(arg3);
-    else
-      value = get_pc_race(arg3);
-    if(value < 0 && !is_number(arg3))
+    if(!is_number(arg3) && !checked_numeric::assign(value, get_pc_race(arg3))) return;
+    if(!valid_race_id(value))
     {
-      ch_printf(ch, "Unknown race: %s", arg3);
-      return;
-    }
-    else if(value < 0 || value >= MAX_PC_RACE)
-    {
-      ch_printf(ch, "Race range is 0 to %d.\n", MAX_PC_RACE - 1);
+      send_to_char("Unknown or unregistered race.\r\n", ch);
       return;
     }
     xTOGGLE_BIT(morph->races, value);
@@ -1884,13 +1879,12 @@ MORPH_DATA             *fread_morph(FILE * fp)
           while(VLD_STR(arg))
           {
             arg = one_argument(arg, temp);
-            for(i = 0; i < MAX_PC_RACE; i++)
-              if(VLD_STR(race_table[i]->race_name) && !str_cmp(temp, race_table[i]->race_name))
-              {
-                xSET_BIT(morph->races, i);
-                if(i < 64) SET_BIT(morph->race, BIT64(i));
-                break;
-              }
+            i = get_pc_race(temp);
+            if(valid_race_id(i))
+            {
+              xSET_BIT(morph->races, i);
+              if(i < 64) SET_BIT(morph->race, BIT64(i));
+            }
           }
         }
         KEY("Resistant", morph->resistant, fread_number(fp));

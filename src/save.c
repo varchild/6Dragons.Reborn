@@ -21,6 +21,9 @@
 #include <dirent.h>
 #include <unistd.h>
 #endif
+#include <set>
+#include <string>
+#include <vector>
 #include "h/checked_numeric.h"
 #include "h/affect_identity.h"
 #include "h/mud.h"
@@ -278,8 +281,11 @@ PlayerSaveResult save_before_shutdown()
 
 PlayerSaveResult save_changed_character(CHAR_DATA *ch)
 {
+  ch->pcdata->progression_pending = TRUE;
   const PlayerSaveResult result = save_char_obj_checked(ch, FALSE);
-  if(result != PLAYER_SAVE_OK && !char_died(ch))
+  if(char_died(ch)) return result;
+  ch->pcdata->progression_pending = result != PLAYER_SAVE_OK;
+  if(result != PLAYER_SAVE_OK)
     ch_printf(ch, "Change applied in memory only or unconfirmed: %s. Please save again before leaving.\r\n",
               player_publication::description(result));
   return result;
@@ -326,6 +332,8 @@ PlayerSaveResult save_char_obj_checked(CHAR_DATA *ch, bool create_only, ROOM_IND
   if(!owner->pcdata || !room || !canonical_login_character(owner->pcdata->filename, canonical))
     return PLAYER_SAVE_FAILED;
   const LoginOwnership &ownership = owner->pcdata->login_ownership;
+  if((create_only || ownership.state == LOGIN_OWNERSHIP_COMPLETE) && !complete_login_ownership(ownership))
+    return PLAYER_SAVE_FAILED;
   if(create_only && !rename_publication && (ch != owner || owner->level != 1 || !owner->name || str_cmp(owner->name, canonical)
       || ownership.state != LOGIN_OWNERSHIP_COMPLETE || !ownership.name_seen || !ownership.link_seen
       || ownership.link > ACCOUNT_KEY_MASK))
@@ -906,13 +914,15 @@ static bool fwrite_char(CHAR_DATA *ch, FILE *fp, ROOM_INDEX_DATA *room)
   fprintf(fp, "Holdbreath %d\n", ch->pcdata->holdbreath);
   fprintf(fp, "Frostbite %d\n", ch->pcdata->frostbite);
   fprintf(fp, "Adjust %d\n", ch->pcdata->adjust);
+  if(top_sn < 1 || top_sn > MAX_SKILL) return false;
   for(sn = 1; sn < top_sn; sn++)
   {
-    if(!skill_table[sn]->name)
-      continue;
-
-    if(ch->pcdata->learned[sn] > 0 || ch->pcdata->dlearned[sn] > 0)
+    const short active = ch->pcdata->learned[sn], inactive = ch->pcdata->dlearned[sn];
+    if(active < 0 || active > 100 || inactive < 0 || inactive > 100) return false;
+    if(active || inactive)
     {
+      if(!IS_VALID_SN(sn) || !VLD_STR(skill_table[sn]->name) || strpbrk(skill_table[sn]->name, "'\r\n")
+         || ch->pcdata->dshowlearned[sn] > 1 || ch->pcdata->dshowdlearned[sn] > 1) return false;
       switch (skill_table[sn]->type)
       {
         default:
@@ -1803,7 +1813,7 @@ static bool read_proficiency_pair(FILE *fp, short &active, short &inactive, char
 
 static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
 {
-  bool class_seen = false, race_seen = false;
+  bool class_seen = false, race_seen = false, level_seen = false, version_seen = false;
   char                    buf[MSL];
   const char             *word;
   int                     x1, x2;
@@ -2229,7 +2239,7 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
         KEY("ClanTimer", ch->pcdata->clan_timer, fread_number(fp));
         if(!str_cmp(word, "Class"))
         {
-          if(!read_player_registry_id(fp, ch->Class, false, false, "Class")) return false;
+          if(class_seen || !read_player_registry_id(fp, ch->Class, false, false, "Class")) return false;
           class_seen = fMatch = TRUE;
           break;
         }
@@ -2440,7 +2450,12 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
         KEY("Deaf", ch->deaf, fread_bitvector(fp));
         KEY("Deeds", ch->deeds, fread_number(fp));
         KEY("Description", ch->description, fread_string(fp));
-        KEY("Direction", ch->pcdata->direction, fread_number(fp));
+        if(!str_cmp(word, "Direction"))
+        {
+          if(!checked_numeric::read(fp, ch->pcdata->direction, 0, 4)) return false;
+          fMatch = TRUE;
+          break;
+        }
 
         if(!strcmp(word, "Dragonform"))
         {
@@ -2643,12 +2658,8 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
         if(!strcmp(word, "Killed"))
         {
           fMatch = TRUE;
-          if(killcnt >= MAX_KILLTRACK)
-            bug("fread_char: killcnt (%d) >= MAX_KILLTRACK", killcnt);
-          else
-          {
-            ch->pcdata->killed[killcnt++].vnum = fread_number(fp);
-          }
+          if(killcnt >= MAX_KILLTRACK || !checked_numeric::read(fp, ch->pcdata->killed[killcnt].vnum)) return false;
+          ++killcnt;
         }
         break;
 
@@ -2680,8 +2691,8 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
 
         if(!strcmp(word, "Level"))
         {
-          if(!checked_numeric::level(fp, ch->level, MAX_LEVEL, false)) return false;
-          fMatch = TRUE;
+          if(level_seen || !checked_numeric::level(fp, ch->level, MAX_LEVEL, false)) return false;
+          level_seen = fMatch = TRUE;
         }
 
         KEY("LongDescr", ch->long_descr, fread_string(fp));
@@ -3232,7 +3243,7 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
         if(!str_cmp(word, "Race"))
         {
           short race;
-          if(!read_player_registry_id(fp, race, true, false, "Race")) return false;
+          if(race_seen || !read_player_registry_id(fp, race, true, false, "Race")) return false;
           race_seen = TRUE;
 
           /*
@@ -3297,7 +3308,12 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
           fMatch = TRUE;
         }
         KEY("Siege", ch->pcdata->next_siege, fread_number(fp));
-        KEY("Sex", ch->sex, fread_number(fp));
+        if(!str_cmp(word, "Sex"))
+        {
+          if(!checked_numeric::read(fp, ch->sex, SEX_NEUTRAL, SEX_FEMALE)) return false;
+          fMatch = TRUE;
+          break;
+        }
         KEY("Ship", ch->pcdata->ship, fread_number(fp));
         KEY("ShortDescr", ch->short_descr, fread_string(fp));
         if(!strcmp(word, "Speed"))
@@ -3311,7 +3327,12 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
           ch->desc->speed = speed;
           break;
         }
-        KEY("Style", ch->style, fread_number(fp));
+        if(!str_cmp(word, "Style"))
+        {
+          if(!checked_numeric::read(fp, ch->style, STYLE_BERSERK, STYLE_EVASIVE)) return false;
+          fMatch = TRUE;
+          break;
+        }
         KEY("Susceptible", ch->susceptible, fread_number(fp));
         if(!strcmp(word, "SavingThrows"))
         {
@@ -3417,9 +3438,10 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
           /*
            * Now the char is fully loaded, check for advanced classes here 
            */
-          if(!class_seen || !race_seen || !valid_race_id(ch->race))
+          if(!class_seen || !race_seen || !valid_race_id(ch->race)
+             || (version_seen && file_ver == SAVEVERSION && !level_seen))
           {
-            bug("fread_char: missing or invalid player class/race identity");
+            bug("fread_char: missing or invalid player class, race or level");
             return false;
           }
           if(ch->race == RACE_CELESTIAL)
@@ -3725,14 +3747,17 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
         KEY("Vamp_status", ch->pcdata->vamp_status, fread_string(fp));
         if(!strcmp(word, "Vnum"))
         {
-          ch->pIndexData = get_mob_index(fread_number(fp));
+          int vnum;
+          if(!checked_numeric::read(fp, vnum, 1)) return false;
+          ch->pIndexData = get_mob_index(vnum);
           fMatch = TRUE;
           break;
         }
         if(!str_cmp(word, "Version"))
         {
-          if(!checked_numeric::read(fp, file_ver, 0) || !checked_numeric::assign(ch->pcdata->version, file_ver)) return false;
-          fMatch = TRUE;
+          if(version_seen || !checked_numeric::read(fp, file_ver, 0, SAVEVERSION)
+             || !checked_numeric::assign(ch->pcdata->version, file_ver)) return false;
+          version_seen = fMatch = TRUE;
           break;
         }
         break;
@@ -3775,8 +3800,11 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
   }
 }
 
-/* Changed so we can tell if there is a problem with an object and need to resave a file */
-bool fread_obj(CHAR_DATA *ch, NOTE_DATA *pnote, FILE * fp, short os_type)
+struct CorpseRoot { OBJ_DATA *object; ROOM_INDEX_DATA *room; };
+static std::set<std::string> rejected_corpse_files;
+
+static bool fread_obj(CHAR_DATA *ch, NOTE_DATA *pnote, FILE *fp, short os_type,
+                      std::vector<CorpseRoot> *roots)
 {
   OBJ_DATA               *obj = NULL;
   const char             *word;
@@ -3804,6 +3832,12 @@ bool fread_obj(CHAR_DATA *ch, NOTE_DATA *pnote, FILE * fp, short os_type)
 
   for(;;)
   {
+    if(roots)
+    {
+      int first;
+      do first = getc(fp); while(first != EOF && isspace(first));
+      if(first == EOF || ungetc(first, fp) == EOF) goto invalid_object;
+    }
     word = fread_word(fp);
     if(feof(fp) || ferror(fp)) goto invalid_object;
     fMatch = FALSE;
@@ -3928,7 +3962,9 @@ bool fread_obj(CHAR_DATA *ch, NOTE_DATA *pnote, FILE * fp, short os_type)
         if(!strcmp(word, "End"))
         {
           if(os_type == OS_CORPSE && !room) room = get_room_index(ROOM_VNUM_LIMBO);
-          if((os_type == OS_CORPSE && (!room || iNest != 0))
+          if((os_type == OS_CORPSE && (!room || iNest != 0 || !roots || !obj->pIndexData
+                                      || obj->pIndexData->vnum != OBJ_VNUM_CORPSE_PC))
+             || (roots && iNest == 1 && rgObjNest[0] && rgObjNest[0]->count != 1)
              || (os_type == OS_CARRY && !iNest && !ch)
              || (os_type == OS_AUCTION && (!pnote || (iNest == 0) == (pnote->obj != NULL)))
              || !fNest || !fVnum || !obj->pIndexData || (iNest && !rgObjNest[iNest - 1])
@@ -3971,7 +4007,8 @@ bool fread_obj(CHAR_DATA *ch, NOTE_DATA *pnote, FILE * fp, short os_type)
                 obj->timer = 40;
               if(room->vnum == ROOM_VNUM_HALLOFFALLEN && obj->first_content)
                 obj->timer = -1;
-              obj = obj_to_room(obj, room);
+              // No room grouping, fall callbacks or corpse writes before the file terminator.
+              roots->push_back({obj, room});
             }
             else if(os_type == OS_AUCTION)
             {
@@ -4243,6 +4280,11 @@ invalid_object:
   }
 }
 
+bool fread_obj(CHAR_DATA *ch, NOTE_DATA *pnote, FILE *fp, short os_type)
+{
+  return fread_obj(ch, pnote, fp, os_type, nullptr);
+}
+
 void set_alarm(long seconds)
 {
 #ifdef WIN32
@@ -4383,6 +4425,7 @@ void write_corpses(CHAR_DATA *ch, char *name, OBJ_DATA *objrem)
   /*
    * Go by vnum, less chance of screwups. -- Altrag 
    */
+  if(!VLD_STR(name) || rejected_corpse_files.count(capitalize(name))) return;
   for(corpse = first_object; corpse; corpse = corpse->next)
     if(corpse->pIndexData->vnum == OBJ_VNUM_CORPSE_PC && corpse->in_room != NULL && !str_cmp(corpse->short_descr + 14, name) && objrem != corpse)
     {
@@ -4427,61 +4470,61 @@ void load_corpses(void)
     return;
   }
 
-  falling = 1;  /* Arbitrary, must be >0 though. */
+  const auto previous_falling = falling;
+  falling = 1;  /* Suppress corpse writes while loading and unwinding. */
   while((de = readdir(dp)) != NULL)
   {
     if(de->d_name[0] != '.')
     {
-      snprintf(strArea, MIL, "%s%s", CORPSE_DIR, de->d_name);
-      fprintf(stderr, "Corpse -> %s\n", strArea);
-      if(!(fpArea = FileOpen(strArea, "r")))
+      const std::string key = capitalize(de->d_name);
+      const int length = snprintf(strArea, MIL, "%s%s", CORPSE_DIR, de->d_name);
+      if(length < 0 || length >= MIL || !(fpArea = FileOpen(strArea, "r")))
       {
-        perror(strArea);
+        rejected_corpse_files.insert(key);
+        bug("%s: unreadable corpse file; automatic writes blocked", __FUNCTION__);
         continue;
       }
       reset_object_nesting();
-      for(;;)
+      std::vector<CorpseRoot> roots;
+      bool complete = FALSE;
+      char section[32];
+      while(fscanf(fpArea, "%31s", section) == 1)
       {
-        char                    letter;
-        char                   *word;
-
-        letter = fread_letter(fpArea);
-        if(letter == '*')
-        {
-          fread_to_eol(fpArea);
-          continue;
-        }
-        if(letter != '#')
-        {
-          bug("%s", "Load_corpses: # not found.");
-          break;
-        }
-        word = fread_word(fpArea);
-        if(!strcmp(word, "CORPSE"))
+        if(section[0] == '*') { fread_to_eol(fpArea); continue; }
+        if(!strcmp(section, "#CORPSE"))
         {
           reset_object_nesting();
-          if(!fread_obj(NULL, NULL, fpArea, OS_CORPSE)) break;
+          if(!fread_obj(NULL, NULL, fpArea, OS_CORPSE, &roots)) break;
         }
-        else if(!strcmp(word, "OBJECT"))
+        else if(!strcmp(section, "#OBJECT"))
         {
-          if(!fread_obj(NULL, NULL, fpArea, OS_CARRY)) break;
+          if(roots.empty() || !fread_obj(NULL, NULL, fpArea, OS_CARRY, &roots)) break;
         }
-        else if(!strcmp(word, "END"))
-          break;
         else
         {
-          bug("%s: bad section.", __FUNCTION__);
+          complete = !strcmp(section, "#END") && fscanf(fpArea, "%31s", section) == EOF && !ferror(fpArea);
           break;
         }
-//                }
       }
       FileClose(fpArea);
+      fpArea = NULL;
+      reset_object_nesting();
+      if(!complete)
+      {
+        rejected_corpse_files.insert(key);
+        bug("%s: rejected corpse file; automatic writes blocked", __FUNCTION__);
+      }
+      for(const auto &root : roots)
+      {
+        if(complete) obj_to_room(root.object, root.room);
+        else extract_obj(root.object); // Also removes children and reverses object counts.
+      }
     }
   }
   fpArea = NULL;
   mudstrlcpy(strArea, "$", MIL);
   closedir(dp);
-  falling = 0;
+  falling = previous_falling;
   return;
 }
 

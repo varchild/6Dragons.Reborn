@@ -270,6 +270,9 @@ static ROOM_INDEX_DATA *choose_tutorial_room(CHAR_DATA *ch, bool *&slot, int &pr
 static bool commit_new_account_character(DESCRIPTOR_DATA *d, ROOM_INDEX_DATA *room)
 {
   CHAR_DATA *ch = d->character;
+  if(!ch || ch->desc != d || d->original || IS_NPC(ch) || !ch->pcdata
+     || !login_account_name(d->login_account_session) || !valid_race_id(ch->race)
+     || !valid_class_id(ch->Class) || !ch->pcdata->filename || str_cmp(ch->name, ch->pcdata->filename)) return FALSE;
   LoginOwnership &ownership = ch->pcdata->login_ownership;
   AccountResult result = begin_login_character_creation(d->login_account_session, ch->name, ownership);
   if(result != ACCOUNT_OK)
@@ -970,7 +973,8 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
     case CON_ENTER_GAME:
     {
       const bool creating = ch->level == 0;
-      if(!account_entry_allowed(ch) || (creating && sysdata.DENY_NEW_PLAYERS)
+      if(!valid_class_id(ch->Class) || !valid_race_id(ch->race)
+          || !account_entry_allowed(ch) || (creating && sysdata.DENY_NEW_PLAYERS)
           || (!creating && !login_account_character_access(d->login_account_session, ch->name, ch->pcdata->login_ownership)))
       {
         write_to_buffer(d, "Character entry is unavailable.\r\n", 0);

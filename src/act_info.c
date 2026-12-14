@@ -4655,102 +4655,10 @@ void do_wimpy(CHAR_DATA *ch, char *argument)
   return;
 }
 
-void do_password(CHAR_DATA *ch, char *argument)
+void do_password(CHAR_DATA *ch, char * /*argument*/)
 {
-  char                    arg1[MIL];
-  char                    arg2[MIL];
-  char                   *pArg;
-  char                   *pwdnew;
-  char                   *p;
-  char                    cEnd;
-
-  if(IS_NPC(ch))
-    return;
-
-  if(ch->pcdata->login_ownership.state != LOGIN_UNASSOCIATED)
-  {
-    send_to_char("Account-linked characters do not have a character login password.\r\n", ch);
-    return;
-  }
-
-  /*
-   * Can't use one_argument here because it smashes case.
-   * So we just steal all its code.  Bleagh.
-   */
-  pArg = arg1;
-  while(isspace(*argument))
-    argument++;
-
-  cEnd = ' ';
-  if(*argument == '\'' || *argument == '"')
-    cEnd = *argument++;
-
-  while(*argument != '\0')
-  {
-    if(*argument == cEnd)
-    {
-      argument++;
-      break;
-    }
-    *pArg++ = *argument++;
-  }
-  *pArg = '\0';
-
-  pArg = arg2;
-  while(isspace(*argument))
-    argument++;
-
-  cEnd = ' ';
-  if(*argument == '\'' || *argument == '"')
-    cEnd = *argument++;
-
-  while(*argument != '\0')
-  {
-    if(*argument == cEnd)
-    {
-      argument++;
-      break;
-    }
-    *pArg++ = *argument++;
-  }
-  *pArg = '\0';
-
-  if(arg1[0] == '\0' || arg2[0] == '\0')
-  {
-    send_to_char("Syntax: password <new> <again>.\r\n", ch);
-    return;
-  }
-
-  /*
-   * This should stop all the mistyped password problems --Shaddai 
-   */
-  if(strcmp(arg1, arg2))
-  {
-    send_to_char("Passwords don't match try again.\r\n", ch);
-    return;
-  }
-  if(strlen(arg2) < 5)
-  {
-    send_to_char("New password must be at least five characters long.\r\n", ch);
-    return;
-  }
-  if(arg1[0] == '!' || arg2[0] == '!')
-  {
-    send_to_char("New password cannot begin with the '!' character.", ch);
-    return;
-  }
-
-  pwdnew = sha256_crypt(arg2);  /* SHA-256 Encryption */
-  STRFREE(ch->pcdata->pwd);
-  ch->pcdata->pwd = STRALLOC(pwdnew);
-  if(xIS_SET(sysdata.save_flags, SV_PASSCHG))
-    save_char_obj(ch);
-  if(ch->desc && ch->desc->host[0] != '\0')
-    log_printf("%s changing password from site %s\n", ch->name, ch->desc->host);
-  else
-    log_printf("%s changing thier password with no descriptor!", ch->name);
-  send_to_char("Password changed.\r\n", ch);
-  return;
+  if(!IS_NPC(ch))
+    send_to_char("Character passwords are retired. Use P on the account menu.\r\n", ch);
 }
 
 void do_socials(CHAR_DATA *ch, char *argument)

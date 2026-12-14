@@ -2692,13 +2692,13 @@ bool check_parse_name(char *name, bool newchar)
  */
 bool check_reconnect(DESCRIPTOR_DATA *d, char *name, bool fConn)
 {
+  if(!d || !fConn || !login_account_name(d->login_account_session)) return BERR;
   CHAR_DATA              *ch;
 
   for(ch = first_char; ch; ch = ch->next)
   {
     if(!IS_NPC(ch) && (!fConn || !ch->desc) && ch->pcdata && ch->pcdata->filename && !str_cmp(name, ch->pcdata->filename))
     {
-      if(d->login_account_session)
       {
         CHAR_DATA *incoming = d->character;
         char canonical[13];
@@ -2715,33 +2715,6 @@ bool check_reconnect(DESCRIPTOR_DATA *d, char *name, bool fConn)
           return BERR;
         }
       }
-      else if(ch->pcdata->login_ownership.state != LOGIN_UNASSOCIATED)
-      {
-        write_to_buffer(d, "This character cannot reconnect through character-password login.\r\n", 0);
-        return BERR;
-      }
-      if(fConn && ch->switched)
-      {
-        write_to_buffer(d, "Already playing.\r\nName: ", 0);
-        d->connected = CON_GET_NAME;
-        if(d->character)
-        {
-          /*
-           * clear descriptor pointer to get rid of bug message in log 
-           */
-          d->character->desc = NULL;
-          free_char(d->character);
-          d->character = NULL;
-        }
-        return BERR;
-      }
-      if(fConn == FALSE)
-      {
-        if(ch->pcdata->pwd)
-          STRFREE(d->character->pcdata->pwd);
-        d->character->pcdata->pwd = STRALLOC(ch->pcdata->pwd);
-      }
-      else
       {
         char                    buf[MSL];
 
@@ -2827,65 +2800,19 @@ bool check_reconnect(DESCRIPTOR_DATA *d, char *name, bool fConn)
 /*
  * Check if already playing.
  */
-bool check_playing(DESCRIPTOR_DATA *d, char *name, bool kick)
+bool check_playing(DESCRIPTOR_DATA *d, char *name, bool /*kick*/)
 {
+  if(!d || !login_account_name(d->login_account_session)) return BERR;
   CHAR_DATA              *ch;
-  char                    buf[MSL];
-
   DESCRIPTOR_DATA        *dold;
-  int                     cstate;
 
   for(dold = first_descriptor; dold; dold = dold->next)
   {
     ch = dold->original ? dold->original : dold->character;
     if(dold != d && ch && ch->pcdata && ch->pcdata->filename && !str_cmp(name, ch->pcdata->filename))
     {
-      if(d->login_account_session || dold->login_account_session || ch->pcdata->login_ownership.state != LOGIN_UNASSOCIATED)
-      {
-        write_to_buffer(d, "That character already has a connection.\r\n", 0);
-        return BERR;
-      }
-      cstate = dold->connected;
-      if(!ch->name || (cstate != CON_PLAYING && cstate != CON_EDITING && cstate != CON_DELETE && cstate != CON_ROLL_STATS))
-      {
-        write_to_buffer(d, "Already connected - try again.\r\n", 0);
-        snprintf(buf, MSL, "%s already connected.", ch->pcdata->filename);
-        log_string_plus(buf, LOG_COMM, sysdata.log_level);
-        return BERR;
-      }
-      if(!kick)
-        return TRUE;
-      write_to_buffer(d, "Already playing... Kicking off old connection.\r\n", 0);
-      write_to_buffer(dold, "Kicking off old connection... bye!\r\n", 0);
-      close_socket(dold, FALSE);
-      if(ch->desc || ch->switched)
-      {
-        write_to_buffer(d, "Could not restore your original body. Please contact staff.\r\n", 0);
-        return BERR;
-      }
-      /*
-       * clear descriptor pointer to get rid of bug message in log 
-       */
-
-      d->character->desc = NULL;
-      free_char(d->character);
-      invalidate_invocation_body(d, ch);
-      d->character = ch;
-      ch->desc = d;
-      ch->timer = 0;
-      if(IS_PUPPET(ch))
-        REMOVE_BIT(ch->pcdata->flags, PCFLAG_PUPPET);
-      if(xIS_SET(ch->act, PLR_TUTORIAL))
-        xREMOVE_BIT(ch->act, PLR_TUTORIAL);
-      send_to_char("Reconnecting.\r\n", ch);
-      do_look(ch, (char *)"auto");
-      act(AT_ACTION, "$n has reconnected, kicking off old link.", ch, NULL, NULL, TO_CANSEE);
-      snprintf(buf, MSL, "%s@%s reconnected, kicking off old link.", ch->pcdata->filename, d->host);
-      log_string_plus(buf, LOG_COMM, (short)UMAX((int)sysdata.log_level, (int)ch->level));
-      d->connected = cstate;
-      if(ch->pcdata && ch->pcdata->clan)
-        update_roster(ch);
-      return TRUE;
+      write_to_buffer(d, "That character already has a connection.\r\n", 0);
+      return BERR;
     }
   }
 

@@ -1,10 +1,46 @@
 // Keep the engine's legacy macros out of the portable regression translation unit.
 #include <cassert>
+#include "../h/progression_snapshot.h"
 #include "../h/mud.h"
 
 void combat_regression()
 {
   CHAR_DATA actor{};
+  PC_DATA player{};
+  actor.pcdata = &player;
+  LoginOwnership ownership{};
+  assert(!complete_login_ownership(ownership));
+  ownership.name[0] = 'A';
+  ownership.state = LOGIN_OWNERSHIP_COMPLETE;
+  ownership.name_seen = 1;
+  assert(!complete_login_ownership(ownership));
+  ownership.link_seen = 1;
+  assert(complete_login_ownership(ownership));
+  ownership.link = ACCOUNT_KEY_MASK + 1;
+  assert(!complete_login_ownership(ownership));
+  using namespace progression_snapshot;
+  assert(rollback(PLAYER_SAVE_FAILED) && rollback(PLAYER_SAVE_SKIPPED) && rollback(PLAYER_SAVE_EXISTS));
+  assert(!rollback(PLAYER_SAVE_UNCERTAIN) && !rollback(PLAYER_SAVE_OK));
+  actor.quest_curr = 125;
+  actor.perm_str = 12;
+  const auto original = values(glory_fields(actor));
+  actor.quest_curr -= 125;
+  ++actor.perm_str;
+  if(rollback(PLAYER_SAVE_FAILED)) glory_fields(actor) = original;
+  assert(actor.quest_curr == 125 && actor.perm_str == 12);
+  player.learned[1] = 95;
+  player.dlearned[1] = 71;
+  actor.level = 50;
+  const CompanionBanks<PC_DATA> banks(player);
+  const auto status = values(companion_fields(actor));
+  player.colearned[1] = 95;
+  player.learned[1] = 3;
+  player.cove_version = 1;
+  actor.level = 8;
+  companion_fields(actor) = status;
+  banks.restore(player);
+  assert(actor.level == 50 && player.cove_version == 0 && player.colearned[1] == 0);
+  assert(player.learned[1] == 95 && player.dlearned[1] == 71);
   assert(ris_damage(&actor, 100, RIS_FIRE) == 100);
   xSET_BIT(actor.affected_by, AFF_UNSEARING_SKIN);
   assert(ris_damage(&actor, 100, RIS_COLD) == 100);

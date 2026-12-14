@@ -2445,6 +2445,7 @@ struct pc_data
 {
   NOTE_DATA              *gnote;
   bool                    rename_pending; /* Runtime-only: block saves and detach on unresolved publication. */
+  bool                    progression_pending; /* Runtime only: require a confirmed manual save before repeating. */
   CHAR_DATA              *pet;
   FOUND_AREA             *first_area, *last_area;
   CHQUEST_DATA           *first_quest, *last_quest;

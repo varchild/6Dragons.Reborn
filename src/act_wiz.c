@@ -2414,6 +2414,12 @@ void do_owhere(CHAR_DATA *ch, char *argument)
 static bool shutdown_ready(CHAR_DATA *ch, const char *argument)
 {
   if(!str_cmp(argument, "nosave")) return TRUE;
+  // Stopping an auction returns assets. Do not save pre-refund balances or silently cancel it.
+  if(auction->item)
+  {
+    send_to_char("Resolve the active auction before requesting a saved shutdown or reboot.\r\n", ch);
+    return FALSE;
+  }
   const PlayerSaveResult result = save_before_shutdown();
   if(result == PLAYER_SAVE_OK) return TRUE;
   ch_printf(ch, "Shutdown cancelled: %s. Check the logs.\r\n", player_publication::description(result));
@@ -2430,9 +2436,8 @@ void do_reboot(CHAR_DATA *ch, char *argument)
     send_to_char("Syntax:  'reboot mud now' or 'reboot nosave'\r\n", ch);
     return;
   }
-  if(auction->item)
-    do_auction(ch, (char *)"stop");
   if(!shutdown_ready(ch, argument)) return;
+  if(auction->item) do_auction(ch, (char *)"stop");
   snprintf(buf, MSL, "Reboot by %s.", ch->name);
   do_echo(ch, buf);
   if(!str_cmp(argument, "and sort skill table"))
@@ -2456,9 +2461,8 @@ void do_shutdown(CHAR_DATA *ch, char *argument)
     return;
   }
 
-  if(auction->item)
-    do_auction(ch, (char *)"stop");
   if(!shutdown_ready(ch, argument)) return;
+  if(auction->item) do_auction(ch, (char *)"stop");
   snprintf(buf, MSL, "Shutdown by %s.", ch->name);
   append_file(ch, SHUTDOWN_FILE, buf);
   mudstrlcat(buf, "\r\n", MSL);
@@ -3421,6 +3425,19 @@ void do_immortalize(CHAR_DATA *ch, char *argument)
     return;
   }
 
+  if(!victim->pcdata || !victim->desc || victim->desc->character != victim || victim->desc->original
+     || victim->switched || victim->pcdata->rename_pending || victim->pcdata->progression_pending
+     || !login_account_character_access(victim->desc->login_account_session, victim->name, victim->pcdata->login_ownership)
+     || victim->first_carrying || victim->pcdata->clan || victim->pcdata->area)
+  {
+    send_to_char("Promotion requires a verified live character with inventory, clan and builder duties resolved first.\r\n", ch);
+    return;
+  }
+  if(save_char_obj_checked(victim, FALSE) != PLAYER_SAVE_OK || char_died(victim))
+  {
+    send_to_char("Promotion refused: could not confirm the original character save.\r\n", ch);
+    return;
+  }
   send_to_char("Immortalizing a player...\r\n", ch);
   set_char_color(AT_IMMORT, victim);
   act(AT_IMMORT, "$n begins to chant softly... then raises $s arms to the sky...", ch, NULL, NULL, TO_ROOM);
@@ -3429,24 +3446,14 @@ void do_immortalize(CHAR_DATA *ch, char *argument)
   set_char_color(AT_LBLUE, victim);
   do_help(victim, (char *)"M_GODLVL1_");
   set_char_color(AT_WHITE, victim);
-  send_to_char("You awake... all your possessions are gone.\r\n", victim);
-  while(victim->first_carrying)
-    extract_obj(victim->first_carrying);
   victim->level = LEVEL_IMMORTAL;
   advance_level(victim);
-
-  /*
-   * Remove clan and update accordingly 
-   */
-  if(victim->pcdata->clan)
-  {
-    --victim->pcdata->clan->members;
-    victim->pcdata->clan = NULL;
-    STRFREE(victim->pcdata->clan_name);
-  }
   victim->exp = 0;
   victim->trust = 0;
-  save_char_obj(victim);
+  const auto result = save_changed_character(victim);
+  if(result != PLAYER_SAVE_OK)
+    ch_printf(ch, "Promotion changed live state but was not confirmed: %s. Review staff records.\r\n",
+              player_publication::description(result));
   return;
 }
 
@@ -4449,7 +4456,7 @@ void do_invis(CHAR_DATA *ch, char *argument)
   set_char_color(AT_IMMORT, ch);
 
   argument = one_argument(argument, arg);
-  if(arg && arg[0] != '\0')
+  if(arg[0] != '\0')
   {
     if(!is_number(arg))
     {
@@ -4813,126 +4820,10 @@ void do_cmdtable(CHAR_DATA *ch, char *argument)
   return;
 }
 
-void do_mortalize(CHAR_DATA *ch, char *argument)
+void do_mortalize(CHAR_DATA *ch, char * /*argument*/)
 {
-  char                    fname[1024];
-  char                    name[256];
-  struct stat             fst;
-  bool                    loaded;
-  DESCRIPTOR_DATA        *d;
-  int                     old_room_vnum;
-  char                    buf[MSL];
-  char                    buf2[MSL];
-  CHAR_DATA              *victim;
-  AREA_DATA              *pArea;
-  int                     sn;
-
-  set_char_color(AT_IMMORT, ch);
-
-  one_argument(argument, name);
-  if(name[0] == '\0')
-  {
-    send_to_char("Usage: mortalize <playername>\r\n", ch);
-    return;
-  }
-
-  name[0] = UPPER(name[0]);
-  snprintf(fname, 1024, "%s%c/%s", PLAYER_DIR, tolower(name[0]), capitalize(name));
-  if(stat(fname, &fst) != -1)
-  {
-    CREATE(d, DESCRIPTOR_DATA, 1);
-
-    d->next = NULL;
-    d->prev = NULL;
-    d->connected = CON_GET_NAME;
-    d->outsize = 2000;
-    CREATE(d->outbuf, char, d->outsize);
-
-    loaded = load_char_obj(d, name, FALSE, FALSE, TRUE);
-    if(!loaded || !d->character || !d->character->in_room)
-    {
-      discard_unentered_character(d);
-      DISPOSE(d->outbuf);
-      DISPOSE(d);
-      send_to_char("Character load failed. No changes made.\r\n", ch);
-      return;
-    }
-    add_char(d->character);
-    old_room_vnum = d->character->in_room->vnum;
-    char_to_room(d->character, ch->in_room);
-    if(get_trust(d->character) >= get_trust(ch))
-    {
-      do_tell(d->character, (char *)"Do *NOT* disturb me again!");
-      send_to_char("I think you'd better leave that player alone!\r\n", ch);
-      d->character->desc = NULL;
-      do_quit(d->character, (char *)"");
-      return;
-    }
-    d->character->desc = NULL;
-    victim = d->character;
-    d->character = NULL;
-    DISPOSE(d->outbuf);
-    DISPOSE(d);
-    victim->level = LEVEL_DEMIGOD;
-    victim->exp = 0;
-    victim->max_hit = 800;
-    victim->max_mana = 800;
-    victim->max_move = 800;
-    victim->pcdata->apply_blood = 0;
-    for(sn = 0; sn < top_sn; sn++)
-      victim->pcdata->learned[sn] = 0;
-    victim->practice = 0;
-    victim->hit = victim->max_hit;
-    victim->mana = victim->max_mana;
-    victim->move = victim->max_move;
-    advance_level(victim);
-    STRFREE(victim->pcdata->rank);
-    if(xIS_SET(victim->act, PLR_WIZINVIS))
-      victim->pcdata->wizinvis = victim->trust;
-    if(xIS_SET(victim->act, PLR_WIZINVIS) && (victim->level <= LEVEL_DEMIGOD))
-    {
-      xREMOVE_BIT(victim->act, PLR_WIZINVIS);
-      victim->pcdata->wizinvis = victim->trust;
-    }
-    snprintf(buf, MSL, "%s%s", STAFF_DIR, capitalize(victim->name));
-
-    if(!remove(buf))
-      send_to_char("Player's immortal data destroyed.\r\n", ch);
-    else if(errno != ENOENT)
-    {
-      ch_printf(ch, "Unknown error #%d - %s (immortal data).  Report to Thoric\r\n", errno, strerror(errno));
-      snprintf(buf2, MSL, "%s mortalizing %s", ch->name, buf);
-      perror(buf2);
-    }
-    snprintf(buf2, MSL, "%s.are", capitalize(argument));
-    for(pArea = first_build; pArea; pArea = pArea->next)
-      if(!strcmp(pArea->filename, buf2))
-      {
-        snprintf(buf, MSL, "%s%s", BUILD_DIR, buf2);
-        if(IS_SET(pArea->status, AREA_LOADED))
-        {
-          fold_area(pArea, buf, FALSE);
-          close_area(pArea);
-        }
-        snprintf(buf2, MSL, "%s.bak", buf);
-        set_char_color(AT_RED, ch);
-        remove(buf2);
-        if(!rename(buf, buf2))
-          send_to_char("Player's area data destroyed.  Area saved as backup.\r\n", ch);
-        else if(errno != ENOENT)
-        {
-          ch_printf(ch, "Unknown error #%d - %s (area data).  Report to Thoric.\r\n", errno, strerror(errno));
-          snprintf(buf2, MSL, "%s mortalizing %s", ch->name, buf);
-          perror(buf2);
-        }
-      }
-    while(victim->first_carrying)
-      extract_obj(victim->first_carrying);
-    do_quit(victim, (char *)"");
-    return;
-  }
-  send_to_char("No such player.\r\n", ch);
-  return;
+  // No atomic handoff exists for a player record, staff file and builder area.
+  send_to_char("Mortalization refused: staff and builder records require separate review. No changes made.\r\n", ch);
 }
 
 /* Pfreload: allows you to "reload" a pfile so you can edit it in shell without making a player log out
@@ -4942,9 +4833,11 @@ void do_mortalize(CHAR_DATA *ch, char *argument)
 static bool prepare_reload(CHAR_DATA *victim, char *name)
 {
   DESCRIPTOR_DATA *d = victim->desc;
-  if(!d || d->character != victim || d->original || IS_NPC(victim) || !victim->in_room) return false;
+  if(!d || d->character != victim || d->original || IS_NPC(victim) || !victim->in_room
+     || !victim->pcdata || victim->pcdata->rename_pending
+     || !login_account_character_access(d->login_account_session, name, victim->pcdata->login_ownership)) return false;
   d->character = NULL;
-  if(!load_char_obj(d, name, FALSE, FALSE, TRUE) || !d->character || !d->character->name
+  if(!load_char_obj(d, name, FALSE, FALSE, TRUE, PLAYER_LOAD_ACCOUNT) || !d->character || !d->character->name
      || str_cmp(name, d->character->name))
   {
     discard_unentered_character(d);
@@ -8316,9 +8209,6 @@ void do_pcrename(CHAR_DATA *ch, char *argument)
   CHAR_DATA              *victim;
   char                    arg1[MIL];
   char                    arg2[MIL];
-  char                    newname[MSL];
-  char                    oldname[MSL];
-  char                    buf[MSL];
 
   argument = one_argument(argument, arg1);
   one_argument(argument, arg2);
@@ -8360,70 +8250,14 @@ void do_pcrename(CHAR_DATA *ch, char *argument)
     act(AT_RED, "$n tried to pcrename you against your wishes.", ch, NULL, victim, TO_VICT);
     return;
   }
-  if(victim->pcdata->login_ownership.state != LOGIN_UNASSOCIATED)
+  if(!victim->pcdata || victim->pcdata->login_ownership.state != LOGIN_OWNERSHIP_COMPLETE)
   {
-    if(!account_rename_live_character(victim, arg2, FALSE))
-      send_to_char("Account-associated rename refused: unavailable name, unsafe state, or persistence failure.\r\n", ch);
-    else
-      send_to_char("Character was renamed.\r\n", ch);
+    send_to_char("Rename requires verified account ownership. No files changed.\r\n", ch);
     return;
   }
-  snprintf(newname, MSL, "%s%c/%s", PLAYER_DIR, tolower(arg2[0]), capitalize(arg2));
-  snprintf(oldname, MSL, "%s%c/%s", PLAYER_DIR, tolower(victim->pcdata->filename[0]), capitalize(victim->pcdata->filename));
-  if(access(newname, F_OK) == 0)
-  {
-    send_to_char("That name already exists.\r\n", ch);
-    return;
-  }
-
-  /*
-   * Have to remove the old god entry in the directories 
-   */
-  if(IS_STAFF(victim))
-  {
-    char                    godname[MSL];
-
-    snprintf(godname, MSL, "%s%s", STAFF_DIR, capitalize(victim->pcdata->filename));
-    remove(godname);
-  }
-
-  /*
-   * Remember to change the names of the areas 
-   */
-  if(victim->pcdata->area)
-  {
-    char                    filename[MSL];
-    char                    newfilename[MSL];
-
-    snprintf(filename, MSL, "%s%s.are", BUILD_DIR, victim->name);
-    snprintf(newfilename, MSL, "%s%s.are", BUILD_DIR, capitalize(arg2));
-    remove(newfilename);
-    rename(filename, newfilename);
-    snprintf(filename, MSL, "%s%s.are.bak", BUILD_DIR, victim->name);
-    snprintf(newfilename, MSL, "%s%s.are.bak", BUILD_DIR, capitalize(arg2));
-    remove(newfilename);
-    rename(filename, newfilename);
-  }
-
-  STRFREE(victim->name);
-  victim->name = STRALLOC(capitalize(arg2));
-  STRFREE(victim->pcdata->filename);
-  victim->pcdata->filename = STRALLOC(capitalize(arg2));
-  if(remove(oldname))
-  {
-    snprintf(buf, MSL, "Error: Couldn't delete file %s in do_rename.", oldname);
-    send_to_char("Couldn't delete the old file!\r\n", ch);
-    log_string(oldname);
-  }
-  /*
-   * Time to save to force the affects to take place 
-   */
-  save_char_obj(victim);
-
-  /*
-   * Now lets update the wizlist 
-   */
-  if(IS_STAFF(victim))
+  if(!account_rename_live_character(victim, arg2, FALSE))
+    send_to_char("Account-associated rename refused: unavailable name, unsafe state, or persistence failure.\r\n", ch);
+  else
     send_to_char("Character was renamed.\r\n", ch);
 }
 
@@ -9403,7 +9237,7 @@ void do_ftick(CHAR_DATA *ch, char *argument)
   char                    arg[MAX_STRING_LENGTH];
 
   one_argument(argument, arg);
-  if(!arg || arg[0] == '\0')
+  if(arg[0] == '\0')
   {
     send_to_char("Syntax: ftick char|obj|area|mob|violence|aggr|auction|all\r\n", ch);
     return;
@@ -9583,7 +9417,7 @@ void do_rgrid(CHAR_DATA *ch, char *argument)
   argument = one_argument(argument, arg2);
   argument = one_argument(argument, arg3);
 
-  if(!arg || arg[0] == '\0')
+  if(arg[0] == '\0')
   {
     send_to_char("Create a block of rooms.\r\n", ch);
     send_to_char("Usage: rgrid <x> length <y> width <z> depth\r\n", ch);

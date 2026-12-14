@@ -917,8 +917,7 @@ static bool login_account_ownership_matches(const LOGIN_ACCOUNT_DATA &account, u
 {
   char canonical[13];
   uint32_t link;
-  return ownership.state == LOGIN_OWNERSHIP_COMPLETE && ownership.name_seen && ownership.link_seen
-      && account.name == ownership.name && canonical_login_character(character, canonical)
+  return complete_login_ownership(ownership) && account.name == ownership.name && canonical_login_character(character, canonical)
       && calculate_account_link(instance_key, account.key, canonical, link) && link == ownership.link
       && account.characters.find(canonical) != account.characters.end();
 }
@@ -1051,12 +1050,20 @@ unsigned char login_character_name_available(const char *character)
   return true;
 }
 
+namespace
+{
+CharacterInspection inspect_character_snapshot(const char *, bool, LoginOwnership *, struct stat *);
+}
+
 AccountResult begin_account_character_rename(LOGIN_ACCOUNT_SESSION *session, const char *old_name, const char *new_name)
 {
   char old_canonical[13], new_canonical[13];
+  LoginOwnership durable{};
   if(!session || !canonical_login_character(old_name, old_canonical) || !canonical_login_character(new_name, new_canonical)
      || !strcmp(old_canonical, new_canonical) || !login_account_has_member(session, old_canonical)
-     || login_account_has_member(session, new_canonical) || !login_character_name_available(new_canonical) || inspect_offline_character(old_canonical) != CHARACTER_ASSOCIATED)
+     || login_account_has_member(session, new_canonical) || !login_character_name_available(new_canonical)
+     || inspect_character_snapshot(old_canonical, true, &durable, nullptr) != CHARACTER_ASSOCIATED
+     || !login_account_character_access(session, old_canonical, durable))
     return ACCOUNT_INVALID;
   char player_root[] = PLAYER_DIR;
   player_root[sizeof(player_root) - 2] = '\0';
@@ -1093,19 +1100,19 @@ AccountResult finish_account_character_rename(LOGIN_ACCOUNT_SESSION *session, co
   AccountResult result = refresh_login_account_session(session);
   if(result != ACCOUNT_OK || !login_account_has_member(session, old_canonical) || login_account_has_member(session, new_canonical))
     return ACCOUNT_DELETE_PENDING;
-  uint32_t instance, link;
-  if(load_login_account_instance(instance) != ACCOUNT_OK || !calculate_account_link(instance, session->account->key, new_canonical, link))
-    return ACCOUNT_INVALID;
-  LoginOwnership ownership{};
-  ownership.state = LOGIN_OWNERSHIP_COMPLETE; ownership.name_seen = ownership.link_seen = 1;
-  strcpy(ownership.name, session->account->name.c_str()); ownership.link = link;
-  // The new save was checked and published by the lifecycle caller.
-  session->account->characters.erase(old_canonical);
-  session->account->characters.insert(new_canonical);
+  // Stage only the membership set, without duplicating account credentials.
+  auto staged = session->account->characters;
+  staged.erase(old_canonical);
+  staged.insert(new_canonical);
   Fd root(open_directory(AT_FDCWD, LOGIN_ACCOUNT_DIR));
   Fd dir(root.fd >= 0 ? account_subdir(root.fd, session->account->name.c_str()) : -1);
-  if(root.fd < 0 || dir.fd < 0 || write_account(dir.fd, *session->account, session->account->password_hash.c_str(), false) != ACCOUNT_OK)
+  if(root.fd < 0 || dir.fd < 0) return ACCOUNT_DELETE_PENDING;
+  session->account->characters.swap(staged);
+  if(write_account(dir.fd, *session->account, session->account->password_hash.c_str(), false) != ACCOUNT_OK)
+  {
+    session->account->characters.swap(staged);
     return ACCOUNT_DELETE_PENDING;
+  }
   // Keep both reservations until the lifecycle caller has removed the old
   // pathname and refreshed the live descriptor identity.
   return ACCOUNT_OK;
@@ -1470,7 +1477,8 @@ AccountResult delete_character_record(const char *name, const char *required_acc
   struct stat inspected, current;
   const CharacterInspection inspection = inspect_character_snapshot(name, true, &ownership, &inspected);
   const bool associated = inspection == CHARACTER_ASSOCIATED;
-  if(!associated && (required_account || inspection != CHARACTER_UNASSOCIATED))
+  // Historical unassociated records are inspectable, not destruction targets.
+  if(!associated)
     return ACCOUNT_INVALID;
   if(required_account && strcmp(required_account, ownership.name))
     return ACCOUNT_AUTH_REJECTED;
@@ -1852,7 +1860,8 @@ AccountResult inspect_login_creation(const char *character, const char *player_d
 AccountResult begin_login_character_creation(LOGIN_ACCOUNT_SESSION *session, const char *character, LoginOwnership &ownership)
 {
   char file[32];
-  if(!creation_marker(character, file) || !login_character_creation_clear(character))
+  if(!session || !session->account || ownership.state != LOGIN_UNASSOCIATED || ownership.name_seen || ownership.link_seen
+     || !creation_marker(character, file) || !login_character_creation_clear(character))
     return ACCOUNT_INVALID;
   LoginOwnership staged{};
   AccountResult result = prepare_new_character_ownership(session, character, staged);

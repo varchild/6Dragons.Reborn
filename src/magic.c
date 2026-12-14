@@ -1469,7 +1469,7 @@ static void cast_spell_command(CHAR_DATA *ch, char *argument, int selected_sn)
 
   if(!admin_abort && IS_AFFECTED(ch, AFF_INSANE))
   {
-    short                   jibberish = number_range(1, 100);
+    int                     jibberish = number_range(1, 100);
 
     jibberish += get_curr_int(ch);
     if(jibberish < 50)
@@ -3772,7 +3772,7 @@ ch_ret spell_paralyze(int sn, int level, CHAR_DATA *ch, void *vo)
   CHAR_DATA              *victim = (CHAR_DATA *)vo;
   int                     dam;
   AFFECT_DATA             af;
-  short                   chance;
+  int                     chance;
 
   chance = number_range(1, 5);
 
@@ -4226,7 +4226,7 @@ ch_ret spell_find_familiar(int sn, int level, CHAR_DATA *ch, void *vo)
   char                    buf[MSL];
   char                   *name;
   bool                    found;
-  short                   chance;
+  int                     chance;
 
   chance = number_range(1, 4);
 

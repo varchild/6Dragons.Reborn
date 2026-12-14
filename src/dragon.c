@@ -197,7 +197,7 @@ void do_submerged(CHAR_DATA *ch, char *argument)
 void do_dominate(CHAR_DATA *ch, char *argument)
 {
   CHAR_DATA              *victim;
-  short                   lvl_diff, chance;
+  int                     lvl_diff, chance;
   char                    arg[MIL];
 
   if(IS_NPC(ch))
@@ -281,7 +281,7 @@ void do_entangle(CHAR_DATA *ch, char *argument)
 {
   CHAR_DATA              *victim;
   AFFECT_DATA             af;
-  short                   chance, lvl_diff;
+  int                     chance, lvl_diff;
   char                    arg[MIL];
 
   if(IS_NPC(ch))
@@ -690,7 +690,7 @@ void do_cone(CHAR_DATA *ch, char *argument)
 {
   short                   nomore;
   AFFECT_DATA             af;
-  short                   chance;
+  int                     chance;
 
   nomore = 20;
   CHAR_DATA              *victim;

@@ -1262,7 +1262,11 @@ void do_save(CHAR_DATA *ch, char *argument)
   const PlayerSaveResult result = save_char_obj_checked(ch, FALSE);
   saving_char = NULL;
   if(!char_died(ch))
+  {
+    if(result == PLAYER_SAVE_OK && ch->pcdata && (!ch->desc || !ch->desc->original))
+      ch->pcdata->progression_pending = FALSE;
     send_to_char(result == PLAYER_SAVE_OK ? "Saved...\r\n" : "Save not confirmed. Please contact staff.\r\n", ch);
+  }
 }
 
 /* Something from original DikuMUD that Merc yanked out.

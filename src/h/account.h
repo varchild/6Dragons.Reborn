@@ -34,6 +34,13 @@ struct LoginOwnership
   unsigned char link_seen;
 };
 
+// Structural precondition only. Session membership and the calculated link must also match.
+inline bool complete_login_ownership(const LoginOwnership &owner)
+{
+  return owner.state == LOGIN_OWNERSHIP_COMPLETE && owner.name_seen && owner.link_seen
+      && owner.name[0] && !owner.name[LOGIN_ACCOUNT_NAME_MAX] && owner.link <= ACCOUNT_KEY_MASK;
+}
+
 // Explicit local setup only. Back up .instance.key with the account directory.
 AccountResult initialize_login_account_directories();
 AccountResult initialize_login_account_instance();

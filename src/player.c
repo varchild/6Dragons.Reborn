@@ -12,6 +12,8 @@
 #include <ctype.h>
 #include <string.h>
 #include <time.h>
+#include "h/checked_numeric.h"
+#include "h/progression_snapshot.h"
 #include "h/engine_checks.h"
 #include "h/mud.h"
 #include "h/hometowns.h"
@@ -2551,7 +2553,11 @@ void glory_add(CHAR_DATA *ch, OBJ_DATA *obj, char *argument)
 
   if(argument[0] != '\0' && str_cmp(arg, "rekey") && str_cmp(arg, "rename"))
   {
-    mod = atoi(argument);
+    if(!checked_numeric::parse(argument, mod))
+    {
+      send_to_char("Invalid glory amount.\r\n", ch);
+      return;
+    }
     if(mod <= 0)
       mod = 1;
   }
@@ -2577,10 +2583,14 @@ void glory_add(CHAR_DATA *ch, OBJ_DATA *obj, char *argument)
     return;
   }
 
-  cost *= mod;
+  if(!checked_numeric::assign(cost, std::int64_t(cost) * mod) || obj->glory < 0)
+  {
+    send_to_char("Invalid glory cost.\r\n", ch);
+    return;
+  }
 
   if(!str_cmp(arg, "armor"))  // armor needs to be NEGATIVE mod
-    mod -= mod * 2;
+    mod = -mod;
 
   if(cost > (maxglory - obj->glory))
   {
@@ -2764,6 +2774,27 @@ void glory_add(CHAR_DATA *ch, OBJ_DATA *obj, char *argument)
 
 void do_glory(CHAR_DATA *ch, char *argument)
 {
+  if(!ch || IS_NPC(ch) || !ch->pcdata) return;
+  if(ch->pcdata->progression_pending)
+  {
+    send_to_char("Confirm your previous change with save before spending glory again.\r\n", ch);
+    return;
+  }
+  const auto prior = progression_snapshot::values(progression_snapshot::glory_fields(*ch));
+  auto confirm_glory = [&]() {
+    ch->pcdata->progression_pending = TRUE;
+    const auto result = save_char_obj_checked(ch, FALSE);
+    if(char_died(ch)) return false;
+    if(progression_snapshot::rollback(result))
+    {
+      progression_snapshot::glory_fields(*ch) = prior;
+      send_to_char("Glory change not saved; points and benefits restored.\r\n", ch);
+    }
+    else if(result == PLAYER_SAVE_UNCERTAIN)
+      send_to_char("Glory change published but durability uncertain. Use save; do not repeat.\r\n", ch);
+    ch->pcdata->progression_pending = result == PLAYER_SAVE_UNCERTAIN;
+    return result == PLAYER_SAVE_OK;
+  };
   char                    arg1[MSL], arg2[MSL];
   OBJ_DATA               *obj;
   int                     max;
@@ -2800,15 +2831,19 @@ void do_glory(CHAR_DATA *ch, char *argument)
     ch->max_hit += 25;
     ch->pcdata->preglory_hit += 25;
     ch->hit = ch->max_hit;
-    if(save_changed_character(ch) != PLAYER_SAVE_OK) return;
+    if(!confirm_glory()) return;
     send_to_char("Your maximum hp has just increased by 25!\r\n", ch);
     return;
   }
 
   if(!str_cmp(arg1, "practice"))
   {
-    ch->practice += 5;
-    if(save_changed_character(ch) != PLAYER_SAVE_OK) return;
+    if(!checked_numeric::assign(ch->practice, ch->practice + 5))
+    {
+      send_to_char("You cannot hold more practices.\r\n", ch);
+      return;
+    }
+    if(!confirm_glory()) return;
     send_to_char("You have gained 5 practice sessions.\r\n", ch);
     return;
   }
@@ -2826,11 +2861,12 @@ void do_glory(CHAR_DATA *ch, char *argument)
       send_to_char("You don't have enough glory points.\r\n", ch);
       return;
     }
+    if(ch->max_move > INT_MAX - 25) return;
     ch->quest_curr -= 25;
     ch->max_move += 25;
     ch->pcdata->preglory_move += 25;
     ch->move = ch->max_move;
-    if(save_changed_character(ch) != PLAYER_SAVE_OK) return;
+    if(!confirm_glory()) return;
     send_to_char("Your maximum move has just increased by 25!\r\n", ch);
     return;
   }
@@ -2853,11 +2889,12 @@ void do_glory(CHAR_DATA *ch, char *argument)
       send_to_char("You don't have enough glory points.\r\n", ch);
       return;
     }
+    if(ch->max_mana > INT_MAX - 25) return;
     ch->quest_curr -= 25;
     ch->max_mana += 25;
     ch->pcdata->preglory_mana += 25;
     ch->mana = ch->max_mana;
-    if(save_changed_character(ch) != PLAYER_SAVE_OK) return;
+    if(!confirm_glory()) return;
     send_to_char("Your maximum mana has just increased by 25!\r\n", ch);
     return;
   }
@@ -2888,7 +2925,7 @@ void do_glory(CHAR_DATA *ch, char *argument)
     ch->quest_curr -= 125;
 
     ch->perm_str += 1;
-    if(save_changed_character(ch) != PLAYER_SAVE_OK) return;
+    if(!confirm_glory()) return;
     send_to_char("Your strength has just increased by one!\r\n", ch);
     return;
   }
@@ -2917,7 +2954,7 @@ void do_glory(CHAR_DATA *ch, char *argument)
     ch->quest_curr -= 125;
 
     ch->perm_lck += 1;
-    if(save_changed_character(ch) != PLAYER_SAVE_OK) return;
+    if(!confirm_glory()) return;
     send_to_char("Your luck has just increased by one!\r\n", ch);
     return;
   }
@@ -2947,7 +2984,7 @@ void do_glory(CHAR_DATA *ch, char *argument)
     ch->quest_curr -= 125;
 
     ch->perm_int += 1;
-    if(save_changed_character(ch) != PLAYER_SAVE_OK) return;
+    if(!confirm_glory()) return;
     send_to_char("Your intelligence has just increased by one!\r\n", ch);
     return;
   }
@@ -2977,7 +3014,7 @@ void do_glory(CHAR_DATA *ch, char *argument)
     ch->quest_curr -= 125;
 
     ch->perm_wis += 1;
-    if(save_changed_character(ch) != PLAYER_SAVE_OK) return;
+    if(!confirm_glory()) return;
     send_to_char("Your wisdom has just increased by one!\r\n", ch);
     return;
   }
@@ -3007,7 +3044,7 @@ void do_glory(CHAR_DATA *ch, char *argument)
     ch->quest_curr -= 125;
 
     ch->perm_con += 1;
-    if(save_changed_character(ch) != PLAYER_SAVE_OK) return;
+    if(!confirm_glory()) return;
     send_to_char("Your constitution has just increased by one!\r\n", ch);
     return;
   }
@@ -3036,7 +3073,7 @@ void do_glory(CHAR_DATA *ch, char *argument)
     ch->quest_curr -= 125;
 
     ch->perm_dex += 1;
-    if(save_changed_character(ch) != PLAYER_SAVE_OK) return;
+    if(!confirm_glory()) return;
     send_to_char("Your dexterity has just increased by one!\r\n", ch);
     return;
   }
@@ -3066,7 +3103,7 @@ void do_glory(CHAR_DATA *ch, char *argument)
     ch->quest_curr -= 125;
 
     ch->perm_cha += 1;
-    if(save_changed_character(ch) != PLAYER_SAVE_OK) return;
+    if(!confirm_glory()) return;
     send_to_char("Your charisma has just increased by one!\r\n", ch);
     return;
   }
@@ -3394,7 +3431,7 @@ void do_addaffects(CHAR_DATA *ch, char *argument)
     return;
   }
 
-  if(!arg1 || arg1[0] == '\0' || !arg2 || arg2[0] == '\0' || !is_number(arg2) || (rating = atoi(arg2)) < 1 || rating > 15)
+  if(!*arg1 || !checked_numeric::parse(arg2, rating) || rating < 1 || rating > 15)
   {
     send_to_char("Syntax: 'addaffects (obj) (rating) [number]'\r\n  where (rating) is a number from 1 to 15 (avg 10) and optional (number)\r\n  the number of affects (no number = random)\r\n", ch);
     return;
@@ -3414,18 +3451,20 @@ void do_addaffects(CHAR_DATA *ch, char *argument)
 
 /* For now, we'll work this out the same as glory.. */
   int                     glory = (obj->level * 2) - 1;
-  short                   numaffects;
+  int                     numaffects;
 
   glory *= rating;
   glory /= 10;
   OBJ_INDEX_DATA         *pObjIndex = obj->pIndexData;
 
-  pObjIndex->rating = glory;
-
-  ch_printf(ch, "&cObject has been set at &C%d&c. Taking into account the object's level, this equals &C%d&c points (obj rating).\r\n", rating, glory);
-
-  if(argument && argument[0] != '\0' && is_number(argument))
-    numaffects = atoi(argument);
+  if(argument && argument[0] != '\0')
+  {
+    if(!checked_numeric::parse(argument, numaffects))
+    {
+      send_to_char("Invalid affect count.\r\n", ch);
+      return;
+    }
+  }
   else
     numaffects = number_range(1, number_range(1, 5));
   // second number range to 
@@ -3438,50 +3477,13 @@ void do_addaffects(CHAR_DATA *ch, char *argument)
     return;
   }
 
-/* Last thing to do - wipe all affects on object. */
-  AFFECT_DATA            *paf;
-
-  for(paf = pObjIndex->first_affect; paf; paf = paf->next)
+  // The unfinished generator never produced a replacement. Never clear the prototype list.
+  if(!pObjIndex || !checked_numeric::assign(pObjIndex->rating, glory))
   {
-    UNLINK(paf, pObjIndex->first_affect, pObjIndex->last_affect, next, prev);
-    DISPOSE(paf);
-    --top_affect;
+    send_to_char("Invalid object prototype or rating.\r\n", ch);
+    return;
   }
-
-/* What is the best way to randomise glory picks but also get the maximum into the item? I'd say 
-   pick biggest first, then fill up on hp/mana/whatever at the end.. */
-  int                     picked = 0;
-  int                     x = 0, y = 0, z = 0;
-
-  for(x = numaffects; x < 1; x--) // add each affect
-  {
-    if(x == 1)
-    { /* Panic mode - no more affects, so let's FILL the item from here. */
-      if(glory > 75)
-      { /* too much for flag, let's hp/mana it, anything to glory_costs[10] */
-        if(glory % 35 == 0) /* hit/dam */
-          y = number_range(8, 9);
-        else if(glory % 20 == 0)  /* stats */
-          y = number_range(2, 7);
-        else
-        {
-          y = number_range(0, 2); /* 2 being armor, cheat */
-          if(y == 2)
-            y = 10;
-        }
-
-      }
-      /*
-       * Last affect, glory <= 75 
-       */
-
-    }
-
-/* Any number of affects, pick one at random */
-
-  }
-
-  return;
+  ch_printf(ch, "Object rating set to %d. Affect generation is unavailable; existing affects retained.\r\n", glory);
 }
 
 typedef struct score_data SCORE_DATA;

@@ -1308,7 +1308,7 @@ int get_pc_race(char *type)
   int                     i;
 
   for(i = 0; i < MAX_RACE; i++)
-    if(!str_cmp(type, race_table[i]->race_name))
+    if(valid_race_id(i) && !str_cmp(type, race_table[i]->race_name))
       return i;
   return -1;
 }
@@ -6593,7 +6593,7 @@ void do_redit(CHAR_DATA *ch, char *argument)
         numnotdir = TRUE;
         break;
     }
-    if(!arg3 || arg3[0] == '\0')
+    if(arg3[0] == '\0')
       evnum = 0;
     else
       evnum = atoi(arg3);

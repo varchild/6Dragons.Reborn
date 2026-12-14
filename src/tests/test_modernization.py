@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from convert_xsocials import convert, native_review
 from import_socials import prepare
-from preview_identities import inventory, preview
+from preview_identities import inventory, preview, proposal
 from summarize_build_warnings import summarize
 from validate_socials import ROOT, PRODUCTION, XPRODUCTION, command_table, validate
 
@@ -82,6 +82,72 @@ class ModernizationFixtures(unittest.TestCase):
         buy = shops.split('void do_buy(', 1)[1].split('\n}', 1)[0]
         self.assertLess(buy.index('shop_checks::quote('), buy.index('if(!buy_obj('))
         self.assertLess(buy.index('create_object(bag_index'), buy.index('if(!buy_obj('))
+
+    def test_account_only_entry_points(self):
+        def body(unit, signature):
+            return (ROOT/f'src/{unit}.c').read_text('latin1').split(signature, 1)[1].split('\n}', 1)[0]
+        rename = body('act_wiz', 'void do_pcrename(')
+        self.assertIn('LOGIN_OWNERSHIP_COMPLETE', rename)
+        self.assertIn('account_rename_live_character(', rename)
+        self.assertNotIn('remove(', rename)
+        self.assertNotIn('sha256_crypt', body('act_info', 'void do_password('))
+        reconnect = body('comm', 'bool check_reconnect(')
+        self.assertEqual(reconnect.count('login_account_character_access('), 2)
+        self.assertNotIn('->pwd', reconnect)
+        self.assertNotIn('close_socket(', body('comm', 'bool check_playing('))
+        self.assertIn('PLAYER_LOAD_ACCOUNT', body('account_menu', 'static void select_character('))
+
+    def test_account_transitions(self):
+        source = (ROOT/'src/account.c').read_text()
+        rename = source.split('AccountResult begin_account_character_rename(', 1)[1].split('\n}', 1)[0]
+        self.assertLess(rename.index('login_account_character_access('), rename.index('write_private('))
+        deletion = source.split('AccountResult delete_character_record(', 1)[1].split('\n}', 1)[0]
+        self.assertIn('if(!associated)', deletion)
+        auth = (ROOT/'src/new_auth.c').read_text()
+        for function in ['check_auth_state','do_authorize']:
+            body = auth.split('void '+function+'(',1)[1].split('\n}',1)[0]
+            self.assertNotIn('extract_char(', body)
+            self.assertNotIn('remove(buf)', body)
+        creation = (ROOT/'src/genesis.c').read_text().split('static bool commit_new_account_character(',1)[1].split('\n}',1)[0]
+        self.assertLess(creation.index('begin_login_character_creation'), creation.index('save_char_obj_checked'))
+        self.assertLess(creation.index('case PLAYER_SAVE_UNCERTAIN'), creation.index('finish_login_character_creation'))
+        self.assertIn('valid_race_id', creation)
+        self.assertIn('valid_class_id', creation)
+        wiz = (ROOT/'src/act_wiz.c').read_text()
+        self.assertNotIn('remove(', wiz.split('void do_mortalize(',1)[1].split('\n}',1)[0])
+        self.assertIn('PLAYER_LOAD_ACCOUNT', wiz.split('static bool prepare_reload(',1)[1].split('\n}',1)[0])
+        copy = (ROOT/'src/copyover.c').read_text('latin1')
+        self.assertIn('PLAYER_LOAD_ACCOUNT', copy)
+        self.assertIn('login_account_character_access(', copy)
+
+    def test_modern_reader_and_transactions(self):
+        save = (ROOT/'src/save.c').read_text()
+        self.assertIn('version_seen || !checked_numeric::read(fp, file_ver, 0, SAVEVERSION)', save)
+        self.assertIn('if(class_seen || !read_player_registry_id', save)
+        self.assertIn('if(race_seen || !read_player_registry_id', save)
+        corpse = save.split('void load_corpses(void)', 1)[1].split('\n}', 1)[0]
+        self.assertLess(corpse.index('while((de = readdir'), corpse.index('std::vector<CorpseRoot> roots'))
+        self.assertLess(corpse.index('FileClose(fpArea)'), corpse.index('if(complete) obj_to_room'))
+        self.assertIn('else extract_obj(root.object)', corpse)
+        self.assertIn('rejected_corpse_files.count', save)
+        glory = (ROOT/'src/player.c').read_text().split('void do_glory(', 1)[1].split('\n}', 1)[0]
+        self.assertEqual(glory.count('if(!confirm_glory())'), 11)
+        self.assertIn('progression_snapshot::rollback(result)', glory)
+        companion = (ROOT/'src/companion.c').read_text()
+        self.assertEqual(companion.count('confirm_transition(prior, banks,'), 2)
+        self.assertIn('banks.restore(*ch->pcdata)', companion)
+        for code in (glory, companion): self.assertIn('progression_pending', code)
+
+    def test_sparse_registry_consumers(self):
+        build = (ROOT/'src/build.c').read_text('latin1')
+        self.assertIn('valid_race_id(i) && !str_cmp(type, race_table[i]->race_name)', build)
+        morph = (ROOT/'src/polymorph.c').read_text()
+        edit = morph.split('void do_morphset(', 1)[1].split('\n}', 1)[0]
+        self.assertIn('valid_class_id(i) && !str_cmp(class_table[i]->who_name', edit)
+        for family, bank in [('class','classes'), ('race','races')]:
+            self.assertLess(edit.index('!valid_'+family+'_id(value)'), edit.index('xTOGGLE_BIT(morph->'+bank))
+        self.assertIn('i = get_pc_race(temp);', morph)
+        self.assertIn('IS_IMMORTAL(ch) ? iRace : counter', (ROOT/'src/races.c').read_text())
 
     def test_fire_guard(self):
         source = (ROOT/'src/fight.c').read_text('latin1').split('short ris_damage(', 1)[1]
@@ -177,6 +243,17 @@ class ModernizationFixtures(unittest.TestCase):
         source = (ROOT/'src/save.c').read_text()
         self.assertIn('if(!strcmp(word, "AffectL"))',source)
         self.assertIn('affect_identity::unique_slot',source)
+
+    def test_unapproved_launch_mapping(self):
+        import json
+        base, slots, morphs = inventory()
+        plan = proposal(base)
+        self.assertEqual(plan, json.loads((ROOT/'doc/stage-launch4-identity-proposal.json').read_text()))
+        self.assertEqual(len(preview(plan, base, slots, morphs)), 17)
+        self.assertTrue(all(not row['approved'] for family in ('skills','morphs','numeric') for row in plan[family]))
+        self.assertIsNone(plan['numeric'][0]['resolution'])
+        self.assertEqual(len({row['proposed'] for row in plan['skills']}), 13)
+        with self.assertRaises(ValueError): preview(plan, base, slots | {405}, morphs)
 
     def test_mapping_validation(self):
         base, slots, morphs = inventory()

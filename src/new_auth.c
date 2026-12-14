@@ -589,14 +589,8 @@ bool remove_deleted_character_auth(char *name)
   return good;
 }
 
-static bool rename_character_auth_checked(const char *old_name, const char *new_name, bool submit)
+static PlayerSaveResult publish_auth_entries()
 {
-  AUTH_LIST *auth = get_auth_name(const_cast<char *>(old_name));
-  if(!auth) return TRUE;
-  char *saved_name = auth->name;
-  const short saved_state = auth->state;
-  auth->name = STRALLOC(new_name);
-  auth->state = submit ? AUTH_ONLINE : auth->state;
   char temp[] = AUTH_FILE ".XXXXXX";
   int fd = mkostemp(temp, O_CLOEXEC);
   FILE *fp = fd >= 0 ? fdopen(fd, "w") : NULL;
@@ -613,32 +607,59 @@ static bool rename_character_auth_checked(const char *old_name, const char *new_
   if(good) good = rename(temp, AUTH_FILE) == 0;
   if(!good)
   {
-    unlink(temp); STRFREE(auth->name); auth->name = saved_name; auth->state = saved_state; return FALSE;
+    if(fd >= 0) unlink(temp);
+    return PLAYER_SAVE_FAILED;
   }
-  STRFREE(saved_name);
   const int dir = open(SYSTEM_DIR, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
-  if(dir < 0) return FALSE;
+  if(dir < 0) return PLAYER_SAVE_UNCERTAIN;
   good = fsync(dir) == 0;
   if(close(dir) != 0) good = FALSE;
-  return good;
+  return good ? PLAYER_SAVE_OK : PLAYER_SAVE_UNCERTAIN;
+}
+
+static bool rename_character_auth_checked(const char *old_name, const char *new_name, bool submit)
+{
+  AUTH_LIST *auth = get_auth_name(const_cast<char *>(old_name));
+  if(!auth) return !submit;
+  char *saved_name = auth->name;
+  const auto saved_state = auth->state;
+  auth->name = STRALLOC(new_name);
+  if(submit) auth->state = AUTH_ONLINE;
+  const auto result = publish_auth_entries();
+  if(result == PLAYER_SAVE_FAILED)
+  {
+    STRFREE(auth->name);
+    auth->name = saved_name;
+    auth->state = saved_state;
+    return FALSE;
+  }
+  STRFREE(saved_name);
+  return result == PLAYER_SAVE_OK;
+}
+
+static bool deny_character_checked(CHAR_DATA *actor, AUTH_LIST *auth)
+{
+  const auto prior = auth->state;
+  char *previous = auth->denied_by;
+  auth->state = AUTH_DENIED;
+  auth->denied_by = QUICKLINK(actor->name);
+  const auto result = publish_auth_entries();
+  if(result == PLAYER_SAVE_FAILED)
+  {
+    STRFREE(auth->denied_by);
+    auth->denied_by = previous;
+    auth->state = prior;
+  }
+  else if(previous) STRFREE(previous);
+  if(result != PLAYER_SAVE_OK)
+    ch_printf(actor, "Denial not confirmed: %s. Review authorization records.\r\n", player_publication::description(result));
+  return result == PLAYER_SAVE_OK;
 }
 
 void check_auth_state(CHAR_DATA *ch)
 {
   if(!ch || IS_NPC(ch) || !ch->desc || !ch->pcdata || !VLD_STR(ch->name)) return;
   AUTH_LIST              *old_auth;
-  CMDTYPE                *command;
-  int                     level = LEVEL_IMMORTAL;
-  char                    buf[MSL];
-  char                   *name;
-  int                     x, y;
-
-  command = find_command("authorize");
-  if(!command)
-    level = LEVEL_IMMORTAL;
-  else
-    level = command->level;
-
   old_auth = get_auth_name(ch->name);
   if(old_auth == NULL)
     return;
@@ -660,25 +681,8 @@ void check_auth_state(CHAR_DATA *ch)
   {
     set_char_color(AT_RED, ch);
     send_to_char("You have been denied access to the game.\r\n", ch);
-    remove_from_auth(ch->name);
-
-    char denied_name[MIL];
-    mudstrlcpy(denied_name, capitalize(ch->name), sizeof(denied_name));
-    quitting_char = ch;
-    save_char_obj(ch);
-    saving_char = NULL;
-    extract_char(ch, TRUE);
-    for(x = 0; x < MAX_WEAR; x++)
-      for(y = 0; y < MAX_LAYERS; y++)
-        save_equipment[x][y] = NULL;
-
-    name = denied_name;
-    snprintf(buf, MSL, "%s%c/%s", PLAYER_DIR, tolower(static_cast<unsigned char>(name[0])), name);
-    if(!remove(buf))
-    {
-      snprintf(buf, MSL, "Pre-Auth %s denied. Player file destroyed.\r\n", name);
-      to_channel(buf, "Auth", level);
-    }
+    // Admission checks enforce denial. Only account-aware destruction can retire the identity.
+    return;
   }
   else if(old_auth->state == AUTH_AUTHED)
   {
@@ -711,8 +715,6 @@ void do_authorize(CHAR_DATA *ch, char *argument)
   CMDTYPE                *command;
   int                     level = LEVEL_IMMORTAL;
   bool                    offline, authed, changename, denied, pending;
-  char                   *name;
-  int                     x, y;
 
   offline = authed = changename = denied = pending = FALSE;
   auth = NULL;
@@ -837,9 +839,7 @@ void do_authorize(CHAR_DATA *ch, char *argument)
       }
       else if(!str_cmp(arg2, "no") || !str_cmp(arg2, "deny"))
       {
-        auth->state = AUTH_DENIED;
-        auth->denied_by = QUICKLINK(ch->name);
-        save_auth_list();
+        if(!deny_character_checked(ch, auth)) return;
         snprintf(buf, MSL, "%s: denied authorization", auth->name);
         to_channel(buf, "Auth", level);
         ch_printf(ch, "You have denied %s.\r\n", auth->name);
@@ -893,50 +893,10 @@ void do_authorize(CHAR_DATA *ch, char *argument)
       }
       else if(!str_cmp(arg2, "no") || !str_cmp(arg2, "deny"))
       {
-        if(victim->pcdata->login_ownership.state != LOGIN_UNASSOCIATED)
-        {
-          auth->state = AUTH_DENIED;
-          auth->denied_by = QUICKLINK(ch->name);
-          save_auth_list();
-          send_to_char("Account-associated denial is recorded, but destruction requires the account-aware staff destroy workflow.\r\n", ch);
-          send_to_char("Your name has been denied; staff must complete account-aware destruction separately.\r\n", victim);
-          return;
-        }
-        send_to_char("&RYou have been denied access.\r\n", victim);
-        snprintf(buf, MSL, "%s: denied authorization", victim->name);
-        to_channel(buf, "Auth", level);
-        ch_printf(ch, "You have denied %s.\r\n", victim->name);
-        remove_from_auth(victim->name);
-        /*
-         * Addition to add denied names to reserved list - Samson 10-18-98 
-         */
-        snprintf(buf, MSL, "%s add", victim->name);
-        do_reserve(ch, buf);
-#ifdef SAMSONRENT
-        if(ch->level == 1)
-          do_quit(ch, (char *)"yes");
-#else
-        if(ch->level == 1)
-          do_quit(ch, (char *)"");
-#endif
-        else
-        {
-          quitting_char = victim;
-          save_char_obj(victim);
-          saving_char = NULL;
-          extract_char(victim, TRUE);
-          for(x = 0; x < MAX_WEAR; x++)
-            for(y = 0; y < MAX_LAYERS; y++)
-              save_equipment[x][y] = NULL;
-
-          name = capitalize(victim->name);
-          snprintf(buf, MSL, "%s%c/%s", PLAYER_DIR, tolower(name[0]), name);
-          if(!remove(buf))
-          {
-            snprintf(buf, MSL, "Pre-Auth %s denied. Player file destroyed.\r\n", name);
-            to_channel(buf, "Auth", level);
-          }
-        }
+        if(!deny_character_checked(ch, auth)) return;
+        send_to_char("Denial recorded. Destruction requires the account-aware staff workflow.\r\n", ch);
+        send_to_char("Your name has been denied; staff must complete account-aware destruction separately.\r\n", victim);
+        return;
       }
       else if(!str_cmp(arg2, "name") || !str_cmp(arg2, "n"))
       {
@@ -979,10 +939,15 @@ unsigned char account_rename_live_character(CHAR_DATA *ch, const char *new_name,
     return FALSE;
   char old_name[13], canonical[13];
   if(!canonical_login_character(ch->name, old_name) || !canonical_login_character(new_name, canonical)
+     || !ch->pcdata->filename || str_cmp(ch->pcdata->filename, old_name)
+     || !login_account_character_access(ch->desc->login_account_session, old_name, ch->pcdata->login_ownership)
      || !check_parse_name(canonical, TRUE) || !login_account_name(ch->desc->login_account_session)
      || !clan_records_loaded() || !city_records_loaded()
      || clan_identity_conflicts(canonical) || city_identity_conflicts(canonical) || get_auth_name(canonical))
     return FALSE;
+  AUTH_LIST *current_auth = get_auth_name(old_name);
+  if((current_auth && current_auth->state == AUTH_DENIED)
+     || (submit_auth && (!current_auth || current_auth->state != AUTH_CHANGE_NAME))) return FALSE;
   const AccountResult reserved = begin_account_character_rename(ch->desc->login_account_session, old_name, canonical);
   if(reserved != ACCOUNT_OK)
   {
@@ -1030,8 +995,7 @@ unsigned char account_rename_live_character(CHAR_DATA *ch, const char *new_name,
   if(dir < 0)
     return FALSE;
   const bool removed = unlinkat(dir, old_copy, 0) == 0 && fsync(dir) == 0;
-  close(dir);
-  if(!removed || cancel_account_character_rename(old_copy, canonical) != ACCOUNT_OK)
+  if(close(dir) != 0 || !removed || cancel_account_character_rename(old_copy, canonical) != ACCOUNT_OK)
     return FALSE;
   ch->pcdata->rename_pending = FALSE;
   return TRUE;

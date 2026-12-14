@@ -155,7 +155,7 @@ void char_dexpupdate(CHAR_DATA *ch)
 
   snprintf(buf, MSL, "%s", "");
   snprintf(display_buf, MSL, "%s", "");
-  short                   rand = number_range(1, 100);
+  int                     rand = number_range(1, 100);
 
   if(IS_BLIND(ch))
   {
@@ -1965,7 +1965,7 @@ void char_calendar_update(void)
         if(!IS_AFFECTED(ch, AFF_FLYING))
           xSET_BIT(ch->affected_by, AFF_FLYING);
 
-        short                   mock = number_range(1, 6);
+        int                     mock = number_range(1, 6);
 
         if(mock == 4)
           act(AT_PLAIN, "$n drinks water from a water flask.", ch, NULL, NULL, TO_ROOM);
@@ -3291,7 +3291,7 @@ void char_check(void)
         if(ch->pcdata->frostbite >= max_holdbreath(ch) && !IS_IMMORTAL(ch) && ch->Class != CLASS_BLUE)
         {
           int                     dam;
-          short                   chance;
+          int                     chance;
 
           chance = number_range(1, 4);
           ch->pcdata->frostbite = max_holdbreath(ch);

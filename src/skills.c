@@ -2080,7 +2080,7 @@ void do_gouge(CHAR_DATA *ch, char *argument)
 {
   CHAR_DATA              *victim;
   AFFECT_DATA             af;
-  short                   dam;
+  int                     dam;
   int                     chance;
 
   if(IS_NPC(ch) && IS_AFFECTED(ch, AFF_CHARM))
@@ -2296,7 +2296,7 @@ void do_dig(CHAR_DATA *ch, char *argument)
   OBJ_DATA               *startobj;
   bool                    found, shovel;
   EXIT_DATA              *pexit;
-  short                   chance;
+  int                     chance;
 
   chance = number_range(1, 10);
 
@@ -12102,7 +12102,7 @@ void do_disable(CHAR_DATA *ch, char *argument)
 {
   AFFECT_DATA             af;
   CHAR_DATA              *rch, *rch_next;
-  short                   nomore = ch->max_mana / 4;
+  const int nomore = ch->max_mana / 4;
 
   if(IN_WILDERNESS(ch))
   {
@@ -16020,7 +16020,6 @@ void do_spectral_ward(CHAR_DATA *ch, char *argument)
   AFFECT_DATA             af;
   CHAR_DATA              *victim;
   short                   nomore;
-  short                   minblood;
   char                    arg[MIL];
 
   nomore = 25;

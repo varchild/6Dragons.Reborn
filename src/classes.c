@@ -6,6 +6,7 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#include "h/checked_numeric.h"
 #include "h/engine_checks.h"
 #include "h/mud.h"
 #include "h/files.h"
@@ -578,64 +579,69 @@ void do_setclass(CHAR_DATA *ch, char *argument)
     }
     return;
   }
+  auto set_stat = [&](short &field) {
+    if(checked_numeric::parse(argument, field)) return true;
+    send_to_char("Invalid or out-of-range class value.\r\n", ch);
+    return false;
+  };
   if(!str_cmp(arg2, "thac0"))
   {
-    Class->thac0_00 = atoi(argument);
+    if(!set_stat(Class->thac0_00)) return;
     send_to_char("Done.\r\n", ch);
     return;
   }
   if(!str_cmp(arg2, "thac32"))
   {
-    Class->thac0_32 = atoi(argument);
+    if(!set_stat(Class->thac0_32)) return;
     send_to_char("Done.\r\n", ch);
     return;
   }
   if(!str_cmp(arg2, "hpmin"))
   {
-    Class->hp_min = atoi(argument);
+    if(!set_stat(Class->hp_min)) return;
     send_to_char("Hp min set.\r\n", ch);
     return;
   }
   if(!str_cmp(arg2, "hpmax"))
   {
-    Class->hp_max = atoi(argument);
+    if(!set_stat(Class->hp_max)) return;
     send_to_char("Hp max set.\r\n", ch);
     return;
   }
   if(!str_cmp(arg2, "manamin"))
   {
-    Class->mana_min = atoi(argument);
-    send_to_char("Move min set.\r\n", ch);
+    if(!set_stat(Class->mana_min)) return;
+    send_to_char("Mana min set.\r\n", ch);
     return;
   }
   if(!str_cmp(arg2, "manamax"))
   {
-    Class->mana_max = atoi(argument);
-    send_to_char("Move max set.\r\n", ch);
+    if(!set_stat(Class->mana_max)) return;
+    send_to_char("Mana max set.\r\n", ch);
     return;
   }
   if(!str_cmp(arg2, "movemin"))
   {
-    Class->move_min = atoi(argument);
+    if(!set_stat(Class->move_min)) return;
     send_to_char("Move min set.\r\n", ch);
     return;
   }
   if(!str_cmp(arg2, "movemax"))
   {
-    Class->move_max = atoi(argument);
+    if(!set_stat(Class->move_max)) return;
     send_to_char("Move max set.\r\n", ch);
     return;
   }
 
   if(!str_cmp(arg2, "expbase"))
   {
-    Class->exp_base = atoi(argument);
+    if(!set_stat(Class->exp_base)) return;
     send_to_char("Done.\r\n", ch);
     return;
   }
   if(!str_cmp(arg2, "craftbase"))
   {
-    Class->craft_base = atoi(argument);
+    if(!set_stat(Class->craft_base)) return;
     send_to_char("Craft base is now set.\r\n", ch);
     return;
   }
@@ -728,12 +734,17 @@ void do_showclass(CHAR_DATA *ch, char *argument)
    * send_to_pager("\r\n", ch); 
    */
 
-  if(arg2 && arg2[0] != '\0')
+  if(arg2[0] != '\0')
   {
     int                     x, y, cnt;
 
-    low = UMAX(0, atoi(arg2));
-    hi = URANGE(low, atoi(argument), MAX_LEVEL);
+    if(!checked_numeric::parse(arg2, low) || low < 0 || low > MAX_LEVEL
+       || (*argument && !checked_numeric::parse(argument, hi)))
+    {
+      send_to_char("Invalid level range.\r\n", ch);
+      return;
+    }
+    hi = *argument ? URANGE(low, hi, MAX_LEVEL) : low;
     for(x = low; x <= hi; x++)
     {
       cnt = 0;
@@ -812,6 +823,11 @@ static bool load_class_file(const char *fname)
   Class->suscept = 0;
   std::vector<SkillAssignment> pending(static_cast<unsigned>(top_sn));
   bool invalid = false;
+  auto read_stat = [&]() {
+    short value = 0;
+    if(!checked_numeric::read(fp, value)) invalid = true;
+    return value;
+  };
   NamedRestriction staged_rules[2];
   bool progression_seen = false;
   bool legacy_seen[2] = {};
@@ -853,9 +869,9 @@ static bool load_class_file(const char *fname)
         break;
       case 'A':
         KEY("Affected", Class->affected, fread_bitvector(fp));
-        KEY("AttrPrime", Class->attr_prime, fread_number(fp));
-        KEY("AttrSecond", Class->attr_second, fread_number(fp));
-        KEY("AttrDeficient", Class->attr_deficient, fread_number(fp));
+        KEY("AttrPrime", Class->attr_prime, read_stat());
+        KEY("AttrSecond", Class->attr_second, read_stat());
+        KEY("AttrDeficient", Class->attr_deficient, read_stat());
         break;
       case 'C':
         if(!str_cmp(word, "ComboRestrictions"))
@@ -874,11 +890,10 @@ static bool load_class_file(const char *fname)
           fMatch = TRUE;
           break;
         }
-        KEY("Craftbase", Class->craft_base, fread_number(fp));
+        KEY("Craftbase", Class->craft_base, read_stat());
         break;
       case 'E':
         if(!str_cmp(word, "End"))
-          if(!str_cmp(word, "End"))
           {
             FileClose(fp);
             if(Class->starting && Class->progression_grant) invalid = true;
@@ -940,19 +955,19 @@ static bool load_class_file(const char *fname)
             MAX_PC_CLASS = UMAX(MAX_PC_CLASS, cl + 1);
             return TRUE;
           }
-        KEY("ExpBase", Class->exp_base, fread_number(fp));
+        KEY("ExpBase", Class->exp_base, read_stat());
         break;
       case 'F':
         KEY("Filename", Class->filename, fread_string(fp));
       case 'H':
-        KEY("HpMax", Class->hp_max, fread_number(fp));
-        KEY("HpMin", Class->hp_min, fread_number(fp));
+        KEY("HpMax", Class->hp_max, read_stat());
+        KEY("HpMin", Class->hp_min, read_stat());
         break;
       case 'M':
-        KEY("ManaMax", Class->mana_max, fread_number(fp));
-        KEY("ManaMin", Class->mana_min, fread_number(fp));
-        KEY("MoveMax", Class->move_max, fread_number(fp));
-        KEY("MoveMin", Class->move_min, fread_number(fp));
+        KEY("ManaMax", Class->mana_max, read_stat());
+        KEY("ManaMin", Class->mana_min, read_stat());
+        KEY("MoveMax", Class->move_max, read_stat());
+        KEY("MoveMin", Class->move_min, read_stat());
 
         break;
       case 'N':
@@ -978,7 +993,12 @@ static bool load_class_file(const char *fname)
         KEY("Resist", Class->resist, fread_number(fp));
         break;
       case 'S':
-        KEY("Starting", Class->starting, fread_number(fp));
+        if(!str_cmp(word, "Starting"))
+        {
+          if(!checked_numeric::read(fp, Class->starting, 0, 1)) invalid = true;
+          fMatch = TRUE;
+          break;
+        }
         if(!str_cmp(word, "Skill"))
         {
           char name[MIL];
@@ -1001,12 +1021,12 @@ static bool load_class_file(const char *fname)
           fMatch = TRUE;
           break;
         }
-        KEY("Skilladept", Class->skill_adept, fread_number(fp));
+        KEY("Skilladept", Class->skill_adept, read_stat());
         KEY("Suscept", Class->suscept, fread_number(fp));
         break;
       case 'T':
-        KEY("Thac0", Class->thac0_00, fread_number(fp));
-        KEY("Thac32", Class->thac0_32, fread_number(fp));
+        KEY("Thac0", Class->thac0_00, read_stat());
+        KEY("Thac32", Class->thac0_32, read_stat());
         break;
     }
     if(!fMatch)

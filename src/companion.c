@@ -1,3 +1,4 @@
+#include "h/progression_snapshot.h"
 #include "h/mud.h"
 /* companion code - attempt to allow players to
 group with one another no matter what the level range,
@@ -72,8 +73,30 @@ void do_companion(CHAR_DATA *ch, char *argument)
   char                    buf[MIL];
   int                     sn;
 
-  if(IS_NPC(ch))
+  if(IS_NPC(ch) || !ch->pcdata || top_sn < 1 || top_sn > MAX_SKILL) return;
+  if(ch->pcdata->progression_pending)
+  {
+    send_to_char("Confirm your previous change with save before using Companion again.\r\n", ch);
     return;
+  }
+  auto confirm_transition = [&](const auto &prior, const progression_snapshot::CompanionBanks<PC_DATA> &banks, bool reverting) {
+    ch->pcdata->progression_pending = TRUE;
+    const auto result = save_char_obj_checked(ch, FALSE);
+    if(char_died(ch)) return false;
+    ch->pcdata->progression_pending = result == PLAYER_SAVE_UNCERTAIN;
+    if(progression_snapshot::rollback(result))
+    {
+      progression_snapshot::companion_fields(*ch) = prior;
+      banks.restore(*ch->pcdata);
+      if(reverting) xSET_BIT(ch->act, PLR_LIFE);
+      else xREMOVE_BIT(ch->act, PLR_LIFE);
+      send_to_char("Companion change failed; previous status restored. Check your equipment.\r\n", ch);
+      return false;
+    }
+    if(result == PLAYER_SAVE_UNCERTAIN)
+      send_to_char("Companion change published but durability uncertain. Use save; do not repeat.\r\n", ch);
+    return true;
+  };
 
   set_char_color(AT_IMMORT, ch);
   argument = one_argument(argument, arg);
@@ -123,6 +146,10 @@ void do_companion(CHAR_DATA *ch, char *argument)
     }
 
     remove_all_equipment(ch);
+    if(char_died(ch) || !ch->pcdata || !ch->in_room || !xIS_SET(ch->act, PLR_LIFE)
+       || !has_valid_companion_backup(ch)) return;
+    const auto prior = progression_snapshot::values(progression_snapshot::companion_fields(*ch));
+    const progression_snapshot::CompanionBanks<PC_DATA> banks(*ch->pcdata);
     for(sn = 1; sn < top_sn; sn++)
     {
       /* The form guard above limits restoration to the original form.
@@ -164,9 +191,8 @@ void do_companion(CHAR_DATA *ch, char *argument)
       ch->max_hit = 30000;
     }
     restore_char(ch);
-    const PlayerSaveResult saved = save_changed_character(ch);
-    if(char_died(ch)) return;
-    if(saved == PLAYER_SAVE_OK)
+    if(!confirm_transition(prior, banks, TRUE)) return;
+    if(!ch->pcdata->progression_pending)
     {
       act(AT_MAGIC, "$n reverts back to former status.", ch, NULL, NULL, TO_ROOM);
       act(AT_MAGIC, "You revert back to your former status.", ch, NULL, NULL, TO_CHAR);
@@ -241,6 +267,8 @@ void do_companion(CHAR_DATA *ch, char *argument)
       return;
     }
 
+    const auto prior = progression_snapshot::values(progression_snapshot::companion_fields(*ch));
+    const progression_snapshot::CompanionBanks<PC_DATA> banks(*ch->pcdata);
     ch->pcdata->colevel = ch->level;
     ch->pcdata->cotrust = ch->trust;
     for(sn = 1; sn < top_sn; sn++)
@@ -270,7 +298,7 @@ void do_companion(CHAR_DATA *ch, char *argument)
       num++;
     }
     restore_char(ch);
-    if(save_changed_character(ch) != PLAYER_SAVE_OK || char_died(ch)) return;
+    if(!confirm_transition(prior, banks, FALSE) || ch->pcdata->progression_pending) return;
     snprintf(buf, MIL, "%s has used the companion command to regress to a lower status.", ch->name);
     echo_to_all(AT_MAGIC, buf, ECHOTAR_ALL);
     act(AT_MAGIC, "$n has transended back to their former status.", ch, NULL, NULL, TO_ROOM);

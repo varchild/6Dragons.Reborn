@@ -606,7 +606,7 @@ void do_races(CHAR_DATA *ch, char *argument)
   {
     if(!valid_race_id(iRace))
       continue;
-    pager_printf(ch, "&g[&G%2d&g]&W %-10s", counter, race_table[iRace]->race_name);
+    pager_printf(ch, "&g[&G%2d&g]&W %-10s", IS_IMMORTAL(ch) ? iRace : counter, race_table[iRace]->race_name);
     if(IS_IMMORTAL(ch))
       pager_printf(ch, "%-1s &gMultiplier:&W %-5d &gHit: &W%-3d &gMana: &W%-3d", "", race_table[iRace]->exp_multiplier, race_table[iRace]->hit, race_table[iRace]->mana);
     pager_printf(ch, "\r\n");

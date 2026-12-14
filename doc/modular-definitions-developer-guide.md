@@ -1,5 +1,21 @@
 # Adding an ordinary definition
 
+## Class checklist
+
+1. Allocate an unused stable ID, not a position in the list. Use a distinct `Name` and a `Filename` stem that matches the new `.class` file. Register the filename before `$` in `classes/class.lst`. Do not copy another class's numeric ID.
+2. Set `Starting 1` only for a creation choice. Review prime/secondary/deficient attributes, HP/mana/move minima and maxima, experience and craft bases, equipment and titles. Check both sides of named combination restrictions. Keep special remort and color destinations nonstarting.
+3. Use existing exact catalog names and the assignment syntax below. Test `classes`, `showclass <name>`, typed creation, acquisition, trainer eligibility and successful/failed advancement independently. Check administrative output against the persistent numeric ID, not the mortal list ordinal.
+
+## Race checklist
+
+1. Add `races/<Name>.race` and register it before `$` in `races/race.lst`. Choose an unused `Race` ID and explicit `Creation 1` or `Creation 0`. Review stats, size, languages, recalls, flags and class allowlists. Do not infer an advanced destination from a race name.
+2. Specify existing physical capability tokens using an approved race as a reference, e.g. Pixie's `Capabilities natural-flight functional-wings`. A capability is not a learned grant. Keep explicit racial Skill records separate. Do not grant Wings to Pixie. Test `races`, `showrace <name>`, menu and typed selection, morph restrictions, save/relog and reversion.
+3. Exercise an isolated fixture with a gap before the new ID. Staff numeric selectors must reject the gap, not select the following entry. No registry expansion is required.
+
+## Assignment and exceptional mechanics
+
+The leading keyword is `Skill` even for Spells, Weapons, Tongues, Abilities and Songs. Select the family in the catalog, not by guessing from the name. For each source choose level and adept, automatic grant, independent practice and advancement. Do not reduce existing learned state when an assignment becomes inaccessible. Dragon colors, form stat exchanges, remort destinations, exceptional multiclass checks, instrument requirements and special equipment still need source review; adding a registry entry does not implement them.
+
 1. Select a stable unused player ID within 0–159; do not recycle persistent identities or use the NPC limit as a player limit. Register exactly once in `classes/class.lst` or `races/race.lst` before `$`. Follow an existing complete registered file, including Name, Class or Race ID, class Filename, stats, Starting or Creation and End. Race name storage permits 15 bytes plus NUL. Prefer explicit starting/creation decisions.
 2. Class restrictions: use one of AllowedRaces/ExcludedRaces and one of AllowedClasses/ExcludedClasses as appropriate. Use exact names, double-quote multiword names. An allowlist denies future unlisted identities; exclusions remain open. Do not combine legacy masks with named rules in the same family. Review both combination directions and special progression checks.
 3. Resolve the catalog name and type in `system/skills.dat`. Assignment syntax for every family is `Skill 'name' LEVEL ADEPT grant AUTOMATIC START ADVANCEMENT` optionally followed by `practice 0` or `practice 1`. Skill, Spell, Weapon, Tongue and Song normally use `grant 0 -1 -1`. This is not automatic mastery. Equipment rules, language lessons and instrumental handlers still apply. New handlers, persistent slots and command registration are separate reviewed changes.
