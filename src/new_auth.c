@@ -933,7 +933,8 @@ void do_authorize(CHAR_DATA *ch, char *argument)
 
 unsigned char account_rename_live_character(CHAR_DATA *ch, const char *new_name, unsigned char submit_auth)
 {
-  if(!ch || IS_NPC(ch) || !ch->pcdata || ch->pcdata->rename_pending || !ch->desc || ch->desc->original || ch->switched || ch->fighting
+  if(!ch || IS_NPC(ch) || !ch->pcdata || ch->pcdata->rename_pending || ch->pcdata->progression_pending
+     || !ch->desc || ch->desc->original || ch->switched || ch->fighting
      || ch->redirect || IS_PUPPET(ch) || IS_AFFECTED(ch, AFF_POSSESS)
      || ch->desc->connected != CON_PLAYING || ch->desc->character != ch)
     return FALSE;

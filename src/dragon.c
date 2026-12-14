@@ -2230,7 +2230,7 @@ void do_deathroll(CHAR_DATA *ch, char *argument)
 {
   CHAR_DATA              *victim;
   char                    arg[MIL];
-  short                   dam;
+  int                     dam;
 
   argument = one_argument(argument, arg);
 
@@ -2331,7 +2331,7 @@ void do_hellfire(CHAR_DATA *ch, char *argument)
 {
   CHAR_DATA              *victim = NULL;
   char                    arg[MIL];
-  short                   dam, chance;
+  int                     dam, chance;
 
   argument = one_argument(argument, arg);
 
@@ -2524,7 +2524,7 @@ void do_whiplash(CHAR_DATA *ch, char *argument)
   AFFECT_DATA             af;
   CHAR_DATA              *victim;
   char                    arg[MIL];
-  short                   chance;
+  int                     chance;
 
   chance = number_range(1, 10);
 
@@ -2602,7 +2602,7 @@ void do_tail_swipe(CHAR_DATA *ch, char *argument)
   AFFECT_DATA             af;
   CHAR_DATA              *victim;
   char                    arg[MIL];
-  short                   chance;
+  int                     chance;
 
   chance = number_range(1, 10);
 
@@ -3700,7 +3700,7 @@ ch_ret spell_death_field(int sn, int level, CHAR_DATA *ch, void *vo)
   CHAR_DATA              *vch, *vch_next;
   SKILLTYPE              *skill = get_skilltype(sn);
   ROOM_INDEX_DATA        *location;
-  short                   chance;
+  int                     chance;
 
   if(IS_AFFECTED(ch, AFF_DRAGONLORD))
   {

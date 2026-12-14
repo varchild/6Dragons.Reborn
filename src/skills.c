@@ -3372,7 +3372,7 @@ void do_body_drop(CHAR_DATA *ch, char *argument)
   }
 
   WAIT_STATE(ch, skill_table[gsn_body_drop]->beats);
-  short                   judochance;
+  int                     judochance;
 
   judochance = number_range(1, 4);
 
@@ -6996,7 +6996,7 @@ void do_circle(CHAR_DATA *ch, char *argument)
 /* Berserk and HitAll. -- Altrag */
 void do_berserk(CHAR_DATA *ch, char *argument)
 {
-  short                   percent;
+  int                     percent;
   AFFECT_DATA             af;
 
   if(!ch->fighting)
@@ -7651,7 +7651,7 @@ void do_sharpen(CHAR_DATA *ch, char *argument)
 {
   OBJ_DATA               *obj, *pobj;
   char                    arg[MIL];
-  short                   chance, bchance;
+  int                     chance, bchance;
 
   one_argument(argument, arg);
 
@@ -10311,7 +10311,7 @@ void do_druidic_hymn(CHAR_DATA *ch, char *argument)
 
 void do_play(CHAR_DATA *ch, char *argument)
 {
-  short                   chance;
+  int                     chance;
   char                    arg[MIL];
   SKILLTYPE              *skill = NULL;
 
@@ -11071,7 +11071,7 @@ void do_brain_boil(CHAR_DATA *ch, char *argument)
 void do_eldritch_bolt(CHAR_DATA *ch, char *argument)
 {
   CHAR_DATA              *victim;
-  short                   chance;
+  int                     chance;
   short                   highermagic;
 
   highermagic = 300;
@@ -11481,7 +11481,7 @@ void do_judo(CHAR_DATA *ch, char *argument)
   }
 
   WAIT_STATE(ch, skill_table[gsn_judo]->beats);
-  short                   judochance;
+  int                     judochance;
 
   judochance = number_range(1, 4);
 
@@ -13779,7 +13779,7 @@ void do_conjure_elemental(CHAR_DATA *ch, char *argument)
   char                    buf[MSL];
   char                   *name;
   bool                    found;
-  short                   chance;
+  int                     chance;
 
   chance = number_range(1, 4);
 
@@ -13946,7 +13946,7 @@ void do_pet_companion(CHAR_DATA *ch, char *argument)
   char                    buf[MSL];
   char                   *name;
   bool                    found;
-  short                   chance;
+  int                     chance;
 
   chance = number_range(1, 11); /* Changed by Aurin */
 

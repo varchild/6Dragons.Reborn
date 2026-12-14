@@ -24,6 +24,10 @@ No reset is authorized here. Do not enumerate live character identities or edit 
 
 **Outstanding decision:** retain all accounts, retain a reviewed subset, or separately authorize a new account database. A character wipe is not any of those approvals.
 
+## Independent review gates
+
+Record slot39, slot95 and morph1004 decisions separately (stage-launch6-independent-identity-migration.md). A ready subset is not a launch approval. Require complete compatibility review, explicit GrandDream disposition, no pending ownership or progression transactions and the owner checks in stage-8f-engine-and-launch-regression.md before any reset.
+
 ## Rollback
 
 Before reset: restore an internally matched executable, definitions, compatible development saves, account associations and operational snapshot from checkpoint `8570d989ed03b9505f0aa361a959bc072b33c1ae` or the corresponding approved release snapshot. Protect legitimate earned state. Keep unsupported legacy admission disabled. After reset: restore only a coordinated post-reset checkpoint of the same identity epoch. Preserve newly earned state separately if rolling back the engine. Never attach old character records to retained/reissued account names or automatically resurrect removed characters. Any pre-reset restoration requires a separate owner decision and isolated reconciliation.

@@ -393,24 +393,24 @@ EXIT_DATA              *get_exit_num(ROOM_INDEX_DATA *room, short count)
 /*
  * Modify movement due to encumbrance     -Thoric
  */
-short encumbrance(CHAR_DATA *ch, short move)
+int encumbrance(CHAR_DATA *ch, short move)
 {
   int                     cur, max;
 
   max = can_carry_w(ch);
   cur = ch->carry_weight;
   if(cur >= max)
-    return (short) move * 4;
+    return move * 4;
   else if(cur >= max * 0.95)
-    return (short)(move * 3.5);
+    return move * 7 / 2;
   else if(cur >= max * 0.90)
     return move * 3;
   else if(cur >= max * 0.85)
-    return (short)(move * 2.5);
+    return move * 5 / 2;
   else if(cur >= max * 0.80)
     return move * 2;
   else if(cur >= max * 0.75)
-    return (short)(move * 1.5);
+    return move * 3 / 2;
   else
     return move;
 }
@@ -480,7 +480,8 @@ ch_ret move_char(CHAR_DATA *ch, EXIT_DATA *pexit, int fall, bool running)
   const char             *txt, *dtxt;
   ch_ret                  retcode;
   int                     move = 0;
-  short                   door, chance;
+  short                   door;
+  int                     chance;
   bool                    drunk = FALSE;
   bool                    nuisance = FALSE;
   bool                    brief = FALSE;
@@ -524,7 +525,7 @@ ch_ret move_char(CHAR_DATA *ch, EXIT_DATA *pexit, int fall, bool running)
   if(!IS_NPC(ch))
   {
     // HIDE AND SNEAK CHECKS based on luck and dexterity - Vladaar
-    short                   chance = get_curr_dex(ch) * 2 + get_curr_lck(ch) / 2; // more 
+    int                     chance = get_curr_dex(ch) * 2 + get_curr_lck(ch) / 2; // more
                                                                                   // 
     // based 
     // on
@@ -1268,7 +1269,7 @@ ch_ret move_char(CHAR_DATA *ch, EXIT_DATA *pexit, int fall, bool running)
         return rSTOP;
 
       if(!IS_FLOATING(ch->mount))
-        move += movement_loss[UMIN(SECT_MAX - 1, in_room->sector_type)];
+        move += movement_loss[URANGE(0, in_room->sector_type, SECT_MAX - 1)];
       else
         move += 1;
 
@@ -1293,7 +1294,7 @@ ch_ret move_char(CHAR_DATA *ch, EXIT_DATA *pexit, int fall, bool running)
 
       if(!IS_NPC(ch) && ch->pcdata->ship == 0)
       {
-          move += encumbrance(ch, movement_loss[UMIN(SECT_MAX - 1, in_room->sector_type)]);
+          move += encumbrance(ch, movement_loss[URANGE(0, in_room->sector_type, SECT_MAX - 1)]);
          
         if(IS_FLOATING(ch) && move > 2 )
           move /= 2;
@@ -1884,7 +1885,7 @@ void                    do_north(CHAR_DATA *ch, char *argument)
   char                    arg[MIL];
   char                    arg2[MIL];
   CHAR_DATA *             victim;
-  short                   chance;
+  int                     chance;
 
                           argument = one_argument(argument, arg);
                           one_argument(argument, arg2);
@@ -1949,7 +1950,7 @@ void                    do_explore(CHAR_DATA *ch, char *argument)
   char                    arg[MIL];
   char                    arg2[MIL];
   CHAR_DATA *             victim;
-  short                   chance;
+  int                     chance;
 
                           argument = one_argument(argument, arg);
                           one_argument(argument, arg2);
@@ -2010,7 +2011,7 @@ void                    do_east(CHAR_DATA *ch, char *argument)
   char                    arg[MIL];
   char                    arg2[MIL];
   CHAR_DATA *             victim;
-  short                   chance;
+  int                     chance;
 
                           argument = one_argument(argument, arg);
                           one_argument(argument, arg2);
@@ -2075,7 +2076,7 @@ void                    do_south(CHAR_DATA *ch, char *argument)
   char                    arg[MIL];
   char                    arg2[MIL];
   CHAR_DATA *             victim;
-  short                   chance;
+  int                     chance;
 
                           argument = one_argument(argument, arg);
                           one_argument(argument, arg2);
@@ -2180,7 +2181,7 @@ void                    do_west(CHAR_DATA *ch, char *argument)
   char                    arg[MIL];
   char                    arg2[MIL];
   CHAR_DATA *             victim;
-  short                   chance;
+  int                     chance;
 
                           argument = one_argument(argument, arg);
                           one_argument(argument, arg2);
@@ -2245,7 +2246,7 @@ void                    do_up(CHAR_DATA *ch, char *argument)
   char                    arg[MIL];
   char                    arg2[MIL];
   CHAR_DATA *             victim;
-  short                   chance;
+  int                     chance;
 
                           argument = one_argument(argument, arg);
                           one_argument(argument, arg2);
@@ -2316,7 +2317,7 @@ void                    do_down(CHAR_DATA *ch, char *argument)
   char                    arg[MIL];
   char                    arg2[MIL];
   CHAR_DATA *             victim;
-  short                   chance;
+  int                     chance;
 
                           argument = one_argument(argument, arg);
                           one_argument(argument, arg2);
@@ -2373,7 +2374,7 @@ void                    do_northeast(CHAR_DATA *ch, char *argument)
   char                    arg[MIL];
   char                    arg2[MIL];
   CHAR_DATA *             victim;
-  short                   chance;
+  int                     chance;
 
                           argument = one_argument(argument, arg);
                           one_argument(argument, arg2);
@@ -2436,7 +2437,7 @@ void                    do_northwest(CHAR_DATA *ch, char *argument)
   char                    arg[MIL];
   char                    arg2[MIL];
   CHAR_DATA *             victim;
-  short                   chance;
+  int                     chance;
 
                           argument = one_argument(argument, arg);
                           one_argument(argument, arg2);
@@ -2499,7 +2500,7 @@ void                    do_southeast(CHAR_DATA *ch, char *argument)
   char                    arg[MIL];
   char                    arg2[MIL];
   CHAR_DATA *             victim;
-  short                   chance;
+  int                     chance;
 
                           argument = one_argument(argument, arg);
                           one_argument(argument, arg2);
@@ -2563,7 +2564,7 @@ void                    do_southwest(CHAR_DATA *ch, char *argument)
   char                    arg[MIL];
   char                    arg2[MIL];
   CHAR_DATA *             victim;
-  short                   chance;
+  int                     chance;
 
                           argument = one_argument(argument, arg);
                           one_argument(argument, arg2);
@@ -5350,7 +5351,7 @@ void                    swim_check(CHAR_DATA *ch, int time)
   int                     percentage = 100 * ch->pcdata->holdbreath / maxbreath;
   OBJ_DATA *              obj;
   int                     dam;
-  short                   chance;
+  int                     chance;
 
 /*  Mobs can't drown - yet! Nor immortals. */
   if                      (IS_NPC(ch) || ch->Class == CLASS_BLUE || ch->Class == CLASS_VAMPIRE )

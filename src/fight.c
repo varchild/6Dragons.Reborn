@@ -12,6 +12,7 @@
 
 #include <ctype.h>  /* fixes tolower implicit declarations */
 #include <string.h>
+#include "h/checked_numeric.h"
 #include "h/mud.h"
 #include "h/files.h"
 #include "h/clans.h"
@@ -2843,9 +2844,10 @@ static ch_ret one_hit(CHAR_DATA *ch, CHAR_DATA *victim, int dt, bool &automatic_
  * Calculate damage based on resistances, immunities and suceptibilities
  *     -Thoric
  */
-short ris_damage(CHAR_DATA *ch, short dam, int ris)
+int ris_damage(CHAR_DATA *ch, int incoming, int ris)
 {
-  short                   modifier;
+  std::int64_t dam = incoming;
+  std::int64_t modifier;
 
   if(IS_SET(ch->immune, ris) && !IS_SET(ch->no_immune, ris))
     return -1;
@@ -2882,7 +2884,7 @@ short ris_damage(CHAR_DATA *ch, short dam, int ris)
 
   if(dam <= 0)
     return -1;
-  return dam;
+  return checked_numeric::bounded_int(dam);
 }
 
 /* Inflict damage from a hit.   This is one damn big function. */
@@ -2899,7 +2901,7 @@ ch_ret damage_with_proficiency(CHAR_DATA *ch, CHAR_DATA *victim, int dam, int dt
   OBJ_DATA               *pObj;
   CHAR_DATA              *gch;
   char                    buf[MSL], buf1[MSL];
-  short                   dameq, maxdam, dampmod;
+  int                     dameq, maxdam, dampmod;
   short                   anopc = 0, bnopc = 0;
   bool                    npcvict, loot;
   ch_ret                  retcode = rNONE;
@@ -3697,7 +3699,7 @@ ch_ret damage_with_proficiency(CHAR_DATA *ch, CHAR_DATA *victim, int dam, int dt
     }
 
     ch->damage_amount = 0;
-    dam = dam * ch->success_attack; // Fury
+    dam = checked_numeric::bounded_int(std::int64_t(dam) * ch->success_attack); // Fury
     ch->damage_amount = dam;
 
     /*
@@ -3771,10 +3773,8 @@ ch_ret damage_with_proficiency(CHAR_DATA *ch, CHAR_DATA *victim, int dam, int dt
 // Volk Jan-16: Bug fix to prevent 0 damage when above settings are below 100%
     if(dampmod > 0)
     {
-      dam = (dam * dampmod);
-      if(dam > 0 && dam < 100)
-        dam = 100;
-      dam = dam / 100;
+      const std::int64_t scaled = std::int64_t(dam) * dampmod;
+      dam = scaled > 0 && scaled < 100 ? 1 : checked_numeric::bounded_int(scaled / 100);
     }
   }
 
@@ -3803,7 +3803,7 @@ ch_ret damage_with_proficiency(CHAR_DATA *ch, CHAR_DATA *victim, int dam, int dt
         dam -= 5; /* add a bonus for having something to block the blow */
       }
       else
-        dam += 5; /* add penalty for bare skin! */
+        dam = checked_numeric::bounded_int(std::int64_t(dam) + 5); /* add penalty for bare skin! */
     }
   }
 
@@ -3837,9 +3837,7 @@ ch_ret damage_with_proficiency(CHAR_DATA *ch, CHAR_DATA *victim, int dam, int dt
   if(dam > 0 && arrow == 4)
     lodge_projectile(ch, victim);
 
-  short                   chance;
-
-  chance = number_range(1, 4);
+  int chance = number_range(1, 4);
   if(victim->secondclass == -1)
   {
     chance += 1;
@@ -6268,22 +6266,22 @@ void new_dam_message(CHAR_DATA *ch, CHAR_DATA *victim, int dam, unsigned int dt,
   const char             *vp;
   const char             *attack;
   char                    punct;
-  short                   dampc;
+  int                     dampc;
   struct skill_type      *skill = NULL;
   bool                    gcflag = FALSE;
   bool                    gvflag = FALSE;
   int                     d_index = 1, w_index;
   ROOM_INDEX_DATA        *was_in_room;
-  short                   chance;
-
+  int                     chance;
 
   if ( IS_STAFF(victim) && victim->max_hit == 0 )
     victim->max_hit = victim->hit;  // crash fix for staff that use life command with zero max_hp in battle?
 
-  if(!dam)
+  if(!dam || victim->max_hit <= 0)
     dampc = 0;
   else
-    dampc = ((dam * 1000) / victim->max_hit) + (50 - ((victim->hit * 50) / victim->max_hit));
+    dampc = checked_numeric::bounded_int(std::int64_t(dam) * 1000 / victim->max_hit
+                                        + 50 - std::int64_t(victim->hit) * 50 / victim->max_hit);
 
 
   if(ch->in_room != victim->in_room)
@@ -6497,7 +6495,7 @@ void new_dam_message(CHAR_DATA *ch, CHAR_DATA *victim, int dam, unsigned int dt,
   }
   else if(ch->martialarts == 3 && !IS_NPC(ch))
   {
-    short                   bustamove = number_range(1, 100);
+    const int bustamove = number_range(1, 100);
 
     dam = dam + get_curr_dex(ch);
 

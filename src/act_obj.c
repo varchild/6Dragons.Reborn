@@ -3430,7 +3430,7 @@ void do_bury(CHAR_DATA *ch, char *argument)
   char                    arg[MIL];
   OBJ_DATA               *obj;
   bool                    shovel;
-  short                   move;
+  int                     move;
 
   one_argument(argument, arg);
 
@@ -3492,8 +3492,9 @@ void do_bury(CHAR_DATA *ch, char *argument)
     return;
   }
 
-  move = (obj->weight * 50 * (shovel ? 1 : 5)) / UMAX(1, can_carry_w(ch));
-  move = URANGE(2, move, 1000);
+  const int capacity = can_carry_w(ch);
+  const long long cost = (obj->weight * 50LL * (shovel ? 1 : 5)) / UMAX(1, capacity);
+  move = static_cast<int>(URANGE(2, cost, 1000));
   if(move > ch->move)
   {
     send_to_char("You don't have the energy to bury something of that size.\r\n", ch);

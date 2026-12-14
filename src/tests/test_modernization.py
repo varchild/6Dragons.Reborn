@@ -150,7 +150,7 @@ class ModernizationFixtures(unittest.TestCase):
         self.assertIn('IS_IMMORTAL(ch) ? iRace : counter', (ROOT/'src/races.c').read_text())
 
     def test_fire_guard(self):
-        source = (ROOT/'src/fight.c').read_text('latin1').split('short ris_damage(', 1)[1]
+        source = (ROOT/'src/fight.c').read_text('latin1').split('int ris_damage(', 1)[1]
         self.assertRegex(source, r'if\(IS_AFFECTED\(ch, AFF_UNSEARING_SKIN\) && ris == RIS_FIRE\)\s*\{')
         self.assertIn('modifier = (dam / 5);', source.split('if(dam <= 0)', 1)[0])
 

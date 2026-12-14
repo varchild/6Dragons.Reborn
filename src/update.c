@@ -1014,7 +1014,7 @@ void gain_exp(CHAR_DATA *ch, int gain)
 int hit_gain(CHAR_DATA *ch)
 {
   int                     gain;
-  short                   bio_chance, rh_chance;
+  int                     bio_chance, rh_chance;
   OBJ_DATA               *obj;
 
   if(IS_NPC(ch))
@@ -4458,7 +4458,7 @@ void char_affects(void)
 {
   CHAR_DATA              *ch;
   int                     totaldamage;
-  short                   chance;
+  int                     chance;
   bool                    stripped;
 
   for(ch = last_char; ch; ch = gch_prev)

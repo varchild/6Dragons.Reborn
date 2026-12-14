@@ -1,5 +1,7 @@
 // Keep the engine's legacy macros out of the portable regression translation unit.
 #include <cassert>
+#include <climits>
+#include "../h/checked_numeric.h"
 #include "../h/progression_snapshot.h"
 #include "../h/mud.h"
 
@@ -41,6 +43,15 @@ void combat_regression()
   banks.restore(player);
   assert(actor.level == 50 && player.cove_version == 0 && player.colearned[1] == 0);
   assert(player.learned[1] == 95 && player.dlearned[1] == 71);
+  static_assert(checked_numeric::bounded_int(std::int64_t(INT_MAX) + 1) == INT_MAX);
+  static_assert(checked_numeric::bounded_int(std::int64_t(INT_MIN) - 1) == INT_MIN);
+  int keeper = 0;
+  short type = 0, price = 1;
+  assert(!checked_numeric::fields("55303 26 32768", keeper, type, price));
+  assert(keeper == 0 && type == 0 && price == 1);
+  assert(checked_numeric::fields("55303 26 205", keeper, type, price));
+  assert(keeper == 55303 && type == 26 && price == 205);
+  assert(ris_damage(&actor, 40000, RIS_FIRE) == 40000);
   assert(ris_damage(&actor, 100, RIS_FIRE) == 100);
   xSET_BIT(actor.affected_by, AFF_UNSEARING_SKIN);
   assert(ris_damage(&actor, 100, RIS_COLD) == 100);
@@ -52,6 +63,7 @@ void combat_regression()
   assert(ris_damage(&actor, 100, RIS_FIRE) == 80);
   actor.resistant = 0;
   assert(ris_damage(&actor, 100, RIS_FIRE) == 88);
+  assert(ris_damage(&actor, 40000, RIS_FIRE) == 35200);
   actor.immune = RIS_FIRE;
   assert(ris_damage(&actor, 100, RIS_FIRE) == -1);
 }

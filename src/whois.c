@@ -138,11 +138,15 @@ void build_wizinfo(bool bootup)
   struct dirent          *dentry;
   FILE                   *fp;
   WIZINFO_DATA           *wiz;
-  char                    buf[256];
-
-  clear_wizinfo(bootup);  /* Clear out the table before rebuilding a new one */
+  char                    buf[MSL];
 
   dp = opendir(STAFF_DIR);
+  if(!dp)
+  {
+    bug("%s: cannot open staff directory", __FUNCTION__);
+    return;
+  }
+  clear_wizinfo(bootup);
 
   dentry = readdir(dp);
 
@@ -158,8 +162,8 @@ void build_wizinfo(bool bootup)
     }
     if(dentry->d_name[0] != '.')
     {
-      snprintf(buf, 256, "%s%s", STAFF_DIR, dentry->d_name);
-      fp = FileOpen(buf, "r");
+      const int length = snprintf(buf, sizeof(buf), "%s%s", STAFF_DIR, dentry->d_name);
+      fp = length >= 0 && static_cast<size_t>(length) < sizeof(buf) ? FileOpen(buf, "r") : nullptr;
       if(fp)
       {
         CREATE(wiz, WIZINFO_DATA, 1);
@@ -213,7 +217,6 @@ void do_finger(CHAR_DATA *ch, char *argument)
 
   // CMDTYPE *command;
   ROOM_INDEX_DATA        *temproom, *original = NULL;
-  int                     level = LEVEL_IMMORTAL;
   char                    buf[MAX_STRING_LENGTH], fingload[256];
   struct stat             fst;
   time_t                  laston;
@@ -232,13 +235,15 @@ void do_finger(CHAR_DATA *ch, char *argument)
     return;
   }
 
-  snprintf(buf, MAX_STRING_LENGTH, "0.%s", argument);
+  const int length = snprintf(buf, sizeof(buf), "0.%s", argument);
+  if(length < 0 || static_cast<size_t>(length) >= sizeof(buf)) return;
 
   /*
    *     * If player is online, check for fingerability (yeah, I coined that one)  -Edge 
    *         */
   if((victim = get_char_world(ch, buf)) != NULL)
   {
+    if(IS_NPC(victim) || !victim->pcdata) return;
     if(IS_SET(victim->pcdata->flags, PCFLAG_PRIVACY) && !IS_IMMORTAL(ch))
     {
       ch_printf(ch, "%s has privacy enabled.\r\n", victim->name);
@@ -254,7 +259,9 @@ void do_finger(CHAR_DATA *ch, char *argument)
   {
     DESCRIPTOR_DATA        *d;
 
-    snprintf(fingload, 256, "%s%c/%s", PLAYER_DIR, tolower(argument[0]), capitalize(argument));
+    const int path_length = snprintf(fingload, sizeof(fingload), "%s%c/%s", PLAYER_DIR,
+                                     tolower(static_cast<unsigned char>(argument[0])), capitalize(argument));
+    if(path_length < 0 || static_cast<size_t>(path_length) >= sizeof(fingload)) return;
 
     /*
      * Bug fix here provided by Senir to stop /dev/null crash 
@@ -317,13 +324,16 @@ void do_finger(CHAR_DATA *ch, char *argument)
     send_to_char("          -----------\r\n", ch);
     ch_printf(ch, "&wName      : &G%-12s &wMUD Age: &G%d\r\n", victim->name, calculate_age(victim));
     ch_printf(ch, "&wLevel     : &G%-12d &w    Sex: &G%s\r\n", victim->level, victim->sex == SEX_MALE ? "Male" : victim->sex == SEX_FEMALE ? "Female" : "Other");
-    ch_printf(ch, "&wRace      : &G%-12s &w  Class: &G", capitalize(race_table[victim->race]->race_name));
+    const auto class_label = [](int id) -> const char * {
+      return valid_class_id(id) ? class_table[id]->who_name : "Unknown";
+    };
+    ch_printf(ch, "&wRace      : &G%-12s &w  Class: &G", valid_race_id(victim->race) ? capitalize(race_table[victim->race]->race_name) : "Unknown");
     if(IS_THIRDCLASS(victim))
-      ch_printf(ch, "%-3.3s/%-3.3s/%-3.3s\r\n", capitalize(class_table[victim->Class]->who_name), class_table[victim->secondclass]->who_name, class_table[victim->thirdclass]->who_name);
+      ch_printf(ch, "%-3.3s/%-3.3s/%-3.3s\r\n", capitalize(class_label(victim->Class)), class_label(victim->secondclass), class_label(victim->thirdclass));
     else if(IS_SECONDCLASS(victim))
-      ch_printf(ch, "%-5.5s/%-5.5s\r\n", capitalize(class_table[victim->Class]->who_name), class_table[victim->secondclass]->who_name);
+      ch_printf(ch, "%-5.5s/%-5.5s\r\n", capitalize(class_label(victim->Class)), class_label(victim->secondclass));
     else
-      ch_printf(ch, "%-15s\r\n", capitalize(class_table[victim->Class]->who_name));
+      ch_printf(ch, "%-15s\r\n", capitalize(class_label(victim->Class)));
     int                     feet = victim->height / 12;
     int                     inches = victim->height % 12;
 
@@ -551,7 +561,7 @@ void do_finger(CHAR_DATA *ch, char *argument)
       score += 10;
 
 /* Volk - fun stuff, display percentage of areas discovered */
-    float                   areaperc = 0;
+    long long               areaperc = 0;
     AREA_DATA              *pArea;
     FOUND_AREA             *found;
     int                     areacount = 0;
@@ -570,7 +580,7 @@ void do_finger(CHAR_DATA *ch, char *argument)
 
       }
     }
-    areaperc = (foundcount * 100) / areacount;
+    if(areacount > 0) areaperc = (foundcount * 100LL) / areacount;
     if(areaperc >= 50 && areaperc < 60)
     {
       score += 4;

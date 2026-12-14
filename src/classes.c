@@ -266,8 +266,15 @@ void do_setclass(CHAR_DATA *ch, char *argument)
     send_to_char("  race starting reclass1 reclass2 reclass3\r\n", ch);
     return;
   }
-  if(is_number(arg1) && (cl = atoi(arg1)) >= 0 && cl < MAX_PC_CLASS)
+  if(is_number(arg1))
+  {
+    if(!checked_numeric::parse(arg1, cl) || cl >= MAX_PC_CLASS || !valid_class_id(cl))
+    {
+      send_to_char("Invalid class ID.\r\n", ch);
+      return;
+    }
     Class = class_table[cl];
+  }
   else
   {
     Class = NULL;
@@ -666,7 +673,7 @@ void do_showclass(CHAR_DATA *ch, char *argument)
     send_to_char("Syntax: showclass <class> [level range]\r\n", ch);
     return;
   }
-  if(is_number(arg1) && (cl = atoi(arg1)) >= 0 && cl < MAX_PC_CLASS)
+  if(checked_numeric::parse(arg1, cl) && cl < MAX_PC_CLASS && valid_class_id(cl))
     Class = class_table[cl];
   else
   {

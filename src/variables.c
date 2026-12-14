@@ -18,6 +18,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <ctype.h>
+#include "h/checked_numeric.h"
 #include "h/mud.h"
 #include "h/key.h"
 
@@ -346,7 +347,6 @@ void do_mpflag(CHAR_DATA *ch, char *argument)
   char                    arg2[MAX_INPUT_LENGTH];
   char                    arg3[MAX_INPUT_LENGTH];
   int                     vnum = 0, exp = 0, def = 0, flag = 0;
-  bool                    error = FALSE;
 
   if((!IS_NPC(ch) && get_trust(ch) < LEVEL_AJ_SGT) || IS_AFFECTED(ch, AFF_CHARM))
   {
@@ -401,17 +401,7 @@ void do_mpflag(CHAR_DATA *ch, char *argument)
     progbug(ch, "Mpflag:  invalid characters in tag");
     return;
   }
-  error = FALSE;
-  for(p = arg3; *p; p++)
-  {
-    if(!isdigit(*p) && !isspace(*p))
-    {
-      error = TRUE;
-      break;
-    }
-  }
-  flag = atoi(arg3);
-  if(error || flag < 0 || flag >= MAX_BITS)
+  if(!checked_numeric::parse(arg3, flag) || flag < 0 || flag >= MAX_BITS)
   {
     progbug(ch, "Mpflag:  invalid flag value");
     return;
@@ -446,8 +436,7 @@ void do_mprmflag(CHAR_DATA *ch, char *argument)
   char                    arg1[MAX_INPUT_LENGTH];
   char                    arg2[MAX_INPUT_LENGTH];
   char                    arg3[MAX_INPUT_LENGTH];
-  int                     vnum = 0;
-  bool                    error = FALSE;
+  int                     vnum = 0, flag;
 
   if((!IS_NPC(ch) && get_trust(ch) < LEVEL_AJ_SGT) || IS_AFFECTED(ch, AFF_CHARM))
   {
@@ -486,16 +475,7 @@ void do_mprmflag(CHAR_DATA *ch, char *argument)
     progbug(ch, "Mprmflag:  invalid characters in tag");
     return;
   }
-  error = FALSE;
-  for(p = arg3; *p; p++)
-  {
-    if(!isdigit(*p) && !isspace(*p))
-    {
-      error = TRUE;
-      break;
-    }
-  }
-  if(error)
+  if(!checked_numeric::parse(arg3, flag) || flag < 0 || flag >= MAX_BITS)
   {
     progbug(ch, "Mprmflag:  invalid flag value");
     return;
@@ -515,7 +495,7 @@ void do_mprmflag(CHAR_DATA *ch, char *argument)
       progbug(ch, "Mprmflag:  missing data???");
       return;
     }
-    xREMOVE_BIT(*(EXT_BV *) vd->data, atoi(arg3));
+    xREMOVE_BIT(*(EXT_BV *) vd->data, flag);
     tag_char(victim, vd, 1);
   }
 }

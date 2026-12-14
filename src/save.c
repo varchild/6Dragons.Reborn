@@ -298,6 +298,9 @@ void save_char_obj(CHAR_DATA *ch)
 
 PlayerSaveResult save_char_obj_checked(CHAR_DATA *ch, bool create_only, ROOM_INDEX_DATA *creation_room)
 {
+  // save_equipment is shared. A callback must not overwrite the outer snapshot.
+  static bool publishing = false;
+  if(publishing) return PLAYER_SAVE_SKIPPED;
   const bool rename_publication = creation_room == (ROOM_INDEX_DATA *)-1;
   char                    strsave[MIL];
   char                    strback[MIL];
@@ -339,13 +342,14 @@ PlayerSaveResult save_char_obj_checked(CHAR_DATA *ch, bool create_only, ROOM_IND
       || ownership.link > ACCOUNT_KEY_MASK))
     return PLAYER_SAVE_FAILED;
 
+  publishing = true;
   if(!create_only)
   {
     update_roster(ch);
     update_rollcall(ch);
   }
 
-  saving_char = ch;
+  saving_char = owner;
   ch = owner;
   de_equip_char(ch);
 
@@ -522,6 +526,7 @@ PlayerSaveResult save_char_obj_checked(CHAR_DATA *ch, bool create_only, ROOM_IND
 
   quitting_char = NULL;
   saving_char = NULL;
+  publishing = false;
   return result;
 }
 
@@ -1858,6 +1863,11 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
   int co_trust = -1;
   int co_blood = -1;
   const int co_top = UMIN(top_sn, MAX_SKILL);
+  bool numeric_error = false;
+  auto stored_number = [&](auto existing) {
+    if(!checked_numeric::read(fp, existing)) numeric_error = true;
+    return existing;
+  };
 
   for(;;)
   {
@@ -1894,7 +1904,7 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
       case 'A':
         KEY("Account", ch->pcdata->account, fread_string(fp));
         KEY("Act", ch->act, fread_bitvector(fp));
-        KEY("ACPenalty", ch->pcdata->ac_penalty, fread_number(fp));
+        KEY("ACPenalty", ch->pcdata->ac_penalty, stored_number(ch->pcdata->ac_penalty));
         KEY("AffectedBy", ch->affected_by, fread_bitvector(fp));
 
         if(file_ver < 5)
@@ -1909,11 +1919,11 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
             break;
           }
         }
-        KEY("Alignment", ch->alignment, fread_number(fp));
+        KEY("Alignment", ch->alignment, stored_number(ch->alignment));
         KEY("AppBlood", ch->pcdata->apply_blood, fread_number(fp));
         KEY("ArenaWins", ch->arena_wins, fread_number(fp));
         KEY("ArenaLoss", ch->arena_loss, fread_number(fp));
-        KEY("Armor", ch->armor, fread_number(fp));
+        KEY("Armor", ch->armor, stored_number(ch->armor));
         if(!strcmp(word, "Affect") || !strcmp(word, "AffectData"))
         {
           AFFECT_DATA            *paf;
@@ -2446,7 +2456,7 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
         break;
       case 'D':
         KEY("DExpTimer", ch->pcdata->double_exp_timer, fread_number(fp));
-        KEY("Damroll", ch->damroll, fread_number(fp));
+        KEY("Damroll", ch->damroll, stored_number(ch->damroll));
         KEY("Deaf", ch->deaf, fread_bitvector(fp));
         KEY("Deeds", ch->deeds, fread_number(fp));
         KEY("Description", ch->description, fread_string(fp));
@@ -2543,7 +2553,7 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
 
       case 'H':
         KEY("Heaven_time", ch->pcdata->heaven_time, fread_number(fp));
-        KEY("Height", ch->height, fread_number(fp));
+        KEY("Height", ch->height, stored_number(ch->height));
         if(!strcmp(word, "Helled"))
         {
           ch->pcdata->release_date = fread_number(fp);
@@ -2551,7 +2561,7 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
           fMatch = TRUE;
           break;
         }
-        KEY("Hitroll", ch->hitroll, fread_number(fp));
+        KEY("Hitroll", ch->hitroll, stored_number(ch->hitroll));
         KEY("Holdbreath", ch->pcdata->holdbreath, fread_number(fp));
         KEY("Homepage", ch->pcdata->homepage, fread_string(fp));
         if(!strcmp(word, "HpBloodMove"))
@@ -2717,7 +2727,7 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
           break;
         }
         KEY("MDeaths", ch->pcdata->mdeaths, fread_number(fp));
-        KEY("Mentalstate", ch->mental_state, fread_number(fp));
+        KEY("Mentalstate", ch->mental_state, stored_number(ch->mental_state));
         if(!strcmp(word, "MGlory"))
         {
           int                     nul = fread_number(fp);
@@ -3121,12 +3131,12 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
         KEY("ObjCount", ch->arena_obj_count, fread_number(fp));
         break;
       case 'P':
-        KEY("Pagerlen", ch->pcdata->pagerlen, fread_number(fp));
+        KEY("Pagerlen", ch->pcdata->pagerlen, stored_number(ch->pcdata->pagerlen));
         KEY("Palace", ch->pcdata->palace, fread_number(fp));
         KEY("Password", ch->pcdata->pwd, fread_string(fp));
         KEY("PDeaths", ch->pcdata->pdeaths, fread_number(fp));
 // beast master stuff
-        KEY("Petlevel", ch->pcdata->petlevel, fread_number(fp));
+        KEY("Petlevel", ch->pcdata->petlevel, stored_number(ch->pcdata->petlevel));
         KEY("Petexp", ch->pcdata->petexp, fread_number(fp));
         KEY("Pethungry", ch->pcdata->pethungry, fread_number(fp));
         KEY("Petthirsty", ch->pcdata->petthirsty, fread_number(fp));
@@ -3212,9 +3222,9 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
           fMatch = TRUE;
           break;
         }
-        KEY("Preglory_hit", ch->pcdata->preglory_hit, fread_number(fp));
-        KEY("Preglory_mana", ch->pcdata->preglory_mana, fread_number(fp));
-        KEY("Preglory_move", ch->pcdata->preglory_move, fread_number(fp));
+        KEY("Preglory_hit", ch->pcdata->preglory_hit, stored_number(ch->pcdata->preglory_hit));
+        KEY("Preglory_mana", ch->pcdata->preglory_mana, stored_number(ch->pcdata->preglory_mana));
+        KEY("Preglory_move", ch->pcdata->preglory_move, stored_number(ch->pcdata->preglory_move));
         KEY("Prompt", ch->pcdata->prompt, fread_string(fp));
         if(!strcmp(word, "PTimer"))
         {
@@ -3224,7 +3234,7 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
         }
         break;
       case 'Q':
-        KEY("QuestCurr", ch->quest_curr, fread_number(fp));
+        KEY("QuestCurr", ch->quest_curr, stored_number(ch->quest_curr));
         /*
          * Volk - should have checked bug/typo/idea code .. 
          */
@@ -3586,7 +3596,7 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
         }
         KEY("Email", ch->pcdata->email, fread_string(fp));
         KEY("Exp", ch->exp, fread_number(fp));
-        KEY("extlevel", ch->pcdata->extlevel, fread_number(fp));
+        KEY("extlevel", ch->pcdata->extlevel, stored_number(ch->pcdata->extlevel));
         break;
       case 'T':
         KEY("Textspeed", ch->pcdata->textspeed, fread_number(fp));
@@ -3718,10 +3728,10 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
           fMatch = TRUE;
           break;
         }
-        KEY("tmpmax_blood", ch->pcdata->tmpmax_blood, fread_number(fp));
-        KEY("tmpmax_hit", ch->pcdata->tmpmax_hit, fread_number(fp));
-        KEY("tmpmax_mana", ch->pcdata->tmpmax_mana, fread_number(fp));
-        KEY("tmpmax_move", ch->pcdata->tmpmax_move, fread_number(fp));
+        KEY("tmpmax_blood", ch->pcdata->tmpmax_blood, stored_number(ch->pcdata->tmpmax_blood));
+        KEY("tmpmax_hit", ch->pcdata->tmpmax_hit, stored_number(ch->pcdata->tmpmax_hit));
+        KEY("tmpmax_mana", ch->pcdata->tmpmax_mana, stored_number(ch->pcdata->tmpmax_mana));
+        KEY("tmpmax_move", ch->pcdata->tmpmax_move, stored_number(ch->pcdata->tmpmax_move));
         if(!str_cmp(word, "tmpheight") || !str_cmp(word, "tmpcrawl") || !str_cmp(word, "tmpweight"))
         {
           short &field = !str_cmp(word, "tmpheight") ? ch->pcdata->tmpheight
@@ -3763,7 +3773,7 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
         break;
       case 'W':
         KEY("Watervnum", ch->pcdata->watervnum, fread_number(fp));
-        KEY("Weight", ch->weight, fread_number(fp));
+        KEY("Weight", ch->weight, stored_number(ch->weight));
         if(!strcmp(word, "Weapon"))
         {
 
@@ -3789,8 +3799,13 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
           break;
         }
         KEY("Wimpy", ch->wimpy, fread_number(fp));
-        KEY("WizInvis", ch->pcdata->wizinvis, fread_number(fp));
+        KEY("WizInvis", ch->pcdata->wizinvis, stored_number(ch->pcdata->wizinvis));
         break;
+    }
+    if(numeric_error)
+    {
+      bug("Fread_char: invalid numeric field %s", word);
+      return false;
     }
     if(!fMatch)
     {

@@ -4834,7 +4834,7 @@ static bool prepare_reload(CHAR_DATA *victim, char *name)
 {
   DESCRIPTOR_DATA *d = victim->desc;
   if(!d || d->character != victim || d->original || IS_NPC(victim) || !victim->in_room
-     || !victim->pcdata || victim->pcdata->rename_pending
+     || !victim->pcdata || victim->pcdata->rename_pending || victim->pcdata->progression_pending
      || !login_account_character_access(d->login_account_session, name, victim->pcdata->login_ownership)) return false;
   d->character = NULL;
   if(!load_char_obj(d, name, FALSE, FALSE, TRUE, PLAYER_LOAD_ACCOUNT) || !d->character || !d->character->name

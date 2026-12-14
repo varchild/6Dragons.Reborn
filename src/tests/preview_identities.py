@@ -86,11 +86,40 @@ def preview(plan, baseline, slots, morph_ids):
     return issues
 
 
+GROUPS = {'slot39': 39, 'slot95': 95, 'morph1004': 1004}
+
+
+def group_preview(group, plan, baseline, slots, morphs):
+    """Validate one owner decision without inheriting other groups' approvals."""
+    from copy import deepcopy
+    expected = proposal(baseline)
+    old = GROUPS[group]
+    family = 'morphs' if old == 1004 else 'skills'
+    scoped = deepcopy(baseline)
+    scoped[family] = [r for r in baseline[family] if r['old'] == old]
+    scoped['skills' if family == 'morphs' else 'morphs'] = []
+    scoped['numeric'] = [r for r in baseline['numeric'] if r['reference']['stored'] == old]
+    candidate = deepcopy(scoped)
+    candidate[family] = [r for r in plan[family] if r['old'] == old]
+    candidate['numeric'] = [r for r in plan['numeric'] if r['reference']['stored'] == old]
+    for key in ('compatibility', 'compatibility_approved', 'morph_candidates', 'skill_candidates'):
+        candidate[key] = plan[key]
+    issues = preview(candidate, scoped, slots, morphs)
+    targets = [r['proposed'] for r in expected[family] if r['old'] == old]
+    if not targets or targets != [r['proposed'] for r in candidate[family]]:
+        raise ValueError('unexpected group mapping')
+    if old == 95:
+        issues.append('GrandDream object 1212 requires separate owner-approved effect review')
+    return dict(group=group, ready=not issues, blockers=issues, affected=candidate)
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('manifest', nargs='?', type=Path)
     parser.add_argument('--proposal', action='store_true', help='print the unapproved clean-launch proposal')
+    parser.add_argument('--group', choices=GROUPS, help='validate only this group in a review manifest')
     args = parser.parse_args()
+    if args.group and not args.manifest: parser.error('--group requires a manifest')
     if args.proposal and args.manifest: parser.error('choose a manifest or --proposal')
     base, slots, morphs = inventory()
     if args.proposal:
@@ -103,6 +132,10 @@ if __name__ == '__main__':
     else:
         try:
             plan = json.loads(args.manifest.read_text())
+            if args.group:
+                result = group_preview(args.group, plan, base, slots, morphs)
+                print(json.dumps(result, sort_keys=True, indent=2))
+                raise SystemExit(0 if result['ready'] else 1)
             blockers = preview(plan, base, slots, morphs)
             print(json.dumps(dict(ready=not blockers, blockers=blockers, affected=plan), sort_keys=True, indent=2))
             raise SystemExit(1 if blockers else 0)

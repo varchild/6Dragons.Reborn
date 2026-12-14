@@ -581,14 +581,23 @@ SKILLTYPE              *fread_skill(FILE * fp, bool is_herb)
 
           CREATE(aff, SMAUG_AFF, 1);
           aff->duration = STRALLOC(fread_word(fp));
-          aff->location = fread_number(fp);
+          if(!checked_numeric::read(fp, aff->location, 0) || aff->location % REVERSE_APPLY >= MAX_APPLY_TYPE)
+          {
+            bug("%s: invalid skill affect location", __FUNCTION__);
+            exit(1);
+          }
           aff->modifier = STRALLOC(fread_word(fp));
-          aff->bitvector = fread_number(fp);
+          if(!checked_numeric::read(fp, aff->bitvector)
+             || (got_info && (aff->bitvector < -1 || aff->bitvector >= MAX_AFFECTED_BY || aff->bitvector >= MAX_BITS)))
+          {
+            bug("%s: invalid skill affect bit", __FUNCTION__);
+            exit(1);
+          }
           if(!got_info)
           {
             for(x = 0; x < 32; x++)
             {
-              if(IS_SET(aff->bitvector, 1 << x))
+              if(IS_SET(aff->bitvector, 1U << x))
               {
                 aff->bitvector = x;
                 break;

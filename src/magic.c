@@ -10,6 +10,7 @@
  ***************************************************************************/
 #include <ctype.h>
 #include <string.h>
+#include "h/checked_numeric.h"
 #include "h/mud.h"
 #include "h/clans.h"
 #include "h/polymorph.h"
@@ -670,9 +671,7 @@ void say_spell(CHAR_DATA *ch, int sn)
 /* Make adjustments to saving throw based in RIS  -Thoric */
 int ris_save(CHAR_DATA *ch, int chance, int ris)
 {
-  short                   modifier;
-
-  modifier = 10;
+  int modifier = 10;
   if(IS_IMMUNE(ch, ris))
     modifier -= 10;
   if(IS_RESIS(ch, ris))
@@ -688,7 +687,7 @@ int ris_save(CHAR_DATA *ch, int chance, int ris)
     return 1000;
   if(modifier == 10)
     return chance;
-  return (chance * modifier) / 10;
+  return checked_numeric::bounded_int(std::int64_t(chance) * modifier / 10);
 }
 
 /*            -Thoric

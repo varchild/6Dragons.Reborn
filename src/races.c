@@ -1,4 +1,5 @@
 #include <vector>
+#include "h/checked_numeric.h"
 #include "h/mud.h"
 #include "h/files.h"
 #include "h/languages.h"
@@ -336,6 +337,11 @@ static bool load_race_file(const char *fname)
     race->where_name[i] = STRALLOC(where_name[i]);
   std::vector<SkillAssignment> pending(static_cast<unsigned>(top_sn));
   bool invalid = false, seen_creation = false, seen_capabilities = false;
+  auto read_stat = [&]() {
+    short value = 0;
+    if(!checked_numeric::read(fp, value)) invalid = true;
+    return value;
+  };
 
   for(;;)
   {
@@ -355,20 +361,20 @@ static bool load_race_file(const char *fname)
         break;
 
       case 'A':
-        KEY("Align", race->alignment, fread_number(fp));
-        KEY("AC_Plus", race->ac_plus, fread_number(fp));
+        KEY("Align", race->alignment, read_stat());
+        KEY("AC_Plus", race->ac_plus, read_stat());
         KEY("Affected", race->affected, fread_bitvector(fp));
         KEY("Attacks", race->attacks, fread_bitvector(fp));
         break;
 
       case 'B':
-        KEY("Base_Dex", race->base_dex, fread_number(fp));
-        KEY("Base_Int", race->base_int, fread_number(fp));
-        KEY("Base_Lck", race->base_lck, fread_number(fp));
-        KEY("Base_Con", race->base_con, fread_number(fp));
-        KEY("Base_Cha", race->base_cha, fread_number(fp));
-        KEY("Base_Wis", race->base_wis, fread_number(fp));
-        KEY("Base_Str", race->base_str, fread_number(fp));
+        KEY("Base_Dex", race->base_dex, read_stat());
+        KEY("Base_Int", race->base_int, read_stat());
+        KEY("Base_Lck", race->base_lck, read_stat());
+        KEY("Base_Con", race->base_con, read_stat());
+        KEY("Base_Cha", race->base_cha, read_stat());
+        KEY("Base_Wis", race->base_wis, read_stat());
+        KEY("Base_Str", race->base_str, read_stat());
         break;
 
       case 'C':
@@ -482,7 +488,7 @@ static bool load_race_file(const char *fname)
             STRFREE(race_name);
           return TRUE;
         }
-        KEY("Exp_Mult", race->exp_multiplier, fread_number(fp));
+        KEY("Exp_Mult", race->exp_multiplier, read_stat());
         break;
 
       case 'F':
@@ -490,10 +496,10 @@ static bool load_race_file(const char *fname)
         break;
 
       case 'H':
-        KEY("Height", race->height, fread_number(fp));
+        KEY("Height", race->height, read_stat());
         KEY("Hit", race->hit, fread_number(fp));
-        KEY("HP_Regen", race->hp_regen, fread_number(fp));
-        KEY("Hunger_Mod", race->hunger_mod, fread_number(fp));
+        KEY("HP_Regen", race->hp_regen, read_stat());
+        KEY("Hunger_Mod", race->hunger_mod, read_stat());
         break;
 
       case 'L':
@@ -502,9 +508,9 @@ static bool load_race_file(const char *fname)
 
       case 'M':
         KEY("Mana", race->mana, fread_number(fp));
-        KEY("Mana_Regen", race->mana_regen, fread_number(fp));
-        KEY("Min_Align", race->minalign, fread_number(fp));
-        KEY("Max_Align", race->maxalign, fread_number(fp));
+        KEY("Mana_Regen", race->mana_regen, read_stat());
+        KEY("Min_Align", race->minalign, read_stat());
+        KEY("Max_Align", race->maxalign, read_stat());
         break;
 
       case 'N':
@@ -522,7 +528,7 @@ static bool load_race_file(const char *fname)
           fMatch = TRUE;
           break;
         }
-        KEY("Race_Recall", race->race_recall, fread_number(fp));
+        KEY("Race_Recall", race->race_recall, read_stat());
         KEY("Resist", race->resist, fread_number(fp));
         break;
 
@@ -554,11 +560,11 @@ static bool load_race_file(const char *fname)
         break;
 
       case 'T':
-        KEY("Thirst_Mod", race->thirst_mod, fread_number(fp));
+        KEY("Thirst_Mod", race->thirst_mod, read_stat());
         break;
 
       case 'W':
-        KEY("Weight", race->weight, fread_number(fp));
+        KEY("Weight", race->weight, read_stat());
         if(!str_cmp(word, "WhereName"))
         {
           if(ra < 0 || ra >= MAX_RACE)
@@ -665,8 +671,15 @@ void do_setrace(CHAR_DATA *ch, char *argument)
     send_to_char("  flags\r\n", ch);
     return;
   }
-  if(is_number(arg1) && (ra = atoi(arg1)) >= 0 && ra < MAX_RACE)
+  if(is_number(arg1))
+  {
+    if(!checked_numeric::parse(arg1, ra) || !valid_race_id(ra))
+    {
+      send_to_char("Invalid race ID.\r\n", ch);
+      return;
+    }
     race = race_table[ra];
+  }
   else
   {
     race = NULL;
@@ -766,26 +779,34 @@ void do_setrace(CHAR_DATA *ch, char *argument)
     return;
   }
 
-  if(!str_cmp(arg2, "sdbonus"))
-    race->sdbonus = (short)atoi(argument);
-  else if(!str_cmp(arg2, "basestr"))
-    race->base_str = (short)atoi(argument);
-  else if(!str_cmp(arg2, "basedex"))
-    race->base_dex = (short)atoi(argument);
-  else if(!str_cmp(arg2, "basewis"))
-    race->base_wis = (short)atoi(argument);
-  else if(!str_cmp(arg2, "baseint"))
-    race->base_int = (short)atoi(argument);
-  else if(!str_cmp(arg2, "basecon"))
-    race->base_con = (short)atoi(argument);
-  else if(!str_cmp(arg2, "basecha"))
-    race->base_cha = (short)atoi(argument);
-  else if(!str_cmp(arg2, "baselck"))
-    race->base_lck = (short)atoi(argument);
-  else if(!str_cmp(arg2, "hit"))
-    race->hit = (short)atoi(argument);
-  else if(!str_cmp(arg2, "mana"))
-    race->mana = (short)atoi(argument);
+  struct Stat { const char *key; short *field; };
+  const Stat stats[] = {
+    {"basestr", &race->base_str}, {"basedex", &race->base_dex}, {"basewis", &race->base_wis},
+    {"baseint", &race->base_int}, {"basecon", &race->base_con}, {"basecha", &race->base_cha},
+    {"baselck", &race->base_lck}, {"acplus", &race->ac_plus}, {"alignment", &race->alignment},
+    {"minalign", &race->minalign}, {"maxalign", &race->maxalign}, {"height", &race->height},
+    {"weight", &race->weight}, {"thirstmod", &race->thirst_mod}, {"hungermod", &race->hunger_mod},
+    {"expmultiplier", &race->exp_multiplier}, {"saving_poison_death", &race->saving_poison_death},
+    {"saving_wand", &race->saving_wand}, {"saving_para_petri", &race->saving_para_petri},
+    {"saving_breath", &race->saving_breath}, {"saving_spell_staff", &race->saving_spell_staff},
+    {"mana_regen", &race->mana_regen}, {"hp_regen", &race->hp_regen}
+  };
+  short *stat_field = nullptr;
+  for(const auto &stat : stats)
+    if(!str_cmp(arg2, stat.key)) stat_field = stat.field;
+  if(stat_field || !str_cmp(arg2, "sdbonus") || !str_cmp(arg2, "hit") || !str_cmp(arg2, "mana"))
+  {
+    short amount;
+    if(!checked_numeric::parse(argument, amount))
+    {
+      send_to_char("Invalid or out-of-range race value.\r\n", ch);
+      return;
+    }
+    if(stat_field) *stat_field = amount;
+    else if(!str_cmp(arg2, "hit")) race->hit = amount;
+    else if(!str_cmp(arg2, "mana")) race->mana = amount;
+    else race->sdbonus = amount;
+  }
   else if(!str_cmp(arg2, "affected"))
   {
     if(!VLD_STR(argument))
@@ -857,10 +878,6 @@ void do_setrace(CHAR_DATA *ch, char *argument)
     else
       TOGGLE_BIT(race->language, 1U << v2);
   }
-  else if(!str_cmp(arg2, "acplus"))
-    race->ac_plus = atoi(argument);
-  else if(!str_cmp(arg2, "alignment"))
-    race->alignment = atoi(argument);
   else if(!str_cmp(arg2, "defense"))
   {
     if(!VLD_STR(argument))
@@ -895,36 +912,6 @@ void do_setrace(CHAR_DATA *ch, char *argument)
         xTOGGLE_BIT(race->attacks, value);
     }
   }
-  else if(!str_cmp(arg2, "minalign"))
-    race->minalign = atoi(argument);
-  else if(!str_cmp(arg2, "maxalign"))
-    race->maxalign = atoi(argument);
-  else if(!str_cmp(arg2, "height"))
-    race->height = atoi(argument);
-  else if(!str_cmp(arg2, "weight"))
-    race->weight = atoi(argument);
-  else if(!str_cmp(arg2, "thirstmod"))
-    race->thirst_mod = atoi(argument);
-  else if(!str_cmp(arg2, "hungermod"))
-    race->hunger_mod = atoi(argument);
-  else if(!str_cmp(arg2, "maxalign"))
-    race->maxalign = atoi(argument);
-  else if(!str_cmp(arg2, "expmultiplier"))
-    race->exp_multiplier = atoi(argument);
-  else if(!str_cmp(arg2, "saving_poison_death"))
-    race->saving_poison_death = atoi(argument);
-  else if(!str_cmp(arg2, "saving_wand"))
-    race->saving_wand = atoi(argument);
-  else if(!str_cmp(arg2, "saving_para_petri"))
-    race->saving_para_petri = atoi(argument);
-  else if(!str_cmp(arg2, "saving_breath"))
-    race->saving_breath = atoi(argument);
-  else if(!str_cmp(arg2, "saving_spell_staff"))
-    race->saving_spell_staff = atoi(argument);
-  else if(!str_cmp(arg2, "mana_regen"))
-    race->mana_regen = atoi(argument);
-  else if(!str_cmp(arg2, "hp_regen"))
-    race->hp_regen = atoi(argument);
 #ifdef NEW_RACE_STUFF
   else if(!str_cmp(arg2, "carry_weight"))
     race->acplus = atoi(argument);
@@ -954,7 +941,7 @@ void do_showrace(CHAR_DATA *ch, char *argument)
     do_races(ch, (char *)"");
     return;
   }
-  if(is_number(arg1) && (ra = atoi(arg1)) >= 0 && ra < MAX_RACE)
+  if(checked_numeric::parse(arg1, ra) && valid_race_id(ra))
     race = race_table[ra];
   else
   {

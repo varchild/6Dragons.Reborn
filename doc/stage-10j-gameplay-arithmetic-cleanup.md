@@ -1,0 +1,5 @@
+# 10J — arithmetic review
+
+Fight, archery and simple damage already pass int damage. `ris_damage` now keeps this width across the call, uses signed 64-bit intermediate values, and bounds only the final int. At 40,000 susceptible fire damage with Unsearing Skin: 44,000 then 35,200. Immune and nonpositive results remain -1. Fury, positive percentage scaling, the bare-skin bonus, damage-message ratios and spell-save scaling avoid selected overflowing products. A missing positive maximum cannot be a divisor for damage text. No XP formula edits.
+
+Encumbrance returns int to both int consumers. Half steps use 7/2, 5/2 and 3/2 after multiplication (3 at 95% load costs 10). Sector lookup guards both ends. Bury cost clamps to 2–1000 before narrowing. Roll locals in movement, combat, skills, dragon, regeneration and wilderness routines now use int. No draw was added or removed. The weather spell's existing RNG inside URANGE remains deferred because changing evaluation count changes the sequence. Other legacy combat products and resource extremes still require separate review.

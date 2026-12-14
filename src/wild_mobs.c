@@ -16,7 +16,7 @@ void check_water_mobs(CHAR_DATA *ch)
 
   if(IS_AFFECTED(ch, AFF_NOSCENT))
   {
-    short                   chance;
+    int                     chance;
 
     chance = number_chance(1, 8);
 
@@ -29,7 +29,7 @@ void check_water_mobs(CHAR_DATA *ch)
 
   if(IS_AFFECTED(ch, AFF_VICTIM))
   {
-    short                   chance = 0;
+    int                     chance = 0;
 
     chance = number_chance(1, 100);
     chance += lck_app[get_curr_lck(ch)].luck;
@@ -41,7 +41,7 @@ void check_water_mobs(CHAR_DATA *ch)
   }
   else
   {
-    short                   schance = 0;
+    int                     schance = 0;
 
     schance = number_chance(1, 100);
     schance -= lck_app[get_curr_lck(ch)].luck;
@@ -129,7 +129,7 @@ void check_random_mobs(CHAR_DATA *ch)
 
   if(IS_AFFECTED(ch, AFF_NOSCENT))
   {
-    short                   chance;
+    int                     chance;
 
     chance = number_chance(1, 8);
 
@@ -145,7 +145,7 @@ void check_random_mobs(CHAR_DATA *ch)
 
   if(IS_AFFECTED(ch, AFF_VICTIM))
   {
-    short                   chance = 0;
+    int                     chance = 0;
 
     chance = number_chance(1, 100);
     chance += lck_app[get_curr_lck(ch)].luck;
@@ -157,7 +157,7 @@ void check_random_mobs(CHAR_DATA *ch)
   }
   else
   {
-    short                   schance = 0;
+    int                     schance = 0;
 
     schance = number_chance(1, 100);
     schance -= lck_app[get_curr_lck(ch)].luck;
@@ -373,7 +373,7 @@ void check_sea_monsters(CHAR_DATA *ch)
   if(IS_NPC(ch))
     return;
 
-  short                   chance = 0;
+  int                     chance = 0;
 
   chance = number_chance(1, 100);
 

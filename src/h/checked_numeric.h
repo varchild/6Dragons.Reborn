@@ -28,6 +28,14 @@ constexpr bool assign(T &out, S value)
   return true;
 }
 
+// Gameplay intermediates only. Persistent/input conversions must use assign/read instead.
+constexpr int bounded_int(std::int64_t value)
+{
+  constexpr int bottom = (std::numeric_limits<int>::min)();
+  constexpr int top = (std::numeric_limits<int>::max)();
+  return value < bottom ? bottom : value > top ? top : static_cast<int>(value);
+}
+
 inline bool space(char c) { return std::isspace(static_cast<unsigned char>(c)) != 0; }
 inline void trim(std::string_view &s)
 {

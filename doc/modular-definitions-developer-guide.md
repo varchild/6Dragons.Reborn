@@ -12,6 +12,10 @@
 2. Specify existing physical capability tokens using an approved race as a reference, e.g. Pixie's `Capabilities natural-flight functional-wings`. A capability is not a learned grant. Keep explicit racial Skill records separate. Do not grant Wings to Pixie. Test `races`, `showrace <name>`, menu and typed selection, morph restrictions, save/relog and reversion.
 3. Exercise an isolated fixture with a gap before the new ID. Staff numeric selectors must reject the gap, not select the following entry. No registry expansion is required.
 
+## Sparse lookup checks
+
+Test numeric and exact named staff selectors on either side of a gap. Use valid_class_id and valid_race_id before indexing; do not infer identity from list position. Test all three class labels and the race in finger output. See stage-7d-registry-consumer-cleanup.md.
+
 ## Assignment and exceptional mechanics
 
 The leading keyword is `Skill` even for Spells, Weapons, Tongues, Abilities and Songs. Select the family in the catalog, not by guessing from the name. For each source choose level and adept, automatic grant, independent practice and advancement. Do not reduce existing learned state when an assignment becomes inaccessible. Dragon colors, form stat exchanges, remort destinations, exceptional multiclass checks, instrument requirements and special equipment still need source review; adding a registry entry does not implement them.

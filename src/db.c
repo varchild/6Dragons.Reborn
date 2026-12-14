@@ -2922,6 +2922,25 @@ void load_rooms(AREA_DATA *tarea, FILE * fp)
   }
 }
 
+// Shop rows end with an optional semicolon comment. Never borrow a missing
+// column from the following keeper or publish a partly parsed record.
+template<class... Fields>
+static bool shop_row(FILE *fp, int &keeper, Fields &...fields)
+{
+  char line[MSL];
+  while(fgets(line, sizeof(line), fp))
+  {
+    if(!strchr(line, '\n') && !feof(fp)) return false;
+    std::string_view data(line);
+    data = data.substr(0, data.find(';'));
+    checked_numeric::trim(data);
+    if(data.empty()) continue;
+    if(data == "0") { keeper = 0; return true; }
+    return checked_numeric::fields(data, keeper, fields...) && keeper > 0;
+  }
+  return false;
+}
+
 /*
  * Load a shop section.
  */
@@ -2932,26 +2951,33 @@ void load_shops(AREA_DATA *tarea, FILE * fp)
   for(;;)
   {
     MOB_INDEX_DATA         *pMobIndex;
-    int                     iTrade;
-
     CREATE(pShop, SHOP_DATA, 1);
-
-    pShop->keeper = fread_number(fp);
+    auto &types = pShop->buy_type;
+    static_assert(MAX_TRADE == 5);
+    if(!shop_row(fp, pShop->keeper, types[0], types[1], types[2], types[3], types[4],
+                 pShop->profit_buy, pShop->profit_sell, pShop->open_hour, pShop->close_hour))
+    {
+      DISPOSE(pShop);
+      bug("%s: malformed shop row", __FUNCTION__);
+      if(fBootDb) exit(1);
+      return;
+    }
     if(pShop->keeper == 0)
     {
       DISPOSE(pShop);
       break;
     }
-    for(iTrade = 0; iTrade < MAX_TRADE; iTrade++)
-      pShop->buy_type[iTrade] = fread_number(fp);
-    pShop->profit_buy = fread_number(fp);
-    pShop->profit_sell = fread_number(fp);
-    pShop->profit_buy = URANGE(pShop->profit_sell + 5, pShop->profit_buy, 1000);
-    pShop->profit_sell = URANGE(0, pShop->profit_sell, pShop->profit_buy - 5);
-    pShop->open_hour = fread_number(fp);
-    pShop->close_hour = fread_number(fp);
-    fread_to_eol(fp);
     pMobIndex = get_mob_index(pShop->keeper);
+    bool valid = pMobIndex != NULL;
+    for(short type : types) if(type < 0 || type >= MAX_ITEM_TYPE) valid = false;
+    if(!valid || !checked_numeric::assign(pShop->profit_buy, URANGE(pShop->profit_sell + 5, pShop->profit_buy, 1000))
+       || !checked_numeric::assign(pShop->profit_sell, URANGE(0, pShop->profit_sell, pShop->profit_buy - 5)))
+    {
+      bug("%s: invalid shop or missing keeper %d", __FUNCTION__, pShop->keeper);
+      DISPOSE(pShop);
+      if(fBootDb) exit(1);
+      continue;
+    }
     pMobIndex->pShop = pShop;
 
     if(!first_shop)
@@ -2976,23 +3002,32 @@ void load_repairs(AREA_DATA *tarea, FILE * fp)
   for(;;)
   {
     MOB_INDEX_DATA         *pMobIndex;
-    int                     iFix;
-
     CREATE(rShop, REPAIR_DATA, 1);
-    rShop->keeper = fread_number(fp);
+    auto &types = rShop->fix_type;
+    static_assert(MAX_FIX == 3);
+    if(!shop_row(fp, rShop->keeper, types[0], types[1], types[2], rShop->profit_fix,
+                 rShop->shop_type, rShop->open_hour, rShop->close_hour))
+    {
+      DISPOSE(rShop);
+      bug("%s: malformed repair row", __FUNCTION__);
+      if(fBootDb) exit(1);
+      return;
+    }
     if(rShop->keeper == 0)
     {
       DISPOSE(rShop);
       break;
     }
-    for(iFix = 0; iFix < MAX_FIX; iFix++)
-      rShop->fix_type[iFix] = fread_number(fp);
-    rShop->profit_fix = fread_number(fp);
-    rShop->shop_type = fread_number(fp);
-    rShop->open_hour = fread_number(fp);
-    rShop->close_hour = fread_number(fp);
-    fread_to_eol(fp);
     pMobIndex = get_mob_index(rShop->keeper);
+    bool valid = pMobIndex != NULL;
+    for(short type : types) if(type < 0 || type >= MAX_ITEM_TYPE) valid = false;
+    if(!valid)
+    {
+      bug("%s: invalid repair or missing keeper %d", __FUNCTION__, rShop->keeper);
+      DISPOSE(rShop);
+      if(fBootDb) exit(1);
+      continue;
+    }
     pMobIndex->rShop = rShop;
 
     if(!first_repair)

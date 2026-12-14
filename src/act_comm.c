@@ -1260,7 +1260,6 @@ void do_save(CHAR_DATA *ch, char *argument)
   update_aris(ch);  /* update char affects and RIS */
   calc_score(ch);
   const PlayerSaveResult result = save_char_obj_checked(ch, FALSE);
-  saving_char = NULL;
   if(!char_died(ch))
   {
     if(result == PLAYER_SAVE_OK && ch->pcdata && (!ch->desc || !ch->desc->original))
