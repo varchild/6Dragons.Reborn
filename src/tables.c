@@ -372,15 +372,7 @@ bool valid_ordinary_social_name(const char *name)
 static bool complete_social(const SOCIALTYPE *entry, bool extended)
 {
   if(!(extended ? valid_xsocial_name(entry->name) : valid_ordinary_social_name(entry->name))) return false;
-  if(!extended && (!VLD_STR(entry->others_no_arg) || (entry->char_auto && !entry->others_auto))) return false;
-  for(const char *text : {entry->char_no_arg, entry->others_no_arg})
-    if(text && !social_text::valid_template(text, false)) return false;
-  for(const char *text : {entry->char_found, entry->others_found, entry->vict_found, entry->char_auto, entry->others_auto})
-    if(text && !social_text::valid_template(text, true)) return false;
-  return VLD_STR(entry->char_no_arg)
-      && ((!entry->char_found && !entry->others_found && !entry->vict_found)
-          || (entry->char_found && entry->others_found && entry->vict_found))
-      && (!entry->others_auto || entry->char_auto);
+  return social_text::complete_messages(*entry, extended);
 }
 
 bool save_socials(bool extended)

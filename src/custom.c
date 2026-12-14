@@ -384,7 +384,7 @@ void do_creeping_doom(CHAR_DATA *ch, char *argument)
           break;
         }
 
-        global_retcode = damage(ch, vch, ludicrous, gsn_creeping_doom);
+        global_retcode = damage(ch, vch, damage_roll::ludicrous(ch->level), gsn_creeping_doom);
       }
       learn_from_success(ch, gsn_creeping_doom);
     }
@@ -424,7 +424,7 @@ void do_swarm(CHAR_DATA *ch, char *argument)
       send_to_char("!!SOUND(sound/swarm.wav)\r\n", ch);
     act(AT_ORANGE, "You summon a swarm of insects against $N!", ch, NULL, victim, TO_CHAR);
     act(AT_ORANGE, "$n summon's a swarm of insects upon $N!", ch, NULL, victim, TO_ROOM);
-    global_retcode = damage(ch, victim, ludicrous, gsn_swarm);
+    global_retcode = damage(ch, victim, damage_roll::ludicrous(ch->level), gsn_swarm);
     learn_from_success(ch, gsn_swarm);
     return;
   }
@@ -468,7 +468,7 @@ void do_hex(CHAR_DATA *ch, char *argument)
       send_to_char("!!SOUND(sound/hex.wav)\r\n", ch);
     act(AT_BLOOD, "You focus on putting the old evil eye hex on $N!", ch, NULL, victim, TO_CHAR);
     act(AT_BLOOD, "$n puts an evil eye hex on $N!", ch, NULL, victim, TO_ROOM);
-    global_retcode = damage(ch, victim, mediumhigh, gsn_hex);
+    global_retcode = damage(ch, victim, damage_roll::medium_high(ch->level), gsn_hex);
     affect_strip(victim, gsn_hex);
     af.type = gsn_hex;
     af.location = APPLY_AC;
@@ -517,7 +517,7 @@ void do_frost(CHAR_DATA *ch, char *argument)
       send_to_char("!!SOUND(sound/frost.wav)\r\n", ch);
     act(AT_LBLUE, "You cause a frosting effect on $N!", ch, NULL, victim, TO_CHAR);
     act(AT_LBLUE, "$n causes a frosting effect on $N!", ch, NULL, victim, TO_ROOM);
-    global_retcode = damage(ch, victim, mediumhigh, gsn_frost);
+    global_retcode = damage(ch, victim, damage_roll::medium_high(ch->level), gsn_frost);
     learn_from_success(ch, gsn_frost);
   }
   else
@@ -554,7 +554,7 @@ void do_freeze(CHAR_DATA *ch, char *argument)
       send_to_char("!!SOUND(sound/frost.wav)\r\n", ch);
     act(AT_LBLUE, "You cause a freezing effect on $N!", ch, NULL, victim, TO_CHAR);
     act(AT_LBLUE, "$n causes a freezing effect on $N!", ch, NULL, victim, TO_ROOM);
-    global_retcode = damage(ch, victim, high, gsn_freeze);
+    global_retcode = damage(ch, victim, damage_roll::high(ch->level), gsn_freeze);
     learn_from_success(ch, gsn_freeze);
   }
   else
@@ -590,7 +590,7 @@ void do_chill(CHAR_DATA *ch, char *argument)
       send_to_char("!!SOUND(sound/chill.wav)\r\n", ch);
     act(AT_LBLUE, "You send a chilling blast at $N!", ch, NULL, victim, TO_CHAR);
     act(AT_LBLUE, "$n sends a chilling blast at $N!", ch, NULL, victim, TO_ROOM);
-    global_retcode = damage(ch, victim, medium, gsn_chill);
+    global_retcode = damage(ch, victim, damage_roll::medium(ch->level), gsn_chill);
     learn_from_success(ch, gsn_chill);
   }
   else
@@ -631,7 +631,7 @@ void do_acid_spray(CHAR_DATA *ch, char *argument)
       send_to_char("!!SOUND(sound/acidspray.wav)\r\n", ch);
     act(AT_GREEN, "You open your mouth and spray acid at $N!", ch, NULL, victim, TO_CHAR);
     act(AT_GREEN, "$n opens $s mouth and sprays acid at $N!", ch, NULL, victim, TO_ROOM);
-    global_retcode = damage(ch, victim, ludicrous, gsn_acid_spray);
+    global_retcode = damage(ch, victim, damage_roll::ludicrous(ch->level), gsn_acid_spray);
     learn_from_success(ch, gsn_acid_spray);
     return;
   }
@@ -684,7 +684,7 @@ void do_critic(CHAR_DATA *ch, char *argument)
       send_to_char("!!SOUND(sound/critic.wav)\r\n", ch);
     act(AT_CYAN, "You visciously swing your $p and wrap it around $N's head!", ch, obj, victim, TO_CHAR);
     act(AT_CYAN, "$n visciously swings $p and wraps it around $N's head!", ch, obj, victim, TO_ROOM);
-    global_retcode = damage(ch, victim, ludicrous, gsn_critic);
+    global_retcode = damage(ch, victim, damage_roll::ludicrous(ch->level), gsn_critic);
     separate_obj(obj);
     obj_from_char(obj);
     extract_obj(obj);
@@ -892,7 +892,7 @@ void do_juggle(CHAR_DATA *ch, char *argument)
       send_to_char("!!SOUND(sound/juggle.wav)\r\n", ch);
     act(AT_CYAN, "You begin juggling and launch your clubs at $N!", ch, NULL, victim, TO_CHAR);
     act(AT_CYAN, "$n begins juggling and launches $s clubs at $N", ch, NULL, victim, TO_ROOM);
-    global_retcode = damage(ch, victim, mediumhigh, gsn_juggle);
+    global_retcode = damage(ch, victim, damage_roll::medium_high(ch->level), gsn_juggle);
     separate_obj(obj);
     obj_from_char(obj);
     extract_obj(obj);
@@ -1242,7 +1242,7 @@ void do_maul(CHAR_DATA *ch, char *argument)
     if(xIS_SET(ch->act, PLR_BATTLE))
       send_to_char("!!SOUND(sound/maul.wav)\r\n", ch);
 
-    global_retcode = damage(ch, victim, extrahigh, gsn_maul);
+    global_retcode = damage(ch, victim, damage_roll::extra_high(ch->level), gsn_maul);
 
   }
   else
@@ -1306,7 +1306,7 @@ void do_ferocious_strike(CHAR_DATA *ch, char *argument)
     if(xIS_SET(ch->act, PLR_BATTLE))
       send_to_char("!!SOUND(sound/strike.wav)\r\n", ch);
 
-    global_retcode = damage(ch, victim, ludicrous, gsn_ferocious_strike);
+    global_retcode = damage(ch, victim, damage_roll::ludicrous(ch->level), gsn_ferocious_strike);
 
   }
   else
@@ -1376,9 +1376,9 @@ void do_knee(CHAR_DATA *ch, char *argument)
       send_to_char("!!SOUND(sound/knee.wav)\r\n", ch);
 
     if(ch->Class != CLASS_MONK)
-      global_retcode = damage(ch, victim, medium, gsn_knee);
+      global_retcode = damage(ch, victim, damage_roll::medium(ch->level), gsn_knee);
     else
-      global_retcode = damage(ch, victim, mediumhigh, gsn_knee);
+      global_retcode = damage(ch, victim, damage_roll::medium_high(ch->level), gsn_knee);
 
   }
   else
@@ -1439,7 +1439,7 @@ void do_chilled_touch(CHAR_DATA *ch, char *argument)
     ch->move = (ch->move - nomore);
     if(xIS_SET(ch->act, PLR_BATTLE))
       send_to_char("!!SOUND(sound/chilled.wav)\r\n", ch);
-    global_retcode = damage(ch, victim, mediumhigh, gsn_chilled_touch);
+    global_retcode = damage(ch, victim, damage_roll::medium_high(ch->level), gsn_chilled_touch);
 
   }
   else
@@ -1497,7 +1497,7 @@ void do_frost_touch(CHAR_DATA *ch, char *argument)
     ch->move = (ch->move - nomore);
     if(xIS_SET(ch->act, PLR_BATTLE))
       send_to_char("!!SOUND(sound/frost.wav)\r\n", ch);
-    global_retcode = damage(ch, victim, high, gsn_frost_touch);
+    global_retcode = damage(ch, victim, damage_roll::high(ch->level), gsn_frost_touch);
 
   }
   else
@@ -1556,7 +1556,7 @@ void do_icy_touch(CHAR_DATA *ch, char *argument)
     ch->move = (ch->move - nomore);
     if(xIS_SET(ch->act, PLR_BATTLE))
       send_to_char("!!SOUND(sound/ice.wav)\r\n", ch);
-    global_retcode = damage(ch, victim, extrahigh, gsn_icy_touch);
+    global_retcode = damage(ch, victim, damage_roll::extra_high(ch->level), gsn_icy_touch);
 
   }
   else
@@ -1689,7 +1689,7 @@ void do_mist_acid(CHAR_DATA *ch, char *argument)
           break;
         }
 
-        global_retcode = damage(ch, vch, high, gsn_mist_acid);
+        global_retcode = damage(ch, vch, damage_roll::high(ch->level), gsn_mist_acid);
       }
     }
 
@@ -2845,7 +2845,7 @@ void do_butterfly_kick(CHAR_DATA *ch, char *argument)
     if(xIS_SET(ch->act, PLR_BATTLE))
       send_to_char("!!SOUND(sound/butterflykick.wav)\r\n", ch);
 
-    global_retcode = damage(ch, victim, extrahigh, gsn_butterfly_kick);
+    global_retcode = damage(ch, victim, damage_roll::extra_high(ch->level), gsn_butterfly_kick);
 
   }
 

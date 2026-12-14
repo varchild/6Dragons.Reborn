@@ -22,6 +22,7 @@
 #include <time.h>
 #include <math.h>
 #include "h/checked_numeric.h"
+#include "h/shop_checks.h"
 #include "h/mud.h"
 #include "h/currency.h"
 #include "h/shops.h"
@@ -236,14 +237,14 @@ int get_cost(CHAR_DATA *ch, CHAR_DATA *keeper, OBJ_DATA *obj, bool fBuy)
    * fBuy here means the player is buying - ie using profit_buy's margin 
    */
   SHOP_DATA              *pShop;
-  int                     cost = 0;
+  std::int64_t cost = 0;
 
-  if(!obj || (pShop = keeper->pIndexData->pShop) == NULL)
+  if(!obj || !obj->pIndexData || !keeper || !keeper->pIndexData || (pShop = keeper->pIndexData->pShop) == NULL)
     return 0;
 
   if(fBuy)
   { /* Volk - if fBuy is TRUE, then player is buying - apply buying * * * * * margin */
-    cost = (obj->pIndexData->cost * pShop->profit_buy / 100);
+    cost = std::int64_t(obj->pIndexData->cost) * pShop->profit_buy / 100;
 
     // Make cha have a affect with shops
     if(get_curr_cha(ch) < 11)
@@ -283,20 +284,21 @@ int get_cost(CHAR_DATA *ch, CHAR_DATA *keeper, OBJ_DATA *obj, bool fBuy)
       if(IS_INFLUENCED(ch, ch->in_room->area))  /* If their clan is * * * * * influencing 
                                                  * the area * * * * * * sell it to them
                                                  * * cheaper */
-        cost -= (int)(cost * .10);
+        cost -= cost / 10;
       else  /* Ok they are clanned and not * * * halcyon so charge more */
-        cost += (int)(cost * .10);
+        cost += cost / 10;
       if(cost <= 0)
         cost = 1;
     }
   }
   else  /* Volk - selling */
-    cost = (obj->cost * pShop->profit_sell / 100);
+    cost = std::int64_t(obj->cost) * pShop->profit_sell / 100;
 
   if(obj->count > 1)
     cost *= obj->count;
 
-  return cost;
+  int result;
+  return checked_numeric::assign(result, cost) ? result : 0;
 }
 
 int get_repaircost(CHAR_DATA *ch, CHAR_DATA *keeper, OBJ_DATA *obj)
@@ -382,9 +384,9 @@ bool can_afford(CHAR_DATA *ch, double cost, short fctype)
   else if(fctype == CURR_BRONZE)
     cost *= 10;
 
-  has = (GET_MONEY(ch, CURR_GOLD) * 1000);
-  has += (GET_MONEY(ch, CURR_SILVER) * 100);
-  has += (GET_MONEY(ch, CURR_BRONZE) * 10);
+  has = GET_MONEY(ch, CURR_GOLD) * 1000.0;
+  has += GET_MONEY(ch, CURR_SILVER) * 100.0;
+  has += GET_MONEY(ch, CURR_BRONZE) * 10.0;
   has += (GET_MONEY(ch, CURR_COPPER));
 
   if(cost > has)
@@ -615,14 +617,11 @@ bool spend_coins(CHAR_DATA *ch, CHAR_DATA *keeper, int cost, short ctype)
   return converted;
 }
 
-bool buy_obj(CHAR_DATA *ch, CHAR_DATA *keeper, OBJ_DATA *obj, int noi)
+static bool buy_obj(CHAR_DATA *ch, CHAR_DATA *keeper, OBJ_DATA *obj, int noi, int cost)
 {
   char                    buf[MSL];
   const char             *string;
-  int                     cost;
   bool                    converted = FALSE;
-
-  cost = (get_cost(ch, keeper, obj, TRUE) * noi);
   if(!can_afford(ch, cost, obj->currtype))
   {
     act(AT_TELL, "$n tells you 'I'm sorry but you can't afford to buy $p.'", keeper, obj, ch, TO_VICT);
@@ -642,20 +641,6 @@ bool buy_obj(CHAR_DATA *ch, CHAR_DATA *keeper, OBJ_DATA *obj, int noi)
     string = "bronze";
   else
     string = "copper";
-
-  if(obj->pIndexData->vnum == 41002 || obj->pIndexData->vnum == 41004)
-  {
-    cost = obj->cost;
-    if(obj->currtype == CURR_GOLD)
-      string = "gold";
-    else if(obj->currtype == CURR_SILVER)
-      string = "silver";
-    else if(obj->currtype == CURR_BRONZE)
-      string = "bronze";
-    else
-      string = "copper";
-
-  }
 
   if(noi == 1)
   {
@@ -788,8 +773,7 @@ void do_buy(CHAR_DATA *ch, char *argument)
   { /* not a pet shop - volk */
 
     OBJ_DATA               *obj;
-    int                     cost, noi = 1;
-    short                   primcurr, mnoi = 50;
+    int noi = 1;
 
     if(!(keeper = find_keeper(ch)))
       return;
@@ -798,9 +782,9 @@ void do_buy(CHAR_DATA *ch, char *argument)
 
     if(is_number(arg))
     {
-      noi = atoi(arg);
+      const bool valid = checked_numeric::parse(arg, noi) && shop_checks::quantity(noi);
       argument = one_argument(argument, arg);
-      if(noi > mnoi)
+      if(!valid)
       {
         act(AT_TELL, "$n tells you 'I don't sell that many items at" " once.'", keeper, NULL, ch, TO_VICT);
         ch->reply = keeper;
@@ -811,7 +795,7 @@ void do_buy(CHAR_DATA *ch, char *argument)
     obj = get_obj_carry(keeper, arg);
     cost = (get_cost(ch, keeper, obj, TRUE));
 
-    if(obj && (obj->pIndexData->vnum == 41002 || obj->pIndexData->vnum == 41004))
+    if(obj && obj->pIndexData && (obj->pIndexData->vnum == 41002 || obj->pIndexData->vnum == 41004))
     {
       cost = obj->cost;
     }
@@ -849,27 +833,70 @@ void do_buy(CHAR_DATA *ch, char *argument)
       return;
     }
 
-    if(ch->carry_number + get_obj_number(obj) > can_carry_n(ch))
+    if(std::int64_t(ch->carry_number) + (IS_OBJ_STAT(obj, ITEM_INVENTORY) ? 1 : get_obj_number(obj)) > can_carry_n(ch))
     {
       send_to_char("You can't carry that many items.\r\n", ch);
       return;
     }
 
-    if(ch->carry_weight + (get_obj_weight(obj, FALSE) * noi) + (noi > 1 ? 2 : 0) > can_carry_w(ch))
+    if(ch->carry_weight + std::int64_t(get_obj_weight(obj, FALSE)) * noi + (noi > 1 ? 2 : 0) > can_carry_w(ch))
     {
       send_to_char("You can't carry that much weight.\r\n", ch);
       return;
     }
 
-    /*
-     * New here 
-     */
-    if(!buy_obj(ch, keeper, obj, noi))
+    const short primcurr = obj->currtype;
+    int total;
+    if(primcurr < CURR_GOLD || primcurr > CURR_COPPER
+       || !shop_checks::quote(cost, noi, GET_MONEY(keeper, primcurr), total))
+    {
+      send_to_char("That purchase cannot be priced safely.\r\n", ch);
       return;
-
-    primcurr = obj->currtype;
-    cost *= noi;
-    GET_MONEY(keeper, primcurr) += cost;
+    }
+    OBJ_DATA *delivery = NULL;
+    if(IS_OBJ_STAT(obj, ITEM_INVENTORY))
+    {
+      OBJ_INDEX_DATA *bag_index = noi > 1 ? get_obj_index(OBJ_VNUM_SHOPPING_BAG) : NULL;
+      if((noi > 1 && (!bag_index || !shop_checks::capacity(bag_index->count, 1)))
+         || !shop_checks::capacity(obj->pIndexData->count, noi + (bag_index == obj->pIndexData))
+         || numobjsloaded > INT_MAX - noi - (noi > 1) || physicalobjects > INT_MAX - 1 - (noi > 1))
+      {
+        send_to_char("That quantity cannot be supplied right now.\r\n", ch);
+        return;
+      }
+      if(!can_afford(ch, total, primcurr))
+      {
+        act(AT_TELL, "$n tells you 'I'm sorry but you can't afford to buy $p.'", keeper, obj, ch, TO_VICT);
+        ch->reply = keeper;
+        return;
+      }
+      OBJ_DATA *newobj = create_object(obj->pIndexData, obj->level);
+      if(!newobj) return;
+      delivery = newobj;
+      if(bag_index)
+      {
+        OBJ_DATA *bag = create_object(bag_index, 0);
+        if(!bag) { extract_obj(newobj); return; }
+        bag->value[0] = bag->weight + newobj->weight * noi;
+        newobj->count = static_cast<short>(noi);
+        obj->pIndexData->count = static_cast<short>(obj->pIndexData->count + noi - 1);
+        numobjsloaded += noi - 1;
+        obj_to_obj(newobj, bag);
+        delivery = bag;
+      }
+      if(std::int64_t(ch->carry_weight) + get_obj_weight(delivery, FALSE) > can_carry_w(ch))
+      {
+        extract_obj(delivery);
+        send_to_char("You can't carry that much weight.\r\n", ch);
+        return;
+      }
+    }
+    if(!buy_obj(ch, keeper, obj, noi, total))
+    {
+      if(delivery) extract_obj(delivery);
+      return;
+    }
+    GET_MONEY(keeper, primcurr) += total;
 
     if(GET_MONEY(keeper, primcurr) >= maxmoney)
     {
@@ -878,29 +905,8 @@ void do_buy(CHAR_DATA *ch, char *argument)
       act(AT_ACTION, "$n puts some $T into a large safe.", keeper, NULL, curr_types[primcurr], TO_ROOM);
     }
 
-    if(IS_OBJ_STAT(obj, ITEM_INVENTORY))
-    {
-      OBJ_DATA               *bag;
-      OBJ_DATA               *newobj;
-
-      newobj = create_object(obj->pIndexData, obj->level);
-
-      if(noi > 1)
-      {
-        bag = create_object(get_obj_index(OBJ_VNUM_SHOPPING_BAG), 0);
-        /*
-         * perfect size bag ;) 
-         */
-        bag->value[0] = bag->weight + (newobj->weight * noi);
-        newobj->count = noi;
-        obj->pIndexData->count += (noi - 1);
-        numobjsloaded += (noi - 1);
-        obj_to_obj(newobj, bag);
-        obj_to_char(bag, ch);
-      }
-      else
-        obj_to_char(newobj, ch);
-    }
+    if(delivery)
+      obj_to_char(delivery, ch);
     else
     {
       obj_from_char(obj);
@@ -974,7 +980,7 @@ void do_list(CHAR_DATA *ch, char *argument)
 
     if(!str_cmp(arg, "stat"))
     {
-      if(!arg2 || arg2[0] == '\0')
+      if(arg2[0] == '\0')
       {
         send_to_char("Syntax: list stat <object>\r\n", ch);
         return;
@@ -1002,7 +1008,8 @@ void do_list(CHAR_DATA *ch, char *argument)
       act(AT_LBLUE, buf, ch, obj, keeper, TO_CHAR);
       snprintf(buf, MSL, "Item's wear locations are %s", flag_string(obj->wear_flags, w_flags));
       act(AT_LBLUE, buf, ch, obj, keeper, TO_CHAR);
-      snprintf(buf, MSL, "Size needed to wear: %s\r\n", obj_sizes[obj->size]);
+      const char *size_name = obj->size == 77 ? "77" : obj->size >= 0 && obj->size <= 7 ? obj_sizes[obj->size] : "?";
+      snprintf(buf, MSL, "Size needed to wear: %s\r\n", size_name);
       act(AT_LBLUE, buf, ch, obj, keeper, TO_CHAR);
       if(inventory)
         xSET_BIT(obj->extra_flags, ITEM_INVENTORY);
@@ -1129,7 +1136,9 @@ void do_list(CHAR_DATA *ch, char *argument)
           pager_printf(ch, "%-3s%-11d%-40s\r\n", divleft, lower, divright);
           lower = -1;
         }
-        pager_printf(ch, "&C[%2d %7d  %-11s %-40s %10s]\r\n", obj->level, cost, curr_types[obj->currtype], capitalize(obj->short_descr), obj_sizes[obj->size]);
+        const char *currency = obj->currtype >= 0 && obj->currtype < MAX_CURR_TYPE ? curr_types[obj->currtype] : "?";
+        const char *size_name = obj->size == 77 ? "77" : obj->size >= 0 && obj->size <= 7 ? obj_sizes[obj->size] : "?";
+        pager_printf(ch, "&C[%2d %7d  %-11s %-40s %10s]\r\n", obj->level, cost, currency, capitalize(obj->short_descr), size_name);
       }
     }
 
@@ -1776,14 +1785,13 @@ void do_shopset(CHAR_DATA *ch, char *argument)
 
   if(!str_cmp(arg2, "keeper"))
   {
-    if((mob2 = get_mob_index(vnum)) == NULL)
+    if(value < 1 || !(mob2 = get_mob_index(value)))
     {
       send_to_char("Mobile not found.\r\n", ch);
       return;
     }
-    if(!can_medit(ch, mob))
-      return;
-    if(mob2->pShop)
+    if(!can_medit(ch, mob2)) return;
+    if(!shop_checks::keeper(mob->vnum, shop->keeper, value, mob2->pShop != NULL))
     {
       send_to_char("That mobile already has a shop.\r\n", ch);
       return;
@@ -2009,14 +2017,13 @@ void do_repairset(CHAR_DATA *ch, char *argument)
 
   if(!str_cmp(arg2, "keeper"))
   {
-    if((mob2 = get_mob_index(vnum)) == NULL)
+    if(value < 1 || !(mob2 = get_mob_index(value)))
     {
       send_to_char("Mobile not found.\r\n", ch);
       return;
     }
-    if(!can_medit(ch, mob))
-      return;
-    if(mob2->rShop)
+    if(!can_medit(ch, mob2)) return;
+    if(!shop_checks::keeper(mob->vnum, repair->keeper, value, mob2->rShop != NULL))
     {
       send_to_char("That mobile already has a repair shop.\r\n", ch);
       return;

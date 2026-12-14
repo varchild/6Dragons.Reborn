@@ -2627,8 +2627,8 @@ void glory_add(CHAR_DATA *ch, OBJ_DATA *obj, char *argument)
     LINK(paf, obj->first_affect, obj->last_affect, next, prev);
     ++top_affect;
     combine_affects(obj);
+    if(save_changed_character(ch) != PLAYER_SAVE_OK) return;
     send_to_char("Done.\r\n", ch);
-    save_char_obj(ch);
     return;
   }
 
@@ -2645,8 +2645,8 @@ void glory_add(CHAR_DATA *ch, OBJ_DATA *obj, char *argument)
     xCLEAR_BITS(paf->bitvector);
     LINK(paf, obj->first_affect, obj->last_affect, next, prev);
     ++top_affect;
+    if(save_changed_character(ch) != PLAYER_SAVE_OK) return;
     send_to_char("Done.\r\n", ch);
-    save_char_obj(ch);
     return;
   
   }
@@ -2664,8 +2664,8 @@ void glory_add(CHAR_DATA *ch, OBJ_DATA *obj, char *argument)
     xCLEAR_BITS(paf->bitvector);
     LINK(paf, obj->first_affect, obj->last_affect, next, prev);
     ++top_affect;
+    if(save_changed_character(ch) != PLAYER_SAVE_OK) return;
     send_to_char("Done.\r\n", ch);
-    save_char_obj(ch);
     return;
 
   }
@@ -2683,8 +2683,8 @@ void glory_add(CHAR_DATA *ch, OBJ_DATA *obj, char *argument)
       ch_printf(ch, "&cChanging item's description from &C%s&c to&C %s&c..\r\n", obj->short_descr, argument);
       STRFREE(obj->short_descr);
       obj->short_descr = STRALLOC(argument);
+      if(save_changed_character(ch) != PLAYER_SAVE_OK) return;
       send_to_char("&RDone!&c Please note, the KEYWORDS used to drop/equip/etc remain the same.\r\n", ch);
-      save_char_obj(ch);
     }
     else
       send_to_char("You must specify the new keywords, ie 'rename whatever' or 'rename big pink sword'.\r\n", ch);
@@ -2698,8 +2698,8 @@ void glory_add(CHAR_DATA *ch, OBJ_DATA *obj, char *argument)
       ch_printf(ch, "&cChanging item's keywords from &C%s&c to &C%s&c..\r\n", obj->name, argument);
       STRFREE(obj->name);
       obj->name = STRALLOC(argument);
+      if(save_changed_character(ch) != PLAYER_SAVE_OK) return;
       send_to_char("&RDone!&c Please note, the DESCRIPTION when looking at the item remains the same.\r\n", ch);
-      save_char_obj(ch);
     }
     else
       send_to_char("You must specify the new keywords, ie 'rekey whatever' or 'rekey big pink sword'.\r\n", ch);
@@ -2735,8 +2735,8 @@ void glory_add(CHAR_DATA *ch, OBJ_DATA *obj, char *argument)
         return;
       }
       xTOGGLE_BIT(obj->extra_flags, value);
+      if(save_changed_character(ch) != PLAYER_SAVE_OK) return;
       send_to_char("Done.\r\n", ch);
-      save_char_obj(ch);
       return;
     }
     else
@@ -2757,8 +2757,8 @@ void glory_add(CHAR_DATA *ch, OBJ_DATA *obj, char *argument)
   LINK(paf, obj->first_affect, obj->last_affect, next, prev);
   ++top_affect;
   combine_affects(obj);
+  if(save_changed_character(ch) != PLAYER_SAVE_OK) return;
   send_to_char("Done.\r\n", ch);
-  save_char_obj(ch);
   return;
 }
 
@@ -2800,16 +2800,16 @@ void do_glory(CHAR_DATA *ch, char *argument)
     ch->max_hit += 25;
     ch->pcdata->preglory_hit += 25;
     ch->hit = ch->max_hit;
+    if(save_changed_character(ch) != PLAYER_SAVE_OK) return;
     send_to_char("Your maximum hp has just increased by 25!\r\n", ch);
-    save_char_obj(ch);
     return;
   }
 
   if(!str_cmp(arg1, "practice"))
   {
     ch->practice += 5;
+    if(save_changed_character(ch) != PLAYER_SAVE_OK) return;
     send_to_char("You have gained 5 practice sessions.\r\n", ch);
-    save_char_obj(ch);
     return;
   }
 
@@ -2830,8 +2830,8 @@ void do_glory(CHAR_DATA *ch, char *argument)
     ch->max_move += 25;
     ch->pcdata->preglory_move += 25;
     ch->move = ch->max_move;
+    if(save_changed_character(ch) != PLAYER_SAVE_OK) return;
     send_to_char("Your maximum move has just increased by 25!\r\n", ch);
-    save_char_obj(ch);
     return;
   }
 
@@ -2857,8 +2857,8 @@ void do_glory(CHAR_DATA *ch, char *argument)
     ch->max_mana += 25;
     ch->pcdata->preglory_mana += 25;
     ch->mana = ch->max_mana;
+    if(save_changed_character(ch) != PLAYER_SAVE_OK) return;
     send_to_char("Your maximum mana has just increased by 25!\r\n", ch);
-    save_char_obj(ch);
     return;
   }
 
@@ -2888,8 +2888,8 @@ void do_glory(CHAR_DATA *ch, char *argument)
     ch->quest_curr -= 125;
 
     ch->perm_str += 1;
+    if(save_changed_character(ch) != PLAYER_SAVE_OK) return;
     send_to_char("Your strength has just increased by one!\r\n", ch);
-    save_char_obj(ch);
     return;
   }
   if(!str_cmp(arg1, "lck"))
@@ -2917,8 +2917,8 @@ void do_glory(CHAR_DATA *ch, char *argument)
     ch->quest_curr -= 125;
 
     ch->perm_lck += 1;
+    if(save_changed_character(ch) != PLAYER_SAVE_OK) return;
     send_to_char("Your luck has just increased by one!\r\n", ch);
-    save_char_obj(ch);
     return;
   }
 
@@ -2947,8 +2947,8 @@ void do_glory(CHAR_DATA *ch, char *argument)
     ch->quest_curr -= 125;
 
     ch->perm_int += 1;
+    if(save_changed_character(ch) != PLAYER_SAVE_OK) return;
     send_to_char("Your intelligence has just increased by one!\r\n", ch);
-    save_char_obj(ch);
     return;
   }
 
@@ -2977,8 +2977,8 @@ void do_glory(CHAR_DATA *ch, char *argument)
     ch->quest_curr -= 125;
 
     ch->perm_wis += 1;
+    if(save_changed_character(ch) != PLAYER_SAVE_OK) return;
     send_to_char("Your wisdom has just increased by one!\r\n", ch);
-    save_char_obj(ch);
     return;
   }
 
@@ -3007,8 +3007,8 @@ void do_glory(CHAR_DATA *ch, char *argument)
     ch->quest_curr -= 125;
 
     ch->perm_con += 1;
+    if(save_changed_character(ch) != PLAYER_SAVE_OK) return;
     send_to_char("Your constitution has just increased by one!\r\n", ch);
-    save_char_obj(ch);
     return;
   }
   if(!str_cmp(arg1, "dex"))
@@ -3036,8 +3036,8 @@ void do_glory(CHAR_DATA *ch, char *argument)
     ch->quest_curr -= 125;
 
     ch->perm_dex += 1;
+    if(save_changed_character(ch) != PLAYER_SAVE_OK) return;
     send_to_char("Your dexterity has just increased by one!\r\n", ch);
-    save_char_obj(ch);
     return;
   }
 
@@ -3066,8 +3066,8 @@ void do_glory(CHAR_DATA *ch, char *argument)
     ch->quest_curr -= 125;
 
     ch->perm_cha += 1;
+    if(save_changed_character(ch) != PLAYER_SAVE_OK) return;
     send_to_char("Your charisma has just increased by one!\r\n", ch);
-    save_char_obj(ch);
     return;
   }
 

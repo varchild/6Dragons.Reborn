@@ -2126,7 +2126,7 @@ void char_update(void)
             // check to see if pet in same room.
             if(pet && pet->in_room == ch->in_room)
             {
-              short                   chance = number_range(1, 4);
+              int                   chance = number_range(1, 4);
 
               ch_printf(ch, "%s is thirsty.\r\n", pet->short_descr);
               if(chance == 1)
@@ -2195,7 +2195,7 @@ void char_update(void)
           if(xIS_SET(ch->act, PLR_COMMUNICATION))
             send_to_char("!!SOUND(sound/ocean.wav)\r\n", ch);
 
-          short                   dir = number_range(1, 4);
+          int                   dir = number_range(1, 4);
 
           if(ch->pcdata->direction == 1)
           {
@@ -3263,7 +3263,7 @@ void char_check(void)
       {
          if ( ch->Class == CLASS_BLUE )
          {
-          short chance = number_range( 1, 40 );
+          int chance = number_range( 1, 40 );
           if ( chance == 1 )
           {
               if ( ch->in_room->sector_type == SECT_UNDERWATER )
@@ -3988,17 +3988,16 @@ void reboot_check(time_t reset)
 
   if(new_boot_time_t <= current_time)
   {
-    CHAR_DATA              *vch;
-
-    /*
-     * extern bool mud_down; 
-     */
-
+    static time_t retry_after = 0;
+    if(current_time < retry_after) return;
+    if(save_before_shutdown() != PLAYER_SAVE_OK)
+    {
+      retry_after = current_time + 60;
+      echo_to_all(AT_YELLOW, "Reboot postponed: character saves not confirmed.\r\n", ECHOTAR_ALL);
+      return;
+    }
     echo_to_all(AT_YELLOW, "You are forced from these realms by a strong " "magical presence\r\nas life here is reconstructed.", ECHOTAR_ALL);
     log_string("Automatic Reboot");
-    for(vch = first_char; vch; vch = vch->next)
-      if(!IS_NPC(vch))
-        save_char_obj(vch);
     mud_down = TRUE;
     return;
   }

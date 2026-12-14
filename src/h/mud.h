@@ -29,6 +29,7 @@
 #include "classes.h"
 #include "assignments.h"
 #include "account.h"
+#include "save_publication.h"
 
 #ifdef WIN32
 #ifdef _CONSOLE /* this is a trick so mingw32 builds do not have a warning - MSVC defines 
@@ -5556,7 +5557,7 @@ extern char             message[MSL];
 
 /* act_move.c */
 ED                     *find_door(CHAR_DATA *ch, char *arg, bool quiet);
-ED                     *get_exit(ROOM_INDEX_DATA *room, short dir);
+ED                     *get_exit(ROOM_INDEX_DATA *room, int dir);
 ED                     *get_exit_to(ROOM_INDEX_DATA *room, short dir, int vnum);
 ED                     *get_exit_num(ROOM_INDEX_DATA *room, short count);
 ch_ret                  move_char(CHAR_DATA *ch, EXIT_DATA *pexit, int fall, bool running);
@@ -5710,7 +5711,7 @@ void fread_to_eol       args((FILE * fp));
 char                   *fread_word args((FILE * fp));
 char                   *fread_line args((FILE * fp));
 int number_fuzzy        args((int number));
-int number_range        args((int from, int to));
+#include "damage.h" // number_range and typed damage rolls share one declaration
 short number_chance     args((short low, short high));  // Taon
 int number_percent      args((void));
 int number_door         args((void));
@@ -6089,7 +6090,7 @@ void extract_timer      args((CHAR_DATA *ch, TIMER * timer));
 void remove_timer       args((CHAR_DATA *ch, short type));
 bool in_soft_range      args((CHAR_DATA *ch, AREA_DATA *tarea));
 bool in_hard_range      args((CHAR_DATA *ch, AREA_DATA *tarea));
-bool chance             args((CHAR_DATA *ch, short percent));
+bool chance             args((CHAR_DATA *ch, int percent));
 
 bool chance_attrib      args((CHAR_DATA *ch, short percent, short attrib));
 OD                     *clone_object args((OBJ_DATA *obj));
@@ -6169,11 +6170,8 @@ ch_ret chain_spells     args((int sn, int level, CHAR_DATA *ch, void *vo, short 
 #define OS_CORPSE  1
 #define OS_AUCTION 3
 
-enum PlayerSaveResult
-{
-  PLAYER_SAVE_OK, PLAYER_SAVE_SKIPPED, PLAYER_SAVE_FAILED, PLAYER_SAVE_EXISTS,
-  PLAYER_SAVE_UNCERTAIN // File was published, but cleanup or directory sync failed.
-};
+PlayerSaveResult save_before_shutdown();
+PlayerSaveResult save_changed_character(CHAR_DATA *ch);
 void save_char_obj      args((CHAR_DATA *ch));
 PlayerSaveResult save_char_obj_checked(CHAR_DATA *ch, bool create_only, ROOM_INDEX_DATA *creation_room = NULL);
 PlayerSaveResult save_char_obj_rename_checked(CHAR_DATA *ch);
@@ -6183,6 +6181,7 @@ bool load_char_obj(DESCRIPTOR_DATA *d, char *name, bool preload, bool copyover, 
 void set_alarm          args((long seconds));
 void requip_char        args((CHAR_DATA *ch));
 void fwrite_obj         args((CHAR_DATA *ch, OBJ_DATA *obj, FILE * fp, int iNest, short os_type, bool copyover));
+void reset_object_nesting();
 bool                    fread_obj(CHAR_DATA *ch, NOTE_DATA *pnote, FILE * fp, short os_type);
 void de_equip_char      args((CHAR_DATA *ch));
 void re_equip_char      args((CHAR_DATA *ch));
@@ -6232,10 +6231,10 @@ void update_handler     args((void));
 void reboot_check       args((time_t reset));
 
 /* build.c */
-int set_hp              args((int level));
-int set_armor_class     args((int level));
-int set_hitroll         args((int level));
-int set_damroll         args((int level));
+short set_hp            args((int level));
+short set_armor_class   args((int level));
+short set_hitroll       args((int level));
+short set_damroll       args((int level));
 short set_num_attacks   args((int level));
 short set_max_chart     args((int level));
 short set_min_chart     args((int level));

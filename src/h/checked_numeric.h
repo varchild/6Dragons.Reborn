@@ -52,7 +52,7 @@ bool parse(std::string_view s, T &out, bool composite = false)
     }
     if constexpr(std::is_unsigned_v<T>)
     {
-      if(!composite && s.front() != '-')
+      if(total == 0 && s.front() != '-' && (!composite || s.find('|') == s.npos))
       {
         std::uint64_t n;
         auto r = std::from_chars(s.data(), s.data()+s.size(), n);
@@ -71,7 +71,7 @@ bool parse(std::string_view s, T &out, bool composite = false)
 }
 
 template<class T>
-bool read(FILE *fp, T &out, std::int64_t low = INT64_MIN, std::int64_t high = INT64_MAX)
+bool read(FILE *fp, T &out, std::int64_t lower = INT64_MIN, std::int64_t upper = INT64_MAX)
 {
   char token[255];
   std::size_t used = 0;
@@ -86,8 +86,11 @@ bool read(FILE *fp, T &out, std::int64_t low = INT64_MIN, std::int64_t high = IN
     if(next) while(c != EOF && std::isspace(c)) c = std::getc(fp);
   }
   if(c != EOF && c != ' ' && std::ungetc(c, fp) == EOF) return false;
+  if(std::ferror(fp)) return false;
+  const std::string_view text(token, used);
+  if(lower == INT64_MIN && upper == INT64_MAX) return parse(text, out, true);
   std::int64_t n;
-  return !std::ferror(fp) && parse(std::string_view(token, used), n, true) && n >= low && n <= high && assign(out, n);
+  return parse(text, n, true) && n >= lower && n <= upper && assign(out, n);
 }
 
 template<class T, class... Tail>
@@ -95,6 +98,12 @@ bool fields(std::string_view line, T &first, Tail &...tail)
 {
   trim(line);
   auto len = line.find_first_of(" \t\r\n");
+  while(len != line.npos && len > 0 && line[len-1] == '|')
+  {
+    const auto component = line.find_first_not_of(" \t\r\n", len);
+    if(component == line.npos) return false;
+    len = line.find_first_of(" \t\r\n", component);
+  }
   T value{};
   if(!parse(line.substr(0,len), value, true)) return false;
   if constexpr(sizeof...(tail))
@@ -106,10 +115,15 @@ bool fields(std::string_view line, T &first, Tail &...tail)
   return true;
 }
 
+inline bool proficiency(FILE *fp, short &out)
+{
+  return read(fp, out, 0, 100);
+}
+
 inline bool level(FILE *fp, short &out, int limit, bool optional)
 {
   int n;
-  if(!read(fp, n, optional ? -1 : 0, limit + 100)) return false;
+  if(!read(fp, n, optional ? -1 : 0, std::int64_t(limit) + 100)) return false;
   return assign(out, n <= limit ? n : n > 200 ? n - 100 : 80);
 }
 }

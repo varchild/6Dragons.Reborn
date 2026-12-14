@@ -737,31 +737,31 @@ int rd_parse(CHAR_DATA *ch, int level, char *exp)
         return level;
       case 'N':
       case 'n':
-        return nominal;
+        return damage_roll::nominal(ch->level);
       case 'O':
       case 'o':
-        return low;
+        return damage_roll::low(ch->level);
       case 'P':
       case 'p':
-        return medium;
+        return damage_roll::medium(ch->level);
       case 'Q':
       case 'q':
-        return mediumhigh;
+        return damage_roll::medium_high(ch->level);
       case 'R':
       case 'r':
-        return high;
+        return damage_roll::high(ch->level);
       case 'G':
       case 'g':
-        return extrahigh;
+        return damage_roll::extra_high(ch->level);
       case 'T':
       case 't':
-        return ludicrous;
+        return damage_roll::ludicrous(ch->level);
       case 'Z':
       case 'z':
-        return insane;
+        return damage_roll::insane(ch->level);
       case 'J':
       case 'j':
-        return maximum;
+        return damage_roll::maximum(ch->level);
       case 'H':
       case 'h':
         return ch->hit;
@@ -2346,7 +2346,7 @@ ch_ret spell_acid_blast(int sn, int level, CHAR_DATA *ch, void *vo)
   CHAR_DATA              *victim = (CHAR_DATA *)vo;
   int                     dam;
 
-  dam = mediumhigh;
+  dam = damage_roll::medium_high(ch->level);
 
   if(xIS_SET(ch->act, PLR_BATTLE))
     send_to_char("!!SOUND(sound/sizzle.wav)\r\n", ch);
@@ -2534,7 +2534,7 @@ ch_ret spell_static_pulse(int sn, int level, CHAR_DATA *ch, void *vo)
   if(xIS_SET(ch->act, PLR_BATTLE))
     send_to_char("!!SOUND(sound/static.wav)\r\n", ch);
 
-  return damage(ch, (CHAR_DATA *)vo, medium, sn);
+  return damage(ch, (CHAR_DATA *)vo, damage_roll::medium(ch->level), sn);
 }
 
 ch_ret spell_cause_critical(int sn, int level, CHAR_DATA *ch, void *vo)
@@ -3754,7 +3754,7 @@ ch_ret spell_fireball(int sn, int level, CHAR_DATA *ch, void *vo)
   if(xIS_SET(ch->act, PLR_BATTLE))
     send_to_char("!!SOUND(sound/fireball.wav)\r\n", ch);
 
-  return damage(ch, victim, extrahigh, sn);
+  return damage(ch, victim, damage_roll::extra_high(ch->level), sn);
 }
 
 ch_ret spell_wind_attack(int sn, int level, CHAR_DATA *ch, void *vo)
@@ -3764,7 +3764,7 @@ ch_ret spell_wind_attack(int sn, int level, CHAR_DATA *ch, void *vo)
   if(xIS_SET(ch->act, PLR_BATTLE))
     send_to_char("!!SOUND(sound/windattack.wav)\r\n", ch);
 
-  return damage(ch, victim, ludicrous, sn);
+  return damage(ch, victim, damage_roll::ludicrous(ch->level), sn);
 }
 
 ch_ret spell_paralyze(int sn, int level, CHAR_DATA *ch, void *vo)
@@ -3954,7 +3954,7 @@ ch_ret spell_harm(int sn, int level, CHAR_DATA *ch, void *vo)
   }
   if(xIS_SET(ch->act, PLR_BATTLE))
     send_to_char("!!SOUND(sound/cause.wav)\r\n", ch);
-  dam = high;
+  dam = damage_roll::high(ch->level);
   return damage(ch, victim, dam, sn);
 }
 
@@ -5694,11 +5694,11 @@ ch_ret spell_acid_breath(int sn, int level, CHAR_DATA *ch, void *vo)
   }
   if(IS_AFFECTED(ch, AFF_HIGHER_MAGIC))
   {
-    dam = insane;
+    dam = damage_roll::insane(ch->level);
   }
   else
   {
-    dam = ludicrous;
+    dam = damage_roll::ludicrous(ch->level);
   }
   if(saves_breath(level, victim))
     dam /= 2;
@@ -5764,7 +5764,7 @@ ch_ret spell_fire_breath(int sn, int level, CHAR_DATA *ch, void *vo)
       }
     }
   }
-  dam = ludicrous;
+  dam = damage_roll::ludicrous(ch->level);
   if(saves_breath(level, victim))
     dam /= 2;
   return damage(ch, victim, dam, sn);
@@ -5811,7 +5811,7 @@ ch_ret spell_frost_breath(int sn, int level, CHAR_DATA *ch, void *vo)
       }
     }
   }
-  dam = ludicrous;
+  dam = damage_roll::ludicrous(ch->level);
 
   if(saves_breath(level, victim))
     dam /= 2;
@@ -5848,9 +5848,9 @@ ch_ret spell_gas_breath(int sn, int level, CHAR_DATA *ch, void *vo)
     if(IS_NPC(ch) ? !IS_NPC(vch) : IS_NPC(vch) || (in_arena(vch) && vch != ch) || (IS_PKILL(vch) && vch != ch))
     {
       if(IS_AFFECTED(ch, AFF_HIGHER_MAGIC))
-        dam = insane;
+        dam = damage_roll::insane(ch->level);
       else
-        dam = ludicrous;
+        dam = damage_roll::ludicrous(ch->level);
       if(saves_breath(level, vch))
         dam /= 2;
       if(damage(ch, vch, dam, sn) == rCHAR_DIED || char_died(ch))
@@ -5868,7 +5868,7 @@ ch_ret spell_lightning_breath(int sn, int level, CHAR_DATA *ch, void *vo)
   CHAR_DATA              *victim = (CHAR_DATA *)vo;
   int                     dam;
 
-  dam = ludicrous;
+  dam = damage_roll::ludicrous(ch->level);
 
   if(saves_breath(level, victim))
     dam /= 2;
@@ -6861,7 +6861,7 @@ ch_ret spell_spiral_blast(int sn, int level, CHAR_DATA *ch, void *vo)
       act(AT_MAGIC, "Swirling colours radiate from $n" ", encompassing $N.", ch, ch, vch, TO_ROOM);
       act(AT_MAGIC, "Swirling colours radiate from you," " encompassing $N", ch, ch, vch, TO_CHAR);
 
-      if(damage(ch, vch, medium, sn) == rCHAR_DIED || char_died(ch))
+      if(damage(ch, vch, damage_roll::medium(ch->level), sn) == rCHAR_DIED || char_died(ch))
         ch_died = TRUE;
     }
   }
@@ -8165,23 +8165,23 @@ ch_ret spell_black_lightning(int sn, int level, CHAR_DATA *ch, void *vo)
   CHAR_DATA              *victim = (CHAR_DATA *)vo;
 
   level = UMAX(0, level);
-  short                   dam;
+  int                     dam;
 
   if(ch->secondclass == -1)
   {
-    dam = maximum + number_range(150, 250);
+    dam = damage_roll::maximum(ch->level) + number_range(150, 250);
   }
   else if(ch->secondclass != -1 && ch->thirdclass == -1)
   {
-    dam = maximum;
+    dam = damage_roll::maximum(ch->level);
   }
   else if(ch->secondclass != -1 && ch->thirdclass != -1)
   {
-    dam = maximum - number_range(100, 150);
+    dam = damage_roll::maximum(ch->level) - number_range(100, 150);
   }
   if(IS_NPC(ch))
   {
-    dam = maximum + number_range(150, 250);
+    dam = damage_roll::maximum(ch->level) + number_range(150, 250);
   }
 
   if(xIS_SET(ch->act, PLR_BATTLE))
@@ -8656,19 +8656,19 @@ ch_ret spell_stick(int sn, int level, CHAR_DATA *ch, void *vo)
 ch_ret spell_greater_smite(int sn, int level, CHAR_DATA *ch, void *vo)
 {
   CHAR_DATA              *victim = (CHAR_DATA *)vo;
-  short                   dam;
+  int                     dam;
 
   if(ch->secondclass == -1)
   {
-    dam = insane - number_range(150, 200);
+    dam = damage_roll::insane(ch->level) - number_range(150, 200);
   }
   if(ch->secondclass != -1 && ch->thirdclass == -1)
   {
-    dam = insane - number_range(250, 400);
+    dam = damage_roll::insane(ch->level) - number_range(250, 400);
   }
   if(ch->secondclass != -1 && ch->thirdclass != -1)
   {
-    dam = insane - number_range(450, 600);
+    dam = damage_roll::insane(ch->level) - number_range(450, 600);
   }
   if(xIS_SET(ch->act, PLR_BATTLE))
     send_to_char("!!SOUND(sound/thunder5.wav)\r\n", ch);
@@ -8684,7 +8684,7 @@ ch_ret spell_lightning(int sn, int level, CHAR_DATA *ch, void *vo)
   if(xIS_SET(ch->act, PLR_BATTLE))
     send_to_char("!!SOUND(sound/lightning.wav)\r\n", ch);
 
-  return damage(ch, (CHAR_DATA *)vo, mediumhigh, sn);
+  return damage(ch, (CHAR_DATA *)vo, damage_roll::medium_high(ch->level), sn);
 
 }
 

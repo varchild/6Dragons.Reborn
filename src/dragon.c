@@ -451,28 +451,28 @@ void do_ballistic(CHAR_DATA *ch, char *argument)
       act(AT_MAGIC, "You magically hurl a stone at $N.", ch, NULL, victim, TO_CHAR);
       act(AT_MAGIC, "$n magically hurls a stone at you.", ch, NULL, victim, TO_VICT);
       act(AT_MAGIC, "$n magically hurls a stone at $N.", ch, NULL, victim, TO_NOTVICT);
-      global_retcode = damage(ch, victim, mediumhigh, gsn_ballistic);
+      global_retcode = damage(ch, victim, damage_roll::medium_high(ch->level), gsn_ballistic);
     }
     else if(xFactor <= 65)
     {
       act(AT_MAGIC, "You magically thrust a stone toward $N.", ch, NULL, victim, TO_CHAR);
       act(AT_MAGIC, "$n magically thrusts a stone at you.", ch, NULL, victim, TO_VICT);
       act(AT_MAGIC, "$n magically thrusts a stone at $N.", ch, NULL, victim, TO_NOTVICT);
-      global_retcode = damage(ch, victim, high, gsn_ballistic);
+      global_retcode = damage(ch, victim, damage_roll::high(ch->level), gsn_ballistic);
     }
     else if(xFactor <= 85)
     {
       act(AT_MAGIC, "You summon the energy to magically project a stone at $N.", ch, NULL, victim, TO_CHAR);
       act(AT_MAGIC, "$n thrusts a stone directly at you.", ch, NULL, victim, TO_VICT);
       act(AT_MAGIC, "$n magically thrusts a stone at $N.", ch, NULL, victim, TO_NOTVICT);
-      global_retcode = damage(ch, victim, extrahigh, gsn_ballistic);
+      global_retcode = damage(ch, victim, damage_roll::extra_high(ch->level), gsn_ballistic);
     }
     else
     {
       act(AT_MAGIC, "You accurately project a stone toward $N.", ch, NULL, victim, TO_CHAR);
       act(AT_MAGIC, "$n accurately thrusts a stone at you.", ch, NULL, victim, TO_VICT);
       act(AT_MAGIC, "$n accurately thrusts a stone at $N.", ch, NULL, victim, TO_NOTVICT);
-      global_retcode = damage(ch, victim, ludicrous, gsn_ballistic);
+      global_retcode = damage(ch, victim, damage_roll::ludicrous(ch->level), gsn_ballistic);
     }
 
 /*
@@ -539,7 +539,7 @@ void do_gut(CHAR_DATA *ch, char *argument)
     act(AT_RED, "You thrust your taloned claws at $N.", ch, NULL, victim, TO_CHAR);
     act(AT_RED, "$n thrusts taloned claws into you!", ch, NULL, victim, TO_VICT);
     learn_from_success(ch, gsn_gut);
-    global_retcode = damage(ch, victim, low, gsn_gut);  /* nerfed gut some - Vladaar */
+    global_retcode = damage(ch, victim, damage_roll::low(ch->level), gsn_gut);  /* nerfed gut some - Vladaar */
     chance = number_range(1, 100);
     if(chance < 95)
       return;
@@ -731,7 +731,7 @@ void do_cone(CHAR_DATA *ch, char *argument)
     act(AT_DGREY, "You launch a cone of shadow energy from your hand!", ch, NULL, victim, TO_CHAR);
     act(AT_DGREY, "$n launches a cone of shadow energy that engulfs you!", ch, NULL, victim, TO_VICT);
     act(AT_DGREY, "$n launches a cone of shadow energy, engulfing $N in its fury!", ch, NULL, victim, TO_NOTVICT);
-    global_retcode = damage(ch, victim, insane, gsn_cone);
+    global_retcode = damage(ch, victim, damage_roll::insane(ch->level), gsn_cone);
     return;
   }
 
@@ -763,7 +763,7 @@ void do_cone(CHAR_DATA *ch, char *argument)
     act(AT_DGREY, "You launch a cone of shadow energy from your hand!", ch, NULL, victim, TO_CHAR);
     act(AT_DGREY, "$n launches a cone of shadow energy that engulfs you!", ch, NULL, victim, TO_VICT);
     act(AT_DGREY, "$n launches a cone of shadow energy, engulfing $N in its fury!", ch, NULL, victim, TO_NOTVICT);
-    global_retcode = damage(ch, victim, insane, gsn_cone);
+    global_retcode = damage(ch, victim, damage_roll::insane(ch->level), gsn_cone);
     WAIT_STATE(ch, skill_table[gsn_cone]->beats);
     ch->mana = (ch->mana - nomore);
     return;
@@ -776,7 +776,7 @@ void do_cone(CHAR_DATA *ch, char *argument)
     act(AT_YELLOW, "You launch a cone of holy energy from your hand!", ch, NULL, victim, TO_CHAR);
     act(AT_YELLOW, "$n launches a cone of holy energy that engulfs you!", ch, NULL, victim, TO_VICT);
     act(AT_YELLOW, "$n launches a cone of holy energy, engulfing $N inits fury!", ch, NULL, victim, TO_NOTVICT);
-    global_retcode = damage(ch, victim, insane, gsn_cone);
+    global_retcode = damage(ch, victim, damage_roll::insane(ch->level), gsn_cone);
     WAIT_STATE(ch, skill_table[gsn_cone]->beats);
     ch->mana = (ch->mana - nomore);
     return;
@@ -789,7 +789,7 @@ void do_cone(CHAR_DATA *ch, char *argument)
     act(AT_GREY, "You launch a cone of iron shards from your hand!", ch, NULL, victim, TO_CHAR);
     act(AT_GREY, "$n launches a cone of iron shards that tear into you!", ch, NULL, victim, TO_VICT);
     act(AT_GREY, "$n launches a cone of iron shards that tear into $N!", ch, NULL, victim, TO_NOTVICT);
-    global_retcode = damage(ch, victim, insane, gsn_cone);
+    global_retcode = damage(ch, victim, damage_roll::insane(ch->level), gsn_cone);
     WAIT_STATE(ch, skill_table[gsn_cone]->beats);
     ch->mana = (ch->mana - nomore);
     return;
@@ -802,7 +802,7 @@ void do_cone(CHAR_DATA *ch, char *argument)
     act(AT_RED, "You launch a cone of choking smoke from your hand!", ch, NULL, victim, TO_CHAR);
     act(AT_RED, "$n launches a cone of smoke that chokes you!", ch, NULL, victim, TO_VICT);
     act(AT_RED, "$n launches a cone of smoke, choking $N!", ch, NULL, victim, TO_NOTVICT);
-    global_retcode = damage(ch, victim, insane, gsn_cone);
+    global_retcode = damage(ch, victim, damage_roll::insane(ch->level), gsn_cone);
     WAIT_STATE(ch, skill_table[gsn_cone]->beats);
     ch->mana = (ch->mana - nomore);
     return;
@@ -815,7 +815,7 @@ void do_cone(CHAR_DATA *ch, char *argument)
     act(AT_LBLUE, "You launch a cone of water from your hand!", ch, NULL, victim, TO_CHAR);
     act(AT_LBLUE, "$n launches a cone of water that engulfs you in its fury!", ch, NULL, victim, TO_VICT);
     act(AT_LBLUE, "$n launches a cone of water that engulfs $N in its fury!", ch, NULL, victim, TO_NOTVICT);
-    global_retcode = damage(ch, victim, insane, gsn_cone);
+    global_retcode = damage(ch, victim, damage_roll::insane(ch->level), gsn_cone);
     WAIT_STATE(ch, skill_table[gsn_cone]->beats);
     ch->mana = (ch->mana - nomore);
     return;
@@ -2214,7 +2214,7 @@ void do_stomp(CHAR_DATA *ch, char *argument)
     act(AT_MAGIC, "The earth trembles beneath your feet!", ch, NULL, NULL, TO_CHAR);
     act(AT_MAGIC, "$n makes the earth tremble and shiver.", ch, NULL, NULL, TO_ROOM);
     learn_from_success(ch, gsn_stomp);
-    global_retcode = damage(ch, victim, extrahigh, gsn_stomp);
+    global_retcode = damage(ch, victim, damage_roll::extra_high(ch->level), gsn_stomp);
   }
   else
   {
@@ -2314,7 +2314,7 @@ void do_deathroll(CHAR_DATA *ch, char *argument)
 
     ch->move -= 30;
     learn_from_success(ch, gsn_deathroll);
-    global_retcode = damage(ch, victim, extrahigh, gsn_deathroll);
+    global_retcode = damage(ch, victim, damage_roll::extra_high(ch->level), gsn_deathroll);
   }
   else
   {
@@ -2404,9 +2404,9 @@ void do_hellfire(CHAR_DATA *ch, char *argument)
     // Balrogs get this spell at a higher level, giving them
     // a stage up damage bonus. - Taon
     if(ch->Class != CLASS_BALROG)
-      global_retcode = damage(ch, victim, high, gsn_hellfire);
+      global_retcode = damage(ch, victim, damage_roll::high(ch->level), gsn_hellfire);
     else
-      global_retcode = damage(ch, victim, extrahigh, gsn_hellfire);
+      global_retcode = damage(ch, victim, damage_roll::extra_high(ch->level), gsn_hellfire);
   }
   else
   {
@@ -2581,7 +2581,7 @@ void do_whiplash(CHAR_DATA *ch, char *argument)
       affect_to_char(victim, &af);
       update_pos(victim);
       learn_from_success(ch, gsn_whiplash);
-      global_retcode = damage(ch, victim, extrahigh, gsn_whiplash);
+      global_retcode = damage(ch, victim, damage_roll::extra_high(ch->level), gsn_whiplash);
     }
   }
   else
@@ -2663,7 +2663,7 @@ void do_tail_swipe(CHAR_DATA *ch, char *argument)
       affect_to_char(victim, &af);
       update_pos(victim);
       learn_from_success(ch, gsn_tail_swipe);
-      global_retcode = damage(ch, victim, medium, gsn_tail_swipe);
+      global_retcode = damage(ch, victim, damage_roll::medium(ch->level), gsn_tail_swipe);
     }
   }
   else
@@ -3007,9 +3007,9 @@ void do_flyby(CHAR_DATA *ch, char *argument)
     act(AT_RED, "$n dived from the sky and slammed into you!", ch, NULL, victim, TO_VICT);
     act(AT_RED, "$n dived from the sky and flyby $N slamming into them!", ch, NULL, victim, TO_NOTVICT);
     if(ch->race == RACE_DRAGON)
-      global_retcode = damage(ch, victim, insane, gsn_flyby);
+      global_retcode = damage(ch, victim, damage_roll::insane(ch->level), gsn_flyby);
     else
-      global_retcode = damage(ch, victim, high, gsn_flyby);
+      global_retcode = damage(ch, victim, damage_roll::high(ch->level), gsn_flyby);
     learn_from_success(ch, gsn_flyby);
   }
   else
@@ -3072,9 +3072,9 @@ void do_rake(CHAR_DATA *ch, char *argument)
     act(AT_RED, "$n dived from the sky and raked you with mighty claws!", ch, NULL, victim, TO_VICT);
     act(AT_RED, "$n dived from the sky and raked $N with mighty claws!", ch, NULL, victim, TO_NOTVICT);
     if(ch->race == RACE_DRAGON)
-      global_retcode = damage(ch, victim, ludicrous, gsn_rake);
+      global_retcode = damage(ch, victim, damage_roll::ludicrous(ch->level), gsn_rake);
     else
-      global_retcode = damage(ch, victim, mediumhigh, gsn_rake);
+      global_retcode = damage(ch, victim, damage_roll::medium_high(ch->level), gsn_rake);
     learn_from_success(ch, gsn_rake);
   }
   else
@@ -3138,7 +3138,7 @@ void do_pluck(CHAR_DATA *ch, char *argument)
     act(AT_RED, "You fly downward and pluck up $N in your claws!", ch, NULL, victim, TO_CHAR);
     act(AT_RED, "$n dived from the sky and plucked you up in mighty claws!", ch, NULL, victim, TO_VICT);
     act(AT_RED, "$n dived from the sky and plucked up $N in mighty claws!", ch, NULL, victim, TO_NOTVICT);
-    global_retcode = damage(ch, victim, low, gsn_pluck);
+    global_retcode = damage(ch, victim, damage_roll::low(ch->level), gsn_pluck);
     learn_from_success(ch, gsn_pluck);
 
     if(IS_NPC(victim))
@@ -3154,7 +3154,7 @@ void do_pluck(CHAR_DATA *ch, char *argument)
       act(AT_RED, "You release your grip on $N and let them fall to the ground!", ch, NULL, victim, TO_CHAR);
       act(AT_RED, "$n releasing grip causes you to fall to the ground!", ch, NULL, victim, TO_VICT);
       act(AT_RED, "$n drops $N and they fall from the sky to the ground!", ch, NULL, victim, TO_NOTVICT);
-      global_retcode = damage(ch, victim, mediumhigh, gsn_pluck);
+      global_retcode = damage(ch, victim, damage_roll::medium_high(ch->level), gsn_pluck);
       return;
     }
   }
@@ -3212,7 +3212,7 @@ void do_snatch(CHAR_DATA *ch, char *argument)
     act(AT_RED, "$n has snatched you up, mauling you in powerful jaws!", ch, NULL, victim, TO_VICT);
     act(AT_RED, "$n reaches out and snatches up $N in powerful jaws!", ch, NULL, victim, TO_NOTVICT);
     learn_from_success(ch, gsn_snatch);
-    global_retcode = damage(ch, victim, medium, gsn_snatch);
+    global_retcode = damage(ch, victim, damage_roll::medium(ch->level), gsn_snatch);
   }
   else
   {
@@ -3278,21 +3278,21 @@ void do_impale(CHAR_DATA *ch, char *argument)
 /* Volk: Insane damage is good. Want to give added damage though
  * for things like if the mob can't see you, if you're sneaking etc */
     if(can_see(victim, ch) && victim->hit >= victim->max_hit / 2)
-      global_retcode = damage(ch, victim, insane, gsn_impale);
+      global_retcode = damage(ch, victim, damage_roll::insane(ch->level), gsn_impale);
 
     else if(can_see(victim, ch) && victim->hit < victim->max_hit / 2)
     {
-      global_retcode = damage(ch, victim, high, gsn_impale);
+      global_retcode = damage(ch, victim, damage_roll::high(ch->level), gsn_impale);
     }
     else if(!can_see(victim, ch) && victim->hit < victim->max_hit / 2)
     {
       send_to_char("&RYour victim doesn't even see you coming!&w\r\n", ch);
-      global_retcode = damage(ch, victim, high, gsn_impale);
+      global_retcode = damage(ch, victim, damage_roll::high(ch->level), gsn_impale);
     }
     else if(!can_see(victim, ch) && victim->hit >= victim->max_hit / 2)
     {
       send_to_char("&RYour victim doesn't even see you coming!&w\r\n", ch);
-      global_retcode = damage(ch, victim, maximum, gsn_impale);
+      global_retcode = damage(ch, victim, damage_roll::maximum(ch->level), gsn_impale);
     }
 
     check_illegal_pk(ch, victim);
@@ -3365,9 +3365,9 @@ ch_ret spell_acidic_touch(int sn, int level, CHAR_DATA *ch, void *vo)
     ch_printf(ch, "Acidic materials collect at the tips of your talons as you touch %s.\r\n", capitalize(victim->short_descr));
 
   if(ch->level < 50)
-    dam = low;
+    dam = damage_roll::low(ch->level);
   else
-    dam = medium;
+    dam = damage_roll::medium(ch->level);
 
   if(!IS_AFFECTED(victim, AFF_ACIDIC_TOUCH))
   {
@@ -3509,9 +3509,9 @@ ch_ret spell_shadow_bolt(int sn, int level, CHAR_DATA *ch, void *vo)
   }
 
   if(ch->alignment <= -300)
-    dam = maximum;
+    dam = damage_roll::maximum(ch->level);
   else if(ch->alignment > -300)
-    dam = extrahigh;
+    dam = damage_roll::extra_high(ch->level);
 
   align_mod = number_chance(1, 20);
   victim->alignment -= align_mod;
@@ -3687,7 +3687,7 @@ ch_ret spell_firestorm(int sn, int level, CHAR_DATA *ch, void *vo)
     if(vch->in_room == ch->in_room)
     {
       ch_printf(vch, "&R%s engulfs you in flames.&d\r\n", ch->name);
-      global_retcode = damage(ch, vch, extrahigh, sn);
+      global_retcode = damage(ch, vch, damage_roll::extra_high(ch->level), sn);
     }
   }
   return rNONE;
@@ -3777,14 +3777,14 @@ ch_ret spell_death_field(int sn, int level, CHAR_DATA *ch, void *vo)
         {
           ch_printf(vch, "&z%s invades your mental barriers, causing you massive pain.&d\r\n", ch->name);
           ch_printf(ch, "%s glows brightly.\r\n", vch->name);
-          global_retcode = damage(ch, vch, extrahigh, sn);
+          global_retcode = damage(ch, vch, damage_roll::extra_high(ch->level), sn);
         }
       }
       else
       {
         ch_printf(vch, "&z%s makes a feeble attempt to bypass your mental barriers, causing some pain.&d\r\n", ch->name);
         ch_printf(ch, "%s glows dimly.\r\n", vch->name);
-        global_retcode = damage(ch, vch, high, sn);
+        global_retcode = damage(ch, vch, damage_roll::high(ch->level), sn);
       }
     }
   }
@@ -3845,7 +3845,7 @@ ch_ret spell_clavus(int sn, int level, CHAR_DATA *ch, void *vo)
     if(vch->in_room == ch->in_room)
     {
       ch_printf(vch, "&zYou're struck by one of %s's metallic spikes.&d\r\n", ch->name);
-      global_retcode = damage(ch, vch, extrahigh, sn);
+      global_retcode = damage(ch, vch, damage_roll::extra_high(ch->level), sn);
     }
 
   }

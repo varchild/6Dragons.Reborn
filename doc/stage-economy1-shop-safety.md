@@ -1,0 +1,7 @@
+# Economy 1 — shops and repairs
+
+Both historical setters looked up the original vnum a second time. The new code verifies numeric input, source editing permission and association, destination existence, destination editing permission and vacancy before moving the same association pointer. No list insertion or removal. The stored keeper follows the destination; fold both affected areas through normal owner procedures if crossing areas. Verify reload in a disposable copy. Use `shopset <old> keeper <new>` and `repairset <old> keeper <new>`; repeat with missing, same, occupied and unauthorized destinations and confirm the original remains.
+
+`buy` retains 1–50, inventory-only bulk and the bag as one carried object. Validate quote, keeper balance, prototype and global counters, required bag and carry capacity before payment. Stage the actual delivery and discard it on refusal. A stack uses one physical object and n logical items; bag counters are additional. `get_cost` uses widened products. The charged, announced and credited total now uses the listed price, including 41002/41004; formerly the debit recomputed a different price. Size 77 is not an index into the eight-size array.
+
+Owner: `list`, `buy <item>`, `buy 2 <item>`, `buy 50 <item>`, 0, -1, 51 and overflow. Compare balances in copper equivalents, stack/bag counts, full inventory, insufficient funds and missing bag. Check SHRT_MAX boundary using synthetic counters. This is not a transaction across server crashes, scripted callbacks or unrelated currency conversions.

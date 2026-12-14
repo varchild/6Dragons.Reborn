@@ -1390,7 +1390,7 @@ NOTE_DATA              *read_note(FILE * fp)
   BID_DATA               *bid;
   READ_DATA              *read;
   const char             *word;
-  char                    letter;
+  int                     letter;
   bool                    fMatch;
 
   /*
@@ -1399,13 +1399,19 @@ NOTE_DATA              *read_note(FILE * fp)
   do
   {
     letter = getc(fp);
-    if(feof(fp))
+    if(letter == EOF)
     {
+      const bool failed = ferror(fp) != 0;
       fclose(fp);
+      if(failed)
+      {
+        bug("%s: board read failed", __FUNCTION__);
+        exit(1);
+      }
       return NULL;
     }
   }
-  while(isspace((int)letter));
+  while(isspace(letter));
   ungetc(letter, fp);
 
   CREATE(pnote, NOTE_DATA, 1);
@@ -1421,10 +1427,12 @@ NOTE_DATA              *read_note(FILE * fp)
   pnote->aclosed = false;
   pnote->acanceled = false;
   pnote->sfor = 0;
+  reset_object_nesting();
 
   for(;;)
   {
-    word = feof(fp) ? "End" : fread_word(fp);
+    word = fread_word(fp);
+    if(feof(fp) || ferror(fp)) break;
     fMatch = false;
 
     switch (UPPER(word[0]))
@@ -1437,7 +1445,7 @@ NOTE_DATA              *read_note(FILE * fp)
       case '#':
         if(!strcmp(word, "#OBJECT"))
         { /* Objects */
-          fread_obj(NULL, pnote, fp, OS_AUCTION);
+          if(!fread_obj(NULL, pnote, fp, OS_AUCTION)) goto rejected_note;
           fMatch = true;
           break;
         }
@@ -1574,8 +1582,14 @@ NOTE_DATA              *read_note(FILE * fp)
       fread_to_eol(fp);
     }
   }
+rejected_note:
+  reset_object_nesting();
+  if(pnote->obj) extract_obj(pnote->obj);
   free_note(pnote);
-  return NULL;
+  fclose(fp);
+  // Boot-only reader: never allow a partial board to replace the durable file.
+  bug("%s: incomplete board or auction record", __FUNCTION__);
+  exit(1);
 }
 
 /* Load boards file. */

@@ -15,10 +15,7 @@ or just add to inventor crafts.
 
 short check_ship1(CHAR_DATA *ch)
 {
-  int                     shipone_low, shipone_hi;
 
-  shipone_low = 56300;
-  shipone_hi = 56305;
   short                   occupy = 0;
 
   for(ch = first_char; ch; ch = ch->next)
@@ -59,10 +56,7 @@ short check_ship1(CHAR_DATA *ch)
 
 short check_ship2(CHAR_DATA *ch)
 {
-  int                     shiptwo_low, shiptwo_hi;
 
-  shiptwo_low = 56306;
-  shiptwo_hi = 56311;
   short                   occupy = 0;
 
   for(ch = first_char; ch; ch = ch->next)
@@ -104,10 +98,7 @@ short check_ship2(CHAR_DATA *ch)
 
 short check_ship3(CHAR_DATA *ch)
 {
-  int                     shipthree_low, shipthree_hi;
 
-  shipthree_low = 56312;
-  shipthree_hi = 56317;
   short                   occupy = 0;
 
   for(ch = first_char; ch; ch = ch->next)
@@ -149,10 +140,7 @@ short check_ship3(CHAR_DATA *ch)
 
 short check_ship4(CHAR_DATA *ch)
 {
-  int                     shipfour_low, shipfour_hi;
 
-  shipfour_low = 56318;
-  shipfour_hi = 56323;
 
   short                   occupy = 0;
 
@@ -195,10 +183,7 @@ short check_ship4(CHAR_DATA *ch)
 
 short check_ship5(CHAR_DATA *ch)
 {
-  int                     shipfive_low, shipfive_hi;
 
-  shipfive_low = 56324;
-  shipfive_hi = 56329;
 
   short                   occupy = 0;
 
@@ -241,10 +226,7 @@ short check_ship5(CHAR_DATA *ch)
 
 short check_ship6(CHAR_DATA *ch)
 {
-  int                     shipsix_low, shipsix_hi;
 
-  shipsix_low = 56330;
-  shipsix_hi = 56335;
 
   short                   occupy = 0;
 
@@ -287,10 +269,7 @@ short check_ship6(CHAR_DATA *ch)
 
 short check_ship7(CHAR_DATA *ch)
 {
-  int                     shipseven_low, shipseven_hi;
 
-  shipseven_low = 56336;
-  shipseven_hi = 56341;
 
   short                   occupy = 0;
 
@@ -333,10 +312,7 @@ short check_ship7(CHAR_DATA *ch)
 
 short check_ship8(CHAR_DATA *ch)
 {
-  int                     shipeight_low, shipeight_hi;
 
-  shipeight_low = 56342;
-  shipeight_hi = 56347;
 
   short                   occupy = 0;
 
@@ -379,10 +355,7 @@ short check_ship8(CHAR_DATA *ch)
 
 short check_ship9(CHAR_DATA *ch)
 {
-  int                     shipnine_low, shipnine_hi;
 
-  shipnine_low = 56348;
-  shipnine_hi = 56353;
 
   short                   occupy = 0;
 
@@ -425,10 +398,7 @@ short check_ship9(CHAR_DATA *ch)
 
 short check_ship10(CHAR_DATA *ch)
 {
-  int                     shipten_low, shipten_hi;
 
-  shipten_hi = 56359;
-  shipten_low = 56354;
 
   short                   occupy = 0;
 
@@ -471,10 +441,7 @@ short check_ship10(CHAR_DATA *ch)
 
 short check_ship11(CHAR_DATA *ch)
 {
-  int                     shipone_low, shipone_hi;
 
-  shipone_low = 56360;
-  shipone_hi = 56365;
   short                   occupy = 0;
 
   for(ch = first_char; ch; ch = ch->next)
@@ -515,10 +482,7 @@ short check_ship11(CHAR_DATA *ch)
 
 short check_ship12(CHAR_DATA *ch)
 {
-  int                     shiptwo_low, shiptwo_hi;
 
-  shiptwo_low = 56366;
-  shiptwo_hi = 56371;
   short                   occupy = 0;
 
   for(ch = first_char; ch; ch = ch->next)
@@ -560,10 +524,7 @@ short check_ship12(CHAR_DATA *ch)
 
 short check_ship13(CHAR_DATA *ch)
 {
-  int                     shipthree_low, shipthree_hi;
 
-  shipthree_low = 56372;
-  shipthree_hi = 56377;
   short                   occupy = 0;
 
   for(ch = first_char; ch; ch = ch->next)
@@ -605,10 +566,7 @@ short check_ship13(CHAR_DATA *ch)
 
 short check_ship14(CHAR_DATA *ch)
 {
-  int                     shipfour_low, shipfour_hi;
 
-  shipfour_low = 56378;
-  shipfour_hi = 56383;
 
   short                   occupy = 0;
 
@@ -651,10 +609,7 @@ short check_ship14(CHAR_DATA *ch)
 
 short check_ship15(CHAR_DATA *ch)
 {
-  int                     shipfive_low, shipfive_hi;
 
-  shipfive_low = 56384;
-  shipfive_hi = 56389;
 
   short                   occupy = 0;
 
@@ -697,10 +652,7 @@ short check_ship15(CHAR_DATA *ch)
 
 short check_ship16(CHAR_DATA *ch)
 {
-  int                     shipsix_low, shipsix_hi;
 
-  shipsix_low = 56390;
-  shipsix_hi = 56395;
 
   short                   occupy = 0;
 
@@ -743,10 +695,7 @@ short check_ship16(CHAR_DATA *ch)
 
 short check_ship17(CHAR_DATA *ch)
 {
-  int                     shipseven_low, shipseven_hi;
 
-  shipseven_low = 56396;
-  shipseven_hi = 56401;
 
   short                   occupy = 0;
 
@@ -789,10 +738,7 @@ short check_ship17(CHAR_DATA *ch)
 
 short check_ship18(CHAR_DATA *ch)
 {
-  int                     shipeight_low, shipeight_hi;
 
-  shipeight_low = 56402;
-  shipeight_hi = 56407;
 
   short                   occupy = 0;
 
@@ -835,10 +781,7 @@ short check_ship18(CHAR_DATA *ch)
 
 short check_ship19(CHAR_DATA *ch)
 {
-  int                     shipnine_low, shipnine_hi;
 
-  shipnine_low = 56408;
-  shipnine_hi = 56413;
 
   short                   occupy = 0;
 
@@ -881,10 +824,7 @@ short check_ship19(CHAR_DATA *ch)
 
 short check_ship20(CHAR_DATA *ch)
 {
-  int                     shipten_low, shipten_hi;
 
-  shipten_hi = 56419;
-  shipten_low = 56414;
 
   short                   occupy = 0;
 

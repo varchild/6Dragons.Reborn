@@ -1754,8 +1754,8 @@ void do_sset(CHAR_DATA *ch, char *argument)
     send_to_char("Value must be numeric.\r\n", ch);
     return;
   }
-  value = atoi(argument);
-  if(value < 0 || value > 100)
+  short proficiency;
+  if(!checked_numeric::parse(argument, proficiency) || proficiency < 0 || proficiency > 100)
   {
     send_to_char("Value range is 0 to 100.\r\n", ch);
     return;
@@ -1767,27 +1767,29 @@ void do_sset(CHAR_DATA *ch, char *argument)
     {
       if(IS_VALID_SN(sn))
       {
-        if(value > 0 && !has_skill_acquisition_access(victim, sn))
+        if(proficiency > 0 && !has_skill_acquisition_access(victim, sn))
         {
           ++skipped;
           continue;
         }
-        if(value == 100 && !IS_IMMORTAL(victim))
-          victim->pcdata->learned[sn] = get_maxadept(victim, sn, TRUE);
+        if(proficiency == 100 && !IS_IMMORTAL(victim))
+        {
+          if(!checked_numeric::assign(victim->pcdata->learned[sn], get_maxadept(victim, sn, TRUE))) ++skipped;
+        }
         else
         {
-          victim->pcdata->learned[sn] = value;
-          victim->pcdata->dlearned[sn] = value;
+          victim->pcdata->learned[sn] = proficiency;
+          victim->pcdata->dlearned[sn] = proficiency;
         }
       }
     }
     if(skipped)
       ch_printf(ch, "Skipped %d restricted skill entries.\r\n", skipped);
   }
-  else if(value > 0 && !has_skill_acquisition_access(victim, sn))
+  else if(proficiency > 0 && !has_skill_acquisition_access(victim, sn))
     send_to_char("That player cannot acquire that proficiency.\r\n", ch);
   else
-    victim->pcdata->learned[sn] = value;
+    victim->pcdata->learned[sn] = proficiency;
   return;
 }
 
@@ -1814,7 +1816,7 @@ void learn_from_success(CHAR_DATA *ch, int sn)
     learn = 1;
     if(ch->pcdata->learned[sn] < adept)
     {
-      ch->pcdata->learned[sn] = UMIN(adept, ch->pcdata->learned[sn] + learn);
+      if(!checked_numeric::assign(ch->pcdata->learned[sn], UMIN(adept, ch->pcdata->learned[sn] + learn))) return;
       ch_printf(ch, "&WYour instincts sharpen as you practice %s.&D\r\n", skill_table[sn]->name);
       if(xIS_SET(ch->act, PLR_ENHANCED))
         send_to_char("!!SOUND(sound/learn.wav)\r\n", ch);
@@ -1948,7 +1950,7 @@ void learn_from_success(CHAR_DATA *ch, int sn)
         send_to_char("!!SOUND(sound/learn.wav)\r\n", ch);
     }
 
-    ch->pcdata->learned[sn] = UMIN(adept, ch->pcdata->learned[sn] + learn);
+    if(!checked_numeric::assign(ch->pcdata->learned[sn], UMIN(adept, ch->pcdata->learned[sn] + learn))) return;
     if(ch->pcdata->learned[sn] == adept)
     { /* fully learned! */
       set_char_color(AT_WHITE, ch);
@@ -2011,7 +2013,7 @@ void learn_from_success(CHAR_DATA *ch, int sn)
 void learn_from_failure(CHAR_DATA *ch, int sn)
 {
 //   int luck;
-  int                     adept, sklvl, learn;
+  int                     adept, learn;
   char                    buf[MSL];
 
   if(!ch || IS_NPC(ch) || !ch->pcdata
@@ -2026,7 +2028,7 @@ void learn_from_failure(CHAR_DATA *ch, int sn)
   if(!advancement.permitted || ch->pcdata->learned[sn] >= advancement.advancement_cap)
     return;
   adept = advancement.advancement_cap;
-  sklvl = get_maxskill(ch, sn, TRUE);
+  (void)get_maxskill(ch, sn, TRUE);
   SKILLTYPE              *skill;
 
   if(sn == gsn_forge || sn == gsn_tan || sn == gsn_bake || sn == gsn_mix || sn == gsn_produce || sn == gsn_unearth ||
@@ -2043,7 +2045,7 @@ void learn_from_failure(CHAR_DATA *ch, int sn)
       return;
   }
 
-  short                   chance = 0;
+  int                     chance = 0;
 
   if(get_curr_int(ch) > 17)
     chance += 1;
@@ -2059,7 +2061,7 @@ void learn_from_failure(CHAR_DATA *ch, int sn)
     if(ch->pcdata->learned[sn] < adept && chance > 8)
     {
       learn = 1;
-      ch->pcdata->learned[sn] = UMIN(adept, ch->pcdata->learned[sn] + learn);
+      if(!checked_numeric::assign(ch->pcdata->learned[sn], UMIN(adept, ch->pcdata->learned[sn] + learn))) return;
       if(skill_table[sn]->type == SKILL_ABILITY)
         ch_printf(ch, "&WYour instincts sharpen as you practice %s.&D\r\n", skill_table[sn]->name);
       else
@@ -2816,7 +2818,7 @@ void do_target(CHAR_DATA *ch, char *argument)
   OBJ_DATA               *obj, *obj2;
   int                     percent;
   bool                    wield = TRUE, dwield = TRUE, weapon = TRUE, weapon2 = TRUE;
-  short                   chance = number_range(1, 3);
+  int                     chance = number_range(1, 3);
 
   if(IS_NPC(ch) && IS_AFFECTED(ch, AFF_CHARM))
   {
@@ -2923,7 +2925,7 @@ void do_target(CHAR_DATA *ch, char *argument)
       send_to_char("!!SOUND(sound/hurl.wav)\r\n", ch);
 
     if(can_see(victim, ch) && victim->hit >= victim->max_hit / 2)
-      global_retcode = damage(ch, victim, extrahigh, gsn_target);
+      global_retcode = damage(ch, victim, damage_roll::extra_high(ch->level), gsn_target);
     if(wield == FALSE && dwield == FALSE)
     {
       ch_printf(ch, "\r\n&cYour %s fails to stick in and lands on the ground!\r\n", obj->name);
@@ -2932,7 +2934,7 @@ void do_target(CHAR_DATA *ch, char *argument)
   else if(!can_see(victim, ch) && victim->hit < victim->max_hit / 2)
   {
     send_to_char("&RYour victim doesn't even see you coming!&w\r\n", ch);
-    global_retcode = damage(ch, victim, ludicrous, gsn_target);
+    global_retcode = damage(ch, victim, damage_roll::ludicrous(ch->level), gsn_target);
     if(wield == FALSE && dwield == FALSE)
     {
       ch_printf(ch, "\r\n&cYour %s fails to stick in and lands on the ground!\r\n", obj->name);
@@ -2957,7 +2959,7 @@ void do_hurl(CHAR_DATA *ch, char *argument)
   OBJ_DATA               *obj, *obj2;
   int                     percent;
   bool                    wield = TRUE, dwield = TRUE, weapon = TRUE, weapon2 = TRUE;
-  short                   chance = number_range(1, 3);
+  int                     chance = number_range(1, 3);
 
   if(IS_NPC(ch) && IS_AFFECTED(ch, AFF_CHARM))
   {
@@ -3042,7 +3044,7 @@ void do_hurl(CHAR_DATA *ch, char *argument)
     }
 
     if(dwield == TRUE || wield == TRUE)
-      global_retcode = damage(ch, victim, ludicrous, gsn_hurl);
+      global_retcode = damage(ch, victim, damage_roll::ludicrous(ch->level), gsn_hurl);
 
     learn_from_success(ch, gsn_hurl);
     if(wield == TRUE && get_eq_char(victim, WEAR_LODGE_ARM) != NULL && get_eq_char(victim, WEAR_LODGE_RIB) != NULL && get_eq_char(victim, WEAR_LODGE_LEG) != NULL)
@@ -3067,7 +3069,7 @@ void do_hurl(CHAR_DATA *ch, char *argument)
     }
     if(wield == FALSE && dwield == TRUE && !str_cmp(obj2->name, "spear judgement") && get_eq_char(victim, WEAR_LODGE_RIB) == NULL)
     {
-      global_retcode = damage(ch, victim, ludicrous, gsn_hurl);
+      global_retcode = damage(ch, victim, damage_roll::ludicrous(ch->level), gsn_hurl);
       obj_from_char(obj2);
       obj_to_char(obj2, victim);
       equip_char(victim, obj2, WEAR_LODGE_RIB);
@@ -3075,7 +3077,7 @@ void do_hurl(CHAR_DATA *ch, char *argument)
     interpret(ch, (char *)"wear spear");
 
     if(can_see(victim, ch) && victim->hit >= victim->max_hit / 2)
-      global_retcode = damage(ch, victim, extrahigh, gsn_hurl);
+      global_retcode = damage(ch, victim, damage_roll::extra_high(ch->level), gsn_hurl);
     if(wield == FALSE && dwield == FALSE)
     {
       ch_printf(ch, "\r\n&cYour %s fails to stick in and lands on the ground!\r\n", obj->name);
@@ -3210,18 +3212,18 @@ void do_backstab(CHAR_DATA *ch, char *argument)
     learn_from_success(ch, gsn_backstab);
 
     if(can_see(victim, ch) && victim->hit >= victim->max_hit / 2)
-      global_retcode = damage(ch, victim, insane, gsn_backstab);
+      global_retcode = damage(ch, victim, damage_roll::insane(ch->level), gsn_backstab);
     else if(can_see(victim, ch) && victim->hit < victim->max_hit / 2)
-      global_retcode = damage(ch, victim, extrahigh, gsn_backstab);
+      global_retcode = damage(ch, victim, damage_roll::extra_high(ch->level), gsn_backstab);
     else if(!can_see(victim, ch) && victim->hit >= victim->max_hit / 2)
     {
       send_to_char("&RYour victim doesn't even see you coming!&w\r\n", ch);
-      global_retcode = damage(ch, victim, maximum, gsn_backstab);
+      global_retcode = damage(ch, victim, damage_roll::maximum(ch->level), gsn_backstab);
     }
     else if(!can_see(victim, ch) && victim->hit < victim->max_hit / 2)
     {
       send_to_char("&RYour victim doesn't even see you coming!&w\r\n", ch);
-      global_retcode = damage(ch, victim, extrahigh, gsn_backstab);
+      global_retcode = damage(ch, victim, damage_roll::extra_high(ch->level), gsn_backstab);
     }
     check_illegal_pk(ch, victim);
   }
@@ -3269,7 +3271,7 @@ void do_low_blow(CHAR_DATA *ch, char *argument)
     act(AT_CYAN, "$n ducks suddenly and snaps out a low jab punch at $N!", ch, NULL, victim, TO_NOTVICT);
     act(AT_CYAN, "$n ducks suddenly and snaps out a low jab punch hitting you!", ch, NULL, victim, TO_VICT);
     learn_from_success(ch, gsn_low_blow);
-    global_retcode = damage(ch, victim, medium, gsn_low_blow);
+    global_retcode = damage(ch, victim, damage_roll::medium(ch->level), gsn_low_blow);
   }
   else
   {
@@ -3314,7 +3316,7 @@ void do_throat_punch(CHAR_DATA *ch, char *argument)
       send_to_char("!!SOUND(sound/throatpunch.wav)\r\n", ch);
 
     learn_from_success(ch, gsn_throat_punch);
-    global_retcode = damage(ch, victim, high, gsn_throat_punch);
+    global_retcode = damage(ch, victim, damage_roll::high(ch->level), gsn_throat_punch);
 
     if(number_range(1, 20) == 14)
     {
@@ -3409,9 +3411,9 @@ void do_body_drop(CHAR_DATA *ch, char *argument)
       }
     }
     if(IS_NPC(ch))
-      global_retcode = damage(ch, victim, insane, gsn_body_drop);
+      global_retcode = damage(ch, victim, damage_roll::insane(ch->level), gsn_body_drop);
     else
-      global_retcode = damage(ch, victim, insane, gsn_body_drop);
+      global_retcode = damage(ch, victim, damage_roll::insane(ch->level), gsn_body_drop);
   }
   else
   {
@@ -3460,7 +3462,7 @@ void do_clawed_hands(CHAR_DATA *ch, char *argument)
     act(AT_CYAN, "$N gets raked by $n's clawed hands fist attack!", ch, NULL, victim, TO_NOTVICT);
     act(AT_CYAN, "You get raked by $n's clawed hands fist attack!", ch, NULL, victim, TO_VICT);
     learn_from_success(ch, gsn_clawed_hands);
-    global_retcode = damage(ch, victim, ludicrous, gsn_clawed_hands);
+    global_retcode = damage(ch, victim, damage_roll::ludicrous(ch->level), gsn_clawed_hands);
   }
   else
   {
@@ -3509,7 +3511,7 @@ void do_heavy_hands(CHAR_DATA *ch, char *argument)
     act(AT_CYAN, "$N gets rocked by $n's heavy hands fist attack!", ch, NULL, victim, TO_NOTVICT);
     act(AT_CYAN, "You get rocked by $n's heavy hands fist attack!", ch, NULL, victim, TO_VICT);
     learn_from_success(ch, gsn_heavy_hands);
-    global_retcode = damage(ch, victim, ludicrous, gsn_heavy_hands);
+    global_retcode = damage(ch, victim, damage_roll::ludicrous(ch->level), gsn_heavy_hands);
   }
   else
   {
@@ -3630,9 +3632,9 @@ void do_kick(CHAR_DATA *ch, char *argument)
     else if(!IS_NPC(ch))
     {
       if(ch->Class != CLASS_MONK)
-        global_retcode = damage(ch, victim, low, gsn_kick);
+        global_retcode = damage(ch, victim, damage_roll::low(ch->level), gsn_kick);
       else
-        global_retcode = damage(ch, victim, medium, gsn_kick);
+        global_retcode = damage(ch, victim, damage_roll::medium(ch->level), gsn_kick);
     }
     return;
   }
@@ -3774,7 +3776,7 @@ void do_crane_kick(CHAR_DATA *ch, char *argument)
     act(AT_PLAIN, "$n leaps into the air", ch, NULL, victim, TO_NOTVICT);
 
     learn_from_success(ch, gsn_crane_kick);
-    global_retcode = damage(ch, victim, ludicrous, gsn_crane_kick);
+    global_retcode = damage(ch, victim, damage_roll::ludicrous(ch->level), gsn_crane_kick);
     return;
   }
   else
@@ -3841,7 +3843,7 @@ void do_elbow(CHAR_DATA *ch, char *argument)
     }
     else if(!IS_NPC(ch))
     {
-      global_retcode = damage(ch, victim, medium, gsn_elbow);
+      global_retcode = damage(ch, victim, damage_roll::medium(ch->level), gsn_elbow);
     }
     return;
   }
@@ -3930,9 +3932,9 @@ void do_punch(CHAR_DATA *ch, char *argument)
     else if(!IS_NPC(ch))
     {
       if(ch->Class != CLASS_MONK)
-        global_retcode = damage(ch, victim, nominal, gsn_punch);
+        global_retcode = damage(ch, victim, damage_roll::nominal(ch->level), gsn_punch);
       else
-        global_retcode = damage(ch, victim, low, gsn_punch);
+        global_retcode = damage(ch, victim, damage_roll::low(ch->level), gsn_punch);
     }
     return;
   }
@@ -3988,21 +3990,21 @@ ch_ret execute_bite(CHAR_DATA *ch, char *argument)
 
       if(xIS_SET(ch->act, ACT_PET))
       {
-        const ch_ret result = damage_with_proficiency(ch, victim, extrahigh, gsn_crushing_jaw, gsn_bite);
+        const ch_ret result = damage_with_proficiency(ch, victim, damage_roll::extra_high(ch->level), gsn_crushing_jaw, gsn_bite);
         if(result != rCHAR_DIED && result != rBOTH_DIED && !char_died(ch))
           WAIT_STATE(ch, 12);
         return result;
       }
       if(!xIS_SET(ch->act, ACT_PET) && !IS_NPC(ch))
       {
-        const ch_ret result = damage_with_proficiency(ch, victim, medium, gsn_crushing_jaw, gsn_bite);
+        const ch_ret result = damage_with_proficiency(ch, victim, damage_roll::medium(ch->level), gsn_crushing_jaw, gsn_bite);
         if(result != rCHAR_DIED && result != rBOTH_DIED && !char_died(ch))
           WAIT_STATE(ch, 12);
         return result;
       }
       if(!xIS_SET(ch->act, ACT_PET) && IS_NPC(ch))
       {
-        const ch_ret result = damage_with_proficiency(ch, victim, low, gsn_crushing_jaw, gsn_bite);
+        const ch_ret result = damage_with_proficiency(ch, victim, damage_roll::low(ch->level), gsn_crushing_jaw, gsn_bite);
         if(result != rCHAR_DIED && result != rBOTH_DIED && !char_died(ch))
           WAIT_STATE(ch, 12);
         return result;
@@ -4054,7 +4056,7 @@ ch_ret execute_bite(CHAR_DATA *ch, char *argument)
         act(AT_PLAIN, "$n's massive jaws wrap around $N's chest!", ch, NULL, victim, TO_NOTVICT);
       }
 
-      return damage_with_proficiency(ch, victim, nominal, gsn_bite, gsn_bite);
+      return damage_with_proficiency(ch, victim, damage_roll::nominal(ch->level), gsn_bite, gsn_bite);
     }
 
     if(chance <= 10)
@@ -4100,7 +4102,7 @@ ch_ret execute_bite(CHAR_DATA *ch, char *argument)
       act(AT_PLAIN, "$n steps in close to $N and bites $S right arm!", ch, NULL, victim, TO_NOTVICT);
     }
 
-    return damage_with_proficiency(ch, victim, nominal, gsn_bite, gsn_bite);
+    return damage_with_proficiency(ch, victim, damage_roll::nominal(ch->level), gsn_bite, gsn_bite);
   }
 
   /* Failed attempts do not improve proficiency per design. */
@@ -4165,7 +4167,7 @@ ch_ret execute_claw_attack(CHAR_DATA *ch, char *argument, int sn)
 
   WAIT_STATE(ch, skill_table[sn]->beats);
   if(can_use_skill(ch, number_percent(), sn))
-    return damage_with_proficiency(ch, victim, xIS_SET(ch->act, ACT_PET) ? extrahigh : nominal, sn, sn);
+    return damage_with_proficiency(ch, victim, xIS_SET(ch->act, ACT_PET) ? damage_roll::extra_high(ch->level) : damage_roll::nominal(ch->level), sn, sn);
   return damage(ch, victim, 0, sn);
 }
 
@@ -4254,7 +4256,7 @@ void do_forward_charge(CHAR_DATA *ch, char *argument)
     act(AT_SKILL, "You charge into $N, smacking them with your shield!", ch, NULL, victim, TO_CHAR);
     act(AT_SKILL, "$n charges into $N, smacking them with $M shield!", ch, NULL, victim, TO_NOTVICT);
     learn_from_success(ch, gsn_forward_charge);
-    global_retcode = damage(ch, victim, mediumhigh, gsn_forward_charge);
+    global_retcode = damage(ch, victim, damage_roll::medium_high(ch->level), gsn_forward_charge);
     ch->hate_level += get_curr_str(ch) / 5;
     return;
   }
@@ -4528,7 +4530,7 @@ void do_gorge(CHAR_DATA *ch, char *argument)
 
   if(!IS_NPC(ch))
   {
-    short                   temp; // check to make sure some blood
+    int                     temp; // check to make sure some blood
 
     // is given
     temp = ch->blood;
@@ -4579,7 +4581,7 @@ void do_gorge(CHAR_DATA *ch, char *argument)
       act(AT_BLOOD, "You manage to suck a lot of blood out of $N.", ch, NULL, victim, TO_CHAR);
       act(AT_PLAIN, "$n steps in close to you and bites off a chunk of your flesh gorging on you!", ch, NULL, victim, TO_VICT);
       act(AT_BLOOD, "$n sucks a lot of your blood!", ch, NULL, victim, TO_VICT);
-      global_retcode = damage(ch, victim, ludicrous, gsn_gorge);
+      global_retcode = damage(ch, victim, damage_roll::ludicrous(ch->level), gsn_gorge);
 
       learn_from_success(ch, gsn_gorge);
     }
@@ -4646,22 +4648,22 @@ ch_ret execute_feed(CHAR_DATA *ch, char *argument)
   {
 
     if(ch->level < 20)
-      retcode = damage(ch, victim, low, gsn_feed);
+      retcode = damage(ch, victim, damage_roll::low(ch->level), gsn_feed);
     else if(ch->level < 40)
-      retcode = damage(ch, victim, mediumhigh, gsn_feed);
+      retcode = damage(ch, victim, damage_roll::medium_high(ch->level), gsn_feed);
     else if(ch->level < 60)
-      retcode = damage(ch, victim, high, gsn_feed);
+      retcode = damage(ch, victim, damage_roll::high(ch->level), gsn_feed);
     else
-      retcode = damage(ch, victim, extrahigh, gsn_feed);
+      retcode = damage(ch, victim, damage_roll::extra_high(ch->level), gsn_feed);
   }
   else
   {
-    retcode = damage(ch, victim, nominal, gsn_feed);
+    retcode = damage(ch, victim, damage_roll::nominal(ch->level), gsn_feed);
   }
   if(retcode == rNONE && !char_died(ch) && !char_died(victim)
      && !IS_NPC(ch) && ch->fighting && ch->blood < ch->max_blood)
   {
-    short                   temp; // check to make sure some blood
+    int                     temp; // check to make sure some blood
 
     // is given
     temp = ch->blood;
@@ -6852,19 +6854,19 @@ void do_arteries(CHAR_DATA *ch, char *argument)
     if(!can_see(victim, ch) && victim->hit >= victim->max_hit / 2)
     {
       send_to_char("&RYour victim doesn't even see you coming!&w\r\n", ch);
-      global_retcode = damage(ch, victim, maximum, gsn_arteries);
+      global_retcode = damage(ch, victim, damage_roll::maximum(ch->level), gsn_arteries);
     }
     else if(can_see(victim, ch) && ch->secondclass == -1)
     {
-      global_retcode = damage(ch, victim, insane, gsn_arteries);
+      global_retcode = damage(ch, victim, damage_roll::insane(ch->level), gsn_arteries);
     }
     else if(can_see(victim, ch) && ch->secondclass != -1 && ch->thirdclass == -1)
     {
-      global_retcode = damage(ch, victim, ludicrous + (ch->level / 2), gsn_arteries);
+      global_retcode = damage(ch, victim, damage_roll::ludicrous(ch->level) + (ch->level / 2), gsn_arteries);
     }
     else if(can_see(victim, ch) && ch->secondclass != -1 && ch->thirdclass != -1)
     {
-      global_retcode = damage(ch, victim, ludicrous, gsn_arteries);
+      global_retcode = damage(ch, victim, damage_roll::ludicrous(ch->level), gsn_arteries);
     }
   }
   else
@@ -6971,15 +6973,15 @@ void do_circle(CHAR_DATA *ch, char *argument)
     WAIT_STATE(ch, 2 * PULSE_VIOLENCE);
     if(ch->secondclass == -1)
     {
-      global_retcode = damage(ch, victim, insane, gsn_circle);
+      global_retcode = damage(ch, victim, damage_roll::insane(ch->level), gsn_circle);
     }
     else if(ch->secondclass != -1 && ch->thirdclass == -1)
     {
-      global_retcode = damage(ch, victim, ludicrous + (ch->level / 2), gsn_circle);
+      global_retcode = damage(ch, victim, damage_roll::ludicrous(ch->level) + (ch->level / 2), gsn_circle);
     }
     else if(ch->secondclass != -1 && ch->thirdclass != -1)
     {
-      global_retcode = damage(ch, victim, ludicrous, gsn_circle);
+      global_retcode = damage(ch, victim, damage_roll::ludicrous(ch->level), gsn_circle);
     }
   }
   else
@@ -7062,7 +7064,7 @@ void do_find_trap(CHAR_DATA *ch, char *argument)
 {
   ROOM_INDEX_DATA        *was_in_room;
   EXIT_DATA              *pexit;
-  short                   dir = -1;
+  int                     dir = -1;
   short                   dist;
   short                   max_dist = 15;
 
@@ -7102,7 +7104,7 @@ void do_scan(CHAR_DATA *ch, char *argument)
 {
   ROOM_INDEX_DATA        *was_in_room;
   EXIT_DATA              *pexit;
-  short                   dir = -1;
+  int                     dir = -1;
   short                   dist;
   short                   max_dist = 15;
 
@@ -8228,7 +8230,7 @@ void do_thaitin(CHAR_DATA *ch, char *argument)
     af.bitvector = meb(AFF_THAITIN);
     affect_to_char(victim, &af);
     learn_from_success(ch, gsn_thaitin);
-    global_retcode = damage(ch, victim, nominal, gsn_thaitin);
+    global_retcode = damage(ch, victim, damage_roll::nominal(ch->level), gsn_thaitin);
   }
   else
   {
@@ -8638,7 +8640,7 @@ void do_touch(CHAR_DATA *ch, char *argument)
     act(AT_CYAN, "You begin to convulse from having been touched by $n!", ch, NULL, victim, TO_VICT);
     learn_from_success(ch, gsn_touch);
     ch->mana = (ch->mana - nomore);
-    global_retcode = damage(ch, victim, mediumhigh, gsn_touch);
+    global_retcode = damage(ch, victim, damage_roll::medium_high(ch->level), gsn_touch);
   }
   else
   {
@@ -8700,7 +8702,7 @@ void do_choke(CHAR_DATA *ch, char *argument)
     act(AT_CYAN, "You are suddenly struggling to breath, as $n causes you choke on your own fluids!", ch, NULL, victim, TO_VICT);
     learn_from_success(ch, gsn_choke);
     ch->mana = (ch->mana - nomore);
-    global_retcode = damage(ch, victim, low, gsn_choke);
+    global_retcode = damage(ch, victim, damage_roll::low(ch->level), gsn_choke);
     chance = number_range(1, 100);
     if(chance < 96)
     {
@@ -8813,7 +8815,7 @@ void do_whip_of_murazor(CHAR_DATA *ch, char *argument)
     act(AT_CYAN, "$n whips their tentacles at you!", ch, NULL, victim, TO_VICT);
     learn_from_success(ch, gsn_whip_of_murazor);
     ch->mana = (ch->mana - nomore);
-    global_retcode = damage(ch, victim, extrahigh, gsn_whip_of_murazor);  /* nerfed *
+    global_retcode = damage(ch, victim, damage_roll::extra_high(ch->level), gsn_whip_of_murazor);  /* nerfed *
                                                                            * spike some *
                                                                            * * * * * * *
                                                                            * - Vladaar */
@@ -9280,7 +9282,7 @@ void do_spike(CHAR_DATA *ch, char *argument)
     act(AT_RED, "You thrust your spiked fist at $N.", ch, NULL, victim, TO_CHAR);
     act(AT_RED, "$n thrusts a spiked fist into you!", ch, NULL, victim, TO_VICT);
     learn_from_success(ch, gsn_spike);
-    global_retcode = damage(ch, victim, insane, gsn_spike); /* nerfed spike some - *
+    global_retcode = damage(ch, victim, damage_roll::insane(ch->level), gsn_spike); /* nerfed spike some - *
                                                              * Vladaar */
 
     chance = number_range(1, 100);
@@ -11011,7 +11013,7 @@ void do_angelfire(CHAR_DATA *ch, char *argument)
     if(xIS_SET(ch->act, PLR_BATTLE))
       send_to_char("!!SOUND(sound/angelfire.wav)\r\n", ch);
 
-    global_retcode = damage(ch, victim, mediumhigh, gsn_angelfire);
+    global_retcode = damage(ch, victim, damage_roll::medium_high(ch->level), gsn_angelfire);
   }
   else
   {
@@ -11035,7 +11037,7 @@ void do_brain_boil(CHAR_DATA *ch, char *argument)
   if(IS_NPC(ch))
   {
     act(AT_WHITE, "$n hits you with a searing heat in your head!", ch, NULL, victim, TO_VICT);
-    global_retcode = damage(ch, victim, maximum, gsn_brain_boil);
+    global_retcode = damage(ch, victim, damage_roll::maximum(ch->level), gsn_brain_boil);
     return;
   }
 
@@ -11055,7 +11057,7 @@ void do_brain_boil(CHAR_DATA *ch, char *argument)
     act(AT_CYAN, "You send a wave of white hot kinetic energy into $N's head!", ch, NULL, victim, TO_CHAR);
     act(AT_WHITE, "$n hits you with a searing heat in your head!", ch, NULL, victim, TO_VICT);
     learn_from_success(ch, gsn_brain_boil);
-    global_retcode = damage(ch, victim, maximum, gsn_brain_boil);
+    global_retcode = damage(ch, victim, damage_roll::maximum(ch->level), gsn_brain_boil);
   }
   else
   {
@@ -11073,24 +11075,24 @@ void do_eldritch_bolt(CHAR_DATA *ch, char *argument)
   short                   highermagic;
 
   highermagic = 300;
-  short                   dam;
+  int                     dam;
 
   if(ch->secondclass == -1)
   {
-    dam = maximum + ch->level;
+    dam = damage_roll::maximum(ch->level) + ch->level;
   }
   if(ch->secondclass != -1 && ch->thirdclass == -1)
   {
-    dam = maximum;
+    dam = damage_roll::maximum(ch->level);
   }
   if(ch->secondclass != -1 && ch->thirdclass != -1)
   {
-    dam = maximum - (ch->level);
+    dam = damage_roll::maximum(ch->level) - (ch->level);
   }
 
   if(IS_NPC(ch))
   {
-    dam = maximum + ch->level;
+    dam = damage_roll::maximum(ch->level) + ch->level;
   }
 
   chance = number_chance(1, 4);
@@ -11199,9 +11201,9 @@ void do_inferno(CHAR_DATA *ch, char *argument)
     act(AT_RED, "$n's blazing inferno totally surrounds $N!", ch, NULL, victim, TO_ROOM);
     learn_from_success(ch, gsn_inferno);
     if(ch->race == RACE_DRAGON)
-      global_retcode = damage(ch, victim, insane, gsn_flyby);
+      global_retcode = damage(ch, victim, damage_roll::insane(ch->level), gsn_flyby);
     else
-      global_retcode = damage(ch, victim, ludicrous, gsn_inferno);
+      global_retcode = damage(ch, victim, damage_roll::ludicrous(ch->level), gsn_inferno);
   }
   else
   {
@@ -11270,29 +11272,29 @@ void do_blizzard(CHAR_DATA *ch, char *argument)
     if(xIS_SET(ch->act, PLR_BATTLE))
       send_to_char("!!SOUND(sound/blizzard.wav)\r\n", ch);
 
-    short                   dam;
+    int                     dam;
 
     if(ch->Class == CLASS_DRUID || ch->secondclass == CLASS_DRUID || ch->thirdclass == CLASS_DRUID)
     {
       if(ch->secondclass == -1)
       {
-        dam = maximum + number_range(150, 200);
+        dam = damage_roll::maximum(ch->level) + number_range(150, 200);
         global_retcode = damage(ch, victim, dam, gsn_blizzard);
       }
       else if(ch->secondclass != -1 && ch->thirdclass == -1)
       {
-        dam = insane + (ch->level / 2);
+        dam = damage_roll::insane(ch->level) + (ch->level / 2);
         global_retcode = damage(ch, victim, dam, gsn_blizzard);
       }
       else if(ch->secondclass != -1 && ch->thirdclass != -1)
       {
-        dam = insane;
+        dam = damage_roll::insane(ch->level);
         global_retcode = damage(ch, victim, dam, gsn_blizzard);
       }
     }
     else if(ch->Class != CLASS_DRUID && ch->secondclass != CLASS_DRUID && ch->thirdclass != CLASS_DRUID)
     {
-      dam = insane;
+      dam = damage_roll::insane(ch->level);
       global_retcode = damage(ch, victim, dam, gsn_blizzard);
     }
 
@@ -11414,7 +11416,7 @@ void execute_leg_sweep(CHAR_DATA *ch, char *argument, int sn)
     if(sweepchance == 3)
     {
       WAIT_STATE(ch, 1 * (PULSE_VIOLENCE / 2));
-      global_retcode = damage(ch, victim, medium, sn);
+      global_retcode = damage(ch, victim, damage_roll::medium(ch->level), sn);
       act(AT_CYAN, "$N falls to the ground!", ch, NULL, victim, TO_CHAR);
       act(AT_CYAN, "You fall to the ground!", ch, NULL, victim, TO_VICT);
       if(IS_NPC(victim))
@@ -11435,7 +11437,7 @@ void execute_leg_sweep(CHAR_DATA *ch, char *argument, int sn)
       }
     }
     else
-      global_retcode = damage(ch, victim, extrahigh, sn);
+      global_retcode = damage(ch, victim, damage_roll::extra_high(ch->level), sn);
   }
   else
   {
@@ -11496,7 +11498,7 @@ void do_judo(CHAR_DATA *ch, char *argument)
 
     if(judochance == 3)
     {
-      global_retcode = damage(ch, victim, medium, gsn_judo);
+      global_retcode = damage(ch, victim, damage_roll::medium(ch->level), gsn_judo);
       act(AT_CYAN, "$N is flipped to the ground!", ch, NULL, victim, TO_CHAR);
       act(AT_CYAN, "You are flipped to the ground!", ch, NULL, victim, TO_VICT);
 
@@ -11518,7 +11520,7 @@ void do_judo(CHAR_DATA *ch, char *argument)
         update_pos(victim);
       }
     }
-    global_retcode = damage(ch, victim, mediumhigh, gsn_judo);
+    global_retcode = damage(ch, victim, damage_roll::medium_high(ch->level), gsn_judo);
   }
   else
   {
@@ -11572,7 +11574,7 @@ void do_torture_mind(CHAR_DATA *ch, char *argument)
     learn_from_success(ch, gsn_torture_mind);
     ch->mana = (ch->mana - nomore);
     worsen_mental_state(victim, number_chance(5, 10));
-    global_retcode = damage(ch, victim, insane, gsn_torture_mind);
+    global_retcode = damage(ch, victim, damage_roll::insane(ch->level), gsn_torture_mind);
   }
   else
   {
@@ -11632,10 +11634,10 @@ void do_shrieking_note(CHAR_DATA *ch, char *argument)
       act(AT_ORANGE, "With $s musical skill, $n shrieks higher and louder!", ch, NULL, victim, TO_VICT);
       if(number_range(1, 2) == 1)
         learn_from_success(ch, gsn_vocals);
-      global_retcode = damage(ch, victim, (medium + 10), gsn_shrieking_note);
+      global_retcode = damage(ch, victim, (damage_roll::medium(ch->level) + 10), gsn_shrieking_note);
     }
     else
-      global_retcode = damage(ch, victim, medium, gsn_shrieking_note);
+      global_retcode = damage(ch, victim, damage_roll::medium(ch->level), gsn_shrieking_note);
   }
   else
   {
@@ -11692,7 +11694,7 @@ void do_thunderous_hymn(CHAR_DATA *ch, char *argument)
     learn_from_success(ch, gsn_thunderous_hymn);
     learn_from_success(ch, gsn_vocals);
     ch->mana = (ch->mana - nomore);
-    global_retcode = damage(ch, victim, insane, gsn_thunderous_hymn);
+    global_retcode = damage(ch, victim, damage_roll::insane(ch->level), gsn_thunderous_hymn);
   }
   else
   {
@@ -11819,9 +11821,9 @@ void do_quivering_palm(CHAR_DATA *ch, char *argument)
     ch->move = (ch->move - nomore);
 
     if(!ch->fighting)
-      global_retcode = damage(ch, victim, (insane + get_curr_str(ch)), gsn_quivering_palm);
+      global_retcode = damage(ch, victim, (damage_roll::insane(ch->level) + get_curr_str(ch)), gsn_quivering_palm);
     else
-      global_retcode = damage(ch, victim, insane, gsn_quivering_palm);
+      global_retcode = damage(ch, victim, damage_roll::insane(ch->level), gsn_quivering_palm);
     return;
   }
   else
@@ -12226,7 +12228,7 @@ void do_psionic_blast(CHAR_DATA *ch, char *argument)
     act(AT_CYAN, "Angony fills your head as a psionic blast assaults your mind from $n!", ch, NULL, victim, TO_VICT);
     learn_from_success(ch, gsn_psionic_blast);
     ch->mana = (ch->mana - nomore);
-    global_retcode = damage(ch, victim, ludicrous, gsn_psionic_blast);
+    global_retcode = damage(ch, victim, damage_roll::ludicrous(ch->level), gsn_psionic_blast);
   }
   else
   {
@@ -12286,7 +12288,7 @@ void do_mental_assault(CHAR_DATA *ch, char *argument)
     act(AT_CYAN, "Angony fills your head as a wave of destructive energy assaults your mind from $n!", ch, NULL, victim, TO_VICT);
     learn_from_success(ch, gsn_mental_assault);
     ch->mana = (ch->mana - nomore);
-    global_retcode = damage(ch, victim, medium, gsn_mental_assault);
+    global_retcode = damage(ch, victim, damage_roll::medium(ch->level), gsn_mental_assault);
   }
   else
   {
@@ -12734,14 +12736,14 @@ void do_overhead_slash(CHAR_DATA *ch, char *argument)
       act(AT_SKILL, "Apon your mount you pull your reigns in and execute an overhead slash at $N!", ch, NULL, victim, TO_CHAR);
       act(AT_SKILL, "Apon $s mount $n's steed suddenly slows down and $n hits you with a overhead slash!", ch, NULL, victim, TO_VICT);
       act(AT_SKILL, "Apon $s mount $n's steed suddenly slows down and $n hits $N with a overhead slash!", ch, NULL, victim, TO_NOTVICT);
-      global_retcode = damage(ch, victim, extrahigh, gsn_overhead_slash);
+      global_retcode = damage(ch, victim, damage_roll::extra_high(ch->level), gsn_overhead_slash);
     }
     else
     {
       act(AT_SKILL, "You execute an overhead slash at $N!", ch, NULL, victim, TO_CHAR);
       act(AT_SKILL, "$n hits you with a overhead slash!", ch, NULL, victim, TO_VICT);
       act(AT_SKILL, "$n hits $N with a overhead slash!", ch, NULL, victim, TO_NOTVICT);
-      global_retcode = damage(ch, victim, high, gsn_overhead_slash);
+      global_retcode = damage(ch, victim, damage_roll::high(ch->level), gsn_overhead_slash);
 
     }
     learn_from_success(ch, gsn_overhead_slash);
@@ -12814,14 +12816,14 @@ void do_downward_slash(CHAR_DATA *ch, char *argument)
       act(AT_SKILL, "Apon your mount you downward slash at $N, slashing with your sword into $S body!", ch, NULL, victim, TO_CHAR);
       act(AT_SKILL, "Apon $s mount $n downward slashes at you, slashing $s sword into your body!", ch, NULL, victim, TO_VICT);
       act(AT_SKILL, "Apon $s mount $n downward slashes at $N, slashing the sword into $S body!", ch, NULL, victim, TO_NOTVICT);
-      global_retcode = damage(ch, victim, ludicrous, gsn_downward_slash);
+      global_retcode = damage(ch, victim, damage_roll::ludicrous(ch->level), gsn_downward_slash);
     }
     else
     {
       act(AT_SKILL, "You downwardslash with your sword into $S body!", ch, NULL, victim, TO_CHAR);
       act(AT_SKILL, "$n downward slashes at you, slashing $s sword into your body!", ch, NULL, victim, TO_VICT);
       act(AT_SKILL, "$n downward slashes at $N, slashing the sword into $S body!", ch, NULL, victim, TO_NOTVICT);
-      global_retcode = damage(ch, victim, extrahigh, gsn_downward_slash);
+      global_retcode = damage(ch, victim, damage_roll::extra_high(ch->level), gsn_downward_slash);
 
     }
     learn_from_success(ch, gsn_downward_slash);
@@ -13011,7 +13013,7 @@ void do_pounce(CHAR_DATA *ch, char *argument)
     act(AT_GREEN, "$n suddenly POUNCES on $N!", ch, NULL, victim, TO_NOTVICT);
     act(AT_RED, "$n suddenly POUNCES on you!", ch, NULL, victim, TO_VICT);
     learn_from_success(ch, gsn_pounce);
-    global_retcode = damage(ch, victim, ludicrous+bonus, gsn_pounce);
+    global_retcode = damage(ch, victim, damage_roll::ludicrous(ch->level)+bonus, gsn_pounce);
   }
   else
   {
@@ -13115,7 +13117,7 @@ void do_charge(CHAR_DATA *ch, char *argument)
     act(AT_SKILL, "Apon your mount you wildly charge at $N, thrusting your lance into $S body!", ch, NULL, victim, TO_CHAR);
     act(AT_SKILL, "Apon $s mount $n charges wildly at you, thrusting $s lance into your body!", ch, NULL, victim, TO_VICT);
     act(AT_SKILL, "Apon $s mount $n wildly charges at $N, thrusting the lance into $S body!", ch, NULL, victim, TO_NOTVICT);
-    global_retcode = damage(ch, victim, insane, gsn_charge);
+    global_retcode = damage(ch, victim, damage_roll::insane(ch->level), gsn_charge);
 
     chance = number_range(1, 100);
 
@@ -13394,7 +13396,7 @@ void do_forest(CHAR_DATA *ch, char *argument)
       extract_obj(obj);
       return;
     }
-    short                   chance = number_range(1, 10);
+    int                     chance = number_range(1, 10);
 
     /*
      * I set item damage with value2 to 1+ players level
@@ -14933,7 +14935,7 @@ void do_assault(CHAR_DATA *ch, char *argument)
 
       if(IS_NPC(ch) ? !IS_NPC(vch) : IS_NPC(vch))
       {
-        global_retcode = damage(ch, vch, nominal, gsn_assault);
+        global_retcode = damage(ch, vch, damage_roll::nominal(ch->level), gsn_assault);
       }
     }
     learn_from_success(ch, gsn_assault);
@@ -14948,7 +14950,7 @@ void do_assault(CHAR_DATA *ch, char *argument)
 
 void do_astral_attack(CHAR_DATA *ch, char *argument)
 {
-  short                   chance = number_range(1, 10);
+  int                     chance = number_range(1, 10);
   CHAR_DATA              *victim;
   char                    arg[MIL];
 
@@ -14990,7 +14992,7 @@ void do_astral_attack(CHAR_DATA *ch, char *argument)
       act(AT_CYAN, "$n enter a astral state punching you!", ch, NULL, victim, TO_VICT);
 
     }
-    global_retcode = damage(ch, victim, insane, gsn_astral_attack);
+    global_retcode = damage(ch, victim, damage_roll::insane(ch->level), gsn_astral_attack);
     learn_from_success(ch, gsn_astral_attack);
     return;
   }
@@ -15003,7 +15005,7 @@ void do_astral_attack(CHAR_DATA *ch, char *argument)
 
 void do_ethereal_attack(CHAR_DATA *ch, char *argument)
 {
-  short                   chance = number_range(1, 10);
+  int                     chance = number_range(1, 10);
   CHAR_DATA              *victim;
   char                    arg[MIL];
 
@@ -15045,7 +15047,7 @@ void do_ethereal_attack(CHAR_DATA *ch, char *argument)
       act(AT_CYAN, "$n enter a ethereal state punching you!", ch, NULL, victim, TO_VICT);
 
     }
-    global_retcode = damage(ch, victim, insane, gsn_ethereal_attack);
+    global_retcode = damage(ch, victim, damage_roll::insane(ch->level), gsn_ethereal_attack);
     learn_from_success(ch, gsn_ethereal_attack);
     return;
   }
@@ -15058,7 +15060,7 @@ void do_ethereal_attack(CHAR_DATA *ch, char *argument)
 
 void do_blur_attack(CHAR_DATA *ch, char *argument)
 {
-  short                   chance = number_range(1, 10);
+  int                     chance = number_range(1, 10);
   CHAR_DATA              *victim;
   char                    arg[MIL];
 
@@ -15107,7 +15109,7 @@ void do_blur_attack(CHAR_DATA *ch, char *argument)
       act(AT_CYAN, "$n explodes in a blur punching you!", ch, NULL, victim, TO_VICT);
 
     }
-    global_retcode = damage(ch, victim, high, gsn_blur_attack);
+    global_retcode = damage(ch, victim, damage_roll::high(ch->level), gsn_blur_attack);
     learn_from_success(ch, gsn_blur_attack);
     return;
   }
@@ -15157,7 +15159,7 @@ void do_shriek(CHAR_DATA *ch, char *argument)
 
       if(IS_NPC(ch) ? !IS_NPC(vch) : IS_NPC(vch))
       {
-        global_retcode = damage(ch, vch, mediumhigh, gsn_shriek);
+        global_retcode = damage(ch, vch, damage_roll::medium_high(ch->level), gsn_shriek);
       }
     }
     learn_from_success(ch, gsn_shriek);
@@ -15205,7 +15207,7 @@ void do_backhand(CHAR_DATA *ch, char *argument)
     act(AT_CYAN, "$n spins around suddenly!", ch, NULL, victim, TO_VICT);
     act(AT_CYAN, "$n spins around suddenly!", ch, NULL, victim, TO_NOTVICT);
     learn_from_success(ch, gsn_backhand);
-    global_retcode = damage(ch, victim, medium, gsn_backhand);
+    global_retcode = damage(ch, victim, damage_roll::medium(ch->level), gsn_backhand);
   }
   else
   {
@@ -15271,7 +15273,7 @@ void do_headbutt(CHAR_DATA *ch, char *argument)
       act(AT_CYAN, "You close the gap suddenly!", ch, NULL, victim, TO_CHAR);
       act(AT_CYAN, "$n closes the gap suddenly!", ch, NULL, victim, TO_VICT);
       act(AT_CYAN, "$n closes the gap with $N suddenly!", ch, NULL, victim, TO_NOTVICT);
-      global_retcode = damage(ch, victim, high, gsn_headbutt);
+      global_retcode = damage(ch, victim, damage_roll::high(ch->level), gsn_headbutt);
     }
     else
     {
@@ -15280,14 +15282,14 @@ void do_headbutt(CHAR_DATA *ch, char *argument)
         act(AT_CYAN, "You walk up close to $N.", ch, NULL, victim, TO_CHAR);
         act(AT_CYAN, "$n walks up close to you.", ch, NULL, victim, TO_VICT);
         act(AT_CYAN, "$n walks up close to $N.", ch, NULL, victim, TO_NOTVICT);
-        global_retcode = damage(ch, victim, extrahigh, gsn_headbutt);
+        global_retcode = damage(ch, victim, damage_roll::extra_high(ch->level), gsn_headbutt);
       }
       else
       {
         act(AT_CYAN, "$n walks up close to you.", ch, NULL, victim, TO_VICT);
         act(AT_CYAN, "$n walks up close to $N.", ch, NULL, victim, TO_NOTVICT);
         act(AT_CYAN, "You walk up close to $N but $E sees your attack coming and partially avoids it.", ch, NULL, victim, TO_CHAR);
-        global_retcode = damage(ch, victim, high, gsn_headbutt);
+        global_retcode = damage(ch, victim, damage_roll::high(ch->level), gsn_headbutt);
       }
     }
     ch->hate_level += 1;
@@ -15397,7 +15399,7 @@ void do_maim(CHAR_DATA *ch, char *argument)
     af.level = ch->level;
     af.bitvector = meb(AFF_MAIM);
     affect_to_char(victim, &af);
-    global_retcode = damage(ch, victim, mediumhigh, gsn_maim);
+    global_retcode = damage(ch, victim, damage_roll::medium_high(ch->level), gsn_maim);
   }
   else
   {
@@ -15483,7 +15485,7 @@ void do_double_slash(CHAR_DATA *ch, char *argument)
     act(AT_CYAN, "$n attacks you with a double slash!", ch, NULL, victim, TO_VICT);
     act(AT_CYAN, "$n attacks $N with a double slash!", ch, NULL, victim, TO_NOTVICT);
     learn_from_success(ch, gsn_double_slash);
-    global_retcode = damage(ch, victim, ludicrous, gsn_double_slash);
+    global_retcode = damage(ch, victim, damage_roll::ludicrous(ch->level), gsn_double_slash);
   }
   else
   {
@@ -15537,7 +15539,7 @@ void do_righteous_blow(CHAR_DATA *ch, char *argument)
     act(AT_CYAN, "$n extends $s arms at you.\r\n&Y$n shoots a spray of lightning at you!", ch, NULL, victim, TO_VICT);
     act(AT_CYAN, "$n extends $s arms at $N.\r\n&Y$n shoots a spray of lightning at $N!", ch, NULL, victim, TO_NOTVICT);
     learn_from_success(ch, gsn_righteous_blow);
-    global_retcode = damage(ch, victim, mediumhigh, gsn_righteous_blow);
+    global_retcode = damage(ch, victim, damage_roll::medium_high(ch->level), gsn_righteous_blow);
   }
   else
   {
@@ -16431,7 +16433,7 @@ void do_frigid_touch(CHAR_DATA *ch, char *argument)
     act(AT_CYAN, "Your frigid touch BURNS $N's flesh!", ch, NULL, victim, TO_CHAR);
     learn_from_success(ch, gsn_frigid_touch);
     ch->mana -= 30;
-    global_retcode = damage(ch, victim, ludicrous, gsn_frigid_touch);
+    global_retcode = damage(ch, victim, damage_roll::ludicrous(ch->level), gsn_frigid_touch);
   }
   else
   {
@@ -17044,7 +17046,7 @@ void do_flamebreath(CHAR_DATA *ch, char *argument)
     if(!IS_NPC(victim))
       ch_printf(victim, "Your engulfed in columns of %s flames.\r\n ", ch->name);
 
-    global_retcode = damage(ch, victim, mediumhigh, gsn_flamebreath);
+    global_retcode = damage(ch, victim, damage_roll::medium_high(ch->level), gsn_flamebreath);
     ch->blood -= 40;
     learn_from_success(ch, gsn_flamebreath);
   }

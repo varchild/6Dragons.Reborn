@@ -18,6 +18,7 @@
 #include <dirent.h>
 #include <unistd.h>
 #endif
+#include "h/checked_numeric.h"
 #include "h/mud.h"
 #include "h/ban.h"
 #include "h/copyover.h"
@@ -43,7 +44,6 @@ void                    load_quest_list();
 extern bool             challenge;
 void                    free_all_pkills(CHAR_DATA *ch);
 extern int              _filbuf(FILE *);
-static OBJ_DATA        *rgObjNest[MAX_NEST];
 
 extern CHAR_DATA       *greendragon;
 extern bool             doubleexp;
@@ -7703,26 +7703,26 @@ void load_storages(void)
 void load_storage(char *filename)
 {
   FILE                   *fp;
-  OBJ_DATA               *obj;
   char                    buf[MSL];
-  bool                    resave = FALSE;
 
   snprintf(buf, MSL, "%s%s", STORAGE_DIR, filename);
   if(!(fp = FileOpen(buf, "r")))
     log_string("Can't load storage %s", buf);
   else
   {
-    int                     iNest;
-    bool                    found;
+    bool complete = false;
     OBJ_DATA               *tobj, *tobj_next;
     int                     vnum;
     ROOM_INDEX_DATA        *room = NULL;
 
     log_printf("Loading storage room: %s", filename);
-    for(iNest = 0; iNest < MAX_NEST; iNest++)
-      rgObjNest[iNest] = NULL;
-
-    found = TRUE;
+    reset_object_nesting();
+    if(!supermob || supermob->first_carrying)
+    {
+      bug("%s: storage staging character unavailable", __FUNCTION__);
+      FileClose(fp);
+      return;
+    }
     for(;;)
     {
       char                    letter;
@@ -7737,29 +7737,25 @@ void load_storage(char *filename)
 
       if(letter != '#')
       {
-        bug("%s", "Load_storeroom: # not found, removing storage file.");
-        resave = TRUE;  /* Save a new one to hopefully fix this issue */
+        bug("%s", "Load_storeroom: # not found");
         break;
       }
 
       word = fread_word(fp);
       if(!strcmp(word, "OBJECT"))
-        fread_obj(supermob, NULL, fp, OS_CARRY);
+      {
+        if(!room || !fread_obj(supermob, NULL, fp, OS_CARRY)) break;
+      }
       else if(!str_cmp(word, "VNUM"))
       {
-        vnum = fread_number(fp);
-        if(!(room = get_room_index(vnum)))
-        {
-          FileClose(fp);
-          unlink(buf);
-          bug("%s", "load_storeroom: NULL room vnum, removing storage file.");
-          return;
-        }
-        else
-          rset_supermob(room);
+        if(room || !checked_numeric::read(fp, vnum, 1) || !(room = get_room_index(vnum))) break;
+        rset_supermob(room);
       }
       else if(!str_cmp(word, "END"))
+      {
+        complete = room && !ferror(fp) && !feof(fp);
         break;
+      }
       else
       {
         bug("%s", "Load_storeroom: bad section.");
@@ -7767,16 +7763,20 @@ void load_storage(char *filename)
       }
     }
     FileClose(fp);
+    reset_object_nesting();
+    if(!complete)
+    {
+      bug("%s: rejected storage file %s; original retained", __FUNCTION__, filename);
+      while(supermob->first_carrying) extract_obj(supermob->first_carrying);
+      if(room) release_supermob();
+      return;
+    }
     for(tobj = supermob->first_carrying; tobj; tobj = tobj_next)
     {
       tobj_next = tobj->next_content;
       obj_from_char(tobj);
       obj_to_room(tobj, room);
     }
-    if(resave)  /* If there was a problem with an * * * * * * * object lets resave * * *
-                 * after * * all * is * said * * and * * done to * * stop * * * *
-                 * repeating * bugs */
-      save_clan_storeroom(supermob);
     release_supermob();
   }
 }

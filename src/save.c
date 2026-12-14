@@ -70,6 +70,11 @@ void                    fread_variable(CHAR_DATA *ch, FILE * fp);
  */
 static OBJ_DATA        *rgObjNest[MAX_NEST];
 
+void reset_object_nesting()
+{
+  for(auto &item : rgObjNest) item = NULL;
+}
+
 /*
  * Local functions.
  */
@@ -230,22 +235,15 @@ static PlayerSaveResult publish_player_file(CHAR_DATA *ch, const char *name, boo
     fwrite_variables(ch, fp);
   fputs("#END\n", fp);
 
-  bool good = !ferror(fp);
-  if(fflush(fp) != 0 || fsync(fd) != 0)
-    good = false;
-  if((fclose)(fp) != 0)
-    good = false;
-  fp = NULL;
-
-  PlayerSaveResult result = PLAYER_SAVE_FAILED;
-  if(good)
-  {
+  const bool written = !ferror(fp);
+  const bool flushed = fflush(fp) == 0;
+  const bool synced = flushed && fsync(fd) == 0;
+  const bool closed = (fclose)(fp) == 0;
+  PlayerSaveResult result = player_publication::commit(written, flushed, synced, closed, [&]() {
     const int status = create_only ? linkat(dir, temp_name, dir, name, 0) : renameat(dir, temp_name, dir, name);
-    if(status == 0)
-      result = PLAYER_SAVE_OK;
-    else if(create_only && errno == EEXIST)
-      result = PLAYER_SAVE_EXISTS;
-  }
+    if(status == 0) return PLAYER_SAVE_OK;
+    return create_only && errno == EEXIST ? PLAYER_SAVE_EXISTS : PLAYER_SAVE_FAILED;
+  });
   if((create_only || result != PLAYER_SAVE_OK) && unlinkat(dir, temp_name, 0) != 0)
   {
     if(result == PLAYER_SAVE_OK)
@@ -255,14 +253,36 @@ static PlayerSaveResult publish_player_file(CHAR_DATA *ch, const char *name, boo
   }
   if((result == PLAYER_SAVE_OK || result == PLAYER_SAVE_UNCERTAIN) && fsync(dir) != 0)
     result = PLAYER_SAVE_UNCERTAIN;
-  if(close(dir) != 0 && result == PLAYER_SAVE_OK)
-    result = PLAYER_SAVE_UNCERTAIN;
-  return result;
+  return player_publication::finish(result, close(dir) == 0);
 }
 
 PlayerSaveResult save_char_obj_rename_checked(CHAR_DATA *ch)
 {
   return save_char_obj_checked(ch, TRUE, (ROOM_INDEX_DATA *)-1);
+}
+
+PlayerSaveResult save_before_shutdown()
+{
+  for(CHAR_DATA *player = first_char; player; player = player->next)
+  {
+    if(IS_NPC(player)) continue;
+    const PlayerSaveResult result = save_char_obj_checked(player, FALSE);
+    if(result != PLAYER_SAVE_OK)
+    {
+      bug("%s: shutdown refused: %s", __FUNCTION__, player_publication::description(result));
+      return result;
+    }
+  }
+  return PLAYER_SAVE_OK;
+}
+
+PlayerSaveResult save_changed_character(CHAR_DATA *ch)
+{
+  const PlayerSaveResult result = save_char_obj_checked(ch, FALSE);
+  if(result != PLAYER_SAVE_OK && !char_died(ch))
+    ch_printf(ch, "Change applied in memory only or unconfirmed: %s. Please save again before leaving.\r\n",
+              player_publication::description(result));
+  return result;
 }
 
 void save_char_obj(CHAR_DATA *ch)
@@ -1761,9 +1781,22 @@ static bool read_player_registry_id(FILE *fp, short &id, bool race, bool optiona
   return true;
 }
 
+static int saved_proficiency_index(const char *name)
+{
+  if(!VLD_STR(name)) return -1;
+  int found = -1;
+  for(int sn = 1; sn < top_sn && sn < MAX_SKILL; ++sn)
+    if(IS_VALID_SN(sn) && !str_cmp(name, skill_table[sn]->name))
+    {
+      if(found != -1) return -1;
+      found = sn;
+    }
+  return found;
+}
+
 static bool read_proficiency_pair(FILE *fp, short &active, short &inactive, char *&name, bool &show, bool &alternate)
 {
-  if(!checked_numeric::read(fp, active, 0, 100) || !checked_numeric::read(fp, inactive, 0, 100)) return false;
+  if(!checked_numeric::proficiency(fp, active) || !checked_numeric::proficiency(fp, inactive)) return false;
   name = fread_word(fp);
   return VLD_STR(name) && checked_numeric::read(fp, show, 0, 1) && checked_numeric::read(fp, alternate, 0, 1);
 }
@@ -1884,7 +1917,13 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
           CREATE(paf, AFFECT_DATA, 1);
 
           if(!strcmp(word, "Affect"))
-            paf->type = fread_number(fp);
+          {
+            if(!checked_numeric::read(fp, paf->type))
+            {
+              DISPOSE(paf);
+              return false;
+            }
+          }
           else
           {
             int                     sn;
@@ -1897,9 +1936,12 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
             }
             paf->type = sn;
           }
-          paf->duration = fread_number(fp);
-          paf->modifier = fread_number(fp);
-          paf->location = fread_number(fp);
+          if(!checked_numeric::read(fp, paf->duration) || !checked_numeric::read(fp, paf->modifier)
+             || !checked_numeric::read(fp, paf->location, 0) || paf->location % REVERSE_APPLY >= MAX_APPLY_TYPE)
+          {
+            DISPOSE(paf);
+            return false;
+          }
           if(paf->location == APPLY_WEAPONSPELL || paf->location == APPLY_WEARSPELL || paf->location == APPLY_REMOVESPELL || paf->location == APPLY_STRIPSN || paf->location == APPLY_RECURRINGSPELL)
             paf->modifier = slot_lookup(paf->modifier);
           paf->bitvector = fread_bitvector(fp);
@@ -2293,7 +2335,7 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
               }
               else
               {
-                ch->pcdata->colearned[sn] = value;
+                ch->pcdata->colearned[sn] = static_cast<short>(value); // companion_record_value limits this to 100
                 co_seen[sn] = true;
                 co_loaded++;
               }
@@ -2403,18 +2445,21 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
         if(!strcmp(word, "Dragonform"))
         {
           int                     sn;
-          int                     value;
+          short value;
 
           if(preload)
             word = "End";
           else
           {
-            value = fread_number(fp);
+            if(!checked_numeric::proficiency(fp, value)) return false;
 
-            sn = skill_lookup(fread_word(fp));
+            sn = saved_proficiency_index(fread_word(fp));
 
-            if(sn < 0)
+            if(sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
+            {
               bug("%s", "Fread_char: unknown dragonform skill/spell.");
+              return false;
+            }
             else
               ch->pcdata->dlearned[sn] = value;
             fMatch = TRUE;
@@ -2696,15 +2741,19 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
       case 'N':
         if(!strcmp(word, "NSong"))
         {
-          int                     sn, value;
+          int sn;
+          short value;
           bool                    dshow;
 
-          value = fread_number(fp);
+          if(!checked_numeric::proficiency(fp, value)) return false;
           sn = bsearch_skill_exact(fread_word(fp), gsn_first_song, gsn_top_sn - 1);
-          dshow = fread_number(fp);
+          if(!checked_numeric::read(fp, dshow, 0, 1)) return false;
 
-          if(sn < 0)
+          if(sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
+          {
             bug("%s", "Fread_char: unknown song.");
+            return false;
+          }
           else
           {
             ch->pcdata->learned[sn] = value;
@@ -2722,8 +2771,11 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
           if(!read_proficiency_pair(fp, value, dvalue, skilltest, dshow, ddshow)) return false;
           const int sn = bsearch_skill_exact(skilltest, gsn_first_song, gsn_top_sn - 1);
 
-          if(sn < 0)
+          if(sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
+          {
             bug("%s", "Fread_char: unknown song.");
+            return false;
+          }
           else
           {
             ch->pcdata->learned[sn] = value;
@@ -2738,24 +2790,28 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
         if(!strcmp(word, "NSkill"))
         {
           char                   *skilltest;
-          int                     sn, value;
+          int sn;
+          short value;
           bool                    dshow;
 
           if(preload)
             word = "End";
           else
           {
-            value = fread_number(fp);
+            if(!checked_numeric::proficiency(fp, value)) return false;
             skilltest = fread_word(fp);
-            dshow = fread_number(fp);
+            if(!checked_numeric::read(fp, dshow, 0, 1)) return false;
 
             sn = bsearch_skill_exact(skilltest, gsn_first_skill, gsn_first_spell - 1);
 
-            if(sn < 0)
+            if(sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
             {
-              sn = skill_lookup(skilltest);
-              if(sn < 0)
+              sn = saved_proficiency_index(skilltest);
+              if(sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
+              {
                 bug("%s: unknown skill (%s).", __FUNCTION__, skilltest);
+                return false;
+              }
               else
               {
                 ch->pcdata->learned[sn] = value;
@@ -2786,11 +2842,14 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
             if(!read_proficiency_pair(fp, value, dvalue, skilltest, dshow, ddshow)) return false;
             sn = bsearch_skill_exact(skilltest, gsn_first_skill, gsn_first_spell - 1);
 
-            if(sn < 0)
+            if(sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
             {
-              sn = skill_lookup(skilltest);
-              if(sn < 0)
+              sn = saved_proficiency_index(skilltest);
+              if(sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
+              {
                 bug("%s: unknown skill (%s).", __FUNCTION__, skilltest);
+                return false;
+              }
               else
               {
                 ch->pcdata->learned[sn] = value;
@@ -2814,20 +2873,24 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
         if(!strcmp(word, "NSpell"))
         {
           char                   *skilltest;
-          int                     sn, value;
+          int sn;
+          short value;
           bool                    dshow;
 
           if(preload)
             word = "End";
           else
           {
-            value = fread_number(fp);
+            if(!checked_numeric::proficiency(fp, value)) return false;
             skilltest = fread_word(fp);
-            dshow = fread_number(fp);
+            if(!checked_numeric::read(fp, dshow, 0, 1)) return false;
 
-            sn = skill_lookup(skilltest);
-            if(sn < 0)
+            sn = saved_proficiency_index(skilltest);
+            if(sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
+            {
               bug("%s: unknown spell (%s).", __FUNCTION__, skilltest);
+              return false;
+            }
             else
             {
               ch->pcdata->learned[sn] = value;
@@ -2850,9 +2913,12 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
           else
           {
             if(!read_proficiency_pair(fp, value, dvalue, skilltest, dshow, ddshow)) return false;
-            sn = skill_lookup(skilltest);
-            if(sn < 0)
+            sn = saved_proficiency_index(skilltest);
+            if(sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
+            {
               bug("%s: unknown spell (%s).", __FUNCTION__, skilltest);
+              return false;
+            }
             else
             {
               ch->pcdata->learned[sn] = value;
@@ -2867,31 +2933,27 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
 
         if(!strcmp(word, "NTongue"))
         {
-          int                     sn, value;
+          int sn;
+          short value;
           bool                    dshow;
 
           if(preload)
             word = "End";
           else
           {
-            value = fread_number(fp);
-            sn = skill_lookup(fread_word(fp));
-            dshow = fread_number(fp);
+            if(!checked_numeric::proficiency(fp, value)) return false;
+            sn = saved_proficiency_index(fread_word(fp));
+            if(!checked_numeric::read(fp, dshow, 0, 1)) return false;
 
-            if(sn < 0)
+            if(sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
+            {
               bug("%s", "Fread_char: unknown tongue.");
+              return false;
+            }
             else
             {
               ch->pcdata->learned[sn] = value;
               ch->pcdata->dshowlearned[sn] = dshow;
-
-              if(ch->level < LEVEL_IMMORTAL)
-                if(skill_table[sn]->skill_level[ch->Class] >= LEVEL_IMMORTAL)
-                {
-                  ch->pcdata->learned[sn] = 0;
-                  ch->pcdata->dshowlearned[sn] = FALSE;
-                  ch->practice++;
-                }
             }
             fMatch = TRUE;
           }
@@ -2909,27 +2971,18 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
           {
             char *skilltest;
             if(!read_proficiency_pair(fp, value, dvalue, skilltest, dshow, ddshow)) return false;
-            const int sn = skill_lookup(skilltest);
-            if(sn < 0)
+            const int sn = saved_proficiency_index(skilltest);
+            if(sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
+            {
               bug("%s", "Fread_char: unknown tongue.");
+              return false;
+            }
             else
             {
               ch->pcdata->learned[sn] = value;
               ch->pcdata->dlearned[sn] = dvalue;
               ch->pcdata->dshowlearned[sn] = dshow;
               ch->pcdata->dshowdlearned[sn] = ddshow;
-
-              /*
-               * Here we will just take away the normal not the dragon ones since they
-               * are temp and could be from life command 
-               */
-              if(ch->level < LEVEL_IMMORTAL)
-                if(skill_table[sn]->skill_level[ch->Class] >= LEVEL_IMMORTAL)
-                {
-                  ch->pcdata->learned[sn] = 0;
-                  ch->pcdata->dshowlearned[sn] = FALSE;
-                  ch->practice++;
-                }
             }
             fMatch = TRUE;
           }
@@ -2938,19 +2991,23 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
 
         if(!strcmp(word, "NWeapon"))
         {
-          int                     sn, value;
+          int sn;
+          short value;
           bool                    dshow;
 
           if(preload)
             word = "End";
           else
           {
-            value = fread_number(fp);
-            sn = skill_lookup(fread_word(fp));
-            dshow = fread_number(fp);
+            if(!checked_numeric::proficiency(fp, value)) return false;
+            sn = saved_proficiency_index(fread_word(fp));
+            if(!checked_numeric::read(fp, dshow, 0, 1)) return false;
 
-            if(sn < 0)
+            if(sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
+            {
               bug("%s", "Fread_char: unknown weapon.");
+              return false;
+            }
             else
             {
               ch->pcdata->learned[sn] = value;
@@ -2972,9 +3029,12 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
           {
             char *skilltest;
             if(!read_proficiency_pair(fp, value, dvalue, skilltest, dshow, ddshow)) return false;
-            const int sn = skill_lookup(skilltest);
-            if(sn < 0)
+            const int sn = saved_proficiency_index(skilltest);
+            if(sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
+            {
               bug("%s", "Fread_char: unknown weapon.");
+              return false;
+            }
             else
             {
               ch->pcdata->learned[sn] = value;
@@ -2989,19 +3049,23 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
 
         if(!strcmp(word, "NDragonform"))
         {
-          int                     sn, value;
+          int sn;
+          short value;
           bool                    dshow;
 
           if(preload)
             word = "End";
           else
           {
-            value = fread_number(fp);
-            sn = skill_lookup(fread_word(fp));
-            dshow = fread_number(fp);
+            if(!checked_numeric::proficiency(fp, value)) return false;
+            sn = saved_proficiency_index(fread_word(fp));
+            if(!checked_numeric::read(fp, dshow, 0, 1)) return false;
 
-            if(sn < 0)
+            if(sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
+            {
               bug("%s", "Fread_char: unknown dragonform skill/spell.");
+              return false;
+            }
             else
             {
               ch->pcdata->dlearned[sn] = value;
@@ -3201,7 +3265,9 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
         KEY("Restore_time", ch->pcdata->restore_time, fread_number(fp));
         if(!strcmp(word, "Room"))
         {
-          ch->in_room = get_room_index(fread_number(fp));
+          int room_vnum;
+          if(!checked_numeric::read(fp, room_vnum)) return false;
+          ch->in_room = get_room_index(room_vnum);
           if(!ch->in_room)
             ch->in_room = get_room_index(ROOM_VNUM_LIMBO);
           fMatch = TRUE;
@@ -3270,13 +3336,16 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
         if(!strcmp(word, "Song"))
         {
           int                     sn;
-          int                     value;
+          short value;
 
-          value = fread_number(fp);
+          if(!checked_numeric::proficiency(fp, value)) return false;
 
           sn = bsearch_skill_exact(fread_word(fp), gsn_first_song, gsn_top_sn - 1);
-          if(sn < 0)
+          if(sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
+          {
             bug("%s", "Fread_char: unknown song.");
+            return false;
+          }
           else
             ch->pcdata->learned[sn] = value;
           fMatch = TRUE;
@@ -3286,22 +3355,25 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
         if(!strcmp(word, "Skill"))
         {
           int                     sn;
-          int                     value;
+          short value;
 
           if(preload)
             word = "End";
           else
           {
-            value = fread_number(fp);
+            if(!checked_numeric::proficiency(fp, value)) return false;
             char                   *skilltest = fread_word(fp);
 
             sn = bsearch_skill_exact(skilltest, gsn_first_skill, gsn_first_spell - 1);
 
-            if(sn < 0)
+            if(sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
             {
-              sn = skill_lookup(skilltest);
-              if(sn < 0)
+              sn = saved_proficiency_index(skilltest);
+              if(sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
+              {
                 bug("%s: unknown skill (%s).", __FUNCTION__, skilltest);
+                return false;
+              }
               else
                 ch->pcdata->learned[sn] = value;
             }
@@ -3314,20 +3386,23 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
         if(!strcmp(word, "Spell"))
         {
           int                     sn;
-          int                     value;
+          short value;
           char                   *skilltest;
 
           if(preload)
             word = "End";
           else
           {
-            value = fread_number(fp);
+            if(!checked_numeric::proficiency(fp, value)) return false;
 
 //            sn = bsearch_skill_exact(fread_word(fp), gsn_first_spell, gsn_first_skill - 1);
             skilltest = fread_word(fp);
-            sn = skill_lookup(skilltest);
-            if(sn < 0)
+            sn = saved_proficiency_index(skilltest);
+            if(sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
+            {
               bug("%s: unknown spell (%s).", __FUNCTION__, skilltest);
+              return false;
+            }
             else
               ch->pcdata->learned[sn] = value;
             fMatch = TRUE;
@@ -3558,28 +3633,25 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
         if(!strcmp(word, "Tongue"))
         {
           int                     sn;
-          int                     value;
+          short value;
 
           if(preload)
             word = "End";
           else
           {
-            value = fread_number(fp);
+            if(!checked_numeric::proficiency(fp, value)) return false;
 
 //            sn = bsearch_skill_exact(fread_word(fp), gsn_first_tongue, gsn_top_sn - 1);
 //          sn = bsearch_skill_exact(fread_word(fp), gsn_first_tongue, gsn_first_trade - 1);
-            sn = skill_lookup(fread_word(fp));
-            if(sn < 0)
+            sn = saved_proficiency_index(fread_word(fp));
+            if(sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
+            {
               bug("%s", "Fread_char: unknown tongue.");
+              return false;
+            }
             else
             {
               ch->pcdata->learned[sn] = value;
-              if(ch->level < LEVEL_IMMORTAL)
-                if(skill_table[sn]->skill_level[ch->Class] >= LEVEL_IMMORTAL)
-                {
-                  ch->pcdata->learned[sn] = 0;
-                  ch->practice++;
-                }
             }
             fMatch = TRUE;
           }
@@ -3659,8 +3731,7 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
         }
         if(!str_cmp(word, "Version"))
         {
-          file_ver = fread_number(fp);
-          ch->pcdata->version = file_ver;
+          if(!checked_numeric::read(fp, file_ver, 0) || !checked_numeric::assign(ch->pcdata->version, file_ver)) return false;
           fMatch = TRUE;
           break;
         }
@@ -3672,17 +3743,20 @@ static bool fread_char(CHAR_DATA *ch, FILE *fp, bool preload, bool copyover)
         {
 
           int                     sn;
-          int                     value;
+          short value;
 
           if(preload)
             word = "End";
           else
           {
-            value = fread_number(fp);
+            if(!checked_numeric::proficiency(fp, value)) return false;
 
-            sn = skill_lookup(fread_word(fp));
-            if(sn < 0)
+            sn = saved_proficiency_index(fread_word(fp));
+            if(sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn))
+            {
               bug("%s", "Fread_char: unknown weapon.");
+              return false;
+            }
             else
               ch->pcdata->learned[sn] = value;
             fMatch = TRUE;
@@ -3853,7 +3927,11 @@ bool fread_obj(CHAR_DATA *ch, NOTE_DATA *pnote, FILE * fp, short os_type)
 
         if(!strcmp(word, "End"))
         {
-          if(!fNest || !fVnum || !obj->pIndexData || (iNest && !rgObjNest[iNest - 1])
+          if(os_type == OS_CORPSE && !room) room = get_room_index(ROOM_VNUM_LIMBO);
+          if((os_type == OS_CORPSE && (!room || iNest != 0))
+             || (os_type == OS_CARRY && !iNest && !ch)
+             || (os_type == OS_AUCTION && (!pnote || (iNest == 0) == (pnote->obj != NULL)))
+             || !fNest || !fVnum || !obj->pIndexData || (iNest && !rgObjNest[iNest - 1])
              || obj->pIndexData->count > SHRT_MAX - obj->count || numobjsloaded > INT_MAX - obj->count
              || physicalobjects == INT_MAX) goto invalid_object;
           {
@@ -3885,11 +3963,6 @@ bool fread_obj(CHAR_DATA *ch, NOTE_DATA *pnote, FILE * fp, short os_type)
              */
             if(os_type == OS_CORPSE)
             {
-              if(!room)
-              {
-                bug("%s", "Fread_obj: Corpse without room");
-                room = get_room_index(ROOM_VNUM_LIMBO);
-              }
               /*
                * Give the corpse a timer if there isn't one 
                */
@@ -3902,18 +3975,11 @@ bool fread_obj(CHAR_DATA *ch, NOTE_DATA *pnote, FILE * fp, short os_type)
             }
             else if(os_type == OS_AUCTION)
             {
-              if(!pnote->obj)
-                pnote->obj = obj;
-              if(iNest == 0 || !rgObjNest[iNest]);  /* Do nothing */
+              if(!iNest) pnote->obj = obj;
               else
               {
-                if(rgObjNest[iNest - 1])
-                {
-                  separate_obj(rgObjNest[iNest - 1]);
-                  obj = obj_to_obj(obj, rgObjNest[iNest - 1]);
-                }
-                else
-                  bug("%s: nest layer missing %d", __FUNCTION__, iNest - 1);
+                separate_obj(rgObjNest[iNest - 1]);
+                obj = obj_to_obj(obj, rgObjNest[iNest - 1]);
               }
             }
             else if(iNest == 0 || rgObjNest[iNest] == NULL)
@@ -4145,6 +4211,7 @@ invalid_object:
       EXTRA_DESCR_DATA       *ed;
       AFFECT_DATA            *paf;
 
+      reset_object_nesting();
       bug("Fread_obj: invalid or incomplete object record");
       if(obj->whichcity) STRFREE(obj->whichcity);
       if(obj->owner) STRFREE(obj->owner);
@@ -4372,6 +4439,7 @@ void load_corpses(void)
         perror(strArea);
         continue;
       }
+      reset_object_nesting();
       for(;;)
       {
         char                    letter;
@@ -4390,9 +4458,14 @@ void load_corpses(void)
         }
         word = fread_word(fpArea);
         if(!strcmp(word, "CORPSE"))
-          fread_obj(NULL, NULL, fpArea, OS_CORPSE);
+        {
+          reset_object_nesting();
+          if(!fread_obj(NULL, NULL, fpArea, OS_CORPSE)) break;
+        }
         else if(!strcmp(word, "OBJECT"))
-          fread_obj(NULL, NULL, fpArea, OS_CARRY);
+        {
+          if(!fread_obj(NULL, NULL, fpArea, OS_CARRY)) break;
+        }
         else if(!strcmp(word, "END"))
           break;
         else
@@ -4492,6 +4565,7 @@ CHAR_DATA              *fread_mobile(FILE * fp)
 
     if(!checked_numeric::read(fp, vnum, 1)) return NULL;
     MOB_INDEX_DATA *prototype = get_mob_index(vnum);
+    reset_object_nesting();
     if(prototype) mob = create_mobile(prototype);
     if(!mob)
     {

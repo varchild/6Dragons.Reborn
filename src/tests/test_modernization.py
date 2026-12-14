@@ -39,6 +39,50 @@ class ModernizationFixtures(unittest.TestCase):
         for group in ('ordinary', 'commands', 'existing'):
             with self.assertRaises(ValueError): native_review(report, approval, **{group: {'quietgreeting'}})
 
+    def test_damage_namespace(self):
+        header = (ROOT/'src/h/damage.h').read_text()
+        self.assertNotRegex(header, r'(?m)^\s*#\s*define\s+(nominal|low|medium|mediumhigh|high|extrahigh|ludicrous|insane|maximum)\b')
+        for unit, count in [('skills', 92), ('dragon', 36), ('custom', 18), ('magic', 30)]:
+            text = (ROOT/f'src/{unit}.c').read_text('latin1')
+            self.assertEqual(text.count('damage_roll::'), count)
+
+    def test_proficiency_readers(self):
+        source = (ROOT/'src/save.c').read_text()
+        self.assertEqual(source.count('checked_numeric::proficiency(fp, value)'), 12)
+        self.assertEqual(source.count('if(!read_proficiency_pair('), 5)
+        self.assertEqual(source.count('checked_numeric::read(fp, dshow, 0, 1)'), 6)
+        self.assertNotIn('skill_level[ch->Class]', source)
+        self.assertIn('sn <= 0 || sn >= top_sn || !IS_VALID_SN(sn)', source)
+
+    def test_standalone_rejection_order(self):
+        source = (ROOT/'src/save.c').read_text()
+        obj = source.split('bool fread_obj(', 1)[1].split('void set_alarm(', 1)[0]
+        self.assertLess(obj.index('iNest && !rgObjNest[iNest - 1]'), obj.index('LINK(obj, first_object'))
+        self.assertIn('reset_object_nesting();', obj.split('invalid_object:', 1)[1])
+        mob = source.split('*fread_mobile(FILE', 1)[1]
+        self.assertIn('if(prototype) mob = create_mobile(prototype);', mob)
+        self.assertLess(mob.index('UNLINK(mob, first_char'), mob.index('free_char(mob)'))
+        self.assertIn('--mob->pIndexData->count;', mob)
+        self.assertIn('--nummobsloaded;', mob)
+        db = (ROOT/'src/db.c').read_text('latin1').split('void load_storage(char *filename)\n{', 1)[1].split('\n}', 1)[0]
+        self.assertLess(db.index('if(!complete)'), db.index('obj_to_room('))
+        self.assertNotIn('unlink(buf)', db)
+
+    def test_required_shutdown_and_shop_order(self):
+        wiz = (ROOT/'src/act_wiz.c').read_text()
+        for cmd in ('do_reboot', 'do_shutdown'):
+            body = wiz.split('void '+cmd+'(', 1)[1].split('\n}', 1)[0]
+            self.assertLess(body.index('if(!shutdown_ready('), body.index('mud_down = TRUE'))
+        shops = (ROOT/'src/shops.c').read_text('latin1')
+        for cmd, field in [('do_shopset','pShop'),('do_repairset','rShop')]:
+            body = shops.split('void '+cmd+'(', 1)[1].split('\n}', 1)[0]
+            start = body.index('mob2 = get_mob_index(value)')
+            self.assertLess(start, body.index('can_medit(ch, mob2)'))
+            self.assertLess(body.index('shop_checks::keeper('), body.index('mob->'+field+' = NULL'))
+        buy = shops.split('void do_buy(', 1)[1].split('\n}', 1)[0]
+        self.assertLess(buy.index('shop_checks::quote('), buy.index('if(!buy_obj('))
+        self.assertLess(buy.index('create_object(bag_index'), buy.index('if(!buy_obj('))
+
     def test_fire_guard(self):
         source = (ROOT/'src/fight.c').read_text('latin1').split('short ris_damage(', 1)[1]
         self.assertRegex(source, r'if\(IS_AFFECTED\(ch, AFF_UNSEARING_SKIN\) && ris == RIS_FIRE\)\s*\{')

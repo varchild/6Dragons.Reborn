@@ -159,16 +159,20 @@ void do_companion(CHAR_DATA *ch, char *argument)
     ch->pcdata->cotrust = 0;
     if(xIS_SET(ch->act, PLR_LIFE))
       xREMOVE_BIT(ch->act, PLR_LIFE);
-    save_char_obj(ch);
-    act(AT_MAGIC, "$n reverts back to former status.", ch, NULL, NULL, TO_ROOM);
-    act(AT_MAGIC, "You revert back to your former status.", ch, NULL, NULL, TO_CHAR);
-    snprintf(buf, MIL, "%s has reverted back to their former status with the companion command.", ch->name);
-    echo_to_all(AT_MAGIC, buf, ECHOTAR_ALL);
     if(ch->max_hit > 100000 || ch->max_hit < 0)
     {
       ch->max_hit = 30000;
     }
     restore_char(ch);
+    const PlayerSaveResult saved = save_changed_character(ch);
+    if(char_died(ch)) return;
+    if(saved == PLAYER_SAVE_OK)
+    {
+      act(AT_MAGIC, "$n reverts back to former status.", ch, NULL, NULL, TO_ROOM);
+      act(AT_MAGIC, "You revert back to your former status.", ch, NULL, NULL, TO_CHAR);
+      snprintf(buf, MIL, "%s has reverted back to their former status with the companion command.", ch->name);
+      echo_to_all(AT_MAGIC, buf, ECHOTAR_ALL);
+    }
 // Adding fix for reverted characters remaining in group out of their 
 // level range - Aurin 12/9/2010
     if(ch->leader != NULL)
@@ -266,7 +270,7 @@ void do_companion(CHAR_DATA *ch, char *argument)
       num++;
     }
     restore_char(ch);
-    save_char_obj(ch);
+    if(save_changed_character(ch) != PLAYER_SAVE_OK || char_died(ch)) return;
     snprintf(buf, MIL, "%s has used the companion command to regress to a lower status.", ch->name);
     echo_to_all(AT_MAGIC, buf, ECHOTAR_ALL);
     act(AT_MAGIC, "$n has transended back to their former status.", ch, NULL, NULL, TO_ROOM);

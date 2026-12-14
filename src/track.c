@@ -395,7 +395,7 @@ void hunt_victim(CHAR_DATA *ch)
   bool                    found;
   CHAR_DATA              *tmp;
   EXIT_DATA              *pexit;
-  short                   ret;
+  int                     ret;
 
   if(!ch || !ch->hunting || ch->position < 5)
     return;

@@ -730,9 +730,9 @@ short set_num_attacks(int level)
 }
 
 // Autoset damroll based upon level.
-int set_damroll(int level)
+short set_damroll(int level)
 {
-  int                     damroll;
+  short                   damroll;
 
   if(level < 6)
     damroll = 1;
@@ -767,9 +767,9 @@ int set_damroll(int level)
 }
 
 // Autoset hitroll based upon level.
-int set_hitroll(int level)
+short set_hitroll(int level)
 {
-  int                     hitroll;
+  short                   hitroll;
 
   if(level < 6)
     hitroll = 1;
@@ -854,9 +854,9 @@ int set_mob_currency(int level, int ctype)
 }
 
 // Autoset hps based upon level. -Taon
-int set_hp(int level)
+short set_hp(int level)
 {
-  int                     hp;
+  short                   hp;
 
   if(level < 4)
     hp = 20;
@@ -927,9 +927,9 @@ int set_hp(int level)
 }
 
 //Return value of armor class for mset in level argument. -Taon
-int set_armor_class(int level)
+short set_armor_class(int level)
 {
-  int                     ac;
+  short                   ac;
 
   if(level < 5)
     ac = 300;

@@ -2411,10 +2411,18 @@ void do_owhere(CHAR_DATA *ch, char *argument)
     pager_printf(ch, "None found.\r\n");
 }
 
+static bool shutdown_ready(CHAR_DATA *ch, const char *argument)
+{
+  if(!str_cmp(argument, "nosave")) return TRUE;
+  const PlayerSaveResult result = save_before_shutdown();
+  if(result == PLAYER_SAVE_OK) return TRUE;
+  ch_printf(ch, "Shutdown cancelled: %s. Check the logs.\r\n", player_publication::description(result));
+  return FALSE;
+}
+
 void do_reboot(CHAR_DATA *ch, char *argument)
 {
   char                    buf[MSL];
-  CHAR_DATA              *vch;
 
   set_char_color(AT_IMMORT, ch);
   if(str_cmp(argument, "mud now") && str_cmp(argument, "nosave") && str_cmp(argument, "and sort skill table"))
@@ -2424,6 +2432,7 @@ void do_reboot(CHAR_DATA *ch, char *argument)
   }
   if(auction->item)
     do_auction(ch, (char *)"stop");
+  if(!shutdown_ready(ch, argument)) return;
   snprintf(buf, MSL, "Reboot by %s.", ch->name);
   do_echo(ch, buf);
   if(!str_cmp(argument, "and sort skill table"))
@@ -2431,13 +2440,6 @@ void do_reboot(CHAR_DATA *ch, char *argument)
     sort_skill_table();
     save_skill_table();
   }
-  /*
-   * Save all characters before booting. 
-   */
-  if(str_cmp(argument, "nosave"))
-    for(vch = first_char; vch; vch = vch->next)
-      if(!IS_NPC(vch))
-        save_char_obj(vch);
   mud_down = TRUE;
   return;
 }
@@ -2445,9 +2447,6 @@ void do_reboot(CHAR_DATA *ch, char *argument)
 void do_shutdown(CHAR_DATA *ch, char *argument)
 {
   char                    buf[MSL];
-
-/*    extern bool mud_down;  */
-  CHAR_DATA              *vch;
 
   set_char_color(AT_IMMORT, ch);
 
@@ -2459,18 +2458,11 @@ void do_shutdown(CHAR_DATA *ch, char *argument)
 
   if(auction->item)
     do_auction(ch, (char *)"stop");
+  if(!shutdown_ready(ch, argument)) return;
   snprintf(buf, MSL, "Shutdown by %s.", ch->name);
   append_file(ch, SHUTDOWN_FILE, buf);
   mudstrlcat(buf, "\r\n", MSL);
   do_echo(ch, buf);
-
-  /*
-   * Save all characters before booting. 
-   */
-  if(str_cmp(argument, "nosave"))
-    for(vch = first_char; vch; vch = vch->next)
-      if(!IS_NPC(vch))
-        save_char_obj(vch);
   mud_down = TRUE;
   return;
 }
@@ -7150,7 +7142,15 @@ void edit_social(CHAR_DATA *ch, char *argument, bool extended)
     send_to_char("Draft cancelled.\r\n", ch);
     return;
   }
-  social = extended ? find_xsocial(arg1) : find_social(arg1);
+  // Gameplay accepts ordinary abbreviations; destructive edits require an exact identity.
+  auto exact_entry = [extended](const char *name) -> SOCIALTYPE * {
+    auto **buckets = extended ? xsocial_index : social_index;
+    for(int i = 0; i < 27; ++i)
+      for(auto *entry = buckets[i]; entry; entry = entry->next)
+        if(!str_cmp(entry->name, name)) return entry;
+    return nullptr;
+  };
+  social = exact_entry(arg1);
   if(!str_cmp(arg2, "create"))
   {
     if(social)
@@ -7164,9 +7164,14 @@ void edit_social(CHAR_DATA *ch, char *argument, bool extended)
       send_to_char("Invalid or conflicting social name.\r\n", ch);
       return;
     }
+    const int length = snprintf(arg2, sizeof(arg2), "You %s.", arg1);
+    if(length < 0 || static_cast<size_t>(length) >= sizeof(arg2))
+    {
+      send_to_char("Social name too long.\r\n", ch);
+      return;
+    }
     CREATE(social, SOCIALTYPE, 1);
     social->name = STRALLOC(arg1);
-    snprintf(arg2, MIL, "You %s.", arg1);
     social->char_no_arg = STRALLOC(arg2);
     add_social(social, extended);
     send_to_char("Social added.\r\n", ch);
@@ -7195,6 +7200,12 @@ void edit_social(CHAR_DATA *ch, char *argument, bool extended)
       if(!command.empty() && !social_text::valid_template(command, target))
       {
         send_to_char("Invalid social template.\r\n", ch);
+        return;
+      }
+      if((command.empty() || !str_cmp(argument, "clear"))
+         && (field.slot == &social->char_no_arg || (!extended && field.slot == &social->others_no_arg)))
+      {
+        send_to_char("You cannot clear this field.  It must have a message.\r\n", ch);
         return;
       }
       social->revision = ++social_revision;
@@ -7341,7 +7352,7 @@ void edit_social(CHAR_DATA *ch, char *argument, bool extended)
     one_argument(argument, arg1);
     if(!*arg1 || strpbrk(arg1, " \t\r\n$") || !social_text::safe_bytes(arg1)
        || !(extended ? valid_xsocial_name(arg1) : valid_ordinary_social_name(arg1))
-       || (extended ? find_xsocial(arg1) : find_social(arg1)))
+       || exact_entry(arg1))
     {
       send_to_char("Invalid or conflicting social name.\r\n", ch);
       return;

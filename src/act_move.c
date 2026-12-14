@@ -335,7 +335,7 @@ const char             *rev_exit(short vdir)
  * Function to get the equivelant exit of DIR 0-MAXDIR out of linked list.
  * Made to allow old-style diku-merc exit functions to work.  -Thoric
  */
-EXIT_DATA              *get_exit(ROOM_INDEX_DATA *room, short dir)
+EXIT_DATA              *get_exit(ROOM_INDEX_DATA *room, int dir)
 {
   EXIT_DATA              *xit;
 

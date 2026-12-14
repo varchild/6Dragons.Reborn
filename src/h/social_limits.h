@@ -3,6 +3,7 @@
 #include <cctype>
 #include <cstdio>
 #include <cstdint>
+#include <initializer_list>
 #include <string>
 #include <string_view>
 
@@ -76,6 +77,20 @@ inline bool valid_template(const std::string &text, bool target)
     }
   return true;
 }
+template<class Entry>
+bool complete_messages(const Entry &entry, bool extended)
+{
+  if(!entry.char_no_arg || (!extended && !entry.others_no_arg)) return false;
+  if((entry.char_found || entry.others_found || entry.vict_found)
+     && !(entry.char_found && entry.others_found && entry.vict_found)) return false;
+  if((entry.others_auto && !entry.char_auto) || (!extended && entry.char_auto && !entry.others_auto)) return false;
+  for(const char *text : {entry.char_no_arg, entry.others_no_arg})
+    if(text && !valid_template(text, false)) return false;
+  for(const char *text : {entry.char_found, entry.others_found, entry.vict_found, entry.char_auto, entry.others_auto})
+    if(text && !valid_template(text, true)) return false;
+  return true;
+}
+
 // Match fread_flagstring's LF/CR convention. Never publish a truncated prefix.
 inline bool field(FILE *fp, std::string &out, std::size_t limit)
 {

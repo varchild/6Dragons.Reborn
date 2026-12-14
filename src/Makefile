@@ -166,7 +166,7 @@ $(PROG_NAME): ../$(PROG_NAME)
 	@echo "Done Compiling $(PROG_NAME)"
 
 REGRESSION_BIN := $(OBJDIR)/tests/modular-regression
-REGRESSION_SRC := tests/modular_regression.cpp assignments.c mud_prog.c interp.c
+REGRESSION_SRC := tests/modular_regression.cpp tests/combat_regression.cpp assignments.c mud_prog.c interp.c fight.c skills.c sha256.c
 modular-regression: $(REGRESSION_BIN)
 
 $(REGRESSION_BIN): $(REGRESSION_SRC) $(H_FILES) Makefile

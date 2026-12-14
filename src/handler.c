@@ -4246,9 +4246,9 @@ bool in_hard_range(CHAR_DATA *ch, AREA_DATA *tarea)
 }
 
 /* Scryn, standard luck check 2/2/96 */
-bool chance(CHAR_DATA *ch, short percent)
+bool chance(CHAR_DATA *ch, int percent)
 {
-  short                   ms;
+  int                     ms;
 
   if(!ch)
   {
