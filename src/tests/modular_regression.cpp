@@ -218,6 +218,12 @@ int main(int argc, char **argv)
   assert(affect_identity::unique_index(table, 6, 44) == 3);
   for(int slot : {-1, 0, 39, 95, 777, 32768}) assert(affect_identity::unique_index(table, 6, slot) == -1);
   for(int bad : {-1, 0, 1, 2, 4, 5, 6}) assert(affect_identity::unique_slot(table, 6, bad) == -1);
+  b.slot = 405;
+  d.slot = 406;
+  assert(affect_identity::unique_index(table, 6, 39) == 1);
+  assert(affect_identity::unique_slot(table, 6, 2) == 405);
+  assert(affect_identity::unique_index(table, 6, 406) == 4);
+  assert(affect_identity::unique_index(table, 6, 95) == -1); // Player affects exclude reserved.
   unsigned progress = 0;
   int attempts = 0;
   assert(descriptor_output::drain("abc", 3, progress, [&](const char *, unsigned n) {
@@ -282,10 +288,17 @@ int main(int argc, char **argv)
   struct Node { int vnum; const char *name; Node *next; };
   Node wolf{1001, "wolf", nullptr}, owl{1004, "owl", &wolf}, merchant{1004, "merchant", &owl};
   using morph_identity::resolve;
+  using morph_identity::saved_id;
+  assert(saved_id(1004, "OWL") == 1012 && saved_id(1004, "merchant") == 1014);
+  assert(saved_id(1004, "") < 0 && saved_id(1004, "ow") < 0 && saved_id(1012, "") == 1012);
   assert(resolve(&merchant, "1001") == &wolf && !resolve(&merchant, "1004"));
   assert(resolve(&merchant, "OWL") == &owl && resolve(&merchant, "1004:merchant") == &merchant);
   assert(!resolve(&merchant, "1004:wolf") && !resolve(&merchant, "missing"));
   assert(!resolve(&merchant, "99999999999999") && !resolve(&merchant, "1004:"));
+  owl.vnum = 1012;
+  merchant.vnum = 1014;
+  assert(resolve(&merchant, "1012:owl") == &owl && resolve(&merchant, "1014") == &merchant);
+  assert(!resolve(&merchant, "1004") && !resolve(&merchant, "1004:owl"));
   assert(descriptor_output::fits(512000 - 3, 0) && !descriptor_output::fits(512000 - 3, 1));
   assert(!descriptor_output::fits(0, -1));
   unsigned offset = 0;

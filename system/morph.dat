@@ -96,7 +96,7 @@ Level            1
 End
 
 Morph             owl
-Vnum              1004
+Vnum              1012
 Description       A white owl has it's head facing the opposite direction looking at you.~
 Hit               0~
 Keywords          owl~
@@ -108,7 +108,7 @@ Level            10
 End
 
 Morph             merchant
-Vnum              1004
+Vnum              1014
 Description       A rich merchant dressed in the latest fashion with a fat purse.~
 Keywords          merchant~
 Longdesc          A merchant is selling his wares here.~

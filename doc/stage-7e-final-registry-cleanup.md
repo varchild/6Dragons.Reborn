@@ -1,0 +1,5 @@
+# Sparse registry acceptance
+
+`classes.c` valid_class_id and valid_race_id reject out-of-bounds, missing, empty and unused entries. `ban.c` now uses these for persisted name resolution and staff numeric/name selectors before dereference, retaining the class high-water limit. `genesis.c` uses registered entries for race prefixes, class displays, help and typed selection. `polymorph.c` skips placeholders in restriction rendering and class loading. Existing morph setters already check validity. No capacity, IDs, assignment or grant changes.
+
+Use the isolated two-record exercise in modular-definitions-developer-guide.md. Check registration past a hole, display and round-trip, creation restrictions, bans by name and number and a morph restricted to a later ID. Reject a hole, placeholder and overflow without accidentally targeting another record. Ordinary additions are definition-driven within capacity. Exceptional handlers, transformation choice tables and progression routes still require review. This does not certify every legacy consumer.

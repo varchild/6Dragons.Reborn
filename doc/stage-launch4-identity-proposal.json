@@ -1,64 +1,55 @@
 {
-  "compatibility": "Separate approval and coordinated world, Animal relationship and saved-identity migration required.",
-  "compatibility_approved": false,
-  "morph_candidates": [
-    1012,
-    1014
-  ],
+  "compatibility": "Deploy matching public definitions and executable. Restore old 1004 only with exact saved name. Preserve GrandDream 30 95.",
+  "compatibility_approved": true,
+  "morph_candidates": [],
   "morphs": [
     {
-      "approved": false,
+      "approved": true,
+      "current": 1012,
       "name": "owl",
       "old": 1004,
       "proposed": 1012,
       "required": [
-        "2 26 1004 owl +natural-claws +natural-bite +functional-wings +enhanced-smell"
-      ]
+        "2 26 1012 owl +natural-claws +natural-bite +functional-wings +enhanced-smell"
+      ],
+      "unique": true
     },
     {
-      "approved": false,
+      "approved": true,
+      "current": 1014,
       "name": "merchant",
       "old": 1004,
       "proposed": 1014,
-      "required": []
+      "required": [],
+      "unique": true
     }
   ],
   "numeric": [
     {
-      "approved": false,
+      "approved": true,
       "reference": {
         "field": "A 30",
         "file": "area/staff.are",
         "identity": 1212,
-        "intent": "ambiguous",
+        "intent": "unique",
         "reader": "db.c load_objects",
         "representation": "slot",
         "resolves": "reserved",
         "stored": 95,
         "writer": "build.c fold_area"
       },
-      "resolution": null
+      "resolution": "reserved"
     }
   ],
   "skill_candidates": [
-    405,
-    406,
-    407,
-    408,
-    409,
-    410,
-    411,
-    412,
-    413,
-    414,
-    415,
     416,
     417,
     418
   ],
   "skills": [
     {
-      "approved": false,
+      "approved": true,
+      "current": 39,
       "name": "kindred strength",
       "named": [
         {
@@ -239,24 +230,30 @@
         }
       ],
       "old": 39,
-      "proposed": 39
+      "proposed": 39,
+      "unique": true
     },
     {
       "approved": true,
+      "current": 405,
       "name": "lady luck",
       "named": [],
       "old": 39,
-      "proposed": 405
+      "proposed": 405,
+      "unique": true
     },
     {
-      "approved": false,
+      "approved": true,
+      "current": 95,
       "name": "reserved",
       "named": [],
       "old": 95,
-      "proposed": 95
+      "proposed": 95,
+      "unique": true
     },
     {
-      "approved": false,
+      "approved": true,
+      "current": 406,
       "name": "extradimensional portal",
       "named": [
         {
@@ -272,31 +269,39 @@
         }
       ],
       "old": 95,
-      "proposed": 406
+      "proposed": 406,
+      "unique": true
     },
     {
-      "approved": false,
+      "approved": true,
+      "current": 407,
       "name": "fletch",
       "named": [],
       "old": 95,
-      "proposed": 407
+      "proposed": 407,
+      "unique": true
     },
     {
-      "approved": false,
+      "approved": true,
+      "current": 408,
       "name": "fortify",
       "named": [],
       "old": 95,
-      "proposed": 408
+      "proposed": 408,
+      "unique": true
     },
     {
-      "approved": false,
+      "approved": true,
+      "current": 409,
       "name": "indignation",
       "named": [],
       "old": 95,
-      "proposed": 409
+      "proposed": 409,
+      "unique": true
     },
     {
-      "approved": false,
+      "approved": true,
+      "current": 410,
       "name": "restore life",
       "named": [
         {
@@ -312,31 +317,39 @@
         }
       ],
       "old": 95,
-      "proposed": 410
+      "proposed": 410,
+      "unique": true
     },
     {
-      "approved": false,
+      "approved": true,
+      "current": 411,
       "name": "sting",
       "named": [],
       "old": 95,
-      "proposed": 411
+      "proposed": 411,
+      "unique": true
     },
     {
-      "approved": false,
+      "approved": true,
+      "current": 412,
       "name": "uplift",
       "named": [],
       "old": 95,
-      "proposed": 412
+      "proposed": 412,
+      "unique": true
     },
     {
-      "approved": false,
+      "approved": true,
+      "current": 413,
       "name": "mine",
       "named": [],
       "old": 95,
-      "proposed": 413
+      "proposed": 413,
+      "unique": true
     },
     {
-      "approved": false,
+      "approved": true,
+      "current": 414,
       "name": "throat punch",
       "named": [
         {
@@ -352,10 +365,12 @@
         }
       ],
       "old": 95,
-      "proposed": 414
+      "proposed": 414,
+      "unique": true
     },
     {
-      "approved": false,
+      "approved": true,
+      "current": 415,
       "name": "unholy melody",
       "named": [
         {
@@ -371,7 +386,8 @@
         }
       ],
       "old": 95,
-      "proposed": 415
+      "proposed": 415,
+      "unique": true
     }
   ]
 }

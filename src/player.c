@@ -2566,9 +2566,8 @@ void glory_add(CHAR_DATA *ch, OBJ_DATA *obj, char *argument)
   // wants 
   // more than 1 stat at a time.
   // We also have ch to check glory and obj to check max glory. :)
-  int                     x;
-
-  for(x = 0; x < (sizeof(gl_names) / sizeof(gl_names[0])); x++)
+  static_assert(sizeof(gl_names) / sizeof(gl_names[0]) == sizeof(gl_costs) / sizeof(gl_costs[0]));
+  for(std::size_t x = 0; x < (sizeof(gl_names) / sizeof(gl_names[0])); x++)
   {
     if(!str_cmp(arg, gl_names[x]))
     { /* found it */
@@ -2610,10 +2609,55 @@ void glory_add(CHAR_DATA *ch, OBJ_DATA *obj, char *argument)
   // and
   // the item has room. Now let's set
   // the owner, add the affect, update ch glory and obj glory and bugger off.
+  const bool rename_item = !str_cmp(arg, "rename");
+  const bool rekey_item = !str_cmp(arg, "rekey");
+  if((rename_item || rekey_item) && (!*argument || strchr(argument, '~')))
+  {
+    send_to_char("Specify new item text without a tilde.\r\n", ch);
+    return;
+  }
+  const bool new_owner = !obj->owner;
   ch->quest_curr -= cost;
-  if(!obj->owner)
-    obj->owner = STRALLOC(ch->name);
+  if(new_owner) obj->owner = STRALLOC(ch->name);
   obj->glory += cost;
+  auto undo_charge = [&](OBJ_DATA *live) {
+    ch->quest_curr += cost;
+    live->glory -= cost;
+    if(new_owner) STRFREE(live->owner);
+  };
+  auto confirm_item = [&](char *previous, int flag) {
+    const int serial = obj->serial, count = obj->count, balance = ch->quest_curr, spent = obj->glory;
+    char *owner = obj->owner;
+    char *replacement = rename_item ? obj->short_descr : obj->name;
+    const bool enabled = flag >= 0 && xIS_SET(obj->extra_flags, flag);
+    ch->pcdata->progression_pending = TRUE;
+    const auto result = save_char_obj_checked(ch, FALSE);
+    const bool alive = !char_died(ch);
+    if(alive && progression_snapshot::rollback(result))
+    {
+      auto *live = progression_snapshot::charged_item(*ch, obj, serial, count, balance, spent);
+      if(live && live->owner == owner && (flag >= 0 ? enabled == !!xIS_SET(live->extra_flags, flag)
+          : replacement == (rename_item ? live->short_descr : live->name)))
+      {
+        if(flag >= 0) xTOGGLE_BIT(live->extra_flags, flag);
+        else
+        {
+          char *&field = rename_item ? live->short_descr : live->name;
+          STRFREE(field);
+          field = previous;
+          previous = NULL;
+        }
+        undo_charge(live);
+        ch->pcdata->progression_pending = FALSE;
+        send_to_char("Item change not saved; item and glory restored.\r\n", ch);
+      }
+      else send_to_char("Inventory changed during save. Check your item and save; do not repeat.\r\n", ch);
+    }
+    else if(alive && result == PLAYER_SAVE_OK) ch->pcdata->progression_pending = FALSE;
+    else if(alive) send_to_char("Publication uncertain. Use save; do not repeat.\r\n", ch);
+    if(previous) STRFREE(previous);
+    return alive && result == PLAYER_SAVE_OK;
+  };
 
   if(!str_cmp(arg, "hp")) // silly yes, but players know hp, 
     // 
@@ -2686,33 +2730,14 @@ void glory_add(CHAR_DATA *ch, OBJ_DATA *obj, char *argument)
 
   set_char_color(AT_CYAN, ch);
 
-  if(!str_cmp(arg, "rename"))
+  if(rename_item || rekey_item)
   {
-    if(argument && argument[0] != '\0')
-    {
-      ch_printf(ch, "&cChanging item's description from &C%s&c to&C %s&c..\r\n", obj->short_descr, argument);
-      STRFREE(obj->short_descr);
-      obj->short_descr = STRALLOC(argument);
-      if(save_changed_character(ch) != PLAYER_SAVE_OK) return;
-      send_to_char("&RDone!&c Please note, the KEYWORDS used to drop/equip/etc remain the same.\r\n", ch);
-    }
-    else
-      send_to_char("You must specify the new keywords, ie 'rename whatever' or 'rename big pink sword'.\r\n", ch);
-    return;
-  }
-
-  if(!str_cmp(arg, "rekey"))
-  {
-    if(argument && argument[0] != '\0')
-    {
-      ch_printf(ch, "&cChanging item's keywords from &C%s&c to &C%s&c..\r\n", obj->name, argument);
-      STRFREE(obj->name);
-      obj->name = STRALLOC(argument);
-      if(save_changed_character(ch) != PLAYER_SAVE_OK) return;
-      send_to_char("&RDone!&c Please note, the DESCRIPTION when looking at the item remains the same.\r\n", ch);
-    }
-    else
-      send_to_char("You must specify the new keywords, ie 'rekey whatever' or 'rekey big pink sword'.\r\n", ch);
+    char *&field = rename_item ? obj->short_descr : obj->name;
+    char *previous = field; // Transfer the old string reference until publication is known.
+    field = STRALLOC(argument);
+    if(!confirm_item(previous, -1)) return;
+    send_to_char(rename_item ? "Description changed; keywords unchanged.\r\n"
+                             : "Keywords changed; description unchanged.\r\n", ch);
     return;
   }
 
@@ -2734,18 +2759,15 @@ void glory_add(CHAR_DATA *ch, OBJ_DATA *obj, char *argument)
     if(value < 0 || value >= MAX_AFFECTED_BY)
     { /* Didn't find it either! Must be object * flag. */
       value = get_oflag(arg);
-      if(value < 0 || value > MAX_BITS)
+      if(value < 0 || value >= MAX_BITS)
       { /* I'm stumped, we should NEVER get here! bug out * heh */
         send_to_char("No such glory affect.\r\n", ch);
         bug("Player %s tried to buy unknown glory affect %s!\r\n", ch->name, arg);
-        ch->quest_curr += cost;
-        if(obj->owner)
-          STRFREE(obj->owner);
-        obj->glory -= cost;
+        undo_charge(obj);
         return;
       }
       xTOGGLE_BIT(obj->extra_flags, value);
-      if(save_changed_character(ch) != PLAYER_SAVE_OK) return;
+      if(!confirm_item(NULL, value)) return;
       send_to_char("Done.\r\n", ch);
       return;
     }
@@ -3149,6 +3171,8 @@ void do_glory(CHAR_DATA *ch, char *argument)
       obj = create_object(get_obj_index(vnum), lvl);
       obj->glory = 0;
       obj_to_char(obj, ch);
+      // Extraction is irreversible. Keep the pending guard until a confirmed save.
+      save_changed_character(ch);
       return;
     }
     else
@@ -3172,7 +3196,7 @@ void do_glory(CHAR_DATA *ch, char *argument)
   if(!str_cmp(arg1, "costs"))
   {
     send_to_char("\r\n\t\t\t   &CGLORY COSTS TO ITEM AFFECTS\r\r\n\n", ch);
-    for(int x = 0; x < (sizeof(gl_names) / sizeof(gl_names[0])); x++)
+    for(std::size_t x = 0; x < (sizeof(gl_names) / sizeof(gl_names[0])); x++)
     {
       ch_printf(ch, "&c%-15s &P%5d     ", gl_names[x], gl_costs[x]);  /* found it */
       if((x + 1) % 3 == 0)
@@ -3411,11 +3435,7 @@ void do_train(CHAR_DATA *ch, char *argument)
   victim->dest_buf = ch;
 }
 
-/* 
-Sammy, new code for you - 'addaffects (obj) (rating) [number]' 
-where rating is a number from 1 to 15 with 10 being average powered item, 
-and number (OPTIONAL) is the number of affects. No number = randomised.
-*/
+// Prototype rating only. Manual affects are managed by oset.
 void do_addaffects(CHAR_DATA *ch, char *argument)
 {
   char                    arg1[MSL], arg2[MSL];
@@ -3431,9 +3451,9 @@ void do_addaffects(CHAR_DATA *ch, char *argument)
     return;
   }
 
-  if(!*arg1 || !checked_numeric::parse(arg2, rating) || rating < 1 || rating > 15)
+  if(!*arg1 || !checked_numeric::parse(arg2, rating) || rating < 1 || rating > 15 || *argument)
   {
-    send_to_char("Syntax: 'addaffects (obj) (rating) [number]'\r\n  where (rating) is a number from 1 to 15 (avg 10) and optional (number)\r\n  the number of affects (no number = random)\r\n", ch);
+    send_to_char("Syntax: addaffects <prototype> <rating 1-15>. Rating only; automatic generation disabled.\r\n", ch);
     return;
   }
 
@@ -3451,31 +3471,13 @@ void do_addaffects(CHAR_DATA *ch, char *argument)
 
 /* For now, we'll work this out the same as glory.. */
   int                     glory = (obj->level * 2) - 1;
-  int                     numaffects;
 
   glory *= rating;
   glory /= 10;
   OBJ_INDEX_DATA         *pObjIndex = obj->pIndexData;
 
-  if(argument && argument[0] != '\0')
-  {
-    if(!checked_numeric::parse(argument, numaffects))
-    {
-      send_to_char("Invalid affect count.\r\n", ch);
-      return;
-    }
-  }
-  else
-    numaffects = number_range(1, number_range(1, 5));
-  // second number range to 
-  // stop a lot of affects
-  // on items..
-
-  if(numaffects <= 0 || numaffects > 5)
-  {
-    ch_printf(ch, "&cInvalid number of affects - &C%d&c. Please choose a number between 1 and 5.\r\n", numaffects);
-    return;
-  }
+  // Preserve the two historical random draws for a supported rating update.
+  (void)number_range(1, number_range(1, 5));
 
   // The unfinished generator never produced a replacement. Never clear the prototype list.
   if(!pObjIndex || !checked_numeric::assign(pObjIndex->rating, glory))

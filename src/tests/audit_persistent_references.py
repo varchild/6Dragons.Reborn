@@ -69,6 +69,13 @@ def object_fields(block, version, vnum):
             raise ValueError('unknown object field')
 
 
+# Migration policy is separate from the identities actually found in either tree.
+TARGETS = dict(zip(('kindred strength', 'lady luck', 'reserved', 'extradimensional portal',
+                    'fletch', 'fortify', 'indignation', 'restore life', 'sting', 'uplift',
+                    'mine', 'throat punch', 'unholy melody'), (39, 405, 95, *range(406, 416))))
+ORIGINAL = {name: 39 if target in (39, 405) else 95 for name, target in TARGETS.items()}
+
+
 def audit(root, observed_slots=None):
     catalog = list(records(root / 'system/skills.dat', catalog=True))
     slots = defaultdict(list)
@@ -79,19 +86,19 @@ def audit(root, observed_slots=None):
             slots[slot].append(d['name'].lower())
     collisions = {s: names for s, names in slots.items() if len(names) > 1}
     names = {n for group in collisions.values() for n in group}
-    # Include resolved slot-39 collision skills so their name-based references
-    # are captured for the identity manifest (kindred strength stays at 39,
-    # lady luck moves to 405).
-    names.update(('kindred strength', 'lady luck'))
+    names.update(TARGETS)
+    tracked = set(TARGETS.values()) | set(collisions)
+    numeric = set()
     refs, unresolved = [], []
     def add(path, identity, key, representation, value, reader, writer):
-        if representation == 'slot' and observed_slots is not None and value > 0:
-            observed_slots.add(value)
-        if value in (names if representation == 'name' else collisions):
+        if representation == 'slot' and value > 0:
+            numeric.add(value)
+        if value in (names if representation == 'name' else tracked):
             refs.append(dict(file=str(path.relative_to(root)), identity=identity, field=key,
                              representation=representation, stored=value, reader=reader, writer=writer,
-                             resolves=value if representation == 'name' else collisions[value][0],
-                             intent='explicit' if representation == 'name' else 'ambiguous'))
+                             resolves=value if representation == 'name' else (slots.get(value) or [None])[0],
+                             intent='explicit' if representation == 'name' else
+                             ('ambiguous' if value in collisions else 'unique' if value in slots else 'missing')))
     for fields in catalog:
         for key, raw in fields:
             if key == 'affect':
@@ -120,15 +127,31 @@ def audit(root, observed_slots=None):
                         add(path, vnum, key, mode, value, 'db.c load_objects', 'build.c fold_area')
                 except (ValueError, IndexError) as exc:
                     unresolved.append([path.name, vnum, str(exc)])
-    if set(collisions) != {95} or dict(catalog[0])['name'] != 'reserved' or slots[39] != ['kindred strength']:
-        raise ValueError('review catalog ordering and new collisions before reporting winners')
-    # Slot 39 is resolved to kindred strength; slot 95 remains shared with reserved first.
-    if slots[95][0] != 'reserved':
-        raise ValueError('unexpected catalog order')
+    if observed_slots is not None:
+        observed_slots.update(numeric)
+    candidates = sorted(set(range(405, 419)) - slots.keys() - numeric)
     return dict(areas=areas, objects=count, duplicate_slots=collisions, references=refs,
                 numeric_count=sum(r['representation']=='slot' for r in refs), named_count=sum(r['representation']=='name' for r in refs),
-                unresolved=unresolved, unused_candidates=list(range(max(slots)+1, max(slots)+15)))
+                unresolved=unresolved, unused_candidates=candidates,
+                identities={n: s for s, group in slots.items() for n in group if n in TARGETS})
+
+
+def validate_report(report, expected):
+    groups = defaultdict(list)
+    for name, slot in expected.items():
+        groups[slot].append(name)
+    duplicates = {s: names for s, names in groups.items() if len(names) > 1}
+    if (report['identities'] != expected or report['duplicate_slots'] != duplicates or
+            report['unresolved'] or not report['objects']):
+        raise ValueError('identity or public reference inventory differs from expected state')
+    numeric = [(r['file'], r['identity'], r['field'], r['stored'], r['resolves'])
+               for r in report['references'] if r['representation'] == 'slot']
+    if numeric != [('area/staff.are', 1212, 'A 30', 95, 'reserved')]:
+        raise ValueError('review numeric public references')
 
 
 if __name__ == '__main__':
-    print(json.dumps({'reborn': audit(ROOT), 'historical': audit(ROOT.parent / '6dragons4.4')}, indent=2, sort_keys=True))
+    reports = {'reborn': audit(ROOT), 'historical': audit(ROOT.parent / '6dragons4.4')}
+    validate_report(reports['historical'], ORIGINAL)
+    validate_report(reports['reborn'], TARGETS)
+    print(json.dumps(reports, indent=2, sort_keys=True))

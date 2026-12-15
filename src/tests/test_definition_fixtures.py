@@ -273,22 +273,23 @@ class DefinitionFixtures(unittest.TestCase):
         root = Path('synthetic')
         names = ('wolf', 'owl', 'fish', 'bear', 'gryphon', 'treant', 'bat')
         ids = (25, 26, 27, 28, 29, 30, 3)
-        vnums = (1001, 1004, 1002, 1003, 1006, 1007, 1013)
+        vnums = (1001, 1012, 1002, 1003, 1006, 1007, 1013)
         rows = [f'{i} {c} {v} {n} +natural-bite' for i, (c, v, n) in enumerate(zip(ids, vnums, names), 1)]
-        morphs = 'Morph merchant\nVnum 1004\n' + ''.join(f'Morph {n}\nVnum {v}\n' for n, v in zip(names, vnums))
+        morphs = 'Morph merchant\nVnum 1014\n' + ''.join(f'Morph {n}\nVnum {v}\n' for n, v in zip(names, vnums))
         files = {'morph.dat': morphs, 'animal-forms.dat': '\n'.join(rows)}
         classes = {i: {'name': n} for i, n in zip(ids, names)}
         with patch.object(Path, 'read_text', lambda path, **kw: files[path.name]):
-            self.assertEqual(animal_relationships(root, classes)[1][:4], (2, 26, 1004, 'owl'))
+            self.assertEqual(animal_relationships(root, classes)[1][:4], (2, 26, 1012, 'owl'))
             for invalid in (rows[0], rows[1].replace('26', '159'), rows[1].replace('owl', 'merchant'),
                             rows[1] + ' -natural-bite', rows[1] + ' +unknown'):
                 files['animal-forms.dat'] = '\n'.join([rows[0], invalid, *rows[2:]])
                 with self.assertRaises(ValueError):
                     animal_relationships(root, classes)
             files['animal-forms.dat'] = '\n'.join(rows)
-            files['morph.dat'] += 'Morph owl\nVnum 1004\n'
-            with self.assertRaises(ValueError):
-                animal_relationships(root, classes)
+            for extra in ('Morph owl\nVnum 1012\n', 'Morph other\nVnum 1014\n', 'Morph old\nVnum 1004\n'):
+                files['morph.dat'] = morphs + extra
+                with self.assertRaises(ValueError):
+                    animal_relationships(root, classes)
 
     def test_water_and_flight_overlap_model(self):
         # Queries don't change accumulated breath debt. Only the timer tick does.

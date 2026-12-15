@@ -58,7 +58,7 @@ MORPH_DATA *resolve_morph_selector(const char *key)
 static MORPH_DATA *admin_morph(CHAR_DATA *ch, const char *key)
 {
   MORPH_DATA *result = resolve_morph_selector(key);
-  if(!result) send_to_char("Missing or ambiguous morph. Use an exact name or vnum:name (e.g. 1004:owl).\r\n", ch);
+  if(!result) send_to_char("Missing or ambiguous morph. Use an exact name or vnum:name (e.g. 1012:owl).\r\n", ch);
   return result;
 }
 
@@ -1105,7 +1105,7 @@ char                   *class_string(uint64_t bitvector)
   for(x = 0; x < MAX_PC_CLASS; x++)
     if(IS_SET(bitvector, BIT64(x)))
     {
-      if(class_table[x] && VLD_STR(class_table[x]->who_name))
+      if(valid_class_id(x))
       {
         mudstrlcat(buf, class_table[x]->who_name, MSL);
         mudstrlcat(buf, " ", MSL);
@@ -1125,7 +1125,7 @@ char                   *race_string(uint64_t bitvector)
   for(x = 0; x < MAX_PC_RACE; x++)
     if(IS_SET(bitvector, BIT64(x)))
     {
-      if(!race_table[x] || !VLD_STR(race_table[x]->race_name))
+      if(!valid_race_id(x))
         continue;
       mudstrlcat(buf, race_table[x]->race_name, MSL);
       mudstrlcat(buf, " ", MSL);
@@ -1780,7 +1780,7 @@ MORPH_DATA             *fread_morph(FILE * fp)
           {
             arg = one_argument(arg, temp);
             for(i = 0; i < MAX_PC_CLASS; i++)
-              if(class_table[i] && VLD_STR(class_table[i]->who_name) && !str_cmp(temp, class_table[i]->who_name))
+              if(valid_class_id(i) && !str_cmp(temp, class_table[i]->who_name))
               {
                 xSET_BIT(morph->classes, i);
                 if(i < 64) SET_BIT(morph->Class, BIT64(i));
@@ -2400,7 +2400,8 @@ void fread_morph_data(CHAR_DATA *ch, FILE * fp)
       case 'E':
         if(!str_cmp("End", word))
         {
-          morph->morph = unique_morph_identity(saved_morph_vnum, saved_morph_name.empty() ? NULL : saved_morph_name.c_str());
+          const int id = morph_identity::saved_id(saved_morph_vnum, saved_morph_name);
+          morph->morph = id < 0 ? NULL : unique_morph_identity(id, saved_morph_name.empty() ? NULL : saved_morph_name.c_str());
           if(morph->morph)
             ch->morph = morph;
           else

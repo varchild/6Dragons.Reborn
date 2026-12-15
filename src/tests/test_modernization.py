@@ -127,7 +127,9 @@ class ModernizationFixtures(unittest.TestCase):
         self.assertIn('if(race_seen || !read_player_registry_id', save)
         corpse = save.split('void load_corpses(void)', 1)[1].split('\n}', 1)[0]
         self.assertLess(corpse.index('while((de = readdir'), corpse.index('std::vector<CorpseRoot> roots'))
-        self.assertLess(corpse.index('FileClose(fpArea)'), corpse.index('if(complete) obj_to_room'))
+        self.assertLess(corpse.index('FileClose(fpArea)'), corpse.index('if(complete)'))
+        self.assertLess(corpse.index('if(complete)'), corpse.index('obj_to_room(root.object'))
+        self.assertIn('root.object->first_content', corpse)
         self.assertIn('else extract_obj(root.object)', corpse)
         self.assertIn('rejected_corpse_files.count', save)
         glory = (ROOT/'src/player.c').read_text().split('void do_glory(', 1)[1].split('\n}', 1)[0]
@@ -248,12 +250,24 @@ class ModernizationFixtures(unittest.TestCase):
         import json
         base, slots, morphs = inventory()
         plan = proposal(base)
-        self.assertEqual(plan, json.loads((ROOT/'doc/stage-launch4-identity-proposal.json').read_text()))
+        from preview_identities import state
+        approved = json.loads((ROOT/'doc/stage-launch4-identity-proposal.json').read_text())
+        self.assertFalse(preview(approved, base, slots, morphs))
+        self.assertEqual(state(approved)['pending'], [])
+        self.assertEqual(len(state(approved)['verified_applied']), 15)
+        self.assertEqual(state(approved), state(proposal(inventory()[0])))
         self.assertEqual(len(preview(plan, base, slots, morphs)), 17)
         self.assertTrue(all(not row['approved'] for family in ('skills','morphs','numeric') for row in plan[family]))
         self.assertIsNone(plan['numeric'][0]['resolution'])
         self.assertEqual(len({row['proposed'] for row in plan['skills']}), 13)
-        with self.assertRaises(ValueError): preview(plan, base, slots | {405}, morphs)
+        self.assertIn(405, slots)
+        self.assertNotIn(405, base['skill_candidates'])
+        bad = deepcopy(plan)
+        bad['skills'][0]['proposed'] = 405
+        with self.assertRaises(ValueError): preview(bad, base, slots, morphs)
+        bad = deepcopy(plan)
+        bad['skills'][1]['proposed'] = 416
+        with self.assertRaises(ValueError): preview(bad, base, slots | {416}, morphs)
 
     def test_mapping_validation(self):
         base, slots, morphs = inventory()
@@ -271,6 +285,45 @@ class ModernizationFixtures(unittest.TestCase):
                          skill_candidates=[],morph_candidates=[],compatibility='fixture',compatibility_approved=False)
         approved=deepcopy(synthetic);approved['skills'][0].update(proposed=13,approved=True);approved['compatibility_approved']=True
         self.assertFalse(preview(approved,synthetic,set(),set()))
+
+    def test_required_item_publication(self):
+        source = (ROOT/'src/player.c').read_text().split('void glory_add(',1)[1].split('void do_glory(',1)[0]
+        self.assertLess(source.index('strchr(argument'), source.index('ch->quest_curr -= cost'))
+        self.assertLess(source.index('progression_snapshot::rollback(result)'), source.index('undo_charge(live)'))
+        self.assertIn('progression_snapshot::charged_item', source)
+        self.assertIn('if(new_owner) STRFREE(live->owner)', source)
+        self.assertIn('confirm_item(previous, -1)', source)
+        self.assertIn('confirm_item(NULL, value)', source)
+        save = (ROOT/'src/save.c').read_text()
+        self.assertIn('if(ch && !IS_NPC(ch) && file_ver > 1 && wear_loc', save)
+
+    def test_disabled_demotion_and_manual_affects(self):
+        wiz = (ROOT/'src/act_wiz.c').read_text()
+        body = wiz.split('void do_mortalize(',1)[1].split('\n}',1)[0]
+        self.assertIn('Mortalization refused', body)
+        for operation in ('save_char', 'extract_obj', 'rename(', 'remove(', 'victim->', 'fold_area'):
+            self.assertNotIn(operation, body)
+        freeze = wiz.split('void do_afreeze(',1)[1].split('\n}',1)[0]
+        self.assertLess(freeze.index('get_trust(victim)'), freeze.index('xTOGGLE_BIT'))
+        self.assertIn('progression_snapshot::rollback(result)', freeze)
+        rating = (ROOT/'src/player.c').read_text().split('void do_addaffects(',1)[1].split('\n}',1)[0]
+        for guard in ('!IS_IMMORTAL(ch)', '|| *argument', 'ITEM_PROTOTYPE'):
+            self.assertLess(rating.index(guard), rating.index('assign(pObjIndex->rating'))
+        self.assertNotIn('first_affect', rating)
+        self.assertNotIn('UNLINK', rating)
+        build = (ROOT/'src/build.c').read_text('latin1')
+        for action in ('affect', 'rmaffect'):
+            self.assertIn('!can_omodify(ch, obj)', build.split(f'if(!str_cmp(arg2, "{action}"))',1)[1][:300])
+
+    def test_sparse_ban_and_morph_consumers(self):
+        source = (ROOT/'src/ban.c').read_text()
+        for kind in ('class','race'):
+            self.assertIn(f'!valid_{kind}_id(value)', source)
+            self.assertGreaterEqual(source.count(f'valid_{kind}_id(i)'), 2)
+        self.assertNotIn('atoi(', source)
+        self.assertIn('checked_numeric::assign(expires, mktime(&date))', source)
+        self.assertIn('valid_race_id(iRace)', (ROOT/'src/genesis.c').read_text())
+        self.assertIn('valid_class_id(x)', (ROOT/'src/polymorph.c').read_text())
 
     def test_build_modes(self):
         make=(ROOT/'src/Makefile').read_text()

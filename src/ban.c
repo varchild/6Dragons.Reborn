@@ -19,6 +19,7 @@
 #include <ctype.h>
 #include <stdio.h>
 #include <time.h>
+#include "h/checked_numeric.h"
 #include "h/mud.h"
 #include "h/ban.h"
 #include "h/files.h"
@@ -104,14 +105,14 @@ void load_banlist(void)
 void fread_ban(FILE * fp, int type)
 {
   BAN_DATA               *pban;
-  unsigned int            i = 0;
+  int                     i = 0;
   bool                    fMatch = FALSE;
 
   CREATE(pban, BAN_DATA, 1);
 
   pban->name = fread_string(fp);
-  pban->level = fread_number(fp);
-  pban->duration = fread_number(fp);
+  const int level = fread_number(fp);
+  const int duration = fread_number(fp);
   pban->unban_date = fread_number(fp);
   if(type == BAN_SITE)
   { /* Sites have 2 extra numbers written out */
@@ -122,6 +123,12 @@ void fread_ban(FILE * fp, int type)
   pban->ban_by = fread_string(fp);
   pban->ban_time = fread_string(fp);
   pban->note = fread_string(fp);
+  if(!checked_numeric::assign(pban->level, level) || !checked_numeric::assign(pban->duration, duration))
+  {
+    bug("%s", "Invalid ban level or duration");
+    free_ban(pban);
+    return;
+  }
 
   /*
    * Need to lookup the class or race number if it is of that type 
@@ -130,7 +137,7 @@ void fread_ban(FILE * fp, int type)
   if(type == BAN_CLASS)
     for(i = 0; i < MAX_PC_CLASS; i++)
     {
-      if(class_table[i] && VLD_STR(class_table[i]->who_name) && !str_cmp(class_table[i]->who_name, pban->name))
+      if(valid_class_id(i) && !str_cmp(class_table[i]->who_name, pban->name))
       {
         fMatch = TRUE;
         break;
@@ -139,29 +146,21 @@ void fread_ban(FILE * fp, int type)
   else if(type == BAN_RACE)
     for(i = 0; i < MAX_RACE; i++)
     {
-      if(!str_cmp(race_table[i]->race_name, pban->name))
+      if(valid_race_id(i) && !str_cmp(race_table[i]->race_name, pban->name))
       {
         fMatch = TRUE;
         break;
       }
     }
   else if(type == BAN_SITE)
-    for(i = 0; i < strlen(pban->name); i++)
+  {
+    if(char *separator = strchr(pban->name, '@'))
     {
-      if(pban->name[i] == '@')
-      {
-        char                   *temp;
-        char                   *temp2;
-
-        temp = STRALLOC(pban->name);
-        temp[i] = '\0';
-        temp2 = &pban->name[i + 1];
-        STRFREE(pban->name);
-        pban->name = STRALLOC(temp2);
-        DISPOSE(temp);
-        break;
-      }
+      char *host = STRALLOC(separator + 1);
+      STRFREE(pban->name);
+      pban->name = host;
     }
+  }
 
   if(type == BAN_RACE || type == BAN_CLASS)
   {
@@ -285,7 +284,9 @@ void do_ban(CHAR_DATA *ch, char *argument)
    */
 
   if(arg4[0] != '\0' && is_number(arg4))
-    btime = atoi(arg4);
+  {
+    if(!checked_numeric::parse(arg4, btime)) goto syntax_message;
+  }
   else
     btime = -1;
 
@@ -418,8 +419,7 @@ void do_ban(CHAR_DATA *ch, char *argument)
         send_to_char("Which ban # to show?\r\n", ch);
         return;
       }
-      value = atoi(temp);
-      if(value < 1)
+      if(!checked_numeric::parse(temp, value) || value < 1)
       {
         send_to_char("You must specify a number greater than 0.\r\n", ch);
         return;
@@ -430,6 +430,7 @@ void do_ban(CHAR_DATA *ch, char *argument)
       pban = first_ban;
       if(temp[0] == '*')
         temp++;
+      if(!*temp) goto syntax_message;
       if(temp[strlen(temp) - 1] == '*')
         temp[strlen(temp) - 1] = '\0';
     }
@@ -517,7 +518,7 @@ void do_allow(CHAR_DATA *ch, char *argument)
       send_to_char("Which ban # to allow?\r\n", ch);
       return;
     }
-    value = atoi(temp);
+    if(!checked_numeric::parse(temp, value) || value < 1) goto syntax_message;
   }
   if(!str_cmp(arg1, "site"))
   {
@@ -661,8 +662,7 @@ void do_warn(CHAR_DATA *ch, char *argument)
     name++;
     if(!is_number(name))
       goto syntax_message;
-    count = atoi(name);
-    if(count < 1)
+    if(!checked_numeric::parse(name, count) || count < 1)
     {
       send_to_char("The number has to be above 0.\r\n", ch);
       return;
@@ -760,9 +760,9 @@ int add_ban(CHAR_DATA *ch, char *arg1, char *arg2, int btime, int type)
   char                    arg[MAX_STRING_LENGTH];
   char                    buf[MAX_STRING_LENGTH];
   BAN_DATA               *pban, *temp;
-  struct tm              *tms;
   char                   *name;
-  int                     level, i, value;
+  short                   level;
+  int                     i, value;
 
   /*
    * Should we check to see if they have dropped link sometime in between 
@@ -788,8 +788,7 @@ int add_ban(CHAR_DATA *ch, char *arg1, char *arg2, int btime, int type)
 
       if(is_number(arg2))
       {
-        level = atoi(arg2);
-        if(level < 0 || level > LEVEL_AJ_GENERAL)
+        if(!checked_numeric::parse(arg2, level) || level < 0 || level > LEVEL_AJ_GENERAL)
         {
           ch_printf(ch, "Level range is from 0 to %d.\r\n", LEVEL_AJ_GENERAL);
           return 0;
@@ -809,21 +808,47 @@ int add_ban(CHAR_DATA *ch, char *arg1, char *arg2, int btime, int type)
         return 0;
       }
 
+      short days = -1;
+      int expires = -1;
+      const char *stamp = ctime(&current_time);
+      if(!stamp || strlen(stamp) < 24) return 0;
+      memcpy(buf, stamp, 24);
+      buf[24] = '\0';
+      if(btime > 0)
+      {
+        const auto *local = localtime(&current_time);
+        if(!local || !checked_numeric::assign(days, btime)) return 0;
+        auto date = *local;
+        date.tm_mday += days;
+        if(!checked_numeric::assign(expires, mktime(&date)) || expires < 0)
+        {
+          send_to_char("Ban expiry is outside the supported date range.\r\n", ch);
+          return 0;
+        }
+      }
+      auto set_time = [&](BAN_DATA *entry) {
+        if(entry->ban_time) STRFREE(entry->ban_time);
+        entry->ban_time = STRALLOC(buf);
+        entry->duration = days;
+        entry->unban_date = expires;
+      };
       switch (type)
       {
         case BAN_CLASS:
           if(arg[0] == '\0')
             return 0;
           if(is_number(arg))
-            value = atoi(arg);
+          {
+            if(!checked_numeric::parse(arg, value)) value = -1;
+          }
           else
           {
             for(i = 0; i < MAX_PC_CLASS; i++)
-              if(class_table[i] && VLD_STR(class_table[i]->who_name) && !str_cmp(class_table[i]->who_name, arg))
+              if(valid_class_id(i) && !str_cmp(class_table[i]->who_name, arg))
                 break;
             value = i;
           }
-          if(value < 0 || value >= MAX_PC_CLASS)
+          if(value >= MAX_PC_CLASS || !valid_class_id(value))
           {
             send_to_char("Unknown class.\r\n", ch);
             return 0;
@@ -842,20 +867,7 @@ int add_ban(CHAR_DATA *ch, char *arg1, char *arg2, int btime, int type)
                 temp->level = level;
                 if(temp->level == BAN_WARN)
                   temp->warn = TRUE;
-                sprintf(buf, "%24.24s", ctime(&current_time));
-                temp->ban_time = STRALLOC(buf);
-                if(btime > 0)
-                {
-                  temp->duration = btime;
-                  tms = localtime(&current_time);
-                  tms->tm_mday += btime;
-                  temp->unban_date = mktime(tms);
-                }
-                else
-                {
-                  temp->duration = -1;
-                  temp->unban_date = -1;
-                }
+                set_time(temp);
                 if(temp->ban_by)
                   STRFREE(temp->ban_by);
                 temp->ban_by = STRALLOC(ch->name);
@@ -873,15 +885,17 @@ int add_ban(CHAR_DATA *ch, char *arg1, char *arg2, int btime, int type)
           break;
         case BAN_RACE:
           if(is_number(arg))
-            value = atoi(arg);
+          {
+            if(!checked_numeric::parse(arg, value)) value = -1;
+          }
           else
           {
             for(i = 0; i < MAX_RACE; i++)
-              if(!str_cmp(race_table[i]->race_name, arg))
+              if(valid_race_id(i) && !str_cmp(race_table[i]->race_name, arg))
                 break;
             value = i;
           }
-          if(value < 0 || value >= MAX_RACE)
+          if(!valid_race_id(value))
           {
             send_to_char("Unknown race.\r\n", ch);
             return 0;
@@ -900,20 +914,7 @@ int add_ban(CHAR_DATA *ch, char *arg1, char *arg2, int btime, int type)
                 temp->level = level;
                 if(temp->level == BAN_WARN)
                   temp->warn = TRUE;
-                sprintf(buf, "%24.24s", ctime(&current_time));
-                temp->ban_time = STRALLOC(buf);
-                if(btime > 0)
-                {
-                  temp->duration = btime;
-                  tms = localtime(&current_time);
-                  tms->tm_mday += btime;
-                  temp->unban_date = mktime(tms);
-                }
-                else
-                {
-                  temp->duration = -1;
-                  temp->unban_date = -1;
-                }
+                set_time(temp);
                 if(temp->ban_by)
                   STRFREE(temp->ban_by);
                 temp->ban_by = STRALLOC(ch->name);
@@ -931,39 +932,10 @@ int add_ban(CHAR_DATA *ch, char *arg1, char *arg2, int btime, int type)
           break;
         case BAN_SITE:
         {
-          bool                    prefix = FALSE, suffix = FALSE, user_name = FALSE;
-          char                   *temp_host = NULL, *temp_user = NULL;
-          int                     x;
-
-          for(x = 0; x < strlen(arg); x++)
-          {
-            if(arg[x] == '@')
-            {
-              user_name = TRUE;
-              temp_host = STRALLOC(&arg[x + 1]);
-              arg[x] = '\0';
-              temp_user = STRALLOC(arg);
-              break;
-            }
-          }
-          if(!user_name)
-            name = arg;
-          else
-            name = temp_host;
-
-          if(!name)
-          { /* Double check to make sure name * isnt null */
-            /*
-             * Free this stuff if its there 
-             */
-            if(user_name)
-            {
-              STRFREE(temp_host);
-              STRFREE(temp_user);
-            }
-            send_to_char("Name was null.\r\n", ch);
-            return 0;
-          }
+          bool                    prefix = FALSE, suffix = FALSE;
+          // Strip wildcards in the local argument, never in an interned string.
+          char *separator = strchr(arg, '@');
+          name = separator ? separator + 1 : arg;
 
           if(name[0] == '*')
           {
@@ -971,6 +943,7 @@ int add_ban(CHAR_DATA *ch, char *arg1, char *arg2, int btime, int type)
             name++;
           }
 
+          if(!*name) return 0;
           if(name[strlen(name) - 1] == '*')
           {
             suffix = TRUE;
@@ -982,14 +955,6 @@ int add_ban(CHAR_DATA *ch, char *arg1, char *arg2, int btime, int type)
             {
               if(temp->level == level && (prefix && temp->prefix) && (suffix && temp->suffix))
               {
-                /*
-                 * Free this stuff if its there 
-                 */
-                if(user_name)
-                {
-                  STRFREE(temp_host);
-                  STRFREE(temp_user);
-                }
                 send_to_char("That entry already exists.\r\n", ch);
                 return 0;
               }
@@ -1000,27 +965,9 @@ int add_ban(CHAR_DATA *ch, char *arg1, char *arg2, int btime, int type)
                 if(temp->level == BAN_WARN)
                   temp->warn = TRUE;
                 temp->level = level;
-                sprintf(buf, "%24.24s", ctime(&current_time));
-                temp->ban_time = STRALLOC(buf);
-                if(btime > 0)
-                {
-                  temp->duration = btime;
-                  tms = localtime(&current_time);
-                  tms->tm_mday += btime;
-                  temp->unban_date = mktime(tms);
-                }
-                else
-                {
-                  temp->duration = -1;
-                  temp->unban_date = -1;
-                }
+                set_time(temp);
                 if(temp->ban_by)
                   STRFREE(temp->ban_by);
-                if(user_name)
-                {
-                  STRFREE(temp_host);
-                  STRFREE(temp_user);
-                }
                 temp->ban_by = STRALLOC(ch->name);
                 send_to_char("Updated entry.\r\n", ch);
                 return 1;
@@ -1034,31 +981,13 @@ int add_ban(CHAR_DATA *ch, char *arg1, char *arg2, int btime, int type)
           pban->name = STRALLOC(name);
           pban->level = level;
           LINK(pban, first_ban, last_ban, next, prev);
-          if(user_name)
-          {
-            STRFREE(temp_host);
-            STRFREE(temp_user);
-          }
           break;
         }
         default:
           bug("Bad type in add_ban: %d.", type);
           return 0;
       }
-      sprintf(buf, "%24.24s", ctime(&current_time));
-      pban->ban_time = STRALLOC(buf);
-      if(btime > 0)
-      {
-        pban->duration = btime;
-        tms = localtime(&current_time);
-        tms->tm_mday += btime;
-        pban->unban_date = mktime(tms);
-      }
-      else
-      {
-        pban->duration = -1;
-        pban->unban_date = -1;
-      }
+      set_time(pban);
       if(pban->level == BAN_WARN)
         pban->warn = TRUE;
       ch->substate = SUB_BAN_DESC;
@@ -1145,15 +1074,24 @@ void show_bans(CHAR_DATA *ch, int type)
  * char struct yet.  Shaddai
  */
 
+static bool ban_host(const DESCRIPTOR_DATA *d, char (&out)[MAX_STRING_LENGTH])
+{
+  if(!d || !d->host || strlen(d->host) >= sizeof(out)) return false;
+  std::size_t i = 0;
+  for(; d->host[i]; ++i)
+  {
+    const char c = d->host[i];
+    out[i] = c >= 'A' && c <= 'Z' ? static_cast<char>(c + ('a' - 'A')) : c;
+  }
+  out[i] = '\0';
+  return true;
+}
+
 bool check_total_bans(DESCRIPTOR_DATA *d)
 {
   BAN_DATA               *pban;
   char                    new_host[MAX_STRING_LENGTH];
-  int                     i;
-
-  for(i = 0; i < (int)strlen(d->host); i++)
-    new_host[i] = LOWER(d->host[i]);
-  new_host[i] = '\0';
+  if(!ban_host(d, new_host)) return TRUE;
 
   for(pban = first_ban; pban; pban = pban->next)
   {
@@ -1218,7 +1156,6 @@ bool check_bans(CHAR_DATA *ch, int type)
 {
   BAN_DATA               *pban;
   char                    new_host[MAX_STRING_LENGTH];
-  int                     i;
   bool                    fMatch = FALSE;
   char                    buf[MSL];
 
@@ -1232,9 +1169,7 @@ bool check_bans(CHAR_DATA *ch, int type)
       break;
     case BAN_SITE:
       pban = first_ban;
-      for(i = 0; i < (int)(strlen(ch->desc->host)); i++)
-        new_host[i] = LOWER(ch->desc->host[i]);
-      new_host[i] = '\0';
+      if(!ban_host(ch->desc, new_host)) return TRUE;
       break;
     default:
       bug("Ban type in check_bans: %d.", type);

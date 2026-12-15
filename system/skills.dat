@@ -1258,7 +1258,7 @@ Type         Spell
 Info         0
 Flags        0
 Minpos       111
-Slot         95
+Slot         406
 Mana         40
 Rounds       24
 Code         spell_extradimensional_portal
@@ -1495,7 +1495,7 @@ Type         Spell
 Info         8
 Flags        16384
 Minpos       109
-Slot         95
+Slot         407
 Mana         30
 Rounds       10
 Code         spell_smaug
@@ -1554,7 +1554,7 @@ Info         840
 Flags        14336
 Target       2
 Minpos       109
-Slot         95
+Slot         408
 Mana         40
 Rounds       18
 Code         spell_smaug
@@ -1983,7 +1983,7 @@ Info         840
 Flags        14336
 Target       2
 Minpos       111
-Slot         95
+Slot         409
 Mana         90
 Rounds       15
 Code         spell_smaug
@@ -2744,7 +2744,7 @@ Info         0
 Flags        6400
 Target       2
 Minpos       115
-Slot         95
+Slot         410
 Mana         50
 Rounds       15
 Code         spell_smaug
@@ -3195,7 +3195,7 @@ Info         328
 Flags        0
 Target       3
 Minpos       110
-Slot         95
+Slot         411
 Mana         60
 Rounds       10
 Code         spell_smaug
@@ -3495,7 +3495,7 @@ Type         Spell
 Info         0
 Flags        38944
 Minpos       115
-Slot         95
+Slot         412
 Mana         50
 Rounds       16
 Code         spell_smaug
@@ -6407,7 +6407,7 @@ Type         Skill
 Info         0
 Flags        0
 Minpos       115
-Slot         95
+Slot         413
 Rounds       15
 Code         do_mine
 Minlevel     101
@@ -7717,7 +7717,7 @@ Info         0
 Flags        0
 Target       1
 Minpos       108
-Slot         95
+Slot         414
 Rounds       15
 Code         do_throat_punch
 Dammsg       throat punch~
@@ -8572,7 +8572,7 @@ Info         840
 Flags        0
 Target       1
 Minpos       111
-Slot         95
+Slot         415
 Mana         15
 Rounds       15
 Code         do_unholy_melody

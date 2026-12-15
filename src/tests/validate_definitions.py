@@ -218,6 +218,9 @@ def animal_relationships(root, classes):
     morphs = Counter((name.lower(), int(vnum)) for name, vnum in re.findall(
         r'^Morph\s+(\S+)\s+Vnum\s+(\d+)', (root / 'system/morph.dat').read_text(encoding='latin-1'), re.M))
     rows = []
+    if (sum(morphs.values()) != len({v for _, v in morphs}) or
+            any(v <= 0 or v == 1004 for _, v in morphs) or morphs['merchant', 1014] != 1):
+        raise ValueError('invalid, retired or duplicate morph identity')
     for line in (root / 'system/animal-forms.dat').read_text().splitlines():
         choice, owner, vnum, name, *tokens = line.split()
         ident, vnum = int(owner), int(vnum)
@@ -233,7 +236,7 @@ def animal_relationships(root, classes):
             raise ValueError(f'empty body profile: {name}')
         rows.append((int(choice), ident, vnum, name, *(' '.join(c for c in CAPABILITY_ORDER if caps.get(c) == sign)
                                                        for sign in '+-')))
-    expected = [(1, 25, 1001), (2, 26, 1004), (3, 27, 1002), (4, 28, 1003),
+    expected = [(1, 25, 1001), (2, 26, 1012), (3, 27, 1002), (4, 28, 1003),
                 (5, 29, 1006), (6, 30, 1007), (7, 3, 1013)]
     if sorted(row[:3] for row in rows) != expected:
         raise ValueError('changed, missing or repeated Animal relationship')
@@ -281,7 +284,7 @@ def audit(root):
         defs[name] = d
     for slot, names in sorted(slots.items()):
         if len(names) > 1:
-            warnings.append(f'shared positive slot {slot}: {", ".join(names)}')
+            errors.append(f'shared positive slot {slot}: {", ".join(names)}')
     classes = registry(root, 'classes', 'class', errors)
     races = registry(root, 'races', 'race', errors)
     rows = {'class': [], 'race': []}

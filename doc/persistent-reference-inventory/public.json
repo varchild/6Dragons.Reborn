@@ -20,6 +20,21 @@
         "unholy melody"
       ]
     },
+    "identities": {
+      "extradimensional portal": 95,
+      "fletch": 95,
+      "fortify": 95,
+      "indignation": 95,
+      "kindred strength": 39,
+      "lady luck": 39,
+      "mine": 95,
+      "reserved": 95,
+      "restore life": 95,
+      "sting": 95,
+      "throat punch": 95,
+      "unholy melody": 95,
+      "uplift": 95
+    },
     "named_count": 20,
     "numeric_count": 1,
     "objects": 2740,
@@ -276,23 +291,21 @@
   },
   "reborn": {
     "areas": 113,
-    "duplicate_slots": {
-      "39": [
-        "kindred strength"
-      ],
-      "95": [
-        "reserved",
-        "extradimensional portal",
-        "fletch",
-        "fortify",
-        "indignation",
-        "restore life",
-        "sting",
-        "uplift",
-        "mine",
-        "throat punch",
-        "unholy melody"
-      ]
+    "duplicate_slots": {},
+    "identities": {
+      "extradimensional portal": 406,
+      "fletch": 407,
+      "fortify": 408,
+      "indignation": 409,
+      "kindred strength": 39,
+      "lady luck": 405,
+      "mine": 413,
+      "reserved": 95,
+      "restore life": 410,
+      "sting": 411,
+      "throat punch": 414,
+      "unholy melody": 415,
+      "uplift": 412
     },
     "named_count": 20,
     "numeric_count": 1,
@@ -357,7 +370,7 @@
         "field": "A 30",
         "file": "area/staff.are",
         "identity": 1212,
-        "intent": "ambiguous",
+        "intent": "unique",
         "reader": "db.c load_objects",
         "representation": "slot",
         "resolves": "reserved",
@@ -532,16 +545,6 @@
     ],
     "unresolved": [],
     "unused_candidates": [
-      406,
-      407,
-      408,
-      409,
-      410,
-      411,
-      412,
-      413,
-      414,
-      415,
       416,
       417,
       418

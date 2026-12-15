@@ -1,5 +1,5 @@
 1 25 1001 wolf +natural-claws +natural-bite +enhanced-smell -functional-wings
-2 26 1004 owl +natural-claws +natural-bite +functional-wings +enhanced-smell
+2 26 1012 owl +natural-claws +natural-bite +functional-wings +enhanced-smell
 3 27 1002 fish +natural-bite +enhanced-smell +aquatic-movement +water-breathing -natural-claws -functional-wings -natural-talons
 4 28 1003 bear +natural-claws +natural-bite +enhanced-smell -functional-wings
 5 29 1006 gryphon +natural-claws +natural-bite +functional-wings +enhanced-smell

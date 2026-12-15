@@ -23,6 +23,7 @@
 #include <stdlib.h>
 
 #include "h/social_limits.h"
+#include "h/progression_snapshot.h"
 #include "h/mud.h"
 #include "h/account_menu.h"
 #include "h/new_auth.h"
@@ -3785,19 +3786,30 @@ void do_afreeze(CHAR_DATA *ch, char *argument)
     act(AT_RED, "$n tried to freeze you against your wishes.", ch, NULL, victim, TO_VICT);
     return;
   }
-  if(xIS_SET(victim->act, PLR_FREEZE))
+  const bool frozen = xIS_SET(victim->act, PLR_FREEZE) != 0;
+  xTOGGLE_BIT(victim->act, PLR_FREEZE);
+  const auto result = save_char_obj_checked(victim, FALSE);
+  if(char_died(victim)) return;
+  if(progression_snapshot::rollback(result))
   {
-    xREMOVE_BIT(victim->act, PLR_FREEZE);
+    if(frozen) xSET_BIT(victim->act, PLR_FREEZE);
+    else xREMOVE_BIT(victim->act, PLR_FREEZE);
+    if(!char_died(ch)) send_to_char("Freeze change not saved; previous status restored.\r\n", ch);
+    return;
+  }
+  if(char_died(ch)) return;
+  if(result == PLAYER_SAVE_UNCERTAIN)
+    send_to_char("Freeze change published but durability uncertain. Verify before retrying.\r\n", ch);
+  if(frozen)
+  {
     send_to_char("Your frozen form suddenly thaws.\r\n", victim);
     ch_printf(ch, "%s is now unfrozen.\r\n", victim->name);
   }
   else
   {
-    xSET_BIT(victim->act, PLR_FREEZE);
     send_to_char("A godly force turns your body to ice!\r\n", victim);
     ch_printf(ch, "You have frozen %s.\r\n", victim->name);
   }
-  save_char_obj(victim);
   return;
 }
 
@@ -5703,8 +5715,6 @@ void do_destroy(CHAR_DATA *ch, char *argument)
     ch_printf(ch, "%s\r\n", login_account_result_message(result));
 }
 
-extern ROOM_INDEX_DATA *room_index_hash[MAX_KEY_HASH];  /* db.c */
-
 /* Super-AT command:
 FOR ALL <action>
 FOR MORTALS <action>
@@ -6698,7 +6708,8 @@ void do_hell(CHAR_DATA *ch, char *argument)
   act(AT_MAGIC, "$n appears in a could of hellish light.", victim, NULL, ch, TO_NOTVICT);
   do_look(victim, (char *)"auto");
   ch_printf(victim, "&CThe Staff are not pleased with your actions.\r\r\n\n" "&YYou shall remain in hell for %d %s%s.\r\n", time, (h_d ? "hour" : "day"), (time == 1 ? "" : "s"));
-  save_char_obj(victim);  /* used to save ch, fixed by * Thoric 09/17/96 */
+  if(!char_died(victim) && save_changed_character(victim) != PLAYER_SAVE_OK && !char_died(ch))
+    send_to_char("Confinement applied but save unconfirmed. Verify and save; do not repeat.\r\n", ch);
   return;
 }
 
@@ -6756,7 +6767,8 @@ void do_unhell(CHAR_DATA *ch, char *argument)
   MOBtrigger = FALSE;
   act(AT_MAGIC, "$n appears in a cloud of godly light.", victim, NULL, ch, TO_NOTVICT);
   victim->pcdata->release_date = 0;
-  save_char_obj(victim);
+  if(!char_died(victim) && save_changed_character(victim) != PLAYER_SAVE_OK && !char_died(ch))
+    send_to_char("Release applied but save unconfirmed. Verify and save; do not repeat.\r\n", ch);
   return;
 }
 
@@ -8984,8 +8996,6 @@ void do_promote(CHAR_DATA *ch, char *argument)
   }
   return;
 }
-
-extern bool             doubleexp;
 
 void do_reward(CHAR_DATA *ch, char *argument)
 {

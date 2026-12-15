@@ -15,6 +15,15 @@ inline bool equal(std::string_view a, std::string_view b)
   return true;
 }
 
+// Only saved identities may use the retired, formerly shared number.
+inline int saved_id(int id, std::string_view name)
+{
+  if(id != 1004) return id;
+  if(equal(name, "owl")) return 1012;
+  if(equal(name, "merchant")) return 1014;
+  return -1;
+}
+
 // Administrative syntax: exact name, positive decimal ID, or ID:name.
 template<class Node>
 Node *resolve(Node *first, std::string_view key)

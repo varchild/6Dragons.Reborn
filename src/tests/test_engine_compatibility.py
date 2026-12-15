@@ -68,12 +68,28 @@ class CompatibilityFixtures(unittest.TestCase):
         required = {(int(parts[2]), parts[3]) for parts in (line.split() for line in (ROOT/'system/animal-forms.dat').read_text().splitlines())}
         self.assertEqual(len(required), 7)
         self.assertTrue(required.issubset(morphs))
-        self.assertEqual({n for v,n in morphs if v == 1004}, {'owl','merchant'})
+        self.assertEqual(len({v for v,n in morphs}), len(morphs))
+        self.assertNotIn(1004, {v for v,n in morphs})
+        self.assertIn((1012, 'owl'), required)
+        self.assertIn((1014, 'merchant'), morphs)
         def blocked(identity, active):
             return identity in required or identity in active
-        self.assertTrue(blocked((1004, 'owl'), set()))
-        self.assertTrue(blocked((1004, 'merchant'), {(1004, 'merchant')}))
-        self.assertFalse(blocked((1004, 'merchant'), set()))
+        self.assertTrue(blocked((1012, 'owl'), set()))
+        self.assertTrue(blocked((1014, 'merchant'), {(1014, 'merchant')}))
+        self.assertFalse(blocked((1014, 'merchant'), set()))
+
+    def test_observed_identity_epochs(self):
+        import json
+        from audit_persistent_references import ORIGINAL, TARGETS, validate_report
+        reports = json.loads((ROOT/'doc/persistent-reference-inventory/public.json').read_text())
+        for key, policy in [('historical', ORIGINAL), ('reborn', TARGETS)]:
+            report = reports[key]
+            report['duplicate_slots'] = {int(k):v for k,v in report['duplicate_slots'].items()}
+            validate_report(report, policy)
+            with self.assertRaises(ValueError):
+                validate_report(report, TARGETS if key == 'historical' else ORIGINAL)
+        self.assertIn(405, reports['historical']['unused_candidates'])
+        self.assertNotIn(405, reports['reborn']['unused_candidates'])
 
     def test_slot_fields(self):
         block = 'test~short~long~action~\n10 0 0\n39 95 39 0 0 0 0\n1 2 3\n'
@@ -82,7 +98,14 @@ class CompatibilityFixtures(unittest.TestCase):
         fields = list(object_fields(modern, 1, 1))
         self.assertEqual(fields[0], ('value[1]', 'name', 'kindred strength'))
         self.assertEqual([r for r in fields if r[1]=='slot'], [('A 30', 'slot', 95)])
+        from audit_persistent_references import TARGETS
         report = audit(ROOT)
+        self.assertEqual(report['identities'], TARGETS)
+        self.assertFalse(report['duplicate_slots'])
+        self.assertEqual(report['unused_candidates'], [416,417,418])
+        self.assertEqual([r['resolves'] for r in report['references'] if r['representation']=='slot'], ['reserved'])
+        self.assertIn('qsort(&skill_table[1]', (ROOT/'src/tables.c').read_text('latin1'))
+        self.assertIn('That\'s not a spell!', (ROOT/'src/magic.c').read_text('latin1'))
         self.assertEqual([(r['identity'],r['stored']) for r in report['references'] if r['representation']=='slot'], [(1212,95)])
         self.assertFalse(report['unresolved'])
 

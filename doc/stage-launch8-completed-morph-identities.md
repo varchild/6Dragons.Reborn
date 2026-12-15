@@ -1,0 +1,7 @@
+# Morph identity completion
+
+`system/morph.dat`: owl 1004 → 1012; merchant 1004 → 1014. Neither destination had a definition, Animal reference or matching numeric morph invocation in the public area search. No global replacement. `system/animal-forms.dat`: choice 2, class 26 now points to 1012 owl. The other six relationships, capability tokens and all morph statistics are unchanged. `custom.c` load_animal_profiles and the transformation lookup require the exact pair. `polymorph.c` reads/writes Vnum on definitions and Name plus Vnum on active saves.
+
+`fread_morph_data` remaps only saved 1004 with an exact case-insensitive Owl or Merchant name, then requires the matching unique current definition. Empty/other names at 1004 log rejection and discard the unresolved morph record; no numeric guess. Administrative selectors use current numbers only. Test `morphstat 1012:owl`, `morphstat merchant`, `animal owl`, `morph 1014`, save/relog and return to normal in isolation.
+
+Before development login keep an offline snapshot. If restoration is rejected, stop before resaving, reconcile active form, affect, stats and proficiency banks against a known-good snapshot with the owner, and recover only with verified identity. No private records were migrated. Rollback requires the matching executable, public definitions and compatible character snapshot: old loaders do not know 1012/1014. Never repurpose 1004.

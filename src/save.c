@@ -3996,6 +3996,9 @@ static bool fread_obj(CHAR_DATA *ch, NOTE_DATA *pnote, FILE *fp, short os_type,
               obj->short_descr = QUICKLINK(obj->pIndexData->short_descr);
             if(!obj->action_desc)
               obj->action_desc = QUICKLINK(obj->pIndexData->action_desc);
+            // Corpse consumers take the owner at short_descr + 14.
+            if(obj->pIndexData->vnum == OBJ_VNUM_CORPSE_PC &&
+               (!obj->short_descr || strlen(obj->short_descr) <= 14)) goto invalid_object;
             LINK(obj, first_object, last_object, next, prev);
             obj->pIndexData->count += obj->count;
             if(!obj->serial)
@@ -4020,8 +4023,7 @@ static bool fread_obj(CHAR_DATA *ch, NOTE_DATA *pnote, FILE *fp, short os_type,
 
               if(obj->timer < 1)
                 obj->timer = 40;
-              if(room->vnum == ROOM_VNUM_HALLOFFALLEN && obj->first_content)
-                obj->timer = -1;
+              // Children follow the root; decide Hall preservation only at commit.
               // No room grouping, fall callbacks or corpse writes before the file terminator.
               roots->push_back({obj, room});
             }
@@ -4039,7 +4041,8 @@ static bool fread_obj(CHAR_DATA *ch, NOTE_DATA *pnote, FILE *fp, short os_type,
               int                     slot = -1;
               bool                    reslot = FALSE;
 
-              if(file_ver > 1 && wear_loc > -1 && wear_loc < MAX_WEAR)
+              // Never queue a pet's inventory in the player's re-equip array.
+              if(ch && !IS_NPC(ch) && file_ver > 1 && wear_loc > -1 && wear_loc < MAX_WEAR)
               {
                 int                     x;
 
@@ -4442,7 +4445,8 @@ void write_corpses(CHAR_DATA *ch, char *name, OBJ_DATA *objrem)
    */
   if(!VLD_STR(name) || rejected_corpse_files.count(capitalize(name))) return;
   for(corpse = first_object; corpse; corpse = corpse->next)
-    if(corpse->pIndexData->vnum == OBJ_VNUM_CORPSE_PC && corpse->in_room != NULL && !str_cmp(corpse->short_descr + 14, name) && objrem != corpse)
+    if(corpse->pIndexData->vnum == OBJ_VNUM_CORPSE_PC && corpse->in_room != NULL && corpse->short_descr
+       && strlen(corpse->short_descr) > 14 && !str_cmp(corpse->short_descr + 14, name) && objrem != corpse)
     {
       if(!fp)
       {
@@ -4531,7 +4535,12 @@ void load_corpses(void)
       }
       for(const auto &root : roots)
       {
-        if(complete) obj_to_room(root.object, root.room);
+        if(complete)
+        {
+          if(root.room->vnum == ROOM_VNUM_HALLOFFALLEN && root.object->first_content)
+            root.object->timer = -1;
+          obj_to_room(root.object, root.room);
+        }
         else extract_obj(root.object); // Also removes children and reverses object counts.
       }
     }
@@ -4616,20 +4625,20 @@ CHAR_DATA              *fread_mobile(FILE * fp)
   int                     inroom = 0;
   ROOM_INDEX_DATA        *pRoomIndex = NULL;
 
-  word = feof(fp) ? "EndMobile" : fread_word(fp);
+  reset_object_nesting();
+  word = feof(fp) || ferror(fp) ? "EndMobile" : fread_word(fp);
   if(!strcmp(word, "Vnum"))
   {
     int                     vnum;
 
     if(!checked_numeric::read(fp, vnum, 1)) return NULL;
     MOB_INDEX_DATA *prototype = get_mob_index(vnum);
-    reset_object_nesting();
     if(prototype) mob = create_mobile(prototype);
     if(!mob)
     {
-      for(;;)
+      while(!feof(fp) && !ferror(fp))
       {
-        word = feof(fp) ? "EndMobile" : fread_word(fp);
+        word = fread_word(fp);
         /*
          * So we don't get so many bug messages when something messes up
          * * --Shaddai 
@@ -4643,9 +4652,9 @@ CHAR_DATA              *fread_mobile(FILE * fp)
   }
   else
   {
-    for(;;)
+    while(!feof(fp) && !ferror(fp))
     {
-      word = feof(fp) ? "EndMobile" : fread_word(fp);
+      word = fread_word(fp);
       /*
        * So we don't get so many bug messages when something messes up
        * * --Shaddai 
@@ -4722,6 +4731,7 @@ CHAR_DATA              *fread_mobile(FILE * fp)
           if(!pRoomIndex)
             pRoomIndex = get_room_index(ROOM_VNUM_TEMPLE);
           if(!pRoomIndex) break;
+          reset_object_nesting();
           char_to_room(mob, pRoomIndex);
           return mob;
         }
@@ -4797,10 +4807,7 @@ CHAR_DATA              *fread_mobile(FILE * fp)
   UNLINK(mob, first_char, last_char, next, prev);
   --mob->pIndexData->count;
   --nummobsloaded;
-  for(auto &layer : save_equipment)
-    for(auto &item : layer)
-      if(item && item->carried_by == mob) item = NULL;
-  for(auto &item : rgObjNest) item = NULL;
+  reset_object_nesting();
   free_char(mob);
   return NULL;
 }
@@ -4831,13 +4838,12 @@ void write_char_mobile(CHAR_DATA *ch, char *argument)
 void read_char_mobile(char *argument)
 {
   FILE                   *fp;
-  CHAR_DATA              *mob;
 
   if((fp = FileOpen(argument, "r")) == NULL)
   {
     bug("Read_char_mobile: couldn't open %s for reading!\r\n", argument);
     return;
   }
-  mob = fread_mobile(fp);
+  if(!fread_mobile(fp)) bug("%s", "Read_char_mobile: rejected saved mobile");
   FileClose(fp);
 }

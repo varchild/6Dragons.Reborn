@@ -138,7 +138,7 @@ char                   *all_classes(DESCRIPTOR_DATA *d)
 
   for(iClass = 0; iClass < MAX_PC_CLASS; iClass++)
   {
-    if(class_table[iClass] && VLD_STR(class_table[iClass]->who_name) && !class_restricts_race(iClass, d->character->race) && class_table[iClass]->starting)
+    if(valid_class_id(iClass) && !class_restricts_race(iClass, d->character->race) && class_table[iClass]->starting)
     {
       if(!fclass)
       {
@@ -396,8 +396,8 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
       {
         for(iRace = 0; iRace < MAX_PC_RACE; iRace++)
         {
-          if((race_table[iRace] && VLD_STR(race_table[iRace]->race_name)
-              && toupper(argument[0]) == toupper(race_table[iRace]->race_name[0])
+          if((valid_race_id(iRace)
+              && toupper(static_cast<unsigned char>(argument[0])) == toupper(static_cast<unsigned char>(race_table[iRace]->race_name[0]))
               && !str_prefix(argument, race_table[iRace]->race_name)) || !str_cmp(argument, "multiclass") || !str_cmp(argument, "races") || !str_cmp(argument, "multiclass race"))
           {
             do_help(ch, argument);
@@ -412,7 +412,8 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
       }
       for(iRace = 0; iRace < MAX_PC_RACE; iRace++)
       {
-        if(race_table[iRace] && VLD_STR(race_table[iRace]->race_name) && toupper(arg[0]) == toupper(race_table[iRace]->race_name[0]) && !str_prefix(arg, race_table[iRace]->race_name))
+        if(valid_race_id(iRace) && toupper(static_cast<unsigned char>(arg[0])) == toupper(static_cast<unsigned char>(race_table[iRace]->race_name[0]))
+           && !str_prefix(arg, race_table[iRace]->race_name))
           break;
       }
       if(iRace == MAX_PC_RACE || !race_allows_ordinary_creation(iRace))
@@ -468,10 +469,9 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
       {
         for(iClass = 0; iClass < MAX_PC_CLASS; iClass++)
         {
-          if(class_table[iClass] && VLD_STR(class_table[iClass]->who_name) && !class_restricts_race(iClass, d->character->race) && class_table[iClass]->starting)
+          if(valid_class_id(iClass) && !class_restricts_race(iClass, d->character->race) && class_table[iClass]->starting)
           {
-            if(toupper(argument[0]) == toupper(class_table[iClass]->who_name[0])
-               && !str_prefix(argument, class_table[iClass]->who_name) || !str_cmp(argument, "multiclass") || !str_cmp(argument, "classes") || !str_cmp(argument, "multiclass race"))
+            if((*argument && !str_prefix(argument, class_table[iClass]->who_name)) || !str_cmp(argument, "multiclass") || !str_cmp(argument, "classes") || !str_cmp(argument, "multiclass race"))
             {
               do_help(ch, argument);
               write_to_buffer(d, "Please choose a class: [ ", 0);
@@ -486,10 +486,9 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
       }
       for(iClass = 0; iClass < MAX_PC_CLASS; iClass++)
       {
-        if(class_table[iClass] && VLD_STR(class_table[iClass]->who_name) && class_table[iClass]->starting)
+        if(valid_class_id(iClass) && class_table[iClass]->starting)
         {
-          if(toupper(arg[0]) == toupper(class_table[iClass]->who_name[0])
-             && !str_prefix(arg, class_table[iClass]->who_name) && !class_restricts_race(iClass, d->character->race) && str_cmp(class_table[iClass]->who_name, "Ancient"))
+          if(*arg && !str_prefix(arg, class_table[iClass]->who_name) && !class_restricts_race(iClass, d->character->race) && str_cmp(class_table[iClass]->who_name, "Ancient"))
           {
             ch->Class = iClass;
             break;
@@ -553,7 +552,7 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
           {
             if(d->character && !can_use_class_multi(d->character, iClass, TRUE))
               continue;
-            if(class_table[iClass] && VLD_STR(class_table[iClass]->who_name) && !class_restricts_race(iClass, ch->race) && class_table[iClass]->starting && iClass != ch->Class)
+            if(valid_class_id(iClass) && !class_restricts_race(iClass, ch->race) && class_table[iClass]->starting && iClass != ch->Class)
             {
               if(!fclass)
                 mudstrlcat(buf, " ", MSL);
@@ -597,13 +596,12 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
       {
         for(iClass = 0; iClass < MAX_PC_CLASS; iClass++)
         {
-          if(d->character && !can_use_class_multi(d->character, iClass, TRUE))
+          if(!valid_class_id(iClass) || (d->character && !can_use_class_multi(d->character, iClass, TRUE)))
             continue;
 
-          if(class_table[iClass] && VLD_STR(class_table[iClass]->who_name) && class_table[iClass]->starting)
+          if(class_table[iClass]->starting)
           {
-            if(toupper(argument[0]) == toupper(class_table[iClass]->who_name[0])
-               && !str_prefix(argument, class_table[iClass]->who_name) || !str_cmp(argument, "multiclass") || !str_cmp(argument, "classes") || !str_cmp(argument, "multiclass race"))
+            if((*argument && !str_prefix(argument, class_table[iClass]->who_name)) || !str_cmp(argument, "multiclass") || !str_cmp(argument, "classes") || !str_cmp(argument, "multiclass race"))
             {
               do_help(ch, argument);
               write_to_buffer(d, "Please choose a class: ", 0);
@@ -638,12 +636,12 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
 
       for(iClass = 0; iClass < MAX_PC_CLASS; iClass++)
       {
-        if(class_table[iClass] && VLD_STR(class_table[iClass]->who_name) && class_table[iClass]->starting)
+        if(valid_class_id(iClass) && class_table[iClass]->starting)
         {
           if(d->character && !can_use_class_multi(d->character, iClass, TRUE))
             continue;
 
-          if(toupper(arg[0]) == toupper(class_table[iClass]->who_name[0]) && !str_prefix(arg, class_table[iClass]->who_name) && str_cmp(class_table[iClass]->who_name, "Ancient"))
+          if(*arg && !str_prefix(arg, class_table[iClass]->who_name) && str_cmp(class_table[iClass]->who_name, "Ancient"))
           {
             ch->secondclass = iClass;
             ch->firstlevel = 1;
@@ -689,8 +687,7 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
             if(d->character && !can_use_class_multi(d->character, iClass, TRUE))
               continue;
 
-            if(class_table[iClass]
-               && VLD_STR(class_table[iClass]->who_name)
+            if(valid_class_id(iClass)
                && !class_restricts_race(iClass, ch->race)
                && str_cmp(class_table[iClass]->who_name, "Ancient") && class_table[iClass]->starting && iClass != ch->Class && iClass != ch->secondclass)
             {
@@ -733,13 +730,12 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
       {
         for(iClass = 0; iClass < MAX_PC_CLASS; iClass++)
         {
-          if(d->character && !can_use_class_multi(d->character, iClass, TRUE))
+          if(!valid_class_id(iClass) || (d->character && !can_use_class_multi(d->character, iClass, TRUE)))
             continue;
 
-          if(class_table[iClass] && VLD_STR(class_table[iClass]->who_name) && class_table[iClass]->starting)
+          if(class_table[iClass]->starting)
           {
-            if(toupper(argument[0]) == toupper(class_table[iClass]->who_name[0])
-               && !str_prefix(argument, class_table[iClass]->who_name) || !str_cmp(argument, "multiclass") || !str_cmp(argument, "classes") || !str_cmp(argument, "multiclass race"))
+            if((*argument && !str_prefix(argument, class_table[iClass]->who_name)) || !str_cmp(argument, "multiclass") || !str_cmp(argument, "classes") || !str_cmp(argument, "multiclass race"))
             {
               do_help(ch, argument);
               write_to_buffer(d, "Please choose a class: ", 0);
@@ -767,12 +763,12 @@ void genesis(DESCRIPTOR_DATA *d, char *argument)
 
       for(iClass = 0; iClass < MAX_PC_CLASS; iClass++)
       {
-        if(d->character && !can_use_class_multi(d->character, iClass, TRUE))
+        if(!valid_class_id(iClass) || (d->character && !can_use_class_multi(d->character, iClass, TRUE)))
           continue;
 
-        if(class_table[iClass] && VLD_STR(class_table[iClass]->who_name) && class_table[iClass]->starting)
+        if(class_table[iClass]->starting)
         {
-          if(toupper(arg[0]) == toupper(class_table[iClass]->who_name[0]) && !str_prefix(arg, class_table[iClass]->who_name) && str_cmp(class_table[iClass]->who_name, "Ancient"))
+          if(*arg && !str_prefix(arg, class_table[iClass]->who_name) && str_cmp(class_table[iClass]->who_name, "Ancient"))
           {
             ch->thirdclass = iClass;
             ch->firstlevel = 1;

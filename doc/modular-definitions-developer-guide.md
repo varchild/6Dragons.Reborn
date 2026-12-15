@@ -12,6 +12,12 @@
 2. Specify existing physical capability tokens using an approved race as a reference, e.g. Pixie's `Capabilities natural-flight functional-wings`. A capability is not a learned grant. Keep explicit racial Skill records separate. Do not grant Wings to Pixie. Test `races`, `showrace <name>`, menu and typed selection, morph restrictions, save/relog and reversion.
 3. Exercise an isolated fixture with a gap before the new ID. Staff numeric selectors must reject the gap, not select the following entry. No registry expansion is required.
 
+## Synthetic registration exercise (not production data)
+
+In an isolated definition fixture, start from complete templates and leave a gap before each new ID. For example, after confirming these IDs are free, register `Surveyor.class` with `Name Surveyor~`, `Filename Surveyor~`, `Class 70`, `Starting 1`, `AllowedRaces Human Reedfolk` and `Skill 'energy drain' 8 95 grant 0 -1 -1`. These are individual records, not a complete file or a balance recommendation. Remove copied grants/restrictions that are not part of the design. Register `Reedfolk.race` with `Name Reedfolk~`, `Race 71`, `Creation 1`, `Capabilities enhanced-smell` and an independently reviewed racial grant if needed. Resolve both lists together. Do not edit generated symbols or create C++ constants for ordinary records.
+
+Check that a placeholder before each ID cannot consume a typed prefix and cannot be banned by number; test a named ban, reload and release in the fixture. Verify primary, secondary and tertiary choices, both inclusion and exclusion rules, morph restriction display and definition round-trip. Template-specific hard-coded behavior does not transfer with copied data: custom minions, dragon transformations, Pixie takeoff and special remort destinations require explicit engine review.
+
 ## Sparse lookup checks
 
 Test numeric and exact named staff selectors on either side of a gap. Use valid_class_id and valid_race_id before indexing; do not infer identity from list position. Test all three class labels and the race in finger output. See stage-7d-registry-consumer-cleanup.md.

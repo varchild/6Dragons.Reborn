@@ -11,6 +11,18 @@ constexpr bool rollback(PlayerSaveResult result)
   return result == PLAYER_SAVE_FAILED || result == PLAYER_SAVE_SKIPPED || result == PLAYER_SAVE_EXISTS;
 }
 
+// A save can run equipment callbacks. Only undo a charge on the same live,
+// still-carried stack, with neither side of the transaction changed again.
+template<class Character, class Item>
+Item *charged_item(Character &c, Item *original, int serial, int count, int balance, int spent)
+{
+  if(c.quest_curr != balance) return nullptr;
+  for(auto *live = c.first_carrying; live; live = live->next_content)
+    if(live == original && live->serial == serial && live->count == count && live->glory == spent)
+      return live;
+  return nullptr;
+}
+
 template<class Character>
 auto glory_fields(Character &c)
 {

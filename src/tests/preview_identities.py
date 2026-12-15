@@ -3,7 +3,10 @@ import argparse
 import json
 import re
 from pathlib import Path
-from audit_persistent_references import ROOT, audit
+from audit_persistent_references import ROOT, TARGETS, ORIGINAL, audit
+from collections import Counter
+
+MORPHS = {'owl': 1012, 'merchant': 1014}
 from validate_definitions import records
 
 
@@ -12,55 +15,57 @@ def inventory():
     report = audit(ROOT, occupied)
     if report['unresolved']:
         raise ValueError('unparsed public objects')
-    for fields in records(ROOT/'system/skills.dat', catalog=True):
-        occupied.add(int(dict(fields).get('slot', 0)))
+    catalog = [dict(fields) for fields in records(ROOT/'system/skills.dat', catalog=True)]
+    occupied.update(int(d.get('slot', 0)) for d in catalog)
+    if catalog[0]['name'] != 'reserved' or catalog[0].get('code') != 'spell_null':
+        raise ValueError('reserved dispatch changed')
+    counts = Counter(d['name'].lower() for d in catalog)
+    for slot, names in report['duplicate_slots'].items():
+        if any(ORIGINAL.get(n) != slot for n in names):
+            raise ValueError('unexpected duplicate skill slot')
     entries = []
-    # Skills resolved from the former slot-39 collision: kindred strength stays at 39,
-    # lady luck moves to 405. Neither is colliding anymore, but both remain in the
-    # identity mapping that proposal() expects.
-    for name in ('kindred strength', 'lady luck'):
-        entries.append(dict(name=name, old=39, proposed=None, approved=False,
+    for name, old in ORIGINAL.items():
+        current = report['identities'].get(name)
+        if counts[name] != 1 or current not in (old, TARGETS[name]):
+            raise ValueError('unexpected skill identity: '+name)
+        entries.append(dict(name=name, old=old, current=current, proposed=None, approved=False,
+            unique=current not in report['duplicate_slots'],
             named=[r for r in report['references'] if r['stored'] == name]))
-    for slot, names in sorted(report['duplicate_slots'].items()):
-        for name in names:
-            entries.append(dict(name=name, old=slot, proposed=None, approved=False,
-                named=[r for r in report['references'] if r['stored'] == name]))
-    ambiguous = [dict(reference=r, resolution=None, approved=False) for r in report['references'] if r['representation']=='slot']
-    pairs = [(name, int(v)) for name,v in re.findall(r'^Morph\s+(\w+)\s+Vnum\s+(\d+)',
+    numeric = [dict(reference=r, resolution=None, approved=False) for r in report['references'] if r['representation']=='slot']
+    if len(numeric) != 1:
+        raise ValueError('review numeric references')
+    pairs = [(name, int(v)) for name,v in re.findall(r'^Morph\s+(\S+)\s+Vnum\s+(\d+)',
              (ROOT/'system/morph.dat').read_text('latin1'), re.M)]
     animals = (ROOT/'system/animal-forms.dat').read_text().splitlines()
-    morphs = [dict(name=n, old=v, proposed=None, approved=False,
-                   required=[a for a in animals if a.split()[2:4] == [str(v), n]]) for n,v in pairs if v == 1004]
+    ids = Counter(v for _,v in pairs)
+    if any(count > 1 and v != 1004 for v,count in ids.items()) or any(v == 1004 and n not in MORPHS for n,v in pairs):
+        raise ValueError('unexpected duplicate morph')
+    morphs = [dict(name=n, old=1004, current=v, unique=ids[v]==1, proposed=None, approved=False,
+                   required=[a for a in animals if a.split()[2:4] == [str(v), n]]) for n,v in pairs if n in MORPHS]
     used_morphs = {v for _,v in pairs} | {int(a.split()[2]) for a in animals}
-    if {r['name'] for r in morphs} != {'owl','merchant'}:
+    if len(morphs) != 2 or {r['name'] for r in morphs} != MORPHS.keys() or any(
+            r['current'] not in (1004, MORPHS[r['name']]) or
+            len(r['required']) != int(r['name']=='owl') for r in morphs):
         raise ValueError('morph baseline changed')
-    # Slot 405 is Lady Luck's target destination (moved from 39). Although occupied
-    # in skills.dat, it is the intended target of the identity mapping and must be
-    # treated as available for the move.
-    skill_candidates = sorted(set(range(405,419)) - occupied | {405})
-    manifest = dict(skills=entries, morphs=morphs, numeric=ambiguous,
+    skill_candidates = report['unused_candidates']
+    manifest = dict(skills=entries, morphs=morphs, numeric=numeric,
         skill_candidates=skill_candidates, morph_candidates=sorted({1012,1014}-used_morphs),
-        compatibility='Separate approval and coordinated world, Animal relationship and saved-identity migration required.',
+        compatibility='Deploy matching public definitions and executable. Restore old 1004 only with exact saved name. Preserve GrandDream 30 95.',
         compatibility_approved=False)
-    return manifest, occupied - {39,95,405}, used_morphs - {1004}
+    return manifest, occupied, used_morphs
 
 
 def proposal(baseline):
     """Owner review only. Preserve the two current lookup winners; retire ambiguous morph 1004."""
     from copy import deepcopy
     plan = deepcopy(baseline)
-    targets = {'kindred strength': 39, 'lady luck': 405, 'reserved': 95,
-               'extradimensional portal': 406, 'fletch': 407, 'fortify': 408,
-               'indignation': 409, 'restore life': 410, 'sting': 411, 'uplift': 412,
-               'mine': 413, 'throat punch': 414, 'unholy melody': 415}
-    morph_targets = {'owl': 1012, 'merchant': 1014}
-    for family, mapping, candidates in [('skills', targets, 'skill_candidates'),
-                                        ('morphs', morph_targets, 'morph_candidates')]:
+    for family, mapping, candidates in [('skills', TARGETS, 'skill_candidates'),
+                                        ('morphs', MORPHS, 'morph_candidates')]:
         if {row['name'] for row in plan[family]} != mapping.keys():
             raise ValueError('identity inventory changed')
         for row in plan[family]:
             target = mapping[row['name']]
-            if target != row['old'] and target not in plan[candidates]:
+            if target != row['current'] and target not in plan[candidates]:
                 raise ValueError(f'unavailable target {target}')
             row['proposed'] = target
     return plan
@@ -74,13 +79,17 @@ def preview(plan, baseline, slots, morph_ids):
     for family, used, limit in [('skills',slots,32767),('morphs',morph_ids,2147483646)]:
         rows = plan[family]
         if not isinstance(rows,list) or len(rows) != len(baseline[family]): raise ValueError('missing identities')
-        taken = set(used)
+        taken = set()
         for row, original in zip(rows,baseline[family]):
             if not isinstance(row,dict) or dict(row, proposed=None, approved=False) != original or row.keys()!=original.keys():
                 raise ValueError('missing, reordered or changed source identity/reference')
             new = row['proposed']
+            expected = (TARGETS if family == 'skills' else MORPHS).get(row['name'])
+            if expected is not None and new != expected:
+                issues.append(f'{family}: {row["name"]} differs from reviewed destination')
             if new is not None:
-                if type(new) is not int or not 1 <= new <= limit or new in taken:
+                if (type(new) is not int or not 1 <= new <= limit or new in taken or
+                        (new in used and new != original.get('current')) or (family == 'morphs' and new == 1004)):
                     raise ValueError(f'{family}: invalid or colliding target for {row["name"]}')
                 taken.add(new)
             if new is None or row['approved'] is not True:
@@ -90,6 +99,9 @@ def preview(plan, baseline, slots, morph_ids):
         if dict(row, resolution=None, approved=False) != old: raise ValueError('changed numeric reference')
         possible = {r['name'] for r in baseline['skills'] if r['old']==old['reference']['stored']}
         if row['resolution'] is not None and row['resolution'] not in possible: raise ValueError('invalid resolution')
+        ref = old['reference']
+        if row['resolution'] is not None and (ref['file'], ref['identity'], ref['field'], ref['stored'], ref['resolves'], row['resolution']) != ('area/staff.are', 1212, 'A 30', 95, 'reserved', 'reserved'):
+            raise ValueError('unreviewed numeric effect')
         if row['resolution'] is None or row['approved'] is not True:
             issues.append(f'unresolved numeric reference: {old["reference"]["file"]} object {old["reference"]["identity"]}')
     if plan['compatibility_approved'] is not True: issues.append('unapproved compatibility plan')
@@ -118,9 +130,15 @@ def group_preview(group, plan, baseline, slots, morphs):
     targets = [r['proposed'] for r in expected[family] if r['old'] == old]
     if not targets or targets != [r['proposed'] for r in candidate[family]]:
         raise ValueError('unexpected group mapping')
-    if old == 95:
-        issues.append('GrandDream object 1212 requires separate owner-approved effect review')
-    return dict(group=group, ready=not issues, blockers=issues, affected=candidate)
+    return dict(group=group, ready=not issues, blockers=issues, affected=candidate, **state(candidate))
+
+
+def state(plan):
+    rows = plan['skills'] + plan['morphs']
+    applied = [r['name'] for r in rows if r['current'] == r['proposed']]
+    verified = [r['name'] for r in rows if r['unique'] and r['name'] in applied]
+    return dict(applied=applied, verified_applied=verified,
+                pending=[r['name'] for r in rows if r['name'] not in verified])
 
 
 if __name__ == '__main__':
@@ -147,7 +165,7 @@ if __name__ == '__main__':
                 print(json.dumps(result, sort_keys=True, indent=2))
                 raise SystemExit(0 if result['ready'] else 1)
             blockers = preview(plan, base, slots, morphs)
-            print(json.dumps(dict(ready=not blockers, blockers=blockers, affected=plan), sort_keys=True, indent=2))
+            print(json.dumps(dict(ready=not blockers, blockers=blockers, affected=plan, **state(plan)), sort_keys=True, indent=2))
             raise SystemExit(1 if blockers else 0)
         except (ValueError, OSError, KeyError, TypeError, AttributeError) as exc:
             parser.error(str(exc))
