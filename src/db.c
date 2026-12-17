@@ -19,6 +19,7 @@
 #include <unistd.h>
 #endif
 #include "h/checked_numeric.h"
+#include "h/affect_identity.h"
 #include "h/mud.h"
 #include "h/ban.h"
 #include "h/copyover.h"
@@ -736,6 +737,20 @@ void boot_db(bool fCopyOver)
 
   log_string("Loading skill table");
   load_skill_table();
+  for(x = 0; x < top_sn; ++x)
+  {
+    const auto *entry = skill_table[x];
+    if(const auto *other = affect_identity::slot_conflict(skill_table, x, entry->slot))
+    {
+      bug("Duplicate skill slot %d: '%s' and '%s'", entry->slot, other->name, entry->name);
+      exit(1);
+    }
+  }
+  if(!top_sn || !skill_table[0]->name || str_cmp(skill_table[0]->name, "reserved") || skill_table[0]->slot != 95)
+  {
+    bug("%s", "Expected reserved at skill index 0, slot 95");
+    exit(1);
+  }
   sort_skill_table();
   remap_slot_numbers(); /* must be after the sort */
 

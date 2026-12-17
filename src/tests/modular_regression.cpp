@@ -214,6 +214,14 @@ int main(int argc, char **argv)
   assert(!affect_identity::numeric_type("5abc", affect_type));
   struct Identity { const char *name; int slot; } reserved{"reserved",95}, a{"a",39}, b{"b",39}, c{"c",44}, d{"d",95};
   Identity *table[] = {&reserved, &a, &b, &c, &d, nullptr};
+  // Boot sees the loaded prefix; the editor excludes only the entry being changed.
+  assert(affect_identity::slot_conflict(table, 2, b.slot) == &a);
+  assert(affect_identity::slot_conflict(table, 4, d.slot) == &reserved);
+  assert(affect_identity::slot_conflict(table, 6, 39, &a) == &b);
+  assert(!affect_identity::slot_conflict(table, 6, 44, &c));
+  assert(!affect_identity::slot_conflict(table, 6, 0, &c));
+  assert(!affect_identity::slot_conflict(table, 6, SHRT_MAX, &c));
+  assert(affect_identity::slot_conflict(table, 6, 95, &c) == &reserved && c.slot == 44);
   assert(affect_identity::unique_slot(table, 6, 3) == 44);
   assert(affect_identity::unique_index(table, 6, 44) == 3);
   for(int slot : {-1, 0, 39, 95, 777, 32768}) assert(affect_identity::unique_index(table, 6, slot) == -1);

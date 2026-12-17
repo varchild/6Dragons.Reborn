@@ -1,5 +1,5 @@
 {
-  "compatibility": "Deploy matching public definitions and executable. Restore old 1004 only with exact saved name. Preserve GrandDream 30 95.",
+  "compatibility": "Skill slots 39, 95 and 405-415 implemented. Clean launch without legacy characters. Deploy matching public definitions and executable. Restore old 1004 only with exact saved name. Preserve GrandDream 30 95.",
   "compatibility_approved": true,
   "morph_candidates": [],
   "morphs": [

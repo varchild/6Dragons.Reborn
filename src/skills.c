@@ -13,6 +13,7 @@
 #include <limits.h>
 #include <string.h>
 #include "h/checked_numeric.h"
+#include "h/affect_identity.h"
 #include "h/mud.h"
 #include "h/hometowns.h"
 #include "h/city.h"
@@ -1036,6 +1037,7 @@ void do_sset(CHAR_DATA *ch, char *argument)
   if(get_trust(ch) > LEVEL_AJ_SGT && is_number(index_text) && checked_numeric::parse(index_text, sn) && sn >= 0)
   {
     struct skill_type      *skill;
+    const bool catalog_skill = arg1[0] != 'h' && sn < TYPE_HERB;
 
     if(arg1[0] == 'h')
     {
@@ -1304,7 +1306,22 @@ void do_sset(CHAR_DATA *ch, char *argument)
     }
     if(!str_cmp(arg2, "slot"))
     {
-      if(!set_number(skill->slot, 0, SHRT_MAX)) return;
+      short candidate;
+      if(!set_number(candidate, 0, SHRT_MAX)) return;
+      if(catalog_skill)
+      {
+        if(const auto *other = affect_identity::slot_conflict(skill_table, top_sn, candidate, skill))
+        {
+          ch_printf(ch, "Cannot assign slot %d to '%s': already used by '%s'.\r\n", candidate, skill->name, other->name);
+          return;
+        }
+        if(skill == skill_table[0] && candidate != skill->slot)
+        {
+          send_to_char("Reserved must retain slot 95.\r\n", ch);
+          return;
+        }
+      }
+      skill->slot = candidate;
       send_to_char("Slot is set.\r\n", ch);
       return;
     }

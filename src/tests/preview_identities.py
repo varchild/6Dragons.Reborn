@@ -50,7 +50,7 @@ def inventory():
     skill_candidates = report['unused_candidates']
     manifest = dict(skills=entries, morphs=morphs, numeric=numeric,
         skill_candidates=skill_candidates, morph_candidates=sorted({1012,1014}-used_morphs),
-        compatibility='Deploy matching public definitions and executable. Restore old 1004 only with exact saved name. Preserve GrandDream 30 95.',
+        compatibility='Skill slots 39, 95 and 405-415 implemented. Clean launch without legacy characters. Deploy matching public definitions and executable. Restore old 1004 only with exact saved name. Preserve GrandDream 30 95.',
         compatibility_approved=False)
     return manifest, occupied, used_morphs
 

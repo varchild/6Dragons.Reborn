@@ -1,33 +1,38 @@
-# Persistent skill-slot decision package
+# Permanent skill slots — implemented, runtime verification pending
 
-Run `python3 -B src/tests/audit_persistent_references.py` from root. JSON snapshot: `persistent-reference-inventory/public.json`. It reads the two registered area lists, class/race lists and public skill catalogs, not player data. The two results agree: 113 areas, 2,740 object blocks, 20 named references, one numeric reference and zero object parse exceptions per installation. Scope is structured assignment, spell-value and affect fields, not prose, arbitrary program logic, private records or every external data store. Counts below are per installation.
+`system/skills.dat` (`SKILL_FILE`) already contained the approved assignments at f0f411a. Lady Luck moved in 0cea250 and the ten alternatives to 95 in f0f411a. No new renumbering or world edits were needed. `stage-launch4-identity-proposal.json` records the exact named fields and approved mappings. This status supersedes the historical skill review gates in Launch 4 and 6.
 
-|Slot|Definition|Confirmed references and decision|
-|---|---|---|
-|39|Kindred Strength|15 named object spell fields plus Dragon Lord assignment; current sorted winner, not proven owner.|
-|39|Lady Luck|No scoped references; distinct Spell, not proven alias.|
-|95|reserved|Reserved runtime index 0; current first match, not evidence of intended weapon effect.|
-|95|extradimensional portal|Mage assignment by name.|
-|95|fletch|No scoped reference.|
-|95|fortify|No scoped reference.|
-|95|indignation|No scoped reference.|
-|95|restore life|Hero assignment by name.|
-|95|sting|No scoped reference.|
-|95|uplift|No scoped reference.|
-|95|mine|Skill, no scoped reference.|
-|95|throat punch|Thief assignment by name.|
-|95|unholy melody|Bard Song assignment by name.|
+|Original|Permanent|Definition|Registered public references|
+|---:|---:|---|---|
+|39|39|Kindred Strength|Dragon Lord and 15 named object fields|
+|39|405|Lady Luck|None found|
+|95|95|Reserved|GrandDream 1212, A 30 95|
+|95|406|Extradimensional Portal|Mage|
+|95|407|Fletch|None found|
+|95|408|Fortify|None found|
+|95|409|Indignation|None found|
+|95|410|Restore Life|Hero|
+|95|411|Sting|None found|
+|95|412|Uplift|None found|
+|95|413|Mine|None found|
+|95|414|Throat Punch|Thief|
+|95|415|Unholy Melody|Bard|
 
-**Ambiguous:** `area/staff.are`, #OBJECTS 1212 GrandDream, lines 1047–1048: `A` then `30 95`. Location 30 is APPLY_WEAPONSPELL. Both worlds have it. `db.c:2302–2303` runs slot_lookup(95), currently reaching reserved; the object's descriptive text does not establish a particular spell. Do not convert it to any colliding action without owner evidence. No numeric 39 reference was found in these parsed fields. Zero observed references does not mean unused.
+## Persistence and resolution
 
-## Reader/writer classification
+`python3 -B src/tests/audit_persistent_references.py` compares registered public definitions with the historical tree. Each has 113 areas, 2,740 objects, 20 affected name references (five class, no race, 15 object), one affected numeric field and no unresolved object parses. Reborn has no shared positive slots. 416–418 remain unused. No literal numeric slot_lookup calls were found. The audit does not certify arbitrary scripts, unregistered areas, private records or external stores.
 
-- `tables.c:35–57` leaves index 0 pinned and sorts others by type then strcmp name. `magic.c:407–418` takes first matching positive slot. Current order establishes runtime resolution, not historical ownership. `tables.c` stores the catalog Slot; remap_slot_numbers and fwrite_skill exchange modifiers for APPLY_WEAPONSPELL, WEARSPELL, REMOVESPELL, STRIPSN, RECURRINGSPELL (30,56,57,60,68).
-- `db.c:2268–2360` version 1+ uses quoted spell names for pill/potion/scroll 1–3, staff/wand 3 and salve 4/6; version 0 interprets those values as slots. Object A records use slots for the five locations regardless of version. Other numeric values are not slot evidence. `build.c:5487,5734–5757,6186–6202` resolves editor names to runtime indices; fold_area at 7478–7602 encodes spell fields and converts qualifying affect indices back to slots.
-- `save.c:1192–1242,3717–3751` saved object spells use named Spell lines, affected modifiers use slots for the same locations. Learned records are name-based. **Separate compatibility risk:** character AffectDataL/AffectL writer at 950–952 emits raw modifiers but reader at 1901–1902 converts qualifying values through slot_lookup. The L reader at 1880 also tests `Affect` instead of `AffectL`. These source mismatches are not evidence of any particular saved record. No save writer, reader or lookup precedence changed.
+- `tables.c` reads/writes Slot, sorts by type and name after pinned index zero, and translates skill affect modifiers in `remap_slot_numbers`/`fwrite_skill`. Runtime skill numbers are not persistent slots. Qualifying applies are WEAPONSPELL, WEARSPELL, REMOVESPELL, STRIPSN and RECURRINGSPELL (30, 56, 57, 60, 68).
+- `db.c:load_objects` reads these A modifiers as slots. Version-zero pill/potion/scroll values 1–3, staff/wand 3 and salve 4/6 also use slots; newer formats use spell names. `build.c:fold_area` converts runtime references for storage. Class, race and named object fields need no rewrite.
+- `area/staff.are:1047–1048` remains `A` / `30 95`. `magic.c:slot_lookup(95)` still selects index zero, Reserved (`spell_null`). `IS_VALID_SN` includes zero, so the weapon callback in `fight.c` is unchanged. Folding maps index zero back to 95. The builder's original intent is unknown; no new combat spell is inferred.
+- `save.c` uses named object spells and slot-based spell modifiers. Current character AffectL/AffectDataL conversion uses `affect_identity::unique_slot`/`unique_index`, which deliberately exclude index zero. This is distinct from public object lookup. Learned records remain name-based.
 
-## Migration order (approval required)
+## Enforcement and verification
 
-1. Resolve GrandDream's intended effect and whether reserved should own a positive slot at all. Neither catalog independently establishes original ownership. Verify external references and resolve character serialization policy before migrating data.
-2. Review 405–418 as currently unused **catalog** candidates only; check downstream namespaces and obtain an explicit per-definition mapping. Do not choose owners from sorting or frequency.
-3. Back up matched binaries, definitions, public world and separately authorized persistence. Migrate confirmed numeric references with the approved mapping; retain named references. Isolate ambiguous records rather than guessing. Test cold boot, area round trip, object/character affects, save/relog and authenticated copyover. Enforce unique positive slots only after migration. Roll back executable, definitions and affected data together.
+`tables.c:definition_number` and `skills.c:do_sset` restrict catalog slots to 0–32767. Zero may repeat; negative lookup sentinels are not assignable identities. `db.c:boot_db` checks each loaded entry against its predecessors before sorting or remapping, then checks Reserved at index zero/95. `do_sset` checks a temporary value against all other skills, including Reserved, before writing and prevents moving Reserved. Herbs are separate. Conflicts identify the slot and both names; no automatic repair.
+
+Run `python3 -B src/tests/test_definition_fixtures.py` for boundary, duplicate, name, object, GrandDream and repeatability checks. Run `python3 -B src/tests/preview_identities.py doc/stage-launch4-identity-proposal.json` to compare the approved inventory. `modular_regression.cpp` exercises conflict detection and index conversions with synthetic entries. Offline checks do not verify a running engine.
+
+Owner: back up the matched installation, compile the game and run the modular regression target on disposable data. Cold boot valid definitions; separately introduce a duplicate 39/95 and an invalid slot and require boot refusal. Test sset self-assignment, duplicate refusal without mutation, zero and range failures. Check skill save/reload, named objects, GrandDream combat and area fold/reload, fresh character affects and relog. Do not deploy until these pass.
+
+Clean launch excludes legacy characters; no migration or wipe here. For rollback restore the matched executable, catalog, public world and same-epoch state together. To undo only these guards use the pre-guard f0f411a sources with their already-correct catalog. Never mix a duplicate-era registry with the guarded executable.

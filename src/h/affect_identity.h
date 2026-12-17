@@ -18,6 +18,18 @@ inline bool numeric_type(std::string_view token, short &type)
   return true;
 }
 
+// Unlike player affects, the public slot namespace includes reserved at index zero.
+// Pass the loaded prefix at boot, or the whole table and the edited entry in sset.
+template<class Entry>
+const Entry *slot_conflict(Entry *const *table, int count, int slot, const Entry *self = nullptr)
+{
+  if(slot <= 0) return nullptr;
+  for(int i = 0; i < count; ++i)
+    if(table[i] && table[i] != self && table[i]->slot == slot)
+      return table[i];
+  return nullptr;
+}
+
 template<class Entry>
 int unique_index(Entry *const *table, int count, int slot)
 {

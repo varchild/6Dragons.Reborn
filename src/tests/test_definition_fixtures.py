@@ -14,6 +14,24 @@ from validate_definitions import (acquisition_policy, audit, APPROVED, CAPABILIT
 
 
 class DefinitionFixtures(unittest.TestCase):
+    def test_catalog_slot_limits(self):
+        root = Path(__file__).resolve().parents[2]
+        catalog = root / 'system/skills.dat'
+        original = catalog.read_text()
+        read = Path.read_text
+        for slot, error in [(0, None), (32767, None), (-1, 'outside nonnegative'),
+                            (32768, 'outside nonnegative'), (39, 'shared positive slot 39'),
+                            (95, 'shared positive slot 95')]:
+            with self.subTest(slot=slot):
+                data = original.replace('Slot         405\n', f'Slot         {slot}\n', 1)
+                self.assertNotEqual(original, data)
+                with patch.object(Path, 'read_text', lambda p, *a, **kw: data if p == catalog else read(p, *a, **kw)):
+                    errors = audit(root)[2]
+                if error:
+                    self.assertTrue(any(error in msg and 'lady luck' in msg for msg in errors), errors)
+                else:
+                    self.assertFalse(errors)
+
     def test_boundary_masks(self):
         for bit in (31, 32, 63, 64, 127, 128, 159):
             vector = ['0'] * (bit // 32 + 1)

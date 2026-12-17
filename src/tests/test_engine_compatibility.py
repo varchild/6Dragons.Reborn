@@ -100,7 +100,11 @@ class CompatibilityFixtures(unittest.TestCase):
         self.assertEqual([r for r in fields if r[1]=='slot'], [('A 30', 'slot', 95)])
         from audit_persistent_references import TARGETS
         report = audit(ROOT)
+        self.assertEqual(report, audit(ROOT))
         self.assertEqual(report['identities'], TARGETS)
+        objects = [r for r in report['references'] if r['representation'] == 'name' and r['file'].startswith('area/')]
+        self.assertEqual([r['stored'] for r in objects], ['kindred strength'] * 15)
+        self.assertEqual(report['named_count'], 20)
         self.assertFalse(report['duplicate_slots'])
         self.assertEqual(report['unused_candidates'], [416,417,418])
         self.assertEqual([r['resolves'] for r in report['references'] if r['representation']=='slot'], ['reserved'])

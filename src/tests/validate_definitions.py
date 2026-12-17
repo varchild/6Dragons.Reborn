@@ -270,6 +270,8 @@ def audit(root):
             errors.append(f'duplicate or empty catalog name: {name!r}')
             continue
         d['slot'] = int(d.get('slot', '0'))
+        if definition_count == 1 and (name, d['slot'], d.get('code')) != ('reserved', 95, 'spell_null'):
+            errors.append('expected reserved at index zero with slot 95 and spell_null')
         for key in ('type', 'code'):
             if not d.get(key):
                 errors.append(f'{name}: missing {key}')
