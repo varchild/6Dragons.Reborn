@@ -13,6 +13,7 @@
 #include <limits.h>
 #include <string.h>
 #include "h/checked_numeric.h"
+#include "h/skill_creation.h"
 #include "h/affect_identity.h"
 #include "h/mud.h"
 #include "h/hometowns.h"
@@ -741,8 +742,7 @@ void do_slookup(CHAR_DATA *ch, char *argument)
 
     if(arg[0] == 'h' && is_number(arg + 1))
     {
-      sn = atoi(arg + 1);
-      if(!IS_VALID_HERB(sn))
+      if(!checked_numeric::parse(arg + 1, sn) || sn >= top_herb || !IS_VALID_HERB(sn))
       {
         send_to_char("Invalid herb.\r\n", ch);
         return;
@@ -751,8 +751,7 @@ void do_slookup(CHAR_DATA *ch, char *argument)
     }
     else if(is_number(arg))
     {
-      sn = atoi(arg);
-      if((skill = get_skilltype(sn)) == NULL)
+      if(!checked_numeric::parse(arg, sn) || (skill = get_skilltype(sn)) == NULL)
       {
         send_to_char("Invalid sn.\r\n", ch);
         return;
@@ -999,9 +998,13 @@ void do_sset(CHAR_DATA *ch, char *argument)
   if(get_trust(ch) > LEVEL_AJ_LT && !str_cmp(arg1, "create") && (!str_cmp(arg2, "skill") || !str_cmp(arg2, "herb") || !str_cmp(arg2, "ability")))
   {
     struct skill_type      *skill;
-    short                   type = SKILL_UNKNOWN;
-
-    if(!str_cmp(arg2, "herb"))
+    const bool herb = !str_cmp(arg2, "herb");
+    if(!VLD_STR(argument) || strpbrk(argument, "~\r\n"))
+    {
+      send_to_char("Supply a nonempty single-line definition name without tildes.\r\n", ch);
+      return;
+    }
+    if(herb)
     {
       if(top_herb >= MAX_HERB)
       {
@@ -1015,33 +1018,42 @@ void do_sset(CHAR_DATA *ch, char *argument)
       return;
     }
     CREATE(skill, struct skill_type, 1);
-    if(str_cmp(arg2, "herb"))
+    if(!herb)
     {
       skill->min_level = 101;
       skill->admin_only = FALSE;
     }
-    skill->slot = 0;
-    skill_table[top_sn++] = skill;
     skill->min_mana = 0;
     skill->name = STRALLOC(argument);
     skill->spell_fun = spell_smaug;
-    skill->type = type;
+    skill->type = !str_cmp(arg2, "ability") ? SKILL_ABILITY : SKILL_UNKNOWN;
     skill->spell_sector = 0;
-
-    if(!str_cmp(arg2, "ability"))
-      skill->type = SKILL_ABILITY;
-    send_to_char("Done.\r\n", ch);
+    if(!(herb ? skill_creation::append(herb_table, top_herb, skill, true)
+              : skill_creation::append(skill_table, top_sn, skill, false)))
+    {
+      if(skill->name) STRFREE(skill->name);
+      DISPOSE(skill);
+      send_to_char("Definition not created.\r\n", ch);
+      return;
+    }
+    if(herb) ch_printf(ch, "Herb created: h%d.\r\n", top_herb - 1);
+    else send_to_char("Done.\r\n", ch);
     return;
   }
   const char *index_text = arg1[0] == 'h' ? arg1 + 1 : arg1;
-  if(get_trust(ch) > LEVEL_AJ_SGT && is_number(index_text) && checked_numeric::parse(index_text, sn) && sn >= 0)
+  if(get_trust(ch) > LEVEL_AJ_SGT && is_number(index_text))
   {
+    if(!checked_numeric::parse(index_text, sn) || sn < 0)
+    {
+      send_to_char("Invalid definition number.\r\n", ch);
+      return;
+    }
     struct skill_type      *skill;
     const bool catalog_skill = arg1[0] != 'h' && sn < TYPE_HERB;
 
     if(arg1[0] == 'h')
     {
-      if(sn >= top_herb)
+      if(sn >= top_herb || !IS_VALID_HERB(sn))
       {
         send_to_char("Herb number out of range.\r\n", ch);
         return;
@@ -1351,7 +1363,7 @@ void do_sset(CHAR_DATA *ch, char *argument)
     }
     if(!str_cmp(arg2, "type"))
     {
-      skill->type = get_skill(argument);
+      if(!checked_numeric::assign(skill->type, get_skill(argument))) return;
       send_to_char("Type is set.\r\n", ch);
       return;
     }
@@ -1359,7 +1371,12 @@ void do_sset(CHAR_DATA *ch, char *argument)
     {
       SMAUG_AFF              *aff = skill->affects;
       SMAUG_AFF              *aff_next;
-      int                     num = atoi(argument);
+      int                     num;
+      if(!checked_numeric::parse(argument, num) || num < 1)
+      {
+        send_to_char("Expected a positive affect number.\r\n", ch);
+        return;
+      }
       int                     cnt = 1;
 
       if(!aff)
@@ -1460,6 +1477,11 @@ void do_sset(CHAR_DATA *ch, char *argument)
       send_to_char("Affect is set.\r\n", ch);
       return;
     }
+    auto assignment_value = [&](int limit) {
+      if(checked_numeric::parse(argument, value) && value >= 0 && value <= limit) return true;
+      ch_printf(ch, "Expected an integer from 0 to %d.\r\n", limit);
+      return false;
+    };
     if(!str_cmp(arg2, "level"))
     {
       char                    arg3[MIL];
@@ -1467,9 +1489,10 @@ void do_sset(CHAR_DATA *ch, char *argument)
 
       argument = one_argument(argument, arg3);
 
+      if(str_cmp(arg3, "reset") && !assignment_value(MAX_LEVEL)) return;
       const auto edit_group_level = [&](int owner) {
         if(!valid_class_id(owner)) return;
-        if(set_skill_assignment(skill, ASSIGN_CLASS, owner, URANGE(0, atoi(argument), MAX_LEVEL),
+        if(set_skill_assignment(skill, ASSIGN_CLASS, owner, value,
                                 skill_assignment(skill, ASSIGN_CLASS, owner).adept))
           ch_printf(ch, "%s ", class_table[owner]->who_name);
         else
@@ -1529,7 +1552,7 @@ void do_sset(CHAR_DATA *ch, char *argument)
 
       if(!parse_assignment_owner(arg3, ASSIGN_CLASS, Class) || !valid_class_id(Class))
         send_to_char("Not a valid class.\r\n", ch);
-      else if(!set_skill_assignment(skill, ASSIGN_CLASS, Class, URANGE(0, atoi(argument), MAX_LEVEL), skill_assignment(skill, ASSIGN_CLASS, Class).adept))
+      else if(!set_skill_assignment(skill, ASSIGN_CLASS, Class, value, skill_assignment(skill, ASSIGN_CLASS, Class).adept))
         send_to_char("Class level was not changed.\r\n", ch);
       return;
     }
@@ -1541,7 +1564,8 @@ void do_sset(CHAR_DATA *ch, char *argument)
       argument = one_argument(argument, arg3);
       if(!parse_assignment_owner(arg3, ASSIGN_RACE, race) || !valid_race_id(race))
         send_to_char("Not a valid race.\r\n", ch);
-      else if(!set_skill_assignment(skill, ASSIGN_RACE, race, URANGE(0, atoi(argument), MAX_LEVEL), skill_assignment(skill, ASSIGN_RACE, race).adept))
+      else if(!assignment_value(MAX_LEVEL)) return;
+      else if(!set_skill_assignment(skill, ASSIGN_RACE, race, value, skill_assignment(skill, ASSIGN_RACE, race).adept))
         send_to_char("Race level was not changed.\r\n", ch);
       return;
     }
@@ -1553,7 +1577,8 @@ void do_sset(CHAR_DATA *ch, char *argument)
       argument = one_argument(argument, arg3);
       if(!parse_assignment_owner(arg3, ASSIGN_CLASS, Class) || !valid_class_id(Class))
         send_to_char("Not a valid class.\r\n", ch);
-      else if(!set_skill_assignment(skill, ASSIGN_CLASS, Class, skill_assignment(skill, ASSIGN_CLASS, Class).level, URANGE(0, atoi(argument), 100)))
+      else if(!assignment_value(100)) return;
+      else if(!set_skill_assignment(skill, ASSIGN_CLASS, Class, skill_assignment(skill, ASSIGN_CLASS, Class).level, value))
         send_to_char("Class adept was not changed; check the assignment's starting proficiency.\r\n", ch);
       return;
     }
@@ -1565,14 +1590,22 @@ void do_sset(CHAR_DATA *ch, char *argument)
       argument = one_argument(argument, arg3);
       if(!parse_assignment_owner(arg3, ASSIGN_RACE, race) || !valid_race_id(race))
         send_to_char("Not a valid race.\r\n", ch);
-      else if(!set_skill_assignment(skill, ASSIGN_RACE, race, skill_assignment(skill, ASSIGN_RACE, race).level, URANGE(0, atoi(argument), 100)))
+      else if(!assignment_value(100)) return;
+      else if(!set_skill_assignment(skill, ASSIGN_RACE, race, skill_assignment(skill, ASSIGN_RACE, race).level, value))
         send_to_char("Race adept was not changed; check the assignment's starting proficiency.\r\n", ch);
       return;
     }
     if(!str_cmp(arg2, "name"))
     {
+      if(!VLD_STR(argument) || strpbrk(argument, "~\r\n"))
+      {
+        send_to_char("Supply a nonempty single-line definition name without tildes.\r\n", ch);
+        return;
+      }
+      char *replacement = STRALLOC(argument);
+      if(!replacement) return;
       STRFREE(skill->name);
-      skill->name = STRALLOC(argument);
+      skill->name = replacement;
       send_to_char("Name is set.\r\n", ch);
       return;
     }
@@ -4342,9 +4375,7 @@ void do_stun(CHAR_DATA *ch, char *argument)
   AFFECT_DATA             af;
   int                     chance;
   bool                    fail;
-  short                   luck;
-
-  luck = number_range(1, 4);
+  const int luck = number_range(1, 4);
   if(luck == 1)
   {
     act(AT_GREEN, "You try to stun but they dodge out of the way.", ch, NULL, NULL, TO_CHAR);
@@ -6213,7 +6244,7 @@ bool check_parry(CHAR_DATA *ch, CHAR_DATA *victim)
     // give those with low percentage a boost at increasing
     if(!IS_NPC(victim))
     {
-      short                   boost = number_range(1, 10);
+      int                     boost = number_range(1, 10);
 
       if(get_curr_dex(victim) > 17)
         boost += 1;
@@ -6290,7 +6321,7 @@ bool check_dodge(CHAR_DATA *ch, CHAR_DATA *victim)
     // give those with low percentage a boost at increasing
     if(!IS_NPC(victim))
     {
-      short                   boost = number_range(1, 10);
+      int                     boost = number_range(1, 10);
 
       if(get_curr_dex(victim) > 17)
         boost += 1;

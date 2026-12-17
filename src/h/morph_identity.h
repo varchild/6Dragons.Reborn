@@ -1,6 +1,7 @@
 #ifndef REBORN_MORPH_IDENTITY_H
 #define REBORN_MORPH_IDENTITY_H
 #include <charconv>
+#include <climits>
 #include <string_view>
 #include <system_error>
 
@@ -13,6 +14,23 @@ inline bool equal(std::string_view a, std::string_view b)
   for(std::size_t i = 0; i < a.size(); ++i)
     if(fold(a[i]) != fold(b[i])) return false;
   return true;
+}
+
+inline bool valid_id(int id) { return id > 0 && id != 1004; }
+inline int successor(int id) { return id == INT_MAX ? 0 : id == 1003 ? 1005 : id + 1; }
+
+inline bool valid_name(std::string_view name)
+{
+  return !name.empty() && name.front() != '\'' && name.front() != '"' && !equal(name, "End")
+      && name.find_first_of(" :~\t\r\n\v\f") == name.npos && name.find_first_not_of("0123456789") != name.npos;
+}
+
+template<class Node>
+Node *conflict(Node *first, int id, const Node *self = nullptr)
+{
+  for(auto *node = first; node; node = node->next)
+    if(node != self && node->vnum == id) return node;
+  return nullptr;
 }
 
 // Only saved identities may use the retired, formerly shared number.

@@ -215,11 +215,14 @@ def registry(root, folder, kind, errors):
 
 
 def animal_relationships(root, classes):
-    morphs = Counter((name.lower(), int(vnum)) for name, vnum in re.findall(
-        r'^Morph\s+(\S+)\s+Vnum\s+(\d+)', (root / 'system/morph.dat').read_text(encoding='latin-1'), re.M))
+    text = (root / 'system/morph.dat').read_text(encoding='latin-1')
+    pairs = re.findall(r'^Morph[ \t]+([^\s:~]+)[ \t]*\nVnum[ \t]+([0-9]+)[ \t]*$', text, re.M | re.I)
+    if any(len(re.findall(rf'^{key}\b', text, re.M | re.I)) != len(pairs) for key in ('Morph', 'Vnum')):
+        raise ValueError('missing, malformed or repeated morph identity')
+    morphs = Counter((name.lower(), int(vnum)) for name, vnum in pairs)
     rows = []
     if (sum(morphs.values()) != len({v for _, v in morphs}) or
-            any(v <= 0 or v == 1004 for _, v in morphs) or morphs['merchant', 1014] != 1):
+            any(not 0 < v <= 2147483647 or v == 1004 for _, v in morphs) or morphs['merchant', 1014] != 1):
         raise ValueError('invalid, retired or duplicate morph identity')
     for line in (root / 'system/animal-forms.dat').read_text().splitlines():
         choice, owner, vnum, name, *tokens = line.split()

@@ -2,11 +2,29 @@
 #include <cassert>
 #include <climits>
 #include "../h/checked_numeric.h"
+#include "../h/skill_creation.h"
 #include "../h/progression_snapshot.h"
 #include "../h/mud.h"
 
 void combat_regression()
 {
+  {
+    SKILLTYPE ordinary{}, plant{}, second{}, invalid{};
+    char shared[] = "sample";
+    ordinary.name = plant.name = second.name = shared;
+    SKILLTYPE *catalog[1]{}, *herbs[2]{};
+    int skills = 0, plants = 0;
+    assert(!skill_creation::append(herbs, plants, &invalid, true) && plants == 0);
+    assert(skill_creation::append(catalog, skills, &ordinary, false) && skills == 1 && plants == 0);
+    assert(!skill_creation::append(catalog, skills, &plant, false) && skills == 1);
+    assert(skill_creation::append(herbs, plants, &plant, true) && herbs[0] == &plant);
+    assert(skill_creation::append(herbs, plants, &second, true) && second.slot == 1);
+    assert(!skill_creation::append(herbs, plants, &ordinary, true) && plants == 2);
+    assert(catalog[0] == &ordinary && ordinary.slot == 0 && skills == 1);
+    int selector = 7;
+    assert(!checked_numeric::parse("2147483648", selector) && selector == 7);
+    assert(!checked_numeric::parse("2x", selector) && selector == 7);
+  }
   CHAR_DATA actor{};
   PC_DATA player{};
   actor.pcdata = &player;

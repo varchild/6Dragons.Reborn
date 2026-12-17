@@ -1358,7 +1358,7 @@ static ch_ret multi_hit_round(CHAR_DATA *ch, CHAR_DATA *victim, int dt, bool &au
 
   if(IS_AFFECTED(ch, AFF_WOLF_SPIRIT) && ch->success_attack > 0)
   {
-    short                   wolf = number_range(1, 10);
+    const int wolf = number_range(1, 10);
 
     if(wolf > 8)
     {
@@ -3544,7 +3544,7 @@ ch_ret damage_with_proficiency(CHAR_DATA *ch, CHAR_DATA *victim, int dam, int dt
 
     if(dam > 0 && defense == FALSE && !IS_NPC(victim) && (victim->pcdata->learned[gsn_ethereal_body] > 0))
     {
-      short                   meep = number_range(1, 10);
+      const int meep = number_range(1, 10);
 
       defense = TRUE;
       dam = (int)(dam / 2);
@@ -3822,7 +3822,7 @@ ch_ret damage_with_proficiency(CHAR_DATA *ch, CHAR_DATA *victim, int dam, int dt
     learn_from_success(ch, sn);
   victim->hit -= dam;
 
-  short                   arrow = number_range(1, 4);
+  int                     arrow = number_range(1, 4);
 
   if(!IS_NPC(ch))
   {

@@ -9,6 +9,9 @@
  * - Polymorph module by Shaddai                                           *
  ***************************************************************************/
 
+#include <cctype>
+#include <cstdio>
+#include <cstdlib>
 #include <string>
 #include <string.h>
 #include "h/checked_numeric.h"
@@ -196,7 +199,7 @@ void do_morphset(CHAR_DATA *ch, char *argument)
     return;
   }
   value = -1;
-  if(is_number(arg3) && !checked_numeric::parse(arg3, value))
+  if(str_cmp(arg2, "vnum") && is_number(arg3) && !checked_numeric::parse(arg3, value))
   {
     send_to_char("Morph value outside the supported range.\r\n", ch);
     return;
@@ -854,10 +857,18 @@ void do_morphset(CHAR_DATA *ch, char *argument)
     }
     return;
   }
+  else if(!str_cmp(arg2, "vnum"))
+  {
+    int requested;
+    send_to_char(checked_numeric::parse(arg3, requested) && requested == morph->vnum
+                 ? "Identity unchanged.\r\n" : "Persistent morph numbers cannot be reassigned.\r\n", ch);
+    return;
+  }
   else if(!str_cmp(arg2, "name"))
   {
+    if(!str_cmp(arg3, morph->name)) return;
     if(protected_morph(ch, morph)) return;
-    if(!VLD_STR(arg3) || is_number(arg3) || strpbrk(arg3, " :~\t\r\n") || get_morph(arg3))
+    if(!morph_identity::valid_name(arg3) || is_number(arg3) || get_morph(arg3))
     {
       send_to_char("Supply a unique single-word morph name.\r\n", ch);
       return;
@@ -1676,6 +1687,7 @@ void fwrite_morph(FILE * fp, MORPH_DATA * morph)
  */
 void load_morphs()
 {
+  MORPH_DATA *pending = nullptr, *tail = nullptr;
   MORPH_DATA             *morph;
   const char             *word;
   FILE                   *fp;
@@ -1686,12 +1698,12 @@ void load_morphs()
   {
     bug("%s", "Load_morph: FileOpen");
     perror(SYSTEM_DIR MORPH_FILE);
-    return;
+    std::exit(EXIT_FAILURE);
   }
   while(my_continue)
   {
     morph = NULL;
-    word = feof(fp) ? "#END" : fread_word(fp);
+    word = fread_word(fp);
     fMatch = FALSE;
 
     switch (UPPER(word[0]))
@@ -1699,6 +1711,13 @@ void load_morphs()
       case '#':
         if(!str_cmp(word, "#END"))
         {
+          int c;
+          do c = std::getc(fp); while(c != EOF && std::isspace(c));
+          if(c != EOF || std::ferror(fp))
+          {
+            bug("%s", "Trailing morph registry data or read error");
+            std::exit(EXIT_FAILURE);
+          }
           FileClose(fp);
           fMatch = TRUE;
           my_continue = FALSE;
@@ -1709,18 +1728,37 @@ void load_morphs()
         if(!str_cmp(word, "Morph"))
         {
           morph = fread_morph(fp);
-          fMatch = TRUE;
+          fMatch = morph != nullptr;
         }
         break;
     }
     if(!fMatch)
     {
-      bug("Fread_morph: no match: %s", word);
-      fread_to_eol(fp);
+      bug("%s", "Invalid morph registry section or missing terminator");
+      std::exit(EXIT_FAILURE);
     }
     if(morph)
-      LINK(morph, morph_start, morph_end, next, prev);
+    {
+      if(!morph_identity::valid_id(morph->vnum) || !morph_identity::valid_name(morph->name))
+      {
+        bug("Invalid morph identity %d:%s", morph->vnum, morph->name);
+        std::exit(EXIT_FAILURE);
+      }
+      if(auto *other = morph_identity::conflict(pending, morph->vnum))
+      {
+        bug("Duplicate morph vnum %d: %s and %s", morph->vnum, other->name, morph->name);
+        std::exit(EXIT_FAILURE);
+      }
+      LINK(morph, pending, tail, next, prev);
+    }
   }
+  if(!pending)
+  {
+    bug("%s", "Empty morph registry");
+    std::exit(EXIT_FAILURE);
+  }
+  morph_start = pending;
+  morph_end = tail;
   if(sysdata.morph_opt)
   {
     log_string("Optimizing Morphs.");
@@ -1913,7 +1951,15 @@ MORPH_DATA             *fread_morph(FILE * fp)
         KEY("Used", morph->used, fread_number(fp));
         break;
       case 'V':
-        KEY("Vnum", morph->vnum, fread_number(fp));
+        if(!str_cmp(word, "Vnum"))
+        {
+          if(morph->vnum || !checked_numeric::parse(fread_word(fp), morph->vnum) || morph->vnum <= 0)
+          {
+            bug("Invalid or repeated Vnum for %s", morph->name);
+            std::exit(EXIT_FAILURE);
+          }
+          fMatch = TRUE;
+        }
         break;
       case 'W':
         KEY("Wisdom", morph->wis, fread_number(fp));
@@ -1921,10 +1967,13 @@ MORPH_DATA             *fread_morph(FILE * fp)
     }
     if(!fMatch)
     {
+      if(!str_cmp(word, "Morph") || !str_cmp(word, "#END"))
+      {
+        bug("Missing End for morph %s", morph->name);
+        std::exit(EXIT_FAILURE);
+      }
       bug("Fread_morph: no match: %s", word);
       fread_to_eol(fp);
-//      free_morph(morph);
-//    return NULL;
     }
   }
 }
@@ -2220,9 +2269,14 @@ void do_morphcreate(CHAR_DATA *ch, char *argument)
     temp = admin_morph(ch, arg1);
     if(!temp) return;
   }
-  else if(*arg2 || is_number(arg1) || strpbrk(arg1, " :~\t\r\n") || get_morph(arg1))
+  else if(*arg2 || is_number(arg1) || !morph_identity::valid_name(arg1) || get_morph(arg1))
   {
     send_to_char("Supply a unique single-word name or an exact selector followed by copy.\r\n", ch);
+    return;
+  }
+  if(!morph_identity::valid_id(morph_vnum) || morph_identity::conflict(morph_start, morph_vnum))
+  {
+    send_to_char("No safe morph number available.\r\n", ch);
     return;
   }
   smash_tilde(arg1);
@@ -2235,7 +2289,7 @@ void do_morphcreate(CHAR_DATA *ch, char *argument)
   else
     morph->name = STRALLOC(arg1);
   morph->vnum = morph_vnum;
-  morph_vnum++;
+  morph_vnum = morph_identity::successor(morph_vnum);
   LINK(morph, morph_start, morph_end, next, prev);
   ch_printf(ch, "Morph %s created with vnum %d.\r\n", morph->name, morph->vnum);
   return;
@@ -2521,26 +2575,10 @@ void clear_char_morph(CHAR_MORPH * morph)
 
 void setup_morph_vnum(void)
 {
-  MORPH_DATA             *morph;
-  int                     vnum;
-
-  vnum = morph_vnum;
-
-  for(morph = morph_start; morph; morph = morph->next)
-    if(morph->vnum > vnum)
-      vnum = morph->vnum;
-  if(vnum < 1000)
-    vnum = 1000;
-  else
-    vnum++;
-  for(morph = morph_start; morph; morph = morph->next)
-    if(morph->vnum == 0)
-    {
-      morph->vnum = vnum;
-      vnum++;
-    }
-  morph_vnum = vnum;
-  return;
+  int highest = 999;
+  for(auto *morph = morph_start; morph; morph = morph->next)
+    if(morph->vnum > highest) highest = morph->vnum;
+  morph_vnum = morph_identity::successor(highest);
 }
 
 void unmorph_all(MORPH_DATA * morph)

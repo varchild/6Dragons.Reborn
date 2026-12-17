@@ -307,6 +307,14 @@ int main(int argc, char **argv)
   merchant.vnum = 1014;
   assert(resolve(&merchant, "1012:owl") == &owl && resolve(&merchant, "1014") == &merchant);
   assert(!resolve(&merchant, "1004") && !resolve(&merchant, "1004:owl"));
+  assert(!morph_identity::valid_id(0) && !morph_identity::valid_id(-1) && !morph_identity::valid_id(1004));
+  assert(morph_identity::conflict(&merchant, 1012, &merchant) == &owl);
+  assert(!morph_identity::conflict(&merchant, 1014, &merchant) && merchant.vnum == 1014);
+  assert(morph_identity::successor(1003) == 1005 && !morph_identity::successor(INT_MAX));
+  Node created{morph_identity::successor(merchant.vnum), "newform", &merchant};
+  Node copied{morph_identity::successor(created.vnum), created.name, &created};
+  assert(!resolve(&copied, "newform") && resolve(&copied, "1016:newform") == &copied);
+  assert(!morph_identity::valid_name("End") && !morph_identity::valid_name("20") && morph_identity::valid_name("owl"));
   assert(descriptor_output::fits(512000 - 3, 0) && !descriptor_output::fits(512000 - 3, 1));
   assert(!descriptor_output::fits(0, -1));
   unsigned offset = 0;

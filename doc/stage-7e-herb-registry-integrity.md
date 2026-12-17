@@ -1,0 +1,7 @@
+# Herb registry ownership
+
+`src/skills.c:do_sset` checked top_herb but published into skill_table[top_sn++] before setting its name. With a full catalog this could write beyond the catalog. Creation now validates the name and selected capacity, initializes the private object, and calls `skill_creation::append` on exactly one array. A failure never increments the count. Invalid renames cannot clear a name and prematurely stop serialization.
+
+The ordinary 1000-entry table uses top_sn and new slot 0; abilities retain SKILL_ABILITY. The 20-entry herb table uses top_herb, index as default slot (including 0), SKILL_UNKNOWN as before, and no ordinary minimum-level initialization. TYPE_HERB = 2000 is a lookup offset, not a skill type. `src/magic.c:herb_lookup` searches herbs by prefix; `get_skilltype(2000+i)` and `slookup hi` (replace i with decimal digits) address herb i. Use hN when names overlap. `src/tables.c:save_herb_table/load_herb_table` use #HERB and the same default slot; ordinary serialization remains separate.
+
+Owner isolated test: start with the empty herb registry, run `sset create herb sample`, `slookup h0`, `sset h0 mana 1`, `slookup 2000`, `sset save herb table`, reload and inspect. Check ordinary SN 0 is unchanged. Fill through h19, reject the 21st, then check ordinary creation still succeeds if its table has room. Reverse the full-table condition. Restore test definitions afterward. No production entries added.

@@ -28,19 +28,29 @@ def convert(data, commands=(), ordinary=()):
             pos = blank.end()
             continue
         fields, lines, issues = {}, {}, []
+        identity = f'record {len(result) + 1}'
         for key in FIELDS:
             line = data.count(b'\n', 0, pos) + 1
             lines[key] = line
             end = data.find(b'~', pos)
             if end < 0 or not re.match(rb'[ \t]*\r?\n', data[end+1:]):
-                raise ValueError(f'line {line}: invalid {key} delimiter')
+                raise ValueError(f'{identity} line {line}: invalid {key} delimiter')
             raw = data[pos:end]
             if re.search(rb'(?m)^\s*[+-]?\d+(?:[ \t]+[+-]?\d+){6}[ \t]*\r?$', raw):
-                raise ValueError(f'line {line}: missing tilde before metadata')
+                raise ValueError(f'{identity} line {line}: {key} missing tilde before metadata')
             fields[key] = raw.decode('latin1')
             pos = data.index(b'\n', end) + 1
-            if not raw:
+            if key == 'Name':
+                name = fields[key].lower()
+                if (not name or len(raw) >= 2048 or re.search(rb'[\x00-\x20\x7f\xff$]', raw)
+                        or re.search(r'\s', name) or name in names):
+                    raise ValueError(f'{identity} line {line}: invalid or duplicate Name')
+                identity += f' ({name})'
+                names.add(name)
+            elif not raw:
                 issues.append(f'empty {key}')
+            elif raw[:1].isspace() or re.search(rb'\r(?!\n)', raw):
+                issues.append(f'lossy whitespace {key}')
             if key != 'Name':
                 text = fields[key].replace('\r','').replace('\n','\n\r')
                 if len(text) > TEMPLATE:
@@ -52,20 +62,27 @@ def convert(data, commands=(), ordinary=()):
                         issues.append(f'expansion risk {key}')
                 except ValueError as exc:
                     issues.append(f'{key}: {exc}')
-        name = fields['Name'].lower()
-        if not name or re.search(r'\s', name) or name in names:
-            raise ValueError(f'line {lines["Name"]}: invalid or duplicate identity')
-        names.add(name)
+        required = ['CharNoArg']
+        if fields['OthersAuto']:
+            required.append('CharAuto')
+        if any(fields[key] for key in FIELDS[3:6]):
+            required.extend(FIELDS[3:6])
+        issues.extend(f'missing required {key}' for key in required if not fields[key])
         if name in commands: issues.append('local command overlap')
         if name in ordinary: issues.append('ordinary social overlap')
         line = data.count(b'\n', 0, pos) + 1
         raw, sep, _ = data[pos:].partition(b'\n')
-        values = raw.split()
-        if len(values) != 7 or not all(re.fullmatch(rb'[+-]?\d+', v) and -2147483648 <= int(v) <= 2147483647 for v in values):
-            raise ValueError(f'line {line}: expected seven signed 32-bit integers')
+        values = re.split(rb'[ \t]+', raw.removesuffix(b'\r').strip(b' \t'))
+        if len(values) != len(META):
+            raise ValueError(f'{identity} line {line}: metadata requires seven integers')
+        for key, value in zip(META, values):
+            if not re.fullmatch(rb'[+-]?\d+', value) or not -2147483648 <= int(value) <= 2147483647:
+                raise ValueError(f'{identity} line {line}: invalid metadata {key}')
         pos += len(raw) + len(sep)
         result.append(dict(lines=lines, metadata_line=line, fields=fields, metadata=dict(zip(META, map(int, values))),
                            review=issues, activation='blocked: review all legacy metadata'))
+    if not result:
+        raise ValueError('no legacy records found')
     return dict(declared=int(count[1]), actual=len(result), count_line=data.count(b'\n', 0, start)+1,
                 sha256=hashlib.sha256(data).hexdigest(), preamble=data[:start].decode('latin1'),
                 source_table=data[start:].decode('latin1'), records=result)
@@ -93,7 +110,7 @@ def native_review(report, approval, commands=(), ordinary=(), existing=()):
             if not value:
                 continue
             if value[0].isspace() or re.search(r'\r(?!\n)', value):
-                raise ValueError(f'line {row["lines"][key]}: lossy whitespace conversion')
+                raise ValueError(f'{fields["Name"]} line {row["lines"][key]}: lossy whitespace {key}')
             chunks.append(f'{key} {value}~\n')
         chunks.append('End\n\n')
     if selected:
@@ -113,7 +130,7 @@ def main():
     args = parser.parse_args()
     try:
         report = convert(args.source.read_bytes(), command_table(), validate(PRODUCTION.read_bytes())[0])
-        print('declared={declared} actual={actual} count_line={count_line}'.format(**report))
+        print('declared={declared} actual={actual} count_line={count_line} sha256={sha256}'.format(**report))
         if report['actual'] != report['declared']:
             print('WARNING: stale declared count; parsed to EOF')
         issues = Counter(issue.split(':')[0] for row in report['records'] for issue in row['review'])
