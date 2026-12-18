@@ -310,6 +310,27 @@ static void interpret_command(CHAR_DATA *ch, char *argument, bool player_input);
 
 // Only the direct-input branch below can issue a one-use dispatch permit.
 static CHAR_DATA *xsocial_input;
+
+// Nested interpreter calls must not free commands still needed by outer timers/logging.
+namespace
+{
+struct CommandFrame;
+CommandFrame *active_frame = nullptr;
+struct CommandFrame
+{
+  CMDTYPE *const &selected;
+  CommandFrame *previous;
+  explicit CommandFrame(CMDTYPE *const &entry) : selected(entry), previous(active_frame) { active_frame = this; }
+  ~CommandFrame() { active_frame = previous; }
+};
+}
+
+bool command_is_active(const CMDTYPE *command)
+{
+  for(auto *frame = active_frame; frame; frame = frame->previous)
+    if(frame->selected == command) return true;
+  return false;
+}
 void do_xsocials(CHAR_DATA *ch, char *argument)
 {
   if(!ch || ch != xsocial_input) return;
@@ -350,6 +371,7 @@ static void interpret_command(CHAR_DATA *ch, char *argument, bool player_input)
   char                   *buf;
   TIMER                  *timer = NULL;
   CMDTYPE                *cmd = NULL;
+  CommandFrame active_command(cmd);
   int                     trust;
   int                     loglvl;
   bool                    found;

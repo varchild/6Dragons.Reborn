@@ -13,6 +13,7 @@
 
 #include <string.h>
 #include <time.h>
+#include "h/resource_math.h"
 #include "h/mud.h"
 #include "h/files.h"
 #include "h/clans.h"
@@ -1261,7 +1262,7 @@ int hit_gain(CHAR_DATA *ch)
     gain *= 2;
   if(IS_AFFECTED(ch, AFF_POISON))
     gain /= 4;
-  return UMIN(gain, ch->max_hit - ch->hit);
+  return resource_math::gain(ch->hit, ch->max_hit, gain);
 }
 
 int mana_gain(CHAR_DATA *ch)
@@ -1398,7 +1399,7 @@ int mana_gain(CHAR_DATA *ch)
   if(ch->level > 40)
     gain *= 2;
 
-  return UMIN(gain, ch->max_mana - ch->mana);
+  return resource_math::gain(ch->mana, ch->max_mana, gain);
 }
 
 int move_gain(CHAR_DATA *ch)
@@ -1492,7 +1493,7 @@ int move_gain(CHAR_DATA *ch)
   if(IS_AFFECTED(ch, AFF_POISON))
     gain /= 4;
 
-  return UMIN(gain, ch->max_move - ch->move);
+  return resource_math::gain(ch->move, ch->max_move, gain);
 }
 
 /* Volk changed this a bit to low thirst */
@@ -2358,11 +2359,20 @@ void char_update(void)
     if(ch->position >= POS_STUNNED)
     {
       if(ch->hit < ch->max_hit)
-        ch->hit += hit_gain(ch);
+      {
+        const int recovery = hit_gain(ch);
+        ch->hit = resource_math::add(ch->hit, recovery);
+      }
       if(ch->mana < ch->max_mana)
-        ch->mana += mana_gain(ch);
+      {
+        const int recovery = mana_gain(ch);
+        ch->mana = resource_math::add(ch->mana, recovery);
+      }
       if(ch->move < ch->max_move)
-        ch->move += move_gain(ch);
+      {
+        const int recovery = move_gain(ch);
+        ch->move = resource_math::add(ch->move, recovery);
+      }
     }
 
     if(!IS_NPC(ch) && ch->position == POS_MEDITATING && ch->hit > 0)
@@ -2779,7 +2789,8 @@ void char_update(void)
           if(paf->location == APPLY_RECURRINGSPELL)
           {
             found = TRUE;
-            if(IS_VALID_SN(paf->modifier) && (skill = skill_table[paf->modifier]) != NULL && skill->type == SKILL_SPELL)
+            if(paf->modifier > 0 && paf->modifier < top_sn && IS_VALID_SN(paf->modifier)
+               && (skill = skill_table[paf->modifier]) != NULL && skill->type == SKILL_SPELL && skill->spell_fun)
             {
               if((*skill->spell_fun) (paf->modifier, ch->level, ch, ch) == rCHAR_DIED || char_died(ch))
               {

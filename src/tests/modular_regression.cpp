@@ -7,6 +7,10 @@
 #include "../h/save_publication.h"
 #include "../h/damage.h"
 #include "../h/checked_numeric.h"
+#include "../h/editor_checks.h"
+#include "../h/resource_math.h"
+#include "../h/skill_creation.h"
+#include "../h/definition_publication.h"
 #include "../h/transfer_count.h"
 #include "../h/engine_checks.h"
 #include "../h/morph_identity.h"
@@ -82,6 +86,43 @@ void combat_regression();
 int main(int argc, char **argv)
 {
   if(argc == 2 && !std::strcmp(argv[1], "--sha256")) return sha_vectors();
+  {
+    static_assert(resource_math::add(INT_MAX, 1) == INT_MAX);
+    static_assert(resource_math::subtract(INT_MIN, 5) == INT_MIN);
+    static_assert(resource_math::gain(INT_MIN, INT_MAX, 42) == 42);
+    static_assert(resource_math::gain(98, 100, 10) == 2);
+    static_assert(resource_math::stack(INT_MAX, 1, 5000) == 5000);
+    static_assert(resource_math::stack(-1, 3, 1000000) == 2);
+    static_assert(!resource_math::valid_bit(-1, 160) && !resource_math::valid_bit(160, 160));
+    static_assert(editor_checks::overlaps(1, 100, 20, 50) && !editor_checks::overlaps(1, 19, 20, 50));
+    int low = 4, high = 5;
+    assert(!editor_checks::range("2", "3x", 1, 100000, low, high) && low == 4 && high == 5);
+    assert(!editor_checks::range("5", "2", 1, 100000, low, high));
+    assert(editor_checks::range("1", "100000", 1, 100000, low, high));
+    assert(!editor_checks::command_key("a b") && editor_checks::command_key("look"));
+    assert(editor_checks::direction("10") == 10 && editor_checks::direction("explore") == 11);
+    assert(editor_checks::direction("nw") == 7 && editor_checks::direction("north") == 0);
+    for(const char *bad : {"", "12", "-1", "1oops", "invalid", "999999999999"})
+      assert(editor_checks::direction(bad) == -1);
+    assert(skill_creation::valid_name("energy drain"));
+    for(const char *bad : {"", " empty", "bad ", "x~", "x\t", "a'b"}) assert(!skill_creation::valid_name(bad));
+  }
+#ifndef NDEBUG
+  {
+    char dir[] = "definition-test-XXXXXX";
+    assert(mkdtemp(dir));
+    const std::string file = std::string(dir) + "/fixture";
+    using definition_publication::Output;
+    { Output original(file.c_str()); assert(original.get()); std::fputs("old", original.get()); assert(original.finish()); }
+    { Output aborted(file.c_str()); assert(aborted.get()); std::fputs("partial", aborted.get()); }
+    FILE *input = std::fopen(file.c_str(), "r");
+    assert(input && std::fgetc(input) == 'o' && std::fclose(input) == 0);
+    { Output next(file.c_str()); assert(next.get()); std::fputs("new", next.get()); assert(next.finish()); }
+    input = std::fopen(file.c_str(), "r");
+    assert(input && std::fgetc(input) == 'n' && std::fclose(input) == 0);
+    assert(unlink(file.c_str()) == 0 && rmdir(dir) == 0);
+  }
+#endif
   combat_regression();
   {
     static_assert(shop_checks::keeper(10, 10, 11, false));
@@ -312,8 +353,8 @@ int main(int argc, char **argv)
   assert(!morph_identity::conflict(&merchant, 1014, &merchant) && merchant.vnum == 1014);
   assert(morph_identity::successor(1003) == 1005 && !morph_identity::successor(INT_MAX));
   Node created{morph_identity::successor(merchant.vnum), "newform", &merchant};
-  Node copied{morph_identity::successor(created.vnum), created.name, &created};
-  assert(!resolve(&copied, "newform") && resolve(&copied, "1016:newform") == &copied);
+  Node copied{morph_identity::successor(created.vnum), "copyform", &created};
+  assert(resolve(&copied, "newform") == &created && resolve(&copied, "1016:copyform") == &copied);
   assert(!morph_identity::valid_name("End") && !morph_identity::valid_name("20") && morph_identity::valid_name("owl"));
   assert(descriptor_output::fits(512000 - 3, 0) && !descriptor_output::fits(512000 - 3, 1));
   assert(!descriptor_output::fits(0, -1));

@@ -12,6 +12,7 @@
 #include <ctype.h>
 #include <string.h>
 #include <sys/stat.h>
+#include "h/resource_math.h"
 #include "h/mud.h"
 #include "h/hometowns.h"
 #include "h/clans.h"
@@ -668,6 +669,13 @@ void affect_modify(CHAR_DATA *ch, AFFECT_DATA *paf, bool fAdd)
   ch_ret                  retcode;
 
   mod = paf->modifier;
+  const int apply_kind = paf->location % REVERSE_APPLY;
+  if((apply_kind == APPLY_EXT_AFFECT && !resource_math::valid_bit(mod, MAX_BITS))
+     || (mod == INT_MIN && (apply_kind == APPLY_RECURRINGSPELL || apply_kind == APPLY_WEARSPELL || apply_kind == APPLY_REMOVESPELL)))
+  {
+    bug("affect_modify: invalid modifier %d for location %d", mod, apply_kind);
+    return;
+  }
 
   if(fAdd)
   {
@@ -742,7 +750,7 @@ void affect_modify(CHAR_DATA *ch, AFFECT_DATA *paf, bool fAdd)
       default:
         break;
     }
-    mod = 0 - mod;
+    mod = resource_math::subtract(0, mod);
   }
 
   switch (paf->location % REVERSE_APPLY)
@@ -806,13 +814,13 @@ void affect_modify(CHAR_DATA *ch, AFFECT_DATA *paf, bool fAdd)
       ch->weight += mod;
       break;
     case APPLY_MANA:
-      ch->max_mana += mod;
+      ch->max_mana = resource_math::add(ch->max_mana, mod);
       break;
     case APPLY_HIT:
-      ch->max_hit += mod;
+      ch->max_hit = resource_math::add(ch->max_hit, mod);
       break;
     case APPLY_MOVE:
-      ch->max_move += mod;
+      ch->max_move = resource_math::add(ch->max_move, mod);
       break;
     case APPLY_AC:
       ch->armor += mod;
@@ -912,7 +920,7 @@ void affect_modify(CHAR_DATA *ch, AFFECT_DATA *paf, bool fAdd)
        */
     case APPLY_WEARSPELL:
     case APPLY_REMOVESPELL:
-      if(IS_SET(ch->in_room->room_flags, ROOM_NO_MAGIC) || IS_SET(ch->immune, RIS_MAGIC) || ((paf->location % REVERSE_APPLY) == APPLY_WEARSPELL && !fAdd) || ((paf->location % REVERSE_APPLY) == APPLY_REMOVESPELL && !fAdd) || saving_char == ch /* so 
+      if(!ch->in_room || IS_SET(ch->in_room->room_flags, ROOM_NO_MAGIC) || IS_SET(ch->immune, RIS_MAGIC) || ((paf->location % REVERSE_APPLY) == APPLY_WEARSPELL && !fAdd) || ((paf->location % REVERSE_APPLY) == APPLY_REMOVESPELL && !fAdd) || saving_char == ch /* so
                                                                                                                                                                                                                                                    * save/quit 
                                                                                                                                                                                                                                                    * doesn't 
                                                                                                                                                                                                                                                    * trigger 
@@ -923,7 +931,7 @@ void affect_modify(CHAR_DATA *ch, AFFECT_DATA *paf, bool fAdd)
       mod = abs(mod);
       if(IS_VALID_SN(mod) && (skill = skill_table[mod]) != NULL && skill->type == SKILL_SPELL)
       {
-        if(skill->target == TAR_IGNORE || skill->target == TAR_OBJ_INV)
+        if(!skill->spell_fun || skill->target == TAR_IGNORE || skill->target == TAR_OBJ_INV)
         {
           bug("APPLY_WEARSPELL trying to apply bad target spell.  SN is %d.", mod);
           return;
@@ -1140,9 +1148,9 @@ void affect_join(CHAR_DATA *ch, AFFECT_DATA *paf)
   for(paf_old = ch->first_affect; paf_old; paf_old = paf_old->next)
     if(paf_old->type == paf->type)
     {
-      paf->duration = UMIN(1000000, paf->duration + paf_old->duration);
+      paf->duration = resource_math::stack(paf->duration, paf_old->duration, 1000000);
       if(paf->modifier)
-        paf->modifier = UMIN(5000, paf->modifier + paf_old->modifier);
+        paf->modifier = resource_math::stack(paf->modifier, paf_old->modifier, 5000);
       else
         paf->modifier = paf_old->modifier;
       affect_remove(ch, paf_old);

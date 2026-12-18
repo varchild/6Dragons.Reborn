@@ -12,9 +12,11 @@
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
+#include <set>
 #include <string>
 #include <string.h>
 #include "h/checked_numeric.h"
+#include "h/definition_publication.h"
 #include "h/morph_identity.h"
 #include "h/mud.h"
 #include "h/polymorph.h"
@@ -67,9 +69,9 @@ static MORPH_DATA *admin_morph(CHAR_DATA *ch, const char *key)
 
 static bool protected_morph(CHAR_DATA *ch, MORPH_DATA *morph)
 {
-  if(required_animal_morph(morph))
+  if(morph->vnum == 1014 || required_animal_morph(morph))
   {
-    send_to_char("Required by animal-forms.dat. Coordinate identity changes offline.\r\n", ch);
+    send_to_char("Permanent or required Animal form. Coordinate identity changes offline.\r\n", ch);
     return true;
   }
   auto in_use = [morph](const CHAR_DATA *body) {
@@ -206,8 +208,7 @@ void do_morphset(CHAR_DATA *ch, char *argument)
   }
   if(ch->substate != SUB_REPEATCMD && arg1[0] != '\0' && !str_cmp(arg1, "save"))
   {
-    save_morphs();
-    send_to_char("Morph data saved.\r\n", ch);
+    send_to_char(save_morphs() ? "Morph data saved.\r\n" : "Morph save unconfirmed; inspect logs.\r\n", ch);
     return;
   }
   if(arg1[0] == '\0' || (arg2[0] == '\0' && ch->substate != SUB_REPEATCMD) || !str_cmp(arg1, "?"))
@@ -743,11 +744,11 @@ void do_morphset(CHAR_DATA *ch, char *argument)
     while(VLD_STR(argument))
     {
       argument = one_argument(argument, arg3);
-      value = get_aflag(arg3);
-      if(value < 0 || value > MAX_BITS)
+      const int bit = get_aflag(arg3);
+      if(bit < 0 || bit >= MAX_BITS)
         ch_printf(ch, "Unknown flag: %s\r\n", arg3);
       else
-        xTOGGLE_BIT(morph->affected_by, value);
+        xTOGGLE_BIT(morph->affected_by, bit);
     }
   }
 /*
@@ -779,11 +780,11 @@ void do_morphset(CHAR_DATA *ch, char *argument)
     while(VLD_STR(argument))
     {
       argument = one_argument(argument, arg3);
-      value = get_aflag(arg3);
-      if(value < 0 || value > MAX_BITS)
+      const int bit = get_aflag(arg3);
+      if(bit < 0 || bit >= MAX_BITS)
         ch_printf(ch, "Unknown flag: %s\r\n", arg3);
       else
-        xTOGGLE_BIT(morph->no_affected_by, value);
+        xTOGGLE_BIT(morph->no_affected_by, bit);
     }
   }
 
@@ -1517,22 +1518,22 @@ void do_unmorph(CHAR_DATA *ch)
 /* This function saves the morph data.  Should be put in on reboot or shutdown
  * to make use of the sort algorithim. --Shaddai
  */
-void save_morphs()
+unsigned char save_morphs()
 {
   MORPH_DATA             *morph;
   FILE                   *fp;
 
-  if((fp = FileOpen(SYSTEM_DIR MORPH_FILE, "w")) == NULL)
+  definition_publication::Output output(SYSTEM_DIR MORPH_FILE);
+  if((fp = output.get()) == NULL)
   {
     bug("%s", "Save_morph: FileOpen");
     perror(SYSTEM_DIR MORPH_FILE);
-    return;
+    return false;
   }
   for(morph = morph_start; morph; morph = morph->next)
     fwrite_morph(fp, morph);
   fprintf(fp, "#END\n");
-  FileClose(fp);
-  return;
+  return output.finish();
 }
 
 /* Write one morph structure to a file. It doesn't print the variable to file
@@ -1545,12 +1546,13 @@ void fwrite_morph(FILE * fp, MORPH_DATA * morph)
     return;
   if(VLD_STR(morph->name))
     fprintf(fp, "Morph             %s\n", morph->name);
+  fprintf(fp, "Vnum              %d\n", morph->vnum);
   if(morph->obj[0] != 0 || morph->obj[1] != 0 || morph->obj[2] != 0)
     fprintf(fp, "Objs              %d %d %d\n", morph->obj[0], morph->obj[1], morph->obj[2]);
   if(morph->objuse[0] != 0 || morph->objuse[1] != 0 || morph->objuse[2] != 0)
     fprintf(fp, "Objuse            %d %d %d\n", morph->objuse[0], morph->objuse[1], morph->objuse[2]);
-  if(morph->vnum != 0)
-    fprintf(fp, "Vnum              %d\n", morph->vnum);
+  if(morph->timer != -1)
+    fprintf(fp, "Timer             %d\n", morph->timer);
   if(VLD_STR(morph->blood))
     fprintf(fp, "Blood             %s~\n", morph->blood);
   if(VLD_STR(morph->damroll))
@@ -1749,12 +1751,17 @@ void load_morphs()
         bug("Duplicate morph vnum %d: %s and %s", morph->vnum, other->name, morph->name);
         std::exit(EXIT_FAILURE);
       }
+      if(morph_identity::resolve(pending, morph->name))
+      {
+        bug("Duplicate morph name %s at %d", morph->name, morph->vnum);
+        std::exit(EXIT_FAILURE);
+      }
       LINK(morph, pending, tail, next, prev);
     }
   }
-  if(!pending)
+  if(!morph_identity::resolve(pending, "1012:owl") || !morph_identity::resolve(pending, "1014:merchant"))
   {
-    bug("%s", "Empty morph registry");
+    bug("%s", "Missing permanent Owl or Merchant identity");
     std::exit(EXIT_FAILURE);
   }
   morph_start = pending;
@@ -1788,9 +1795,17 @@ MORPH_DATA             *fread_morph(FILE * fp)
   if(morph->name)
     STRFREE(morph->name);
   morph->name = STRALLOC(word);
+  std::set<std::string> seen;
   for(;;)
   {
-    word = feof(fp) ? "End" : fread_word(fp);
+    word = fread_word(fp);
+    std::string key(word);
+    for(char &c : key) if(c >= 'A' && c <= 'Z') c = static_cast<char>(c + ('a' - 'A'));
+    if(key.empty() || !seen.insert(key).second)
+    {
+      bug("Missing End or duplicate field '%s' for morph %s", word, morph->name);
+      std::exit(EXIT_FAILURE);
+    }
     fMatch = FALSE;
     switch (UPPER(word[0]))
     {
@@ -1800,6 +1815,18 @@ MORPH_DATA             *fread_morph(FILE * fp)
         /*
          * KEY("Affected2", morph->affected_by2, fread_bitvector(fp)); 
          */
+        break;
+      case 'B':
+        MKEY("Blood", morph->blood, fread_string(fp));
+        if(!str_cmp(word, "BloodUsed"))
+        {
+          if(!checked_numeric::read(fp, morph->bloodused))
+          {
+            bug("Invalid BloodUsed for %s", morph->name);
+            std::exit(EXIT_FAILURE);
+          }
+          fMatch = TRUE;
+        }
         break;
       case 'C':
         KEY("Charisma", morph->cha, fread_number(fp));
@@ -1864,7 +1891,7 @@ MORPH_DATA             *fread_morph(FILE * fp)
         KEY("ManaUsed", morph->manaused, fread_number(fp));
         MKEY("MorphOther", morph->morph_other, fread_string(fp));
         MKEY("MorphSelf", morph->morph_self, fread_string(fp));
-        MKEY("Move", morph->morph_self, fread_string(fp));
+        MKEY("Move", morph->move, fread_string(fp));
         KEY("MoveUsed", morph->moveused, fread_number(fp));
         break;
       case 'N':
@@ -1940,7 +1967,16 @@ MORPH_DATA             *fread_morph(FILE * fp)
         KEY("Suscept", morph->suscept, fread_number(fp));
         break;
       case 'T':
-        KEY("Timer", morph->timer, fread_number(fp));
+        if(!str_cmp(word, "Timer"))
+        {
+          if(!checked_numeric::read(fp, morph->timer) || morph->timer < -1 || !morph->timer)
+          {
+            bug("Invalid Timer for %s", morph->name);
+            std::exit(EXIT_FAILURE);
+          }
+          fMatch = TRUE;
+          break;
+        }
         KEY("TimeFrom", morph->timefrom, fread_number(fp));
         KEY("TimeTo", morph->timeto, fread_number(fp));
         KEY("Tumble", morph->tumble, fread_number(fp));
@@ -2256,22 +2292,18 @@ void do_morphcreate(CHAR_DATA *ch, char *argument)
   if(arg1[0] == '\0')
   {
     send_to_char("Usage: morphcreate <name>\r\n", ch);
-    send_to_char("Usage: morphcreate <name/vnum> copy\r\n", ch);
+    send_to_char("Usage: morphcreate <name/vnum> copy <new-name>\r\n", ch);
     return;
   }
-  if(VLD_STR(argument))
-  {
-    send_to_char("Use morphcreate <vnum:name> copy with no extra arguments.\r\n", ch);
-    return;
-  }
-  if(arg2[0] != '\0' && !str_cmp(arg2, "copy"))
+  if(!str_cmp(arg2, "copy"))
   {
     temp = admin_morph(ch, arg1);
     if(!temp) return;
+    argument = one_argument(argument, arg1);
   }
-  else if(*arg2 || is_number(arg1) || !morph_identity::valid_name(arg1) || get_morph(arg1))
+  if(VLD_STR(argument) || (*arg2 && !temp) || is_number(arg1) || !morph_identity::valid_name(arg1) || get_morph(arg1))
   {
-    send_to_char("Supply a unique single-word name or an exact selector followed by copy.\r\n", ch);
+    send_to_char("Supply a unique name or <selector> copy <unique-name>.\r\n", ch);
     return;
   }
   if(!morph_identity::valid_id(morph_vnum) || morph_identity::conflict(morph_start, morph_vnum))
@@ -2284,10 +2316,12 @@ void do_morphcreate(CHAR_DATA *ch, char *argument)
   morph_defaults(morph);
   if(morph->name)
     STRFREE(morph->name);
-  if(arg2[0] != '\0' && !str_cmp(arg2, "copy") && temp)
+  if(temp)
+  {
     copy_morph(morph, temp);
-  else
-    morph->name = STRALLOC(arg1);
+    if(morph->name) STRFREE(morph->name);
+  }
+  morph->name = STRALLOC(arg1);
   morph->vnum = morph_vnum;
   morph_vnum = morph_identity::successor(morph_vnum);
   LINK(morph, morph_start, morph_end, next, prev);
@@ -2311,6 +2345,12 @@ void do_morphdestroy(CHAR_DATA *ch, char *argument)
   }
   morph = admin_morph(ch, arg);
   if(!morph || protected_morph(ch, morph)) return;
+  // Keep the maximum as the durable allocation floor across restarts.
+  if(morph_identity::successor(morph->vnum) == morph_vnum)
+  {
+    send_to_char("Cannot remove the highest allocated identity; its number would be reused after restart.\r\n", ch);
+    return;
+  }
   UNLINK(morph, morph_start, morph_end, next, prev);
   free_morph(morph);
   send_to_char("Morph deleted.\r\n", ch);

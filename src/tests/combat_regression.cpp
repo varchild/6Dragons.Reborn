@@ -11,13 +11,18 @@ void combat_regression()
   {
     SKILLTYPE ordinary{}, plant{}, second{}, invalid{};
     char shared[] = "sample";
-    ordinary.name = plant.name = second.name = shared;
+    ordinary.name = plant.name = shared;
+    char alternate[] = "second plant";
+    second.name = alternate;
     SKILLTYPE *catalog[1]{}, *herbs[2]{};
     int skills = 0, plants = 0;
     assert(!skill_creation::append(herbs, plants, &invalid, true) && plants == 0);
     assert(skill_creation::append(catalog, skills, &ordinary, false) && skills == 1 && plants == 0);
     assert(!skill_creation::append(catalog, skills, &plant, false) && skills == 1);
     assert(skill_creation::append(herbs, plants, &plant, true) && herbs[0] == &plant);
+    assert(!skill_creation::available(herbs, plants, "SAMPLE"));
+    assert(skill_creation::available(herbs, plants, "sample", &plant));
+    assert(!skill_creation::append(herbs, plants, &ordinary, true) && plants == 1);
     assert(skill_creation::append(herbs, plants, &second, true) && second.slot == 1);
     assert(!skill_creation::append(herbs, plants, &ordinary, true) && plants == 2);
     assert(catalog[0] == &ordinary && ordinary.slot == 0 && skills == 1);

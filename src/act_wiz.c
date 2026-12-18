@@ -23,6 +23,7 @@
 #include <stdlib.h>
 
 #include "h/social_limits.h"
+#include "h/editor_checks.h"
 #include "h/progression_snapshot.h"
 #include "h/mud.h"
 #include "h/account_menu.h"
@@ -2441,10 +2442,11 @@ void do_reboot(CHAR_DATA *ch, char *argument)
   if(auction->item) do_auction(ch, (char *)"stop");
   snprintf(buf, MSL, "Reboot by %s.", ch->name);
   do_echo(ch, buf);
-  if(!str_cmp(argument, "and sort skill table"))
+  // Boot sorts before caching indices. Never reorder active character arrays here.
+  if(!str_cmp(argument, "and sort skill table") && !save_skill_table())
   {
-    sort_skill_table();
-    save_skill_table();
+    send_to_char("Skill publication unconfirmed; reboot cancelled.\r\n", ch);
+    return;
   }
   mud_down = TRUE;
   return;
@@ -4592,31 +4594,14 @@ bool vnums_are_free(const char *check, int low_range, int high_range)
   /*
    * Check Installed areas 
    */
-  for(cArea = first_area; cArea; cArea = cArea->next)
-  {
-    if(IS_SET(cArea->status, AREA_DELETED))
-      continue;
-    if((check_rooms || check_all) && ((low_range >= cArea->low_r_vnum && low_range <= cArea->hi_r_vnum) || (high_range >= cArea->low_r_vnum && high_range <= cArea->hi_r_vnum)))
-      free_vnums = FALSE;
-    if((check_mobs || check_all) && ((low_range >= cArea->low_m_vnum && low_range <= cArea->hi_m_vnum) || (high_range >= cArea->low_m_vnum && high_range <= cArea->hi_m_vnum)))
-      free_vnums = FALSE;
-    if((check_objs || check_all) && ((low_range >= cArea->low_o_vnum && low_range <= cArea->hi_o_vnum) || (high_range >= cArea->low_o_vnum && high_range <= cArea->hi_o_vnum)))
-      free_vnums = FALSE;
-  }
-  /*
-   * Check Building areas 
-   */
-  for(cArea = first_build; cArea; cArea = cArea->next)
-  {
-    if(IS_SET(cArea->status, AREA_DELETED))
-      continue;
-    if((check_rooms || check_all) && ((low_range >= cArea->low_r_vnum && low_range <= cArea->hi_r_vnum) || (high_range >= cArea->low_r_vnum && high_range <= cArea->hi_r_vnum)))
-      free_vnums = FALSE;
-    if((check_mobs || check_all) && ((low_range >= cArea->low_m_vnum && low_range <= cArea->hi_m_vnum) || (high_range >= cArea->low_m_vnum && high_range <= cArea->hi_m_vnum)))
-      free_vnums = FALSE;
-    if((check_objs || check_all) && ((low_range >= cArea->low_o_vnum && low_range <= cArea->hi_o_vnum) || (high_range >= cArea->low_o_vnum && high_range <= cArea->hi_o_vnum)))
-      free_vnums = FALSE;
-  }
+  for(auto *head : {first_area, first_build})
+    for(cArea = head; cArea; cArea = cArea->next)
+    {
+      if(IS_SET(cArea->status, AREA_DELETED)) continue;
+      if((check_rooms || check_all) && editor_checks::overlaps(low_range, high_range, cArea->low_r_vnum, cArea->hi_r_vnum)) free_vnums = FALSE;
+      if((check_mobs || check_all) && editor_checks::overlaps(low_range, high_range, cArea->low_m_vnum, cArea->hi_m_vnum)) free_vnums = FALSE;
+      if((check_objs || check_all) && editor_checks::overlaps(low_range, high_range, cArea->low_o_vnum, cArea->hi_o_vnum)) free_vnums = FALSE;
+    }
   return free_vnums;
 }
 
@@ -4633,9 +4618,7 @@ void do_rassign(CHAR_DATA *ch, char *argument)
   argument = one_argument(argument, arg2);
   argument = one_argument(argument, arg3);
 
-  r_lo = atoi(arg2);
-  r_hi = atoi(arg3);
-  if(!VLD_STR(arg1) || r_lo <= 0 || r_hi <= 0)
+  if(!VLD_STR(arg1) || !editor_checks::range(arg2, arg3, 1, MAX_VNUM, r_lo, r_hi))
   {
     send_to_char("Syntax: rassign <who> <low> <high>\r\n", ch);
     return;
@@ -4700,10 +4683,7 @@ void do_oassign(CHAR_DATA *ch, char *argument)
   argument = one_argument(argument, arg1);
   argument = one_argument(argument, arg2);
   argument = one_argument(argument, arg3);
-  o_lo = atoi(arg2);
-  o_hi = atoi(arg3);
-
-  if(arg1[0] == '\0' || o_lo < 0 || o_hi < 0)
+  if(!VLD_STR(arg1) || !editor_checks::range(arg2, arg3, 0, MAX_VNUM, o_lo, o_hi))
   {
     send_to_char("Syntax: oassign <who> <low> <high>\r\n", ch);
     return;
@@ -4750,10 +4730,7 @@ void do_massign(CHAR_DATA *ch, char *argument)
   argument = one_argument(argument, arg1);
   argument = one_argument(argument, arg2);
   argument = one_argument(argument, arg3);
-  m_lo = atoi(arg2);
-  m_hi = atoi(arg3);
-
-  if(arg1[0] == '\0' || m_lo < 0 || m_hi < 0)
+  if(!VLD_STR(arg1) || !editor_checks::range(arg2, arg3, 0, MAX_VNUM, m_lo, m_hi))
   {
     send_to_char("Syntax: massign <who> <low> <high>\r\n", ch);
     return;
@@ -7366,6 +7343,14 @@ void add_command(CMDTYPE * command)
 /* Command editor/displayer/save/delete     -Thoric
  * Added support for interpret flags                            -Shaddai
  */
+static CMDTYPE *exact_editor_command(const char *name)
+{
+  for(auto *head : command_hash)
+    for(auto *entry = head; entry; entry = entry->next)
+      if(!str_cmp(name, entry->name)) return entry;
+  return nullptr;
+}
+
 void do_cedit(CHAR_DATA *ch, char *argument)
 {
   CMDTYPE                *command;
@@ -7373,7 +7358,7 @@ void do_cedit(CHAR_DATA *ch, char *argument)
   char                    arg2[MIL];
 
   set_char_color(AT_IMMORT, ch);
-  smash_tilde(argument);
+  if(strchr(argument, '~')) { send_to_char("Invalid command delimiter.\r\n", ch); return; }
   argument = one_argument(argument, arg1);
   argument = one_argument(argument, arg2);
   if(arg1[0] == '\0')
@@ -7395,26 +7380,26 @@ void do_cedit(CHAR_DATA *ch, char *argument)
   }
   if(get_trust(ch) > LEVEL_AJ_SGT && !str_cmp(arg1, "save") && !str_cmp(arg2, "cmdtable"))
   {
-    save_commands();
-    send_to_char("Saved.\r\n", ch);
+    send_to_char(save_commands() ? "Saved.\r\n" : "Command publication unconfirmed.\r\n", ch);
     return;
   }
-  command = find_command(arg1);
+  if(!editor_checks::command_key(arg1)) { send_to_char("Invalid command name.\r\n", ch); return; }
+  command = exact_editor_command(arg1);
   if(get_trust(ch) > LEVEL_AJ_SGT && !str_cmp(arg2, "create"))
   {
-    if(command && VLD_STR(command->name) && !str_cmp(command->name, arg1))
+    if(command || find_xsocial(arg1) || (!*argument && strlen(arg1) > MIL - 4))
     {
-      ch_printf(ch, "%s command already exists!\r\n", command->name);
+      send_to_char("Duplicate, reserved or overlong command.\r\n", ch);
       return;
     }
     CREATE(command, CMDTYPE, 1);
     command->lag_count = 0; /* FB */
     command->name = STRALLOC(arg1);
-    command->level = get_trust(ch);
+    if(!checked_numeric::assign(command->level, get_trust(ch))) { free_command(command); return; }
     if(*argument)
       one_argument(argument, arg2);
     else
-      snprintf(arg2, MIL, "do_%s", arg1);
+      snprintf(arg2, MIL, "do_%.*s", MIL - 4, arg1);
     command->do_fun = skill_function(arg2);
     add_command(command);
     send_to_char("Command added.\r\n", ch);
@@ -7470,7 +7455,7 @@ void do_cedit(CHAR_DATA *ch, char *argument)
     for(; tmp; tmp = tmp->next)
     {
       tmp_next = tmp->next;
-      if(tmp_next->next == command)
+      if(tmp_next && tmp_next->next == command)
       {
         tmp->next = command;
         tmp_next->next = command->next;
@@ -7537,6 +7522,11 @@ void do_cedit(CHAR_DATA *ch, char *argument)
   }
   if(!str_cmp(arg2, "delete"))
   {
+    if(command_is_active(command))
+    {
+      send_to_char("Cannot delete an executing command.\r\n", ch);
+      return;
+    }
     unlink_command(command);
     free_command(command);
     send_to_char("Deleted.\r\n", ch);
@@ -7557,9 +7547,8 @@ void do_cedit(CHAR_DATA *ch, char *argument)
   }
   if(!str_cmp(arg2, "level"))
   {
-    int                     level = atoi(argument);
-
-    if((level < 0 || level > get_trust(ch)))
+    short level;
+    if(!checked_numeric::parse(argument, level) || level < 0 || level > MAX_LEVEL || level > get_trust(ch))
     {
       send_to_char("Level out of range.\r\n", ch);
       return;
@@ -7571,9 +7560,8 @@ void do_cedit(CHAR_DATA *ch, char *argument)
 
   if(!str_cmp(arg2, "cshow"))
   {
-    int                     cshow = atoi(argument);
-
-    if((cshow < 0 || cshow > 1))
+    short cshow;
+    if(!checked_numeric::parse(argument, cshow) || cshow < 0 || cshow > 1)
     {
       send_to_char("cshow should be 1(shown) or 0(not shown).\r\n", ch);
       return;
@@ -7585,9 +7573,8 @@ void do_cedit(CHAR_DATA *ch, char *argument)
 
   if(!str_cmp(arg2, "log"))
   {
-    int                     log = atoi(argument);
-
-    if(log < 0 || log > LOG_COMM)
+    short log;
+    if(!checked_numeric::parse(argument, log) || log < 0 || log > LOG_COMM)
     {
       send_to_char("Log out of range.\r\n", ch);
       return;
@@ -7598,9 +7585,8 @@ void do_cedit(CHAR_DATA *ch, char *argument)
   }
   if(!str_cmp(arg2, "position"))
   {
-    int                     position = atoi(argument);
-
-    if(position < 0 || position > POS_DRAG)
+    short position;
+    if(!checked_numeric::parse(argument, position) || position < 0 || position > POS_DRAG)
     {
       send_to_char("Position out of range.\r\n", ch);
       return;
@@ -7614,7 +7600,9 @@ void do_cedit(CHAR_DATA *ch, char *argument)
     int                     flag;
 
     if(is_number(argument))
-      flag = atoi(argument);
+    {
+      if(!checked_numeric::parse(argument, flag)) flag = -1;
+    }
     else
       flag = get_cmdflag(argument);
     if(flag < 0 || flag >= 32)
@@ -7635,9 +7623,10 @@ void do_cedit(CHAR_DATA *ch, char *argument)
     bool                    relocate;
 
     one_argument(argument, arg1);
-    if(arg1[0] == '\0')
+    if(!str_cmp(command->name, arg1)) return;
+    if(!editor_checks::command_key(arg1) || exact_editor_command(arg1) || find_xsocial(arg1))
     {
-      send_to_char("Cannot clear name field!\r\n", ch);
+      send_to_char("Invalid, reserved or duplicate command name.\r\n", ch);
       return;
     }
     if(arg1[0] != command->name[0])
@@ -8840,14 +8829,16 @@ void do_saveall(CHAR_DATA *ch, char *argument)
   /*
    * Lets Save Classes 
    */
-  save_classes();
-  send_to_char("&OClasses Saved.\r\n", ch);
+  const bool classes_saved = save_classes();
+  confirmed = confirmed && classes_saved;
+  send_to_char(classes_saved ? "&OClasses Saved.\r\n" : "&RClass save unconfirmed.\r\n", ch);
 
   /*
    * Save the commands table just incase 
    */
-  save_commands();
-  send_to_char("&OCommands Tables Saved.\r\n", ch);
+  const bool commands_saved = save_commands();
+  confirmed = confirmed && commands_saved;
+  send_to_char(commands_saved ? "&OCommands Tables Saved.\r\n" : "&RCommand save unconfirmed.\r\n", ch);
 
   write_quest_list();
   send_to_char("&OQuests saved.\r\n", ch);
@@ -8859,14 +8850,16 @@ void do_saveall(CHAR_DATA *ch, char *argument)
   confirmed = confirmed && socials_saved;
   send_to_char(socials_saved ? "&OSocials Table Saved.\r\n" : "&RSocials save failed.\r\n", ch);
 
-  save_herb_table();
-  send_to_char("&OHerb Table Saved.\r\n", ch);
+  const bool herbs_saved = save_herb_table();
+  confirmed = confirmed && herbs_saved;
+  send_to_char(herbs_saved ? "&OHerb Table Saved.\r\n" : "&RHerb save unconfirmed.\r\n", ch);
 
   /*
    * save the skills table 
    */
-  save_skill_table();
-  send_to_char("&OSkill Table Saved.\r\n", ch);
+  const bool skills_saved = save_skill_table();
+  confirmed = confirmed && skills_saved;
+  send_to_char(skills_saved ? "&OSkill Table Saved.\r\n" : "&RSkill save unconfirmed.\r\n", ch);
 
   send_to_char("\r\n", ch);
   send_to_char(confirmed ? "&OSave requests finished. Check logs before rebooting.&D\r\n"

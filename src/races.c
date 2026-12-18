@@ -1,5 +1,6 @@
 #include <vector>
 #include "h/checked_numeric.h"
+#include "h/definition_publication.h"
 #include "h/mud.h"
 #include "h/files.h"
 #include "h/languages.h"
@@ -243,8 +244,10 @@ static bool try_write_race_file(int ra)
     bug("write_race_file: unsupported capabilities for race %d: %u", ra, race->capabilities);
     return false;
   }
-  snprintf(filename, MIL, "%s%s.race", RACEDIR, race->race_name);
-  if((fpout = FileOpen(filename, "w+")) == NULL)
+  const int length = snprintf(filename, MIL, "%s%s.race", RACEDIR, race->race_name);
+  if(length < 0 || length >= MIL || strpbrk(race->race_name, "/\\\r\n~")) return false;
+  definition_publication::Output output(filename);
+  if((fpout = output.get()) == NULL)
   {
     bug("Cannot open: %s for writing", filename);
     return false;
@@ -303,9 +306,7 @@ static bool try_write_race_file(int ra)
     write_definition_assignment(fpout, skill_table[x]->name, assignment);
   }
   fprintf(fpout, "End\n");
-  const bool ok = fflush(fpout) == 0 && !ferror(fpout);
-  FileClose(fpout);
-  return ok;
+  return output.finish();
 }
 
 void write_race_file(int ra)
@@ -621,30 +622,30 @@ void do_races(CHAR_DATA *ch, char *argument)
   return;
 }
 
-void update_racelist(void)
+static bool update_racelist(void)
 {
   char                    racelist[256];
   int                     i;
   FILE                   *fpList;
 
   snprintf(racelist, 256, "%s%s", RACEDIR, RACE_LIST);
-  if((fpList = FileOpen(racelist, "w")) == NULL)
+  definition_publication::Output output(racelist);
+  if((fpList = output.get()) == NULL)
   {
     bug("%s", "Error opening racelist.");
-    return;
+    return false;
   }
   for(i = 0; i < MAX_PC_RACE; i++)
     if(valid_race_id(i)) fprintf(fpList, "%s.race\n", race_table[i]->race_name);
   fprintf(fpList, "%s", "$\n");
-  FileClose(fpList);
-  return;
+  return output.finish();
 }
 
 /* Modified by Samson to allow setting language by name - 8-6-98 */
 void do_setrace(CHAR_DATA *ch, char *argument)
 {
   struct race_type       *race;
-  char                    buf[MSL], arg1[MIL], arg2[MIL], arg3[MIL];
+  char                    arg1[MIL], arg2[MIL], arg3[MIL];
   int                     value, v2, ra;
 
   set_char_color(AT_PLAIN, ch);
@@ -716,22 +717,24 @@ void do_setrace(CHAR_DATA *ch, char *argument)
       return;
     }
     ra = MAX_PC_RACE;
-    if((create_new_race(ra, arg1)) == FALSE)
+    if(strpbrk(arg1, " \t") || !create_new_race(ra, arg1))
     {
       send_to_char("Couldn't create a new race.\r\n", ch);
       return;
     }
-    write_race_file(ra);
+    if(!try_write_race_file(ra))
+    {
+      send_to_char("Race registration stopped; inspect files before retrying.\r\n", ch);
+      return;
+    }
     MAX_PC_RACE++;
-    update_racelist();
-    send_to_char("New race created.\r\n", ch);
+    send_to_char(update_racelist() ? "New race created.\r\n" : "Race exists but list unconfirmed; reconcile offline.\r\n", ch);
     return;
   }
 
   if(!str_cmp(arg2, "save"))
   {
-    write_race_file(ra);
-    send_to_char("Saved.\r\n", ch);
+    send_to_char(try_write_race_file(ra) ? "Saved.\r\n" : "Race publication unconfirmed; inspect logs.\r\n", ch);
     return;
   }
 
@@ -743,24 +746,7 @@ void do_setrace(CHAR_DATA *ch, char *argument)
 
   if(!str_cmp(arg2, "name"))
   {
-    if(!registry_name_available(true, ra, argument))
-    {
-      send_to_char("Invalid, duplicate or referenced identity. Update definitions offline.\r\n", ch);
-      return;
-    }
-    snprintf(buf, MSL, "%s%s.race", RACEDIR, race->race_name);
-    char previous[sizeof(race->race_name)];
-    memcpy(previous, race->race_name, sizeof(previous));
-    snprintf(race->race_name, 16, "%-.16s", capitalize(argument));
-    if(!try_write_race_file(ra))
-    {
-      memcpy(race->race_name, previous, sizeof(previous));
-      send_to_char("Race not saved; original retained.\r\n", ch);
-      return;
-    }
-    unlink(buf);
-    update_racelist();
-    send_to_char("Race name set.\r\n", ch);
+    send_to_char("Coordinate race identity, references and list changes offline.\r\n", ch);
     return;
   }
 

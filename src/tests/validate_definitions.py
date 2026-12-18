@@ -221,7 +221,9 @@ def animal_relationships(root, classes):
         raise ValueError('missing, malformed or repeated morph identity')
     morphs = Counter((name.lower(), int(vnum)) for name, vnum in pairs)
     rows = []
-    if (sum(morphs.values()) != len({v for _, v in morphs}) or
+    if (len(pairs) != len({n.lower() for n, _ in pairs}) or
+            any(n.isdecimal() or n.lower() == 'end' or n.startswith(('"', "'")) or re.search(r'[\x00-\x1f\x7f]', n) for n, _ in pairs) or
+            sum(morphs.values()) != len({v for _, v in morphs}) or
             any(not 0 < v <= 2147483647 or v == 1004 for _, v in morphs) or morphs['merchant', 1014] != 1):
         raise ValueError('invalid, retired or duplicate morph identity')
     for line in (root / 'system/animal-forms.dat').read_text().splitlines():
@@ -264,14 +266,18 @@ def acquisition_category(owner, name, definition):
 def audit(root):
     errors, warnings = [], []
     defs, slots, inline = {}, defaultdict(list), []
+    normalized_names = set()
     definition_count = 0
     for fields in records(root / 'system/skills.dat', catalog=True):
         definition_count += 1
         d = dict(fields)
         name = d['name'].casefold()
-        if not name or name in defs:
-            errors.append(f'duplicate or empty catalog name: {name!r}')
+        historical = d['name'] in {'kinetic barrier ', 'whip of murazor '}
+        if (not name or name.strip() in normalized_names or (not historical and name != name.strip()) or re.search(r"[\x00-\x1f\x7f'~]", name)
+                or sum(k == 'name' for k, _ in fields) != 1):
+            errors.append(f'duplicate or invalid catalog name: {name!r}')
             continue
+        normalized_names.add(name.strip())
         d['slot'] = int(d.get('slot', '0'))
         if definition_count == 1 and (name, d['slot'], d.get('code')) != ('reserved', 95, 'spell_null'):
             errors.append('expected reserved at index zero with slot 95 and spell_null')

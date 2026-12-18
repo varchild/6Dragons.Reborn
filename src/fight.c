@@ -13,6 +13,7 @@
 #include <ctype.h>  /* fixes tolower implicit declarations */
 #include <string.h>
 #include "h/checked_numeric.h"
+#include "h/resource_math.h"
 #include "h/mud.h"
 #include "h/files.h"
 #include "h/clans.h"
@@ -2672,7 +2673,7 @@ static ch_ret one_hit(CHAR_DATA *ch, CHAR_DATA *victim, int dt, bool &automatic_
 
   if(IS_NPC(victim) && xIS_SET(victim->act, ACT_IMMORTAL))
   {
-    victim->hit += dam;
+    victim->hit = resource_math::add(victim->hit, dam);
     if(number_bits(4) == 0)
     {
       act(AT_RED, "$N seems unaffected by your attacks.", ch, NULL, victim, TO_CHAR);
@@ -2748,7 +2749,7 @@ static ch_ret one_hit(CHAR_DATA *ch, CHAR_DATA *victim, int dt, bool &automatic_
     if(victim->move / 4 > victim->pcdata->monkblood && (victim->pcdata->mb == 0 || victim->pcdata->mb == 1))
     {
       victim->pcdata->monkblood += dam;
-      victim->move -= dam;
+      victim->move = resource_math::subtract(victim->move, dam);
       dam = dam - get_curr_con(victim);
     }
     if(victim->move / 4 <= victim->pcdata->monkblood)
@@ -3820,7 +3821,7 @@ ch_ret damage_with_proficiency(CHAR_DATA *ch, CHAR_DATA *victim, int dam, int dt
    * can invalidate either character. Zero damage alone is not a rejection. */
   if(sn > 0 && ch != victim && !char_died(ch) && ch->position != POS_DEAD)
     learn_from_success(ch, sn);
-  victim->hit -= dam;
+  victim->hit = resource_math::subtract(victim->hit, dam);
 
   int                     arrow = number_range(1, 4);
 
@@ -3848,15 +3849,15 @@ ch_ret damage_with_proficiency(CHAR_DATA *ch, CHAR_DATA *victim, int dam, int dt
     act(AT_MAGIC, "$n reactively heals some damage.", victim, NULL, NULL, TO_ROOM);
     act(AT_MAGIC, "An energy fills you and you reactively heal some of the damage.", victim, NULL, NULL, TO_CHAR);
     if(victim->level < 20)
-      victim->hit += number_range(3, 18);
+      victim->hit = resource_math::add(victim->hit, number_range(3, 18));
     if(victim->level > 19 && victim->level < 40)
-      victim->hit += number_range(6, 36);
+      victim->hit = resource_math::add(victim->hit, number_range(6, 36));
     if(victim->level > 39 && victim->level < 60)
-      victim->hit += number_range(9, 54);
+      victim->hit = resource_math::add(victim->hit, number_range(9, 54));
     if(victim->level > 59 && victim->level < 80)
-      victim->hit += number_range(18, 72);
+      victim->hit = resource_math::add(victim->hit, number_range(18, 72));
     if(victim->level > 79)
-      victim->hit += number_range(40, 120);
+      victim->hit = resource_math::add(victim->hit, number_range(40, 120));
     if(victim->hit > victim->max_hit)
       victim->hit = victim->max_hit;
   }
@@ -3869,11 +3870,11 @@ ch_ret damage_with_proficiency(CHAR_DATA *ch, CHAR_DATA *victim, int dam, int dt
     act(AT_MAGIC, "Your belly feels warm as the crafted food regeneration begins.", victim, NULL, NULL, TO_CHAR);
 
     if(IS_AFFECTED(victim, AFF_CRAFTED_FOOD1) && (!IS_NPC(victim)))
-      victim->hit += (int)(double)number_range(1, 12);
+      victim->hit = resource_math::add(victim->hit, number_range(1, 12));
     if(IS_AFFECTED(victim, AFF_CRAFTED_FOOD2) && (!IS_NPC(victim)))
-      victim->hit += (int)(double)number_range(3, 18);
+      victim->hit = resource_math::add(victim->hit, number_range(3, 18));
     if(IS_AFFECTED(victim, AFF_CRAFTED_FOOD3) && (!IS_NPC(victim)))
-      victim->hit += (int)(double)number_range(6, 36);
+      victim->hit = resource_math::add(victim->hit, number_range(6, 36));
     if(victim->hit > victim->max_hit)
       victim->hit = victim->max_hit;
   }
@@ -3931,7 +3932,7 @@ ch_ret damage_with_proficiency(CHAR_DATA *ch, CHAR_DATA *victim, int dam, int dt
   if(IS_BLOODCLASS(victim) && victim->level < 50)
   {
     if(dam >= (victim->max_hit / 10))
-      victim->blood = (victim->blood - 1 - (victim->level / 20));
+      victim->blood = resource_math::subtract(victim->blood, 1 + victim->level / 20);
 
     if(victim->hit <= (victim->max_hit / 8) && victim->blood > 5)
     {
@@ -3953,7 +3954,7 @@ ch_ret damage_with_proficiency(CHAR_DATA *ch, CHAR_DATA *victim, int dam, int dt
   if(IS_BLOODCLASS(victim) && victim->level > 49)
   {
     if(dam >= (victim->hit / 4))
-      victim->blood = (victim->blood - 1 - (victim->level / 20));
+      victim->blood = resource_math::subtract(victim->blood, 1 + victim->level / 20);
 
     if(victim->hit <= (victim->max_hit / 4) && victim->blood > 5)
     {

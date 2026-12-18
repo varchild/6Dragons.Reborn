@@ -12,6 +12,8 @@
 #include <limits.h>
 #include <string.h>
 #include "h/checked_numeric.h"
+#include "h/definition_publication.h"
+#include "h/skill_creation.h"
 #include "h/social_limits.h"
 #include "h/mud.h"
 #include "h/files.h"
@@ -67,14 +69,20 @@ void remap_slot_numbers()
   int                     sn;
 
   log_string("Remapping slots to sns");
-  for(sn = 0; sn <= top_sn; sn++)
+  for(sn = 0; sn < top_sn; sn++)
   {
     if((skill = skill_table[sn]) != NULL)
     {
       for(aff = skill->affects; aff; aff = aff->next)
         if(aff->location == APPLY_WEAPONSPELL || aff->location == APPLY_WEARSPELL || aff->location == APPLY_REMOVESPELL || aff->location == APPLY_STRIPSN || aff->location == APPLY_RECURRINGSPELL)
         {
-          snprintf(tmp, 32, "%d", slot_lookup(atoi(aff->modifier)));
+          int slot;
+          if(!aff->modifier || !checked_numeric::parse(aff->modifier, slot) || slot < -1 || slot > SHRT_MAX)
+          {
+            bug("Invalid affect slot on %s", skill->name);
+            exit(EXIT_FAILURE);
+          }
+          snprintf(tmp, 32, "%d", slot_lookup(slot));
           STRFREE(aff->modifier);
           aff->modifier = STRALLOC(tmp);
         }
@@ -195,7 +203,7 @@ void fwrite_skill( FILE * fpout, SKILLTYPE * skill )
 */
 
 /* Write skill data to a file */
-void fwrite_skill(FILE * fpout, SKILLTYPE * skill, bool is_herb)
+static bool fwrite_skill(FILE * fpout, SKILLTYPE * skill, bool is_herb)
 {
   SMAUG_AFF              *aff;
   int                     modifier;
@@ -279,10 +287,17 @@ void fwrite_skill(FILE * fpout, SKILLTYPE * skill, bool is_herb)
     fprintf(fpout, "Affect       '%s' %d ", aff->duration, aff->location);
     if(aff->modifier)
     {
-      modifier = atoi(aff->modifier);
-      if((aff->location == APPLY_WEAPONSPELL || aff->location == APPLY_WEARSPELL
-          || aff->location == APPLY_REMOVESPELL || aff->location == APPLY_STRIPSN || aff->location == APPLY_RECURRINGSPELL) && IS_VALID_SN(modifier))
-        fprintf(fpout, "'%d' ", skill_table[modifier]->slot);
+      if(!is_herb && (aff->location == APPLY_WEAPONSPELL || aff->location == APPLY_WEARSPELL
+          || aff->location == APPLY_REMOVESPELL || aff->location == APPLY_STRIPSN || aff->location == APPLY_RECURRINGSPELL))
+      {
+        if(!checked_numeric::parse(aff->modifier, modifier) || modifier < -1 || modifier >= top_sn
+           || (modifier >= 0 && (!IS_VALID_SN(modifier) || skill_table[modifier]->slot <= 0)))
+        {
+          bug("Unserializable affect reference on %s", skill->name);
+          return false;
+        }
+        fprintf(fpout, "'%d' ", modifier < 0 ? -1 : skill_table[modifier]->slot);
+      }
       else
         fprintf(fpout, "'%s' ", aff->modifier);
     }
@@ -306,52 +321,53 @@ void fwrite_skill(FILE * fpout, SKILLTYPE * skill, bool is_herb)
     fprintf(fpout, "AdminOnly    %d\n", skill->admin_only ? 1 : 0);
   }
   fprintf(fpout, "End\n\n");
+  return !ferror(fpout);
 }
 
 /* Save the skill table to disk */
-void save_skill_table()
+bool save_skill_table()
 {
   int                     x;
   FILE                   *fpout;
 
-  if((fpout = FileOpen(SKILL_FILE, "w")) == NULL)
+  definition_publication::Output output(SKILL_FILE);
+  if((fpout = output.get()) == NULL)
   {
     perror(SKILL_FILE);
     bug("%s Cannot open %s for writting", __FUNCTION__, SKILL_FILE);
-    return;
+    return false;
   }
   for(x = 0; x < top_sn; x++)
   {
-    if(!skill_table[x]->name || skill_table[x]->name[0] == '\0')
-      break;
+    if(!skill_table[x] || !skill_creation::available<SKILLTYPE>(skill_table, x, skill_table[x]->name, nullptr, true)) return false;
     fprintf(fpout, "#SKILL\n");
-    fwrite_skill(fpout, skill_table[x], FALSE);
+    if(!fwrite_skill(fpout, skill_table[x], FALSE)) return false;
   }
   fprintf(fpout, "#END\n");
-  FileClose(fpout);
+  return output.finish();
 }
 
 /* Save the herb table to disk */
-void save_herb_table()
+bool save_herb_table()
 {
   int                     x;
   FILE                   *fpout;
 
-  if((fpout = FileOpen(HERB_FILE, "w")) == NULL)
+  definition_publication::Output output(HERB_FILE);
+  if((fpout = output.get()) == NULL)
   {
     bug("%s Cannot open %s for writting", __FUNCTION__, HERB_FILE);
     perror(HERB_FILE);
-    return;
+    return false;
   }
   for(x = 0; x < top_herb; x++)
   {
-    if(!herb_table[x]->name || herb_table[x]->name[0] == '\0')
-      break;
+    if(!herb_table[x] || !skill_creation::available(herb_table, x, herb_table[x]->name)) return false;
     fprintf(fpout, "#HERB\n");
-    fwrite_skill(fpout, herb_table[x], TRUE);
+    if(!fwrite_skill(fpout, herb_table[x], TRUE)) return false;
   }
   fprintf(fpout, "#END\n");
-  FileClose(fpout);
+  return output.finish();
 }
 
 /* Save the socials to disk */
@@ -383,12 +399,12 @@ bool save_socials(bool extended)
   for(int i = 0; i < 27; ++i)
     for(auto *entry = buckets[i]; entry; entry = entry->next)
       if(!complete_social(entry, extended)) return false;
-  const std::string temporary = std::string(path) + ".new";
+  definition_publication::Output output(path);
   FILE                   *fpout;
   SOCIALTYPE             *social;
   int                     x;
 
-  if((fpout = (fopen)(temporary.c_str(), "wx")) == NULL)
+  if((fpout = output.get()) == NULL)
   {
     bug("Cannot open %s for writing", path);
     perror(path);
@@ -423,11 +439,7 @@ bool save_socials(bool extended)
     }
   }
   fprintf(fpout, "#END\n");
-  const bool ok = fflush(fpout) == 0 && !ferror(fpout);
-  const bool closed = (fclose)(fpout) == 0;
-  if(ok && closed && rename(temporary.c_str(), path) == 0) return true;
-  remove(temporary.c_str());
-  return false;
+  return output.finish();
 }
 
 int get_skill(char *skilltype)
@@ -453,17 +465,18 @@ int get_skill(char *skilltype)
 /* Save the commands to disk
  * Added flags Aug 25, 1997 --Shaddai
  */
-void save_commands()
+bool save_commands()
 {
   FILE                   *fpout;
   CMDTYPE                *command;
   int                     x;
 
-  if((fpout = FileOpen(COMMAND_FILE, "w")) == NULL)
+  definition_publication::Output output(COMMAND_FILE);
+  if((fpout = output.get()) == NULL)
   {
     bug("Cannot open %s for writing", COMMAND_FILE);
     perror(COMMAND_FILE);
-    return;
+    return false;
   }
   for(x = 0; x < 126; x++)
   {
@@ -472,7 +485,7 @@ void save_commands()
       if(!VLD_STR(command->name))
       {
         bug("Save_commands: blank command in hash bucket %d", x);
-        continue;
+        return false;
       }
       fprintf(fpout, "#COMMAND\n");
       fprintf(fpout, "Name        %s~\n", command->name);
@@ -490,7 +503,7 @@ void save_commands()
     }
   }
   fprintf(fpout, "#END\n");
-  FileClose(fpout);
+  return output.finish();
 }
 
 
@@ -782,6 +795,11 @@ SKILLTYPE              *fread_skill(FILE * fp, bool is_herb)
         KEY("Missvict", skill->miss_vict, fread_string(fp));
         break;
       case 'N':
+        if(!str_cmp(word, "Name") && skill->name)
+        {
+          bug("Duplicate Name field on %s", skill->name);
+          exit(EXIT_FAILURE);
+        }
         KEY("Name", skill->name, fread_string(fp));
         break;
       case 'P':
@@ -856,10 +874,14 @@ void load_skill_table()
         if(top_sn >= MAX_SKILL)
         {
           bug("load_skill_table: more skills than MAX_SKILL %d", MAX_SKILL);
-          FileClose(fp);
-          return;
+          exit(EXIT_FAILURE);
         }
-        skill_table[top_sn++] = fread_skill(fp, FALSE);
+        auto *skill = fread_skill(fp, FALSE);
+        if(!skill_creation::append(skill_table, top_sn, skill, false))
+        {
+          bug("Invalid or duplicate skill at index %d", top_sn);
+          exit(EXIT_FAILURE);
+        }
         continue;
       }
       else if(!str_cmp(word, "END"))
@@ -911,12 +933,14 @@ void load_herb_table()
         if(top_herb >= MAX_HERB)
         {
           bug("load_herb_table: more herbs than MAX_HERB %d", MAX_HERB);
-          FileClose(fp);
-          return;
+          exit(EXIT_FAILURE);
         }
-        herb_table[top_herb++] = fread_skill(fp, TRUE);
-        if(herb_table[top_herb - 1]->slot == 0)
-          herb_table[top_herb - 1]->slot = top_herb - 1;
+        auto *skill = fread_skill(fp, TRUE);
+        if(!skill_creation::append(herb_table, top_herb, skill, true))
+        {
+          bug("Invalid or duplicate herb at index %d", top_herb);
+          exit(EXIT_FAILURE);
+        }
         continue;
       }
       else if(!str_cmp(word, "END"))

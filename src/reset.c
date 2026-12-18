@@ -696,9 +696,9 @@ void reset_room(ROOM_INDEX_DATA *room)
                           bug("%s: %s: 'P': bad objto vnum %d.", __FUNCTION__, filename, gReset->arg3);
                           continue;
                         }
-                        if(iNest >= MAX_NEST)
+                        if(iNest < 0 || iNest >= MAX_NEST || !to_obj || (iNest <= lastnest && !nestmap[iNest]))
                         {
-                          bug("%s: %s: 'P': Exceeded nesting limit of %d", __FUNCTION__, filename, MAX_NEST);
+                          bug("%s: %s: 'P': invalid or missing container at depth %d", __FUNCTION__, filename, iNest);
                           obj = NULL;
                           break;
                         }
@@ -879,9 +879,9 @@ void reset_room(ROOM_INDEX_DATA *room)
                   continue;
                 }
 
-                if(iNest >= MAX_NEST)
+                if(iNest < 0 || iNest >= MAX_NEST || !to_obj || (iNest <= lastnest && !nestmap[iNest]))
                 {
-                  bug("%s: %s: 'P': Exceeded nesting limit of %d. Room %d.", __FUNCTION__, filename, MAX_NEST, room->vnum);
+                  bug("%s: %s: 'P': invalid or missing container at depth %d. Room %d.", __FUNCTION__, filename, iNest, room->vnum);
                   obj = NULL;
                   break;
                 }

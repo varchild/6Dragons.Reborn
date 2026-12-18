@@ -8,6 +8,7 @@ from test_engine_compatibility import CompatibilityFixtures
 from test_modernization import ModernizationFixtures
 from test_refinement import RefinementFixtures
 from test_registry_deployment import DeploymentTests, RegistryTests
+from test_engine_integrity import KnowledgeFixtures, PlanningFixtures, WorldFixtures
 from validate_socials import validate as validate_socials, expansion
 from validate_definitions import (acquisition_policy, audit, APPROVED, CAPABILITY_ORDER, DEFAULT_GRANT, EXCLUDED, LIMIT, MASK,
                                   animal_relationships, masks, parse_assignment, race_options, records, registry,

@@ -36,8 +36,15 @@ class RegistryTests(unittest.TestCase):
         lookup, edit = code[0], code[1].split('\n}')[0]
         for table, count, herb in (('herb', 'top_herb', 'true'), ('skill', 'top_sn', 'false')):
             call = f'append({table}_table, {count}, skill, {herb})'
-            self.assertLess(edit.index('skill->name = STRALLOC(argument)'), edit.index(call))
-            self.assertLess(edit.index(count+' >= MAX_'+table.upper()), edit.index(call))
+            loader = (ROOT/'src/tables.c').read_text('latin1')
+            self.assertLess(loader.index(count+' >= MAX_'+table.upper()), loader.index(call))
+            if table == 'herb':
+                self.assertLess(edit.index('skill->name = STRALLOC(argument)'), edit.index(call))
+                self.assertLess(edit.index('top_herb >= MAX_HERB'), edit.index(call))
+            else:
+                self.assertNotIn(call, edit)
+                self.assertLess(edit.index('top_sn >= MAX_SKILL'), edit.index('Stage ordinary definitions offline'))
+                self.assertLess(edit.index('Stage ordinary definitions offline'), edit.index('CREATE(skill,'))
         self.assertIn('skill = herb_table[sn]', edit)
         self.assertIn('skill = herb_table[sn]', lookup)
         self.assertNotIn('atoi(', lookup + edit)

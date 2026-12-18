@@ -47,7 +47,7 @@ bool morph_class_allowed args((const MORPH_DATA *morph, int class_id));
 bool morph_race_restricted args((const MORPH_DATA *morph, int race_id));
 void do_morph           args((CHAR_DATA *ch, MORPH_DATA * morph));
 void do_unmorph         args((CHAR_DATA *ch));
-void save_morphs        args((void));
+unsigned char save_morphs args((void));
 void fwrite_morph       args((FILE * fp, MORPH_DATA * morph));
 void load_morphs        args((void));
 MORPH_DATA             *fread_morph args((FILE * fp));

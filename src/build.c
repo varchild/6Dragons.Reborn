@@ -13,6 +13,7 @@
 #ifndef WIN32
 #include <unistd.h>
 #endif
+#include "h/editor_checks.h"
 #include "h/mud.h"
 #include "h/hometowns.h"
 #include "h/files.h"
@@ -6338,7 +6339,11 @@ void do_redit(CHAR_DATA *ch, char *argument)
       send_to_char("Usage: redit teledelay <value>\r\n", ch);
       return;
     }
-    location->tele_delay = atoi(argument);
+    if(!checked_numeric::parse(argument, location->tele_delay))
+    {
+      send_to_char("Invalid teleport delay.\r\n", ch);
+      return;
+    }
     send_to_char("Done.\r\n", ch);
     return;
   }
@@ -6350,7 +6355,14 @@ void do_redit(CHAR_DATA *ch, char *argument)
       send_to_char("Usage: redit televnum <vnum>\r\n", ch);
       return;
     }
-    location->tele_vnum = atoi(argument);
+    int destination;
+    if(!checked_numeric::parse(argument, destination) || destination < 0 || destination > MAX_VNUM
+       || (destination && !get_room_index(destination)))
+    {
+      send_to_char("Expected an existing room or zero.\r\n", ch);
+      return;
+    }
+    location->tele_vnum = destination;
     send_to_char("Done.\r\n", ch);
     return;
   }
@@ -6362,14 +6374,14 @@ void do_redit(CHAR_DATA *ch, char *argument)
       send_to_char("Usage: redit sector <value>\r\n", ch);
       return;
     }
-    location->sector_type = atoi(argument);
-    if(location->sector_type < 0 || location->sector_type >= SECT_MAX)
+    short sector;
+    if(!checked_numeric::parse(argument, sector) || sector < 0 || sector >= SECT_MAX)
     {
-      location->sector_type = 1;
       send_to_char("Out of range.\r\n", ch);
+      return;
     }
-    else
-      send_to_char("Done.\r\n", ch);
+    location->sector_type = sector;
+    send_to_char("Done.\r\n", ch);
     return;
   }
 
@@ -6496,7 +6508,7 @@ void do_redit(CHAR_DATA *ch, char *argument)
     {
       snprintf(buf, MSL, "exit %c 1", dir);
       do_redit(ch, buf);
-      xit = get_exit(location, edir);
+      if(!(xit = get_exit(location, edir))) return;
     }
     TOGGLE_BIT(xit->exit_info, 1 << value);
     return;
@@ -6504,8 +6516,7 @@ void do_redit(CHAR_DATA *ch, char *argument)
   if(!str_cmp(arg, "ex_to_room"))
   {
     argument = one_argument(argument, arg2);
-    evnum = atoi(arg2);
-    if(evnum < 1 || evnum > MAX_VNUM)
+    if(!checked_numeric::parse(arg2, evnum) || evnum < 1 || evnum > MAX_VNUM)
     {
       send_to_char("Invalid room number.\r\n", ch);
       return;
@@ -6515,25 +6526,16 @@ void do_redit(CHAR_DATA *ch, char *argument)
       send_to_char("Non-existant room.\r\n", ch);
       return;
     }
-    if((xit = get_exit(location, edir)) == NULL)
-    {
-      snprintf(buf, MSL, "exit %c 1", dir);
-      do_redit(ch, buf);
-      xit = get_exit(location, edir);
-    }
-    xit->vnum = evnum;
+    snprintf(buf, MSL, "exit %d %d", edir, evnum);
+    do_redit(ch, buf);
     return;
   }
   if(!str_cmp(arg, "ex_key"))
   {
     argument = one_argument(argument, arg2);
-    if((xit = get_exit(location, edir)) == NULL)
-    {
-      snprintf(buf, MSL, "exit %c 1", dir);
-      do_redit(ch, buf);
-      xit = get_exit(location, edir);
-    }
-    xit->key = atoi(arg2);
+    if(!checked_numeric::parse(arg2, ekey)) return;
+    if(!(xit = get_exit(location, edir))) return;
+    xit->key = ekey;
     return;
   }
   if(!str_cmp(arg, "ex_exdesc"))
@@ -6582,21 +6584,23 @@ void do_redit(CHAR_DATA *ch, char *argument)
     switch (arg2[0])
     {
       default:
-        edir = get_dir(arg2);
+        edir = editor_checks::direction(arg2);
         break;
       case '+':
-        edir = get_dir(arg2 + 1);
+        edir = editor_checks::direction(arg2 + 1);
         addexit = TRUE;
         break;
       case '#':
-        edir = atoi(arg2 + 1);
+        if(!checked_numeric::parse(arg2 + 1, edir) || edir < 1) return;
         numnotdir = TRUE;
         break;
     }
-    if(arg3[0] == '\0')
-      evnum = 0;
-    else
-      evnum = atoi(arg3);
+    evnum = 0;
+    if((*arg3 && !checked_numeric::parse(arg3, evnum)) || (!numnotdir && (edir < 0 || edir > 11)))
+    {
+      send_to_char("Invalid exit direction or destination.\r\n", ch);
+      return;
+    }
     if(numnotdir)
     {
       if((xit = get_exit_num(location, edir)) != NULL)
@@ -6625,6 +6629,13 @@ void do_redit(CHAR_DATA *ch, char *argument)
       send_to_char("Non-existant room.\r\n", ch);
       return;
     }
+    if(edir < 0 || edir > 11) return;
+    texit = get_exit_to(tmp, rev_dir[edir], location->vnum);
+    if(texit && texit->rexit && texit->rexit != xit)
+    {
+      send_to_char("Reverse exit is already paired.\r\n", ch);
+      return;
+    }
     if(addexit || !xit)
     {
       if(numnotdir)
@@ -6649,9 +6660,11 @@ void do_redit(CHAR_DATA *ch, char *argument)
       act(AT_IMMORT, "Something is different...", ch, NULL, NULL, TO_ROOM);
     if(xit->to_room != tmp)
     {
+      // extract_exit dereferences rexit, so detach both halves before retargeting.
+      if(xit->rexit && xit->rexit->rexit == xit) xit->rexit->rexit = NULL;
+      xit->rexit = NULL;
       xit->to_room = tmp;
       xit->vnum = evnum;
-      texit = get_exit_to(xit->to_room, rev_dir[edir], location->vnum);
       if(texit)
       {
         texit->rexit = xit;
@@ -6681,11 +6694,7 @@ void do_redit(CHAR_DATA *ch, char *argument)
   }
   if(!str_cmp(arg, "bexit"))
   {
-    EXIT_DATA              *rxit;
     char                    tmpcmd[MIL];
-    ROOM_INDEX_DATA        *tmploc;
-    int                     vnum, exnum;
-    char                    rvnum[MIL];
     bool                    numnotdir;
 
     argument = one_argument(argument, arg2);
@@ -6700,59 +6709,58 @@ void do_redit(CHAR_DATA *ch, char *argument)
     switch (arg2[0])
     {
       default:
-        edir = get_dir(arg2);
+        edir = editor_checks::direction(arg2);
         break;
 
       case '#':
         numnotdir = TRUE;
-        edir = atoi(arg2 + 1);
+        if(!checked_numeric::parse(arg2 + 1, edir) || edir < 1) return;
         break;
 
       case '+':
-        edir = get_dir(arg2 + 1);
+        edir = editor_checks::direction(arg2 + 1);
         break;
     }
-    tmploc = location;
-    exnum = edir;
+    if(edir < 0) return;
     if(numnotdir)
     {
-      if((xit = get_exit_num(tmploc, edir)) != NULL)
+      if((xit = get_exit_num(location, edir)) != NULL)
         edir = xit->vdir;
     }
     else
-      xit = get_exit(tmploc, edir);
-    rxit = NULL;
-    vnum = 0;
-    rvnum[0] = '\0';
-    if(xit)
+      xit = get_exit(location, edir);
+    int requested = 0;
+    if((numnotdir && !xit) || edir < 0 || edir > 11 || (*arg3 && !checked_numeric::parse(arg3, requested))
+       || requested < 0 || requested > MAX_VNUM || (xit && requested && xit->vnum != requested))
     {
-      vnum = xit->vnum;
-      if(VLD_STR(arg3))
-        snprintf(rvnum, MIL, "%d", tmploc->vnum);
-      if(xit->to_room)
-        rxit = get_exit(xit->to_room, rev_dir[edir]);
-      else
-        rxit = NULL;
+      send_to_char("Invalid two-way exit. Remove the old pair before redirecting.\r\n", ch);
+      return;
+    }
+    auto *destination = requested ? get_room_index(requested) : (xit ? xit->to_room : nullptr);
+    if(!destination || !can_rmodify(ch, destination)) return;
+    auto *reverse = get_exit(destination, rev_dir[edir]);
+    if(reverse && reverse->to_room != location)
+    {
+      send_to_char("Reverse exit belongs to another room.\r\n", ch);
+      return;
+    }
+    if(!requested && VLD_STR(argument)) return;
+    if(reverse && reverse->rexit && reverse->rexit != xit) return;
+    if(arg2[0] == '+' && xit) return;
+    const int destination_vnum = destination->vnum;
+    const int return_vnum = requested ? location->vnum : 0;
+    const bool update_reverse = requested || reverse;
+    if(strlen(arg2) + strlen(arg3) + strlen(argument) + 48 >= sizeof(tmpcmd))
+    {
+      send_to_char("Exit command too long.\r\n", ch);
+      return;
     }
     snprintf(tmpcmd, MIL, "exit %s %s %s", arg2, arg3, argument);
     do_redit(ch, tmpcmd);
-    if(numnotdir)
-      xit = get_exit_num(tmploc, exnum);
-    else
-      xit = get_exit(tmploc, edir);
-    if(!rxit && xit)
+    // Removing #N shifts the list: never resolve that ordinal a second time.
+    if(update_reverse)
     {
-      vnum = xit->vnum;
-      if(VLD_STR(arg3))
-        snprintf(rvnum, MIL, "%d", tmploc->vnum);
-      if(xit->to_room)
-        rxit = get_exit(xit->to_room, rev_dir[edir]);
-      else
-        rxit = NULL;
-    }
-    if(vnum)
-    {
-      snprintf(tmpcmd, MIL, "%d redit exit %d %s %s", vnum, rev_dir[edir], rvnum, argument);
+      snprintf(tmpcmd, MIL, "%d redit exit %d %d %s", destination_vnum, rev_dir[edir], return_vnum, argument);
       do_at(ch, tmpcmd);
     }
     return;
@@ -6922,9 +6930,7 @@ void do_ocreate(CHAR_DATA *ch, char *argument)
 
   argument = one_argument(argument, arg);
 
-  vnum = is_number(arg) ? atoi(arg) : -1;
-
-  if(vnum == -1 || !argument || argument[0] == '\0')
+  if(!checked_numeric::parse(arg, vnum) || !VLD_STR(argument))
   {
     send_to_char("Usage:  ocreate <vnum> [copy vnum] <item name>\r\n", ch);
     return;
@@ -6937,11 +6943,17 @@ void do_ocreate(CHAR_DATA *ch, char *argument)
   }
 
   one_argument(argument, arg2);
-  cvnum = atoi(arg2);
-  if(cvnum != 0)
+  cvnum = 0;
+  if(is_number(arg2))
+  {
     argument = one_argument(argument, arg2);
-  if(cvnum < 1)
-    cvnum = 0;
+    if(!checked_numeric::parse(arg2, cvnum) || cvnum < 0 || cvnum > MAX_VNUM || !VLD_STR(argument)
+       || (cvnum && !get_obj_index(cvnum)))
+    {
+      send_to_char("Invalid object copy source or missing name.\r\n", ch);
+      return;
+    }
+  }
 
   if(get_obj_index(vnum))
   {
@@ -6998,9 +7010,7 @@ void do_mcreate(CHAR_DATA *ch, char *argument)
 
   argument = one_argument(argument, arg);
 
-  vnum = is_number(arg) ? atoi(arg) : -1;
-
-  if(vnum == -1 || !argument || argument[0] == '\0')
+  if(!checked_numeric::parse(arg, vnum) || !VLD_STR(argument))
   {
     send_to_char("Usage:  mcreate <vnum> [cvnum] <mobile name>\r\n", ch);
     return;
@@ -7013,11 +7023,17 @@ void do_mcreate(CHAR_DATA *ch, char *argument)
   }
 
   one_argument(argument, arg2);
-  cvnum = atoi(arg2);
-  if(cvnum != 0)
+  cvnum = 0;
+  if(is_number(arg2))
+  {
     argument = one_argument(argument, arg2);
-  if(cvnum < 1)
-    cvnum = 0;
+    if(!checked_numeric::parse(arg2, cvnum) || cvnum < 0 || cvnum > MAX_VNUM || !VLD_STR(argument)
+       || (cvnum && !get_mob_index(cvnum)))
+    {
+      send_to_char("Invalid mobile copy source or missing name.\r\n", ch);
+      return;
+    }
+  }
 
   if(get_mob_index(vnum))
   {
@@ -10507,10 +10523,7 @@ void do_vassign(CHAR_DATA *ch, char *argument)
   argument = one_argument(argument, arg1);
   argument = one_argument(argument, arg2);
   argument = one_argument(argument, arg3);
-  lo = atoi(arg2);
-  hi = atoi(arg3);
-
-  if(arg1[0] == '\0' || lo < 0 || hi < 0)
+  if(!VLD_STR(arg1) || !editor_checks::range(arg2, arg3, 0, MAX_VNUM, lo, hi))
   {
     send_to_char("Syntax: vassign <who> <low> <high>\r\n", ch);
     return;
@@ -10530,13 +10543,17 @@ void do_vassign(CHAR_DATA *ch, char *argument)
     send_to_char("You cannot assign them a range, they already have one!\r\n", ch);
     return;
   }
-  if(lo > hi)
+  if((lo == 0 && (hi != 0 || !victim->pcdata->area)) || (lo > 0 && lo == hi))
   {
-    send_to_char("Unacceptable vnum range.\r\n", ch);
+    send_to_char("Use distinct positive endpoints, or 0 0 to clear an existing assignment.\r\n", ch);
     return;
   }
-  if(lo == 0)
-    hi = 0;
+  if(lo && (get_room_index(lo) || get_room_index(hi) || get_mob_index(lo) || get_mob_index(hi)
+            || get_obj_index(lo) || get_obj_index(hi)))
+  {
+    send_to_char("An endpoint is already in use.\r\n", ch);
+    return;
+  }
   if(!vnums_are_free("all", lo, hi))
   {
     send_to_char("Those vnums are already being used in another area.\r\n", ch);
@@ -10549,9 +10566,6 @@ void do_vassign(CHAR_DATA *ch, char *argument)
   victim->pcdata->m_range_lo = lo;
   victim->pcdata->m_range_hi = hi;
   assign_area(victim, FALSE);
-  send_to_char("Done.\r\n", ch);
-  ch_printf(victim, "%s has assigned you the vnum range %d - %d.\r\n", ch->name, lo, hi);
-  assign_area(victim, FALSE); /* Put back by Thoric on 02/07/96 */
 
   if(!victim->pcdata->area)
   {
@@ -10565,12 +10579,15 @@ void do_vassign(CHAR_DATA *ch, char *argument)
   { /* Scryn 8/12/95 */
     REMOVE_BIT(tarea->status, AREA_LOADED);
     SET_BIT(tarea->status, AREA_DELETED);
+    send_to_char("Assignment cleared.\r\n", ch);
+    return;
   }
   else
   {
     SET_BIT(tarea->status, AREA_LOADED);
     REMOVE_BIT(tarea->status, AREA_DELETED);
   }
+  ch_printf(victim, "%s has assigned you the vnum range %d - %d.\r\n", ch->name, lo, hi);
 
   /*
    * Initialize first and last rooms in range 

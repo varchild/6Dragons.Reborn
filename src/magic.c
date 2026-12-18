@@ -11,6 +11,7 @@
 #include <ctype.h>
 #include <string.h>
 #include "h/checked_numeric.h"
+#include "h/resource_math.h"
 #include "h/mud.h"
 #include "h/clans.h"
 #include "h/polymorph.h"
@@ -3731,14 +3732,14 @@ ch_ret spell_energy_drain(int sn, int level, CHAR_DATA *ch, void *vo)
     send_to_char("!!SOUND(sound/drain.wav)\r\n", ch);
 
   if(victim->level <= 2)
-    dam = ch->hit + 1;
+    dam = resource_math::add(ch->hit, 1);
   else
   {
     gain_exp(victim, 0 - number_range(level / 2, 3 * level / 2));
-    victim->mana -= 5;
-    victim->move -= 5;
+    victim->mana = resource_math::subtract(victim->mana, 5);
+    victim->move = resource_math::subtract(victim->move, 5);
     dam = dice(1, level);
-    ch->hit += dam;
+    ch->hit = resource_math::add(ch->hit, dam);
   }
 
   if(ch->hit > ch->max_hit)

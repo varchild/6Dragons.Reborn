@@ -1642,7 +1642,11 @@ void do_makeshop(CHAR_DATA *ch, char *argument)
     return;
   }
 
-  vnum = atoi(argument);
+  if(!checked_numeric::parse(argument, vnum) || vnum < 1 || vnum > MAX_VNUM)
+  {
+    send_to_char("Invalid shopkeeper number.\r\n", ch);
+    return;
+  }
 
   if((mob = get_mob_index(vnum)) == NULL)
   {
@@ -1874,7 +1878,11 @@ void do_makerepair(CHAR_DATA *ch, char *argument)
     return;
   }
 
-  vnum = atoi(argument);
+  if(!checked_numeric::parse(argument, vnum) || vnum < 1 || vnum > MAX_VNUM)
+  {
+    send_to_char("Invalid repair keeper number.\r\n", ch);
+    return;
+  }
 
   if((mob = get_mob_index(vnum)) == NULL)
   {

@@ -1,0 +1,9 @@
+# World 1 — Offline graph
+
+`python3 -B src/tests/audit_world_integrity.py --strict --human` prints counts and up to twelve defects. Omit `--human` for schema 1 JSON: counts, categories, codes, findings (file, line, id, code, category and target details), object_spells (record origin and field). Strict fails on defect or unsupported; review is not proof of failure. Keep running audit_persistent_references.py separately.
+
+Reference: `src/db.c` load_area_file 6669, load_mobiles 1843, load_objects 2141, load_resets 2390, load_rooms 2703, load_shops/load_repairs 2962/3013, fix_exits 3198. Follow area.lst and join after indexing; reuse public_list/object_fields. One-way links are allowed. Inferred min/max spans are not builder grants. `src/reset.c:reset_room` 699,882 now checks negative/oversized nest indices and unavailable parents before map access. Owner: boot a disposable malformed nested reset and check diagnostics and next reset; compare valid nested equipment and room contents.
+
+EXECUTED PYTHON TEST PASS: 113 areas, 23,171 rooms, 1,992 mobiles, 2,740 objects, 68,928 exits, 7,863 resets, 143 shops, 22 repairs. Zero classified defects or unsupported findings. 37 review targets (mpat 10, mpmload 11, mpoload 12, mptransfer 4); 192 dynamic targets, one special trap/hide, one historical reserved slot on GrandDream 1212. No world edits. Inspect script context, generated targets and external programs before deciding any repair.
+
+Model only: section and line patterns do not emulate arbitrary tilde text, all program syntax, object behavior, every legacy format or runtime container selection. Record start is used where a field line is unavailable. Fixtures cover duplicate registration at its second line, missing areas/links/keepers, duplicate IDs, one-way exits, reset state/nesting and script targets. Silence is not a clean bill of health for unparsed semantics.

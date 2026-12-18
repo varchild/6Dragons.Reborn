@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 #include "h/checked_numeric.h"
+#include "h/definition_publication.h"
 #include "h/engine_checks.h"
 #include "h/mud.h"
 #include "h/files.h"
@@ -218,7 +219,7 @@ bool create_new_class(int Class, char *argument)
   return TRUE;
 }
 
-void write_class_list(void)
+static bool write_class_list(void)
 {
   char                    classlist[256];
   FILE                   *fpList;
@@ -226,11 +227,12 @@ void write_class_list(void)
 
   snprintf(classlist, 256, "%s%s", CLASSDIR, CLASS_LIST);
 
-  if((fpList = FileOpen(classlist, "w")) == NULL)
+  definition_publication::Output output(classlist);
+  if((fpList = output.get()) == NULL)
   {
     bug("Can't open %s %s Class list for writing.", __FUNCTION__, CLASS_LIST);
     perror(CLASS_LIST);
-    return;
+    return false;
   }
   for(i = 0; i < MAX_PC_CLASS; i++)
   {
@@ -240,7 +242,7 @@ void write_class_list(void)
     fprintf(fpList, "%s.class\n", class_table[i]->filename);
   }
   fprintf(fpList, "$\n");
-  FileClose(fpList);
+  return output.finish();
 }
 
 /* Edit class information -Thoric */
@@ -304,7 +306,11 @@ void do_setclass(CHAR_DATA *ch, char *argument)
   {
     DESCRIPTOR_DATA        *d;
 
-    write_class_file(cl);
+    if(!write_class_file(cl))
+    {
+      send_to_char("Class publication unconfirmed; inspect logs.\r\n", ch);
+      return;
+    }
     send_to_char("&CUpdating class for all players now.\r\n", ch);
     for(d = first_descriptor; d; d = d->next)
     {
@@ -320,15 +326,18 @@ void do_setclass(CHAR_DATA *ch, char *argument)
       send_to_char("You need to up MAX_CLASS in mud and make clean.\r\n", ch);
       return;
     }
-    if((create_new_class(MAX_PC_CLASS, arg1)) == FALSE)
+    if(strpbrk(arg1, " \t") || !create_new_class(MAX_PC_CLASS, arg1))
     {
       send_to_char("Couldn't create a new class.\r\n", ch);
       return;
     }
-    write_class_file(MAX_PC_CLASS);
+    if(!write_class_file(MAX_PC_CLASS))
+    {
+      send_to_char("Class registration stopped; inspect files before retrying.\r\n", ch);
+      return;
+    }
     MAX_PC_CLASS++;
-    write_class_list();
-    send_to_char("Done.\r\n", ch);
+    send_to_char(write_class_list() ? "Done.\r\n" : "Class exists but list unconfirmed; reconcile offline.\r\n", ch);
     return;
   }
 
@@ -359,15 +368,7 @@ void do_setclass(CHAR_DATA *ch, char *argument)
 
   if(!str_cmp(arg2, "filename"))
   {
-    if(!VLD_STR(argument))
-    {
-      send_to_char("Can't set a filename to nothing.\r\n", ch);
-      return;
-    }
-    if(VLD_STR(Class->filename))
-      STRFREE(Class->filename);
-    Class->filename = STRALLOC((argument));
-    send_to_char("Filename is set.\r\n", ch);
+    send_to_char("Change the class filename and registration together offline.\r\n", ch);
     return;
   }
 
@@ -1106,7 +1107,7 @@ void load_classes()
   return;
 }
 
-void write_class_file(int cl)
+bool write_class_file(int cl)
 {
   FILE                   *fpout;
   char                    filename[MIL];
@@ -1116,13 +1117,13 @@ void write_class_file(int cl)
   if(cl < 0 || cl >= MAX_CLASS || !class_table[cl] || !VLD_STR(class_table[cl]->filename))
   {
     bug("%s: refusing to write invalid or blank class slot %d", __FUNCTION__, cl);
-    return;
+    return false;
   }
   Class = class_table[cl];
   if(!valid_class_id(cl) || !named_rules_ready || !resolve_named_restrictions())
   {
     bug("Cannot write class %d: unresolved registry references", cl);
-    return;
+    return false;
   }
   std::string lines[2];
   for(int family = 0; family < 2; ++family)
@@ -1132,14 +1133,16 @@ void write_class_file(int cl)
       if(lines[family].empty() || lines[family].size() >= MSL - 1)
       {
         bug("Cannot serialize restrictions for class %d", cl);
-        return;
+        return false;
       }
     }
-  snprintf(filename, MIL, "%s%s.class", CLASSDIR, Class->filename);
-  if((fpout = FileOpen(filename, "w")) == NULL)
+  const int length = snprintf(filename, MIL, "%s%s.class", CLASSDIR, Class->filename);
+  if(length < 0 || length >= MIL || strpbrk(Class->filename, "/\\\r\n~")) return false;
+  definition_publication::Output output(filename);
+  if((fpout = output.get()) == NULL)
   {
     bug("Cannot open: %s for writing", filename);
-    return;
+    return false;
   }
   if(VLD_STR(Class->who_name))
     fprintf(fpout, "Name           %s~\n", Class->who_name);
@@ -1186,16 +1189,16 @@ void write_class_file(int cl)
     write_definition_assignment(fpout, skill_table[x]->name, assignment);
   }
   fprintf(fpout, "End\n");
-  FileClose(fpout);
+  return output.finish();
 }
 
-void save_classes()
+bool save_classes()
 {
   int                     x;
 
   for(x = 0; x < MAX_PC_CLASS; x++)
-    if(class_table[x] && VLD_STR(class_table[x]->filename))
-      write_class_file(x);
+    if(class_table[x] && VLD_STR(class_table[x]->filename) && !write_class_file(x)) return false;
+  return true;
 }
 
 void do_trades(CHAR_DATA *ch, char *argument)

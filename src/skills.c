@@ -977,16 +977,14 @@ void do_sset(CHAR_DATA *ch, char *argument)
   {
     if(!str_cmp(arg2, "skill"))
     {
-      send_to_char("Saving skill table...\r\n", ch);
-      save_skill_table();
-      save_classes();
+      send_to_char(save_skill_table() && save_classes() ? "Skills and classes saved.\r\n"
+                   : "Publication incomplete or uncertain; inspect each file.\r\n", ch);
       // save_races();
       return;
     }
     if(!str_cmp(arg2, "herb"))
     {
-      send_to_char("Saving herb table...\r\n", ch);
-      save_herb_table();
+      send_to_char(save_herb_table() ? "Herbs saved.\r\n" : "Herb save unconfirmed.\r\n", ch);
       return;
     }
   }
@@ -999,9 +997,9 @@ void do_sset(CHAR_DATA *ch, char *argument)
   {
     struct skill_type      *skill;
     const bool herb = !str_cmp(arg2, "herb");
-    if(!VLD_STR(argument) || strpbrk(argument, "~\r\n"))
+    if(!skill_creation::available(herb ? herb_table : skill_table, herb ? top_herb : top_sn, argument))
     {
-      send_to_char("Supply a nonempty single-line definition name without tildes.\r\n", ch);
+      send_to_char("Invalid or duplicate definition name.\r\n", ch);
       return;
     }
     if(herb)
@@ -1017,27 +1015,25 @@ void do_sset(CHAR_DATA *ch, char *argument)
       ch_printf(ch, "The current top sn is %d, which is the maximum.  " "To add more skills,\r\nMAX_SKILL will have to be " "raised in mud.h, and the mud recompiled.\r\n", top_sn);
       return;
     }
-    CREATE(skill, struct skill_type, 1);
     if(!herb)
     {
-      skill->min_level = 101;
-      skill->admin_only = FALSE;
+      send_to_char("Stage ordinary definitions offline, validate and restart; live skill indices cannot be reordered.\r\n", ch);
+      return;
     }
+    CREATE(skill, struct skill_type, 1);
     skill->min_mana = 0;
     skill->name = STRALLOC(argument);
     skill->spell_fun = spell_smaug;
-    skill->type = !str_cmp(arg2, "ability") ? SKILL_ABILITY : SKILL_UNKNOWN;
+    skill->type = SKILL_UNKNOWN;
     skill->spell_sector = 0;
-    if(!(herb ? skill_creation::append(herb_table, top_herb, skill, true)
-              : skill_creation::append(skill_table, top_sn, skill, false)))
+    if(!skill_creation::append(herb_table, top_herb, skill, true))
     {
       if(skill->name) STRFREE(skill->name);
       DISPOSE(skill);
       send_to_char("Definition not created.\r\n", ch);
       return;
     }
-    if(herb) ch_printf(ch, "Herb created: h%d.\r\n", top_herb - 1);
-    else send_to_char("Done.\r\n", ch);
+    ch_printf(ch, "Herb created: h%d.\r\n", top_herb - 1);
     return;
   }
   const char *index_text = arg1[0] == 'h' ? arg1 + 1 : arg1;
@@ -1363,6 +1359,11 @@ void do_sset(CHAR_DATA *ch, char *argument)
     }
     if(!str_cmp(arg2, "type"))
     {
+      if(catalog_skill && get_skill(argument) != skill->type)
+      {
+        send_to_char("Catalog type changes require offline validation and restart.\r\n", ch);
+        return;
+      }
       if(!checked_numeric::assign(skill->type, get_skill(argument))) return;
       send_to_char("Type is set.\r\n", ch);
       return;
@@ -1421,54 +1422,53 @@ void do_sset(CHAR_DATA *ch, char *argument)
       argument = one_argument(argument, modifier);
       argument = one_argument(argument, duration);
 
-      if(location[0] == '!')
-        loc = get_atype(location + 1) + REVERSE_APPLY;
-      else
-        loc = get_atype(location);
-      if((loc % REVERSE_APPLY) < 0 || (loc % REVERSE_APPLY) >= MAX_APPLY_TYPE)
+      const bool reverse = location[0] == '!';
+      const int base = get_atype(location + (reverse ? 1 : 0));
+      if(base < 0 || base >= MAX_APPLY_TYPE || !*modifier || !*duration
+         || strpbrk(modifier, "'\r\n") || strpbrk(duration, "'\r\n"))
       {
         send_to_char("Unknown affect location.  See AFFECTTYPES.\r\n", ch);
         return;
       }
 
+      loc = base + (reverse ? REVERSE_APPLY : 0);
+      short stored_location;
+      if(!checked_numeric::assign(stored_location, loc)) return;
       int                     modval = 0;
 
-      if(loc == APPLY_AFFECT || loc == APPLY_EXT_AFFECT)
+      if(base == APPLY_AFFECT || base == APPLY_EXT_AFFECT)
       { /* affect affected basically, modifier=floating, * * * * * duration=whatever */
         modval = get_aflag(modifier);
 
-        if(modval < 0)
+        if(modval < 0 || modval >= MAX_BITS)
         {
           ch_printf(ch, "Unknown flag: %s\r\n", modifier);
           return;
         }
       }
 
+      const bool resistance = base == APPLY_RESISTANT || base == APPLY_IMMUNE || base == APPLY_SUSCEPTIBLE;
+      if(resistance && (modval = get_risflag(modifier)) < 0)
+      {
+        send_to_char("Unknown resistance; affect not added.\r\n", ch);
+        return;
+      }
       CREATE(aff, SMAUG_AFF, 1);
       if(!str_cmp(duration, "0"))
         duration[0] = '\0';
       if(!str_cmp(modifier, "0"))
         modifier[0] = '\0';
       aff->duration = STRALLOC(duration);
-      aff->location = loc;
+      aff->location = stored_location;
 
-      if(loc == APPLY_AFFECT || loc == APPLY_EXT_AFFECT)
+      if(base == APPLY_AFFECT || base == APPLY_EXT_AFFECT)
       {
         bit = modval;
         mudstrlcpy(modifier, a_flags[modval], MIL);
       }
 
-      if(loc == APPLY_RESISTANT || loc == APPLY_IMMUNE || loc == APPLY_SUSCEPTIBLE)
-      {
-        modval = get_risflag(modifier);
-
-        /*
-         * Sanitize the flag input for the modifier if needed -- Samson 
-         */
-        if(modval < 0)
-          modval = 0;
+      if(resistance)
         mudstrlcpy(modifier, ris_flags[modval], MIL);
-      }
 
       aff->modifier = STRALLOC(modifier);
       aff->bitvector = bit;
@@ -1597,9 +1597,10 @@ void do_sset(CHAR_DATA *ch, char *argument)
     }
     if(!str_cmp(arg2, "name"))
     {
-      if(!VLD_STR(argument) || strpbrk(argument, "~\r\n"))
+      if(!str_cmp(argument, skill->name)) return;
+      if(catalog_skill || !skill_creation::available(herb_table, top_herb, argument, skill))
       {
-        send_to_char("Supply a nonempty single-line definition name without tildes.\r\n", ch);
+        send_to_char("Invalid or duplicate herb name, or catalog rename requiring offline reference review.\r\n", ch);
         return;
       }
       char *replacement = STRALLOC(argument);

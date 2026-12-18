@@ -21,6 +21,7 @@ inline int successor(int id) { return id == INT_MAX ? 0 : id == 1003 ? 1005 : id
 
 inline bool valid_name(std::string_view name)
 {
+  for(unsigned char c : name) if(c < 32 || c == 127) return false;
   return !name.empty() && name.front() != '\'' && name.front() != '"' && !equal(name, "End")
       && name.find_first_of(" :~\t\r\n\v\f") == name.npos && name.find_first_not_of("0123456789") != name.npos;
 }
